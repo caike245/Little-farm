@@ -438,7 +438,7 @@
     panel.hidden=!active;
     if(active) panel.classList.remove('is-minimized');
     plantingGrid?.classList.toggle('is-world-editor-active',active);
-    if(active)requestAnimationFrame(savePlantingPlotPositions);
+    if(active)requestAnimationFrame(savePlantingPlotPositions);else savePlantingPlotPositions();
     toggle.setAttribute('aria-expanded',String(active));
     localizeControls();
     if(!active) selectedObjectId=null;
