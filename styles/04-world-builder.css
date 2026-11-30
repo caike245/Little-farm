@@ -219,6 +219,14 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;he
   background-size: 192px;
   image-rendering: pixelated;
 }
+#farmScreen .farm-free-crop-layer{position:absolute;z-index:12;inset:0;pointer-events:none}
+#farmScreen .farm-field-crop{position:absolute;display:grid;place-items:center;gap:0;width:clamp(48px,12vw,82px);height:clamp(58px,12vh,92px);padding:0;border:0;background:transparent;transform:translate(-50%,-78%);pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#farmScreen .farm-field-crop-art{display:block;width:100%;height:76%;background-position:center bottom;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #263b1d80)}
+#farmScreen .farm-field-crop-status{max-width:100%;padding:3px 5px;border:1px solid #f3dca0;border-radius:8px;background:linear-gradient(#493322f2,#302319f2);color:#fff3d0;font:900 clamp(7px,1.7vw,9px)/1 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px #21180f;box-shadow:0 2px 3px #20170e88}
+#farmScreen .farm-field-crop.ready .farm-field-crop-status{background:linear-gradient(#d99934,#9b5525);color:#fff6d6}
+#farmScreen .farm-field-crop.ready .farm-field-crop-art{filter:drop-shadow(0 3px 5px #ffe277b3)}
+#farmScreen.is-world-editing .farm-free-crop-layer{display:none}
+#farmScreen.app.farm-home.is-cleared .farm-free-crop-layer{z-index:15}
 #farmScreen.app.farm-home {
   --hud-ink: #3d2b23;
   --hud-paper: #f2d49c;

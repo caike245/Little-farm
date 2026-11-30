@@ -19,13 +19,15 @@ function renderCleanupScene(){
       const startButton=document.getElementById("startGameButton");startButton.disabled=false;startButton.classList.remove("is-disabled");
       const inventoryTotal=Object.values(farmState.seeds).reduce((a,b)=>a+(Number(b)||0),0);const invCount=document.getElementById("farmInventoryCount");if(invCount)invCount.textContent=String(inventoryTotal+Object.values(farmState.harvestInventory||{}).reduce((a,b)=>a+(Number(b)||0),0));
       const hasOpenBed=farmState.clearedPlots.some((cleared,index)=>cleared&&!farmState.plots[index]);
-      const canPlant=hasOpenBed&&CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0);
+      const hasSeeds=CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0);
+      const canPlant=hasOpenBed&&hasSeeds;
       const canClearPlot=farmState.clearedPlots.some((cleared,index)=>!cleared&&!farmState.plots[index]);
-      const startCopy={"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",full:"Canteiros ocupados"},en:{plant:"Play planting",clear:"Clear a bed",shop:"Buy seeds",full:"Beds occupied"},zh:{plant:"开始种植",clear:"清理菜床",shop:"购买种子",full:"菜床已占用"}}[language]||{"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",full:"Canteiros ocupados"}}["pt-BR"];
-      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:canClearPlot?startCopy.clear:hasOpenBed?startCopy.shop:startCopy.full;startLabel.dataset.label=startLabel.textContent;
+      const startCopy={"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",field:"Plantar no terreno",full:"Canteiros ocupados"},en:{plant:"Play planting",clear:"Clear a bed",shop:"Buy seeds",field:"Plant in the field",full:"Beds occupied"},zh:{plant:"开始种植",clear:"清理菜床",shop:"购买种子",field:"在田地种植",full:"菜床已占用"}}[language]||{"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",field:"Plantar no terreno",full:"Canteiros ocupados"}}["pt-BR"];
+      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:canClearPlot?startCopy.clear:hasOpenBed?startCopy.shop:hasSeeds?startCopy.field:startCopy.full;startLabel.dataset.label=startLabel.textContent;
       document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       renderFarmRegion();
+      window.updateFreeFieldCrops?.();
     }
     function showFarmToast(message){
       const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");

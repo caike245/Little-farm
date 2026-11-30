@@ -16,7 +16,7 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=7;
+    const FARM_SAVE_VERSION=8;
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
     function normalizeFarmSave(saved){
@@ -36,6 +36,13 @@ function renderMissionDetails(){
       for(const crop of CROP_CATALOG)seeds[crop.id]=Math.max(0,Math.floor(Number(storedSeeds[crop.id])||0));
       if(Number(saved.schemaVersion||2)<5&&seeds.carrot===0)seeds.carrot=5;
       const safePlots=plots.map(plot=>{if(!plot||!CROP_BY_ID[plot.crop])return null;const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now());return crop.perennial?{crop:plot.crop,plantedAt,fruitReadyAt:Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs)}:{crop:plot.crop,plantedAt};});
+      const fieldCrops=Array.isArray(saved.fieldCrops)?saved.fieldCrops.slice(0,200).flatMap((entry,index)=>{
+        if(!entry||!CROP_BY_ID[entry.crop])return [];
+        const crop=CROP_BY_ID[entry.crop],plantedAt=Math.max(0,Number(entry.plantedAt)||Date.now());
+        const safe={id:String(entry.id||`field-crop-${index}`).slice(0,80),x:Math.max(0,Math.min(100,Number(entry.x)||0)),y:Math.max(0,Math.min(100,Number(entry.y)||0)),crop:crop.id,plantedAt};
+        if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
+        return [safe];
+      }):[];
       const clearedPlots=Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>legacyPhase>10||!!safePlots[i]);
       const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
       return {
@@ -47,7 +54,7 @@ function renderMissionDetails(){
         debrisRemaining,unlockedRegions:unlocked,
         regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",
         seeds,selectedCrop,
-        plots:safePlots,clearedPlots,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
+        plots:safePlots,clearedPlots,fieldCrops,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
       };
     }
     function loadFarmState(){

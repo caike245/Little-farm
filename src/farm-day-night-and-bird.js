@@ -13,7 +13,7 @@
  };
  const schedule=()=>{timer=setTimeout(visit,18000+Math.random()*18000);};
  const visit=()=>{
-   if(!farm.isConnected||farm.hidden){schedule();return;}
+   if(!farm.isConnected||farm.hidden||farm.classList.contains("screen-hidden")||document.hidden){schedule();return;}
    const [x,y]=safeSpot(),fromRight=Math.random()>.5,sign=fromRight?1:-1;
    bird.hidden=false;bird.classList.remove("is-perched");bird.style.left=x+"%";bird.style.top=y+"%";bird.style.transform="scaleX("+(fromRight?-1:1)+")";
    bird.animate([{translate:(sign*110)+"vw -12px",opacity:0},{translate:"0 0",opacity:1}],{duration:2200,easing:"cubic-bezier(.2,.72,.25,1)",fill:"forwards"}).onfinish=()=>{
