@@ -1,7 +1,7 @@
 # Progresso e decisões — Little Farm
 
 ## Direção atual
-A fazenda nova começa como terreno natural abandonado. O arco inicial tem 10 fases de limpeza; galinheiro, curral, pomar e celeiro aparecem apenas como áreas reservadas, sem construções. Depois da limpeza, surge a área com 12 canteiros; cada um pode ser limpo e plantado sem esperar os demais. Não há animais ou edifícios prontos na região inicial.
+A fazenda nova começa como terreno natural abandonado. O arco inicial tem 10 fases de limpeza; galinheiro, curral, pomar e celeiro aparecem apenas como áreas reservadas, sem construções. Depois da fase 10, surge a área com um canteiro liberado. Até 11 canteiros adicionais podem ser comprados em sequência na loja por 100 moedas cada; os comprados já ficam limpos e prontos para plantio. Não há animais ou edifícios prontos na região inicial.
 
 ## Estado implementado
 O HTML mantém o Match-3 8×8 com toque/arraste, gravidade, cascatas e áudio. O HUD mobile tem estrela de nível, XP, objetivo com sprite, dado de jogadas restantes e placa tocável na trilha. A barra de XP avança da esquerda para a direita. A limpeza é individual para cada canteiro e o salvamento local funciona no modo convidado, com opção de continuar ou começar do zero. Ao tocar em canteiro limpo, a pessoa escolhe uma semente que já tem; a loja compra sementes e o botão Inventário mostra o estoque. Os sprites de lixo, ferramentas, culturas e pacotes são rasterizados no estilo da fazenda.
@@ -13,7 +13,7 @@ O plantio e a colheita agora são modos próprios do Match-3:
 - Frutas permanecem no canteiro após a colheita e entram no tempo de regrowth. Legumes são colhidos uma vez e deixam o canteiro livre.
 - Catálogo com 10 frutas e 10 legumes, desbloqueados por nível entre 1 e 10. No nível 1 só a cenoura está liberada; maçã fica disponível no nível 6.
 
-A loja, os lotes e as peças usam sprites inteiros com `contain`; canteiros vazios, fases da cenoura e macieira têm imagens dedicadas. O salvamento migra para o esquema 7 e guarda culturas, sementes, horários, canteiros já limpos e progresso de convidado. A fazenda nova começa com cinco sementes de cenoura.
+A loja, os lotes e as peças usam sprites inteiros com `contain`; canteiros vazios, fases da cenoura e macieira têm imagens dedicadas. O salvamento migra para o esquema 9 e mantém 12 posições estáveis nos arrays de canteiros, além de guardar culturas, sementes, horários e progresso de convidado. Canteiros liberados no editor mantêm posição no arquivo de cenário. A fazenda nova começa com cinco sementes de cenoura.
 
 ## Próxima ordem de trabalho
 1. Ajustar preços, tempos de crescimento e recompensas após partidas de balanceamento.
