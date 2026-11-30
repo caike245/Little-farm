@@ -5,11 +5,8 @@ function startCurrentPhase(){
         const preferredCrop=farmState.selectedCrop||"carrot";
         const cropId=(farmState.seeds[preferredCrop]||0)>0?preferredCrop:CROP_CATALOG.find(crop=>(farmState.seeds[crop.id]||0)>0)?.id;
         if(plotIndex>=0&&cropId){startPlantingRun(plotIndex,cropId);return;}
-        const dirtyPlot=farmState.clearedPlots.findIndex((cleared,index)=>!cleared&&!farmState.plots[index]);
-        if(dirtyPlot>=0){startPlotCleaningRun(dirtyPlot);return;}
-        if(plotIndex>=0){openSeedShop();return;}
-        if(cropId){showFarmToast(({"pt-BR":"Toque em um trecho vazio de grama ou terra para plantar.",en:"Tap an empty patch of grass or soil to plant.",zh:"点击空旷的草地或土壤进行种植。"})[language]||"Toque em um trecho vazio de grama ou terra para plantar.");return;}
-        showFarmToast(({"pt-BR":"Todos os canteiros estão ocupados.",en:"All garden beds are occupied.",zh:"所有菜床都已占用。"})[language]||"Todos os canteiros estão ocupados.");
+        // Locked beds are purchased in the shop, never cleaned as part of phase replay.
+        openSeedShop();
         return;
       }
       pendingPlotClean=null;pendingPlant=null;pendingHarvest=null;gameMode="cleanup";
