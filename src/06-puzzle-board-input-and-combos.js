@@ -243,26 +243,41 @@ function randomInitialBoard(){
     }
     async function playSwap(a,b){
       if(busy||finished)return;
-      busy=true;selected=-1;playSwapSound();swapInGrid(a,b);
-      await animateSwapVisual(a,b);
-      const matches=findMatches();
-      if(matches.size===0){
-        swapInGrid(a,b);await returnSwapVisual(a,b);render();busy=false;
-        playTone(246.94,.1,.035,"sine");setStatus("invalid");
-        return;
+      busy=true;selected=-1;
+      try{
+        playSwapSound();swapInGrid(a,b);
+        await animateSwapVisual(a,b);
+        if(quitRun)return;
+        const matches=findMatches();
+        if(matches.size===0){
+          swapInGrid(a,b);await returnSwapVisual(a,b);render();
+          playTone(246.94,.1,.035,"sine");setStatus("invalid");
+          return;
+        }
+        moves--;updateHud();setStatus("good");
+        if(gameMode==="harvest"&&[...matches.keys()].some(i=>grid[i].type==="bug")){
+          for(const i of matches.keys())if(grid[i].type==="bug")boardEl.children[i]?.classList.add("bug-hit");
+          playTone(164.81,.35,.12,"sawtooth");await sleep(260);
+          if(!quitRun)finish(false,"bug");
+          return;
+        }
+        const resolved=await resolveBoard(matches,b);
+        if(quitRun)return;
+        if(!resolved){finish(false,"bug");return;}
+        if(missionComplete()){finish(true);return;}
+        if(moves<=0){finish(false);return;}
+        if(!hasAvailableMove())shuffleBoard();
+        else setStatus("continue");
+      }catch(error){
+        console.error("Match-3 move failed",error);
+        if(!quitRun&&!finished){
+          grid=grid.map(item=>item||tile());
+          if(findMatches().size||!hasAvailableMove())shuffleBoard();
+          else{render();updateHud();setStatus("continue");}
+        }
+      }finally{
+        busy=false;
       }
-      moves--;updateHud();setStatus("good");
-      if(gameMode==="harvest"&&[...matches.keys()].some(i=>grid[i].type==="bug")){
-        for(const i of matches.keys())if(grid[i].type==="bug")boardEl.children[i]?.classList.add("bug-hit");
-        playTone(164.81,.35,.12,"sawtooth");await sleep(260);busy=false;finish(false,"bug");return;
-      }
-      const resolved=await resolveBoard(matches,b);
-      busy=false;
-      if(!resolved){finish(false,"bug");return;}
-      if(missionComplete()){finish(true);return;}
-      if(moves<=0){finish(false);return;}
-      if(!hasAvailableMove()){shuffleBoard();}
-      else setStatus("continue");
     }
     function showCombo(chain){
       const banner=document.getElementById("comboBanner"),number=document.getElementById("comboNumber");
@@ -366,7 +381,7 @@ function randomInitialBoard(){
       for(const group of groups){
          if(grid[group[0]].type==="goldenCrop"&&group.length>=3)rewards++;
       }
-      if(rewards){farmState.coins+=rewards*10;grantFarmXp(rewards*4);showGoldenCoinPopup();updateFarmScreen();}
+      if(rewards){farmState.coins+=rewards*10;grantFarmXp(rewards*4);showGoldenCoinPopup();document.getElementById("gameCoinCount").textContent=farmState.coins;}
     }
     async function resolveBoard(firstMatches,preferred){
       let matchMap=firstMatches, preferredCell=preferred, loops=0;
@@ -389,7 +404,7 @@ function randomInitialBoard(){
         const boardButtons=[...boardEl.children];
         for(const i of clearSet){
           const item=grid[i],before=collected;
-          if(gameMode==="harvest"&&item.type==="coin"){farmState.coins+=1;saveFarmState();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;}
+          if(gameMode==="harvest"&&item.type==="coin"){farmState.coins+=1;document.getElementById("gameCoinCount").textContent=farmState.coins;}
           if(gameMode==="cleanup"){
             const relevant=pendingPlotClean!==null?true:(activePhase<=5?item.type===activeTarget:true);
             if(relevant){collected++;if(pendingPlotClean===null){farmState.debrisRemaining[item.type]=Math.max(0,(farmState.debrisRemaining[item.type]||0)-1);farmState.phaseProgress=Math.min(farmState.phaseGoal,(Number(farmState.phaseProgress)||0)+1);}}
@@ -399,7 +414,6 @@ function randomInitialBoard(){
           if(collected>before)flySprite(boardButtons[i],gameMode==="plant"?document.querySelector('#missionDetail [data-kind="'+item.type+'"]'):goalIcon,tileSpriteUri(item));
           if(boardButtons[i])boardButtons[i].classList.add("clearing");
         }
-        renderCleanupScene();renderFarmRegion();
         grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
         playClearSound(clearSet.size,loops);
         updateHud(); await sleep(340);
@@ -422,7 +436,7 @@ function randomInitialBoard(){
       if(loops>=20){grid=randomInitialBoard();render();setStatus("reshuffled");}
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
       for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
-      localStorage.setItem("littleFarmProgressV2",JSON.stringify(farmState));updateFarmScreen();
+      persistFarmState();
       return true;
     }
     function shuffleBoard(){
@@ -445,6 +459,7 @@ function randomInitialBoard(){
       Object.assign(icon.style,{width:size+"px",height:size+"px",left:a.x+(a.width-size)/2+"px",top:a.y+(a.height-size)/2+"px"});
       document.body.append(icon);
       const dx=b.x+b.width/2-a.x-a.width/2,dy=b.y+b.height/2-a.y-a.height/2;
+      if(typeof icon.animate!=="function"){icon.remove();return;}
       const motion=icon.animate([{opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(.45)",opacity:.4}],{duration:400,delay,fill:"both"});
       motion.onfinish=()=>icon.remove();
     }

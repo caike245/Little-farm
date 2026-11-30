@@ -84,7 +84,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("closeSeedShop").addEventListener("click",closeSeedShop);
     document.getElementById("seedShop").addEventListener("click",event=>{if(event.target===event.currentTarget)closeSeedShop();});
     updateFreeFieldCrops();
-    setInterval(()=>{if(farmState.phase>CLEANUP_PHASES)updatePlantingPlots();updateFreeFieldCrops();},1000);
+    setInterval(()=>{if(farmScreen.classList.contains("screen-hidden"))return;if(farmState.phase>CLEANUP_PHASES)updatePlantingPlots();updateFreeFieldCrops();},1000);
 
     document.getElementById("startGameButton").addEventListener("click",startCurrentPhase);
     document.getElementById("phaseTrailSign").addEventListener("click",startCurrentPhase);
