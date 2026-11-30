@@ -10,7 +10,7 @@
     ['soil','Terra'],['water_tile','Água']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
   const nature = [
-    ['pine_tree','Pinheiro'],['flower_bush','Arbusto florido']
+    ['pine_tree','Pinheiro'],['maple_tree','Árvore de bordo'],['flower_bush','Arbusto florido'],['stump','Toco']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/nature/${id}.png`}));
   const buildings = [
     ['farmhouse','Casa da fazenda'],['wood_cabin','Cabana'],['red_barn','Celeiro'],['chicken_coop','Galinheiro'],
@@ -28,7 +28,18 @@
   ].map(([id,label,src]) => ({id,label,src}));
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
-  Object.values(catalogs).flat().forEach(item=>{item.src=window.littleFarmPixelAssets?.[item.src]||item.src;});
+  const orchardSources={
+    grass_a:'grass.webp',grass_b:'grass.webp',grass_clover:'grass.webp',grass_flower:'grass.webp',
+    path_vertical:'path.webp',path_horizontal:'path.webp',path_cross:'path.webp',soil:'earth.webp',water_tile:'water.webp',
+    pine_tree:'pine.webp',maple_tree:'maple.webp',flower_bush:'shrub.webp',stump:'stump.webp',
+    farmhouse:'cottage.webp',wood_cabin:'cottage.webp',red_barn:'barn.webp',bridge:'bridge.webp',
+    stone:'rocks.webp'
+  };
+  Object.values(catalogs).flat().forEach(item=>{
+    const orchard=orchardSources[item.id];
+    if(orchard)item.src=`assets/sprites/orchard-art/${orchard}`;
+    item.src=window.littleFarmPixelAssets?.[item.src]||item.src;
+  });
   const pathTileIds=new Set(['path_vertical','path_horizontal','path_cross']);
   const terrainTileIds=new Set(terrain.map(item=>item.id));
   const cropAssetIds=new Set([
@@ -44,6 +55,11 @@
     'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',dragPanel:'Mover painel',minimizePanel:'Minimizar editor',restorePanel:'Reabrir editor',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
     en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',dragPanel:'Move editor panel',minimizePanel:'Minimize editor',restorePanel:'Reopen editor',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
     zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',buildings:'建筑',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备'}
+  };
+  const ASSET_LABELS={
+    'pt-BR':{maple_tree:'Árvore de bordo',stump:'Toco'},
+    en:{maple_tree:'Maple tree',stump:'Stump'},
+    zh:{maple_tree:'枫树',stump:'树桩'}
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
 
@@ -61,6 +77,13 @@
     return {
       tiles,
       objects:[
+        {id:'forest-pine-nw',asset:'pine_tree',x:0,y:1,w:23,h:27,z:2},
+        {id:'forest-maple-ne',asset:'maple_tree',x:75,y:0,w:24,h:24,z:2},
+        {id:'forest-pine-sw',asset:'pine_tree',x:0,y:66,w:22,h:26,z:2},
+        {id:'forest-maple-se',asset:'maple_tree',x:77,y:73,w:22,h:23,z:2},
+        {id:'forest-shrub-n',asset:'flower_bush',x:22,y:1,w:15,h:12,z:3},
+        {id:'forest-shrub-s',asset:'flower_bush',x:63,y:85,w:14,h:11,z:3},
+        {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
         {id:'wild-bush-right',asset:'flower_bush',x:79,y:20,w:18,h:15,z:5},
         {id:'wild-bush-left',asset:'flower_bush',x:1,y:77,w:18,h:14,z:5},
         {id:'debris-stone',asset:'stone',debris:'stone',x:23,y:68,w:10,h:8,z:7},
@@ -249,6 +272,20 @@
       }
       return image.complete&&image.naturalWidth?image:null;
     };
+    const fillTexturedNetwork=(asset,path,fallback)=>{
+      terrainContext.save();terrainContext.clip(path);
+      const image=getTexture(asset);
+      let pattern=null;
+      if(image&&terrainContext.createPattern){
+        pattern=terrainContext.createPattern(image,'repeat');
+        if(pattern&&pattern.setTransform&&window.DOMMatrix){
+          pattern.setTransform(new DOMMatrix().scale(1/image.naturalWidth,1/image.naturalHeight));
+        }else pattern=null;
+      }
+      terrainContext.fillStyle=pattern||fallback;
+      terrainContext.fillRect(0,0,COLS,ROWS);
+      terrainContext.restore();
+    };
     state.tiles.forEach((asset,index)=>{
       const col=index%COLS,row=Math.floor(index/COLS);
       if(asset==='grass_a'){
@@ -298,6 +335,7 @@
     terrainContext.fill(shallows);
     terrainContext.fillStyle='#307e94';
     terrainContext.fill(innerWater);
+    fillTexturedNetwork('water_tile',innerWater,'#307e94');
 
     // Paint highlights in whole canvas pixels across the connected water mask.
     terrainContext.save();
@@ -320,6 +358,7 @@
     terrainContext.fill(outerPath);
     terrainContext.fillStyle='#c89b5d';
     terrainContext.fill(innerPath);
+    fillTexturedNetwork('path_horizontal',innerPath,'#c89b5d');
     terrainContext.save();
     terrainContext.clip(innerPath);
     terrainContext.setTransform(1,0,0,1,0,0);
@@ -344,6 +383,7 @@
       const sprite=document.createElement('img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
+      if(['pine_tree','maple_tree','flower_bush','stump','farmhouse','wood_cabin','red_barn','bridge','stone'].includes(object.asset))sprite.style.objectFit='contain';
       sprite.style.left=`${object.x}%`; sprite.style.top=`${object.y}%`;
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
       if(object.id===selectedObjectId) sprite.classList.add('is-selected');
@@ -365,7 +405,7 @@
       button.type='button'; button.className='world-editor-asset'; button.dataset.asset=item.id;
       button.setAttribute('aria-pressed',String(item.id===selectedAsset));
       const img=document.createElement('img'); img.src=item.src; img.alt=''; img.draggable=false;
-      const label=document.createElement('span'); label.textContent=item.label;
+      const label=document.createElement('span'); label.textContent=(ASSET_LABELS[language]||ASSET_LABELS['pt-BR'])[item.id]||item.label;
       button.append(img,label); palette.append(button);
     }
   }

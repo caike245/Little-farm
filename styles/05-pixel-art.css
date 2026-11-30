@@ -15,3 +15,11 @@ body {
 #seedShop img {
   image-rendering: pixelated;
 }
+
+#farmScreen.app.farm-home #farmInventoryButton #farmInventoryIcon,
+.shop-inventory-link .shop-inventory-icon {
+  background-image: url("../assets/sprites/orchard-art/seed-pouch.webp")!important;
+  background-size: contain!important;
+  background-position: center!important;
+  background-repeat: no-repeat;
+}

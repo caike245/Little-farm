@@ -25,15 +25,15 @@
 #farmScreen.is-wild .planting-grid{display:none!important}
 #farmScreen.is-wild .farm-sprite-world{background:#75ad49}
 #farmScreen.is-cleared #plantingGrid .plant-plot{
-  background-image:url("../assets/sprites/terrain/soil-pixel.webp")!important;background-position:center!important;background-size:100% 100%!important;
+  background-image:url("../assets/sprites/orchard-art/soil.webp")!important;background-position:center!important;background-size:contain!important;
   background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
 }
 #farmScreen.is-cleared #plantingGrid .plant-plot:before{display:none!important}
-#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/sprites/terrain/soil-pixel.webp")!important}
+#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/sprites/orchard-art/soil.webp")!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
-  background-image:url("../assets/sprites/terrain/soil-pixel.webp")!important;background-position:center!important;
-  background-size:100% 100%!important;background-repeat:no-repeat!important
+  background-image:url("../assets/sprites/orchard-art/soil.webp")!important;background-position:center!important;
+  background-size:contain!important;background-repeat:no-repeat!important
 }
 #farmScreen.is-world-editing .farm-sprite-world{z-index:18;pointer-events:auto;touch-action:none;cursor:crosshair}
 #farmScreen.is-world-editing .farm-object-sprite{pointer-events:auto;cursor:grab;touch-action:none}
@@ -215,8 +215,8 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;he
 
 /* Farm HUD and meadow palette */
 #farmScreen .farm-terrain-layer {
-  background: #809b4a url("../assets/sprites/terrain/meadow-repeat.png") repeat;
-  background-size: 256px;
+  background: #809b4a url("../assets/sprites/orchard-art/grass.webp") repeat;
+  background-size: 192px;
   image-rendering: pixelated;
 }
 #farmScreen.app.farm-home {
