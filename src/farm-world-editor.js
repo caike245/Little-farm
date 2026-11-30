@@ -270,9 +270,11 @@
   }
   function savePlantingPlotPositions() {
     if(!plantingGrid)return;
+    const editing=screen.classList.contains('is-world-editing')&&plantingGrid.classList.contains('is-world-editor-active');
     plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
       const index=Number(plot.dataset.index),position=state.plantingPlots[index];
-      if(position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+      if(editing&&position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+      else{plot.style.removeProperty('left');plot.style.removeProperty('top');}
     });
   }
   function renderTiles() {
