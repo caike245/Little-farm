@@ -622,7 +622,7 @@
   panel.querySelector('.world-editor-file-tools').addEventListener('click',event => {
     const action=event.target.closest('[data-action]')?.dataset.action; if(!action) return;
     if(action==='save') save();
-    if(action==='reset') { state=defaultState();selectedObjectId=null;redraw();save(); }
+    if(action==='reset') { state=defaultState();selectedObjectId=null;redraw();savePlantingPlotPositions();save(); }
     if(action==='export') {
       const blob=new Blob([JSON.stringify({format:'little-farm-world-v1',cols:COLS,rows:ROWS,...state},null,2)],{type:'application/json'});
       const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='little-farm-cenario.json';link.click();
@@ -676,5 +676,5 @@
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
-  window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();},reset:()=>{state=defaultState();redraw();save();},save};
+  window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();savePlantingPlotPositions();},reset:()=>{state=defaultState();redraw();savePlantingPlotPositions();save();},save};
 })();
