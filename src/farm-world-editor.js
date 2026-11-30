@@ -28,6 +28,7 @@
   ].map(([id,label,src]) => ({id,label,src}));
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
+  Object.values(catalogs).flat().forEach(item=>{item.src=window.littleFarmPixelAssets?.[item.src]||item.src;});
   const pathTileIds=new Set(['path_vertical','path_horizontal','path_cross']);
   const terrainTileIds=new Set(terrain.map(item=>item.id));
   const cropAssetIds=new Set([
@@ -40,9 +41,9 @@
     return cropAssetIds.has(id)||/^crop[-_]/.test(id)||/(?:^|[_-])(?:crop|plant|seedling|field|bed)(?:$|[_-])/.test(id);
   }
   const EDITOR_COPY={
-    'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
-    en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
-    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',terrain:'地面',nature:'自然',buildings:'建筑',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备'}
+    'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',dragPanel:'Mover painel',minimizePanel:'Minimizar editor',restorePanel:'Reabrir editor',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
+    en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',dragPanel:'Move editor panel',minimizePanel:'Minimize editor',restorePanel:'Reopen editor',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
+    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',buildings:'建筑',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备'}
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
 
@@ -160,7 +161,12 @@
   panel.className='world-editor-panel'; panel.id='worldEditorPanel'; panel.hidden=true;
   panel.setAttribute('aria-label','Editor do cenário');
   panel.innerHTML = `
-    <header class="world-editor-head"><strong>Editar fazenda</strong><button type="button" class="world-editor-close" id="worldEditorClose" aria-label="Concluir edição">✓</button></header>
+    <header class="world-editor-head">
+      <button type="button" class="world-editor-drag-handle" id="worldEditorDragHandle" aria-label="Mover painel" title="Mover painel"><span aria-hidden="true">⠿</span></button>
+      <strong>Editar fazenda</strong>
+      <button type="button" class="world-editor-minimize" id="worldEditorMinimize" aria-label="Minimizar editor" title="Minimizar editor">−</button>
+      <button type="button" class="world-editor-close" id="worldEditorClose" aria-label="Concluir edição">✓</button>
+    </header>
     <p class="world-editor-help" id="worldEditorHelp">Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.</p>
     <div class="world-editor-tabs" role="tablist" aria-label="Categorias de sprites">
       <button type="button" class="world-editor-tab" data-category="terrain" aria-selected="true">Terreno</button>
@@ -194,11 +200,22 @@
   const status=panel.querySelector('#worldEditorStatus');
   const help=panel.querySelector('#worldEditorHelp');
   const fileInput=panel.querySelector('#worldEditorFile');
+  const dragHandle=panel.querySelector('#worldEditorDragHandle');
+  const minimizeButton=panel.querySelector('#worldEditorMinimize');
   let statusTimer;
+  let panelDrag=null,panelPositioned=false;
 
   function localizeControls(){
     toggle.textContent=screen.classList.contains('is-world-editing')?editorText('done'):editorText('toggle');
     panel.querySelector('.world-editor-head strong').textContent=editorText('title');
+    const minimized=panel.classList.contains('is-minimized');
+    dragHandle.setAttribute('aria-label',editorText('dragPanel'));dragHandle.title=editorText('dragPanel');
+    minimizeButton.textContent=minimized?'+':'−';
+    minimizeButton.setAttribute('aria-label',editorText(minimized?'restorePanel':'minimizePanel'));
+    minimizeButton.title=editorText(minimized?'restorePanel':'minimizePanel');
+    const closeButton=panel.querySelector('#worldEditorClose');
+    closeButton.setAttribute('aria-label',editorText('done'));closeButton.title=editorText('done');
+    panel.setAttribute('aria-label',editorText('title'));
     help.textContent=editorText('help');status.textContent=editorText('status');
     panel.querySelectorAll('.world-editor-tab').forEach(tab=>tab.textContent=editorText(tab.dataset.category));
     panel.querySelectorAll('.world-editor-tools [data-action]').forEach(button=>button.textContent=editorText(button.dataset.action));
@@ -217,7 +234,7 @@
   function renderTiles() {
     if(!terrainContext) return;
     const rect=terrainLayer.getBoundingClientRect();
-    const width=Math.max(COLS,Math.round(rect.width/2)),height=Math.max(ROWS,Math.round(rect.height/2));
+    const width=Math.max(COLS,Math.round(rect.width/3)),height=Math.max(ROWS,Math.round(rect.height/3));
     if(terrainCanvas.width!==width) terrainCanvas.width=width;
     if(terrainCanvas.height!==height) terrainCanvas.height=height;
     terrainContext.imageSmoothingEnabled=false;
@@ -234,7 +251,13 @@
     };
     state.tiles.forEach((asset,index)=>{
       const col=index%COLS,row=Math.floor(index/COLS);
-      if(asset==='soil'){
+      if(asset==='grass_a'){
+        terrainContext.fillStyle='#a2b35d';
+        for(const [x,y] of [[.23,.27],[.66,.43],[.43,.77]]) {
+          terrainContext.fillRect(col+x,row+y,.09,.035);
+          terrainContext.fillRect(col+x+.04,row+y-.035,.035,.035);
+        }
+      }else if(asset==='soil'){
         const image=getTexture(asset);if(image)terrainContext.drawImage(image,col,row,1,1);
       }else if(asset==='grass_clover'){
         terrainContext.fillStyle='#396b30';terrainContext.fillRect(col+.48,row+.52,.05,.27);
@@ -266,29 +289,47 @@
       return path;
     };
     const waterIds=new Set(['water_tile']);
-    const outerWater=makeNetworkPath(waterIds,.47),innerWater=makeNetworkPath(waterIds,.42);
-    terrainContext.fillStyle='#165b78';terrainContext.fill(outerWater);
-    terrainContext.save();terrainContext.clip(innerWater);
-    const waterGradient=terrainContext.createLinearGradient(0,0,COLS,ROWS);
-    waterGradient.addColorStop(0,'#69d9df');waterGradient.addColorStop(.48,'#26a9c6');waterGradient.addColorStop(1,'#147aa8');
-    terrainContext.fillStyle=waterGradient;terrainContext.fillRect(0,0,COLS,ROWS);
-    terrainContext.lineCap='round';terrainContext.lineWidth=.055;
-    for(let row=-.4;row<ROWS+.5;row+=.34){
-      terrainContext.beginPath();
-      for(let x=-.25;x<=COLS+.25;x+=.25){
-        const y=row+Math.sin(x*2.4+row*3.1+waterPhase)*.075;
-        if(x<0)terrainContext.moveTo(x,y);else terrainContext.lineTo(x,y);
+    const outerWater=makeNetworkPath(waterIds,.47);
+    const shallows=makeNetworkPath(waterIds,.425);
+    const innerWater=makeNetworkPath(waterIds,.35);
+    terrainContext.fillStyle='#244b59';
+    terrainContext.fill(outerWater);
+    terrainContext.fillStyle='#55acac';
+    terrainContext.fill(shallows);
+    terrainContext.fillStyle='#307e94';
+    terrainContext.fill(innerWater);
+
+    // Paint highlights in whole canvas pixels across the connected water mask.
+    terrainContext.save();
+    terrainContext.clip(shallows);
+    terrainContext.setTransform(1,0,0,1,0,0);
+    for(let y=5;y<height;y+=8){
+      for(let x=(y*11)%13;x<width;x+=13){
+        const shimmer=Math.sin(x*.18+y*.12+waterPhase);
+        const waveY=y+Math.round(shimmer*1.4);
+        terrainContext.fillStyle=shimmer>.4?'#88cbbf':'#4c9ead';
+        terrainContext.fillRect(x,waveY,4,1);
+        terrainContext.fillRect(x+4,waveY-1,2,1);
       }
-      terrainContext.strokeStyle='rgba(201,255,239,.36)';terrainContext.stroke();
     }
     terrainContext.restore();
 
-    const pathIds=pathTileIds;
-    const outerPath=makeNetworkPath(pathIds,.30),innerPath=makeNetworkPath(pathIds,.23);
-    terrainContext.fillStyle='#70502e';terrainContext.fill(outerPath);
-    const pathGradient=terrainContext.createLinearGradient(0,0,COLS,ROWS);
-    pathGradient.addColorStop(0,'#d7aa66');pathGradient.addColorStop(1,'#a9793f');
-    terrainContext.fillStyle=pathGradient;terrainContext.fill(innerPath);
+    const outerPath=makeNetworkPath(pathTileIds,.22);
+    const innerPath=makeNetworkPath(pathTileIds,.17);
+    terrainContext.fillStyle='#94663e';
+    terrainContext.fill(outerPath);
+    terrainContext.fillStyle='#c89b5d';
+    terrainContext.fill(innerPath);
+    terrainContext.save();
+    terrainContext.clip(innerPath);
+    terrainContext.setTransform(1,0,0,1,0,0);
+    for(let y=2;y<height;y+=5){
+      for(let x=(y*7)%9;x<width;x+=9){
+        terrainContext.fillStyle=(x+y)%2?'#dfad6c':'#ab7949';
+        terrainContext.fillRect(x,y,2,1);
+      }
+    }
+    terrainContext.restore();
     syncWaterAnimation();
   }
   function renderObjects() {
@@ -332,10 +373,22 @@
   function setEditing(active) {
     screen.classList.toggle('is-world-editing',active);
     panel.hidden=!active;
+    if(active) panel.classList.remove('is-minimized');
     toggle.setAttribute('aria-expanded',String(active));
     localizeControls();
     if(!active) selectedObjectId=null;
     renderObjects();
+    if(active&&panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
+  }
+  function clampEditorPanelToScreen(left,top){
+    if(panel.hidden)return;
+    const bounds=screen.getBoundingClientRect(),rect=panel.getBoundingClientRect();
+    const wantedLeft=Number.isFinite(left)?left:rect.left-bounds.left;
+    const wantedTop=Number.isFinite(top)?top:rect.top-bounds.top;
+    const maxLeft=Math.max(0,bounds.width-rect.width),maxTop=Math.max(0,bounds.height-rect.height);
+    panel.style.left=`${Math.round(clamp(wantedLeft,0,maxLeft))}px`;
+    panel.style.top=`${Math.round(clamp(wantedTop,0,maxTop))}px`;
+    panel.style.right='auto';panel.style.bottom='auto';
   }
   function positionFromEvent(event) {
     const rect=world.getBoundingClientRect();
@@ -493,6 +546,31 @@
       state.objects=state.objects.filter(object=>object.id!==selectedObjectId);selectedObjectId=null;renderObjects();save();
     }
   });
+  dragHandle.addEventListener('pointerdown',event=>{
+    if(event.button>0||panel.hidden)return;
+    event.preventDefault();
+    const rect=panel.getBoundingClientRect();
+    panelDrag={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};
+    panelPositioned=true;
+    dragHandle.setPointerCapture?.(event.pointerId);
+  });
+  dragHandle.addEventListener('pointermove',event=>{
+    if(!panelDrag||panelDrag.pointerId!==event.pointerId)return;
+    event.preventDefault();
+    const bounds=screen.getBoundingClientRect();
+    clampEditorPanelToScreen(event.clientX-bounds.left-panelDrag.offsetX,event.clientY-bounds.top-panelDrag.offsetY);
+  });
+  const finishPanelDrag=event=>{
+    if(panelDrag?.pointerId===event.pointerId)panelDrag=null;
+  };
+  dragHandle.addEventListener('pointerup',finishPanelDrag);
+  dragHandle.addEventListener('pointercancel',finishPanelDrag);
+  minimizeButton.addEventListener('click',()=>{
+    panel.classList.toggle('is-minimized');
+    localizeControls();
+    if(panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
+  });
+  window.addEventListener('resize',()=>{if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();});
   localizeControls();redraw();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);

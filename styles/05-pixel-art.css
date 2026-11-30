@@ -1,0 +1,17 @@
+/* Raster assets are authored at a smaller native resolution. Keep their pixels sharp. */
+body {
+  image-rendering: pixelated;
+}
+#farmScreen .world-editor-asset img,
+#farmScreen .farm-terrain-canvas,
+#farmScreen .farm-object-sprite,
+#farmScreen .farm-terrain-layer,
+#farmScreen .crop-sprout,
+#farmScreen .plot-art,
+#farmInventoryIcon,
+.shop-inventory-icon,
+#farmInventory img,
+#seedPicker img,
+#seedShop img {
+  image-rendering: pixelated;
+}
