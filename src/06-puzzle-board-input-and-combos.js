@@ -472,6 +472,7 @@ function randomInitialBoard(){
           rewardCoins=8;rewardXp=35;farmState.coins+=rewardCoins;grantFarmXp(rewardXp);
           farmState.phase=Math.min(CLEANUP_PHASES+1,farmState.phase+1);
           farmState.phaseProgress=0;
+          if(farmState.phase>CLEANUP_PHASES&&!farmState.clearedPlots.some(Boolean))farmState.clearedPlots[0]=true;
           farmState.phaseGoal=farmState.phase<=CLEANUP_PHASES?8+Math.min(6,farmState.phase-1):0;
           saveFarmState();resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("phase10Title"):cleanupText("winTitle");
           resultText=farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):cleanupText("winText");
