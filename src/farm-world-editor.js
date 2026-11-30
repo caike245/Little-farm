@@ -7,20 +7,18 @@
   const terrain = [
     ['grass_a','Grama clara'],['grass_b','Grama'],['grass_clover','Trevo'],['grass_flower','Flores'],
     ['path_vertical','Trilha vertical'],['path_horizontal','Trilha horizontal'],['path_cross','Cruzamento'],
-    ['soil','Terra'],['water_tile','Água'],['wheat_field','Trigo']
+    ['soil','Terra'],['water_tile','Água']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
   const nature = [
-    ['pine_tree','Pinheiro'],['apple_tree','Macieira'],['apple_tree_blossom','Macieira florida'],['flower_bush','Arbusto florido']
+    ['pine_tree','Pinheiro'],['flower_bush','Arbusto florido']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/nature/${id}.png`}));
   const buildings = [
     ['farmhouse','Casa da fazenda'],['wood_cabin','Cabana'],['red_barn','Celeiro'],['chicken_coop','Galinheiro'],
-    ['well','Poço'],['bridge','Ponte'],['pond','Lago'],['windmill','Moinho'],['sunflower_bed','Girassóis']
+    ['well','Poço'],['bridge','Ponte'],['pond','Lago'],['windmill','Moinho']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/buildings/${id}.png`}));
   const details = [
-    ['grass_a','Grama livre'],['grass_b','Grama variada'],['path_vertical','Trilha vertical'],['path_horizontal','Trilha horizontal'],
-    ['path_cross','Cruzamento'],['fence_horizontal','Cerca horizontal'],
+    ['grass_a','Grama livre'],['grass_b','Grama variada'],['fence_horizontal','Cerca horizontal'],
     ['fence_vertical','Cerca vertical'],['gate','Portão'],['grass_flower','Tufo florido'],['grass_clover','Tufo de trevo'],
-    ['carrot_bed','Canteiro de cenoura'],['cabbage_bed','Canteiro de repolho']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
   const cleanup = [
     ['stone','Pedra','assets/sprites/debris/stone.png'],['branch','Galho','assets/sprites/debris/branch.png'],
@@ -30,6 +28,17 @@
   ].map(([id,label,src]) => ({id,label,src}));
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
+  const pathTileIds=new Set(['path_vertical','path_horizontal','path_cross']);
+  const terrainTileIds=new Set(terrain.map(item=>item.id));
+  const cropAssetIds=new Set([
+    'apple_tree','apple_tree_blossom','wheat_field','sunflower_bed','carrot_bed','cabbage_bed',
+    'apple','banana','blueberry','broccoli','cabbage','carrot','cherry','corn','cucumber','eggplant',
+    'grapes','onion','orange','peach','pear','pepper','pineapple','potato','pumpkin','strawberry','tomato','watermelon'
+  ]);
+  function isCropAsset(asset) {
+    const id=String(asset||'').toLowerCase();
+    return cropAssetIds.has(id)||/^crop[-_]/.test(id)||/(?:^|[_-])(?:crop|plant|seedling|field|bed)(?:$|[_-])/.test(id);
+  }
   const EDITOR_COPY={
     'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
     en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
@@ -46,6 +55,8 @@
     [[3,0],[2,1],[5,1],[0,3],[3,4],[5,4],[2,5],[4,6],[0,7],[5,8]].forEach(([c,r]) => set(c,r,'grass_flower'));
     // A continuous creek follows the right edge. The renderer rounds only its exposed corners.
     [[5,0],[5,1],[5,2],[5,3],[4,3],[4,4],[4,5],[3,5],[3,6],[3,7],[4,7],[5,7]].forEach(([c,r]) => set(c,r,'water_tile'));
+    // A short dirt path is connected across dry ground and stays clear of the creek.
+    [[0,4,'path_horizontal'],[1,4,'path_horizontal'],[2,4,'path_horizontal']].forEach(([c,r,id]) => set(c,r,id));
     return {
       tiles,
       objects:[
@@ -64,24 +75,35 @@
 
   function validState(value) {
     if (!value || !Array.isArray(value.tiles) || !Array.isArray(value.objects)) return null;
-    // Older saves alternated full ponds with a one-way bank sprite, which made
-    // the river look like disconnected square islands. Normalize both to water;
-    // the neighbor-aware renderer draws the shoreline contour around each body.
     const safeTiles = Array.from({length:COLS * ROWS},(_,i) => {
       const raw=value.tiles[i];
-      return raw==='water_bank'?'water_tile':catalog.has(raw)?raw:'grass_a';
+      if(raw==='water_bank') return 'water_tile';
+      if(isCropAsset(raw)) return 'grass_b';
+      return terrainTileIds.has(raw)?raw:'grass_b';
     });
-    const safeObjects = value.objects.filter(o => o && catalog.has(o.asset)
-      // Older default saves added a house automatically after cleanup. Clearing land
-      // must not construct buildings; keep only buildings placed by the player.
-      && !(o.asset==='farmhouse' && (o.id==='world-house' || o.stage==='cleared'))
-      // Tree sprites belong to planted crops, which are rendered with their plots.
-      && !['pine_tree','apple_tree','apple_tree_blossom'].includes(o.asset)).slice(0,250).map((o,i) => ({
-      id:String(o.id || `world-${i}`), asset:o.asset,
-      x:clamp(Number(o.x),0,99), y:clamp(Number(o.y),0,99),
-      w:clamp(Number(o.w),3,55), h:clamp(Number(o.h),3,45), z:clamp(Number(o.z)||1,1,99),
-      stage:o.stage==='cleared'?'cleared':'always',debris:catalog.has(o.debris)?o.debris:null
-    }));
+    const safeObjects=[];
+    value.objects.forEach((o,i) => {
+      if(!o) return;
+      const asset=o.asset==='water_bank'?'water_tile':o.asset;
+      if(isCropAsset(asset)) return;
+      // Older saves placed terrain as free sprites. Fold it back into the tile map.
+      if(terrainTileIds.has(asset)){
+        const x=clamp(Number(o.x)+Number(o.w||0)/2,0,99),y=clamp(Number(o.y)+Number(o.h||0)/2,0,99);
+        const col=Math.min(COLS-1,Math.floor(x*COLS/100)),row=Math.min(ROWS-1,Math.floor(y*ROWS/100));
+        safeTiles[row*COLS+col]=asset;
+        return;
+      }
+      if(!catalog.has(asset)) return;
+      // Old auto-built farmhouses used world-house or the cleared phase marker.
+      if(asset==='farmhouse'&&(o.id==='world-house'||o.stage==='cleared')) return;
+      safeObjects.push({
+        id:String(o.id||`world-${i}`),asset,
+        x:clamp(Number(o.x),0,99),y:clamp(Number(o.y),0,99),
+        w:clamp(Number(o.w),3,55),h:clamp(Number(o.h),3,45),z:clamp(Number(o.z)||1,1,99),
+        stage:o.stage==='cleared'?'cleared':'always',debris:catalog.has(o.debris)?o.debris:null
+      });
+    });
+    safeObjects.splice(250);
     return {tiles:safeTiles,objects:safeObjects};
   }
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
@@ -93,7 +115,7 @@
       if(normalized){
         state=normalized;
         // Persist the visual fix and remove obsolete decorative trees in the saved scene.
-        if(savedWorld.tiles?.includes('water_bank')||normalized.objects.length!==savedWorld.objects.length)
+        if(JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||normalized.objects.length!==savedWorld.objects.length)
           localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
       }
     }
@@ -109,6 +131,26 @@
   const terrainLayer = world.querySelector('#farmTerrainLayer');
   const objectLayer = world.querySelector('#farmObjectLayer');
   const nightOverlay = world.querySelector('.farm-world-night-overlay');
+  const terrainCanvas=document.createElement('canvas');
+  terrainCanvas.className='farm-terrain-canvas';terrainCanvas.id='farmTerrainCanvas';
+  terrainCanvas.setAttribute('aria-hidden','true');
+  terrainLayer.append(terrainCanvas);
+  const terrainContext=terrainCanvas.getContext('2d');
+  const terrainTextureCache=new Map();
+  let waterAnimationTimer=null,waterPhase=0;
+  const reducedMotionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function syncWaterAnimation(){
+    const visible=!document.hidden&&screen.getClientRects().length>0&&getComputedStyle(screen).display!=='none';
+    const shouldAnimate=visible&&state.tiles.includes('water_tile')&&!reducedMotionQuery?.matches;
+    if(shouldAnimate&&!waterAnimationTimer){
+      waterAnimationTimer=setInterval(()=>{
+        if(document.hidden||!screen.getClientRects().length){syncWaterAnimation();return;}
+        waterPhase=(waterPhase+.22)%(Math.PI*2);renderTiles();
+      },110);
+    }else if(!shouldAnimate&&waterAnimationTimer){clearInterval(waterAnimationTimer);waterAnimationTimer=null;}
+  }
+  document.addEventListener('visibilitychange',syncWaterAnimation);
+  reducedMotionQuery?.addEventListener?.('change',syncWaterAnimation);
 
   const toggle = document.createElement('button');
   toggle.type='button'; toggle.className='world-editor-toggle'; toggle.id='worldEditorToggle';
@@ -173,29 +215,81 @@
     catch (_) { say('Não foi possível salvar no navegador'); }
   }
   function renderTiles() {
-    terrainLayer.replaceChildren();
-    state.tiles.forEach((asset,index) => {
-      const item=catalog.get(asset) || catalog.get('grass_a');
-      const tile=document.createElement('div');
-      tile.className='farm-terrain-tile';
-      const image=document.createElement('img');image.src=item.src;image.alt='';image.draggable=false;tile.append(image);
-      tile.dataset.index=String(index);
-      const col=index%COLS,row=Math.floor(index/COLS);
-      tile.style.left=`${col*100/COLS}%`; tile.style.top=`${row*100/ROWS}%`;
-      tile.style.width=`${100/COLS}%`; tile.style.height=`${100/ROWS}%`;
-      if(asset==='water_tile') {
-        tile.classList.add('is-water');
-        const waterAt=(x,y)=>x>=0&&x<COLS&&y>=0&&y<ROWS&&state.tiles[y*COLS+x]==='water_tile';
-        const top=!waterAt(col,row-1),right=!waterAt(col+1,row),bottom=!waterAt(col,row+1),left=!waterAt(col-1,row);
-        // Keep diagonal neighbors joined too; soften only the outer shoreline.
-        const radius=(a,b,diagonal)=>a&&b&&!diagonal?'44%':'0';
-        tile.style.setProperty('--water-tl',radius(top,left,waterAt(col-1,row-1)));
-        tile.style.setProperty('--water-tr',radius(top,right,waterAt(col+1,row-1)));
-        tile.style.setProperty('--water-br',radius(bottom,right,waterAt(col+1,row+1)));
-        tile.style.setProperty('--water-bl',radius(bottom,left,waterAt(col-1,row+1)));
+    if(!terrainContext) return;
+    const rect=terrainLayer.getBoundingClientRect();
+    const width=Math.max(COLS,Math.round(rect.width/2)),height=Math.max(ROWS,Math.round(rect.height/2));
+    if(terrainCanvas.width!==width) terrainCanvas.width=width;
+    if(terrainCanvas.height!==height) terrainCanvas.height=height;
+    terrainContext.imageSmoothingEnabled=false;
+    terrainContext.setTransform(width/COLS,0,0,height/ROWS,0,0);
+    terrainContext.clearRect(0,0,COLS,ROWS);
+
+    const getTexture=asset=>{
+      let image=terrainTextureCache.get(asset);
+      if(!image){
+        const item=catalog.get(asset);if(!item)return null;
+        image=new Image();image.onload=()=>renderTiles();image.src=item.src;terrainTextureCache.set(asset,image);
       }
-      terrainLayer.append(tile);
+      return image.complete&&image.naturalWidth?image:null;
+    };
+    state.tiles.forEach((asset,index)=>{
+      const col=index%COLS,row=Math.floor(index/COLS);
+      if(asset==='soil'){
+        const image=getTexture(asset);if(image)terrainContext.drawImage(image,col,row,1,1);
+      }else if(asset==='grass_clover'){
+        terrainContext.fillStyle='#396b30';terrainContext.fillRect(col+.48,row+.52,.05,.27);
+        terrainContext.fillStyle='#76bd45';
+        terrainContext.fillRect(col+.30,row+.48,.17,.13);terrainContext.fillRect(col+.49,row+.34,.16,.13);
+        terrainContext.fillRect(col+.60,row+.49,.14,.12);
+      }else if(asset==='grass_flower'){
+        terrainContext.fillStyle='#367138';terrainContext.fillRect(col+.48,row+.49,.05,.32);
+        terrainContext.fillStyle='#f5d875';terrainContext.fillRect(col+.35,row+.36,.14,.13);
+        terrainContext.fillRect(col+.52,row+.36,.14,.13);terrainContext.fillRect(col+.44,row+.28,.14,.13);
+        terrainContext.fillStyle='#a55264';terrainContext.fillRect(col+.46,row+.39,.10,.10);
+      }
     });
+
+    const makeNetworkPath=(ids,radius)=>{
+    const path=new Path2D();
+      const has=(col,row)=>col>=0&&col<COLS&&row>=0&&row<ROWS&&ids.has(state.tiles[row*COLS+col]);
+      const links=[[1,0],[0,1],[1,1],[-1,1]];
+      state.tiles.forEach((asset,index)=>{
+        if(!ids.has(asset))return;
+        const col=index%COLS,row=Math.floor(index/COLS),cx=col+.5,cy=row+.5;
+        path.moveTo(cx+radius,cy);path.arc(cx,cy,radius,0,Math.PI*2);
+        for(const [dx,dy] of links){
+          if(!has(col+dx,row+dy))continue;
+          const x2=cx+dx,y2=cy+dy,length=Math.hypot(dx,dy),nx=-(dy/length)*radius,ny=(dx/length)*radius;
+          path.moveTo(cx-nx,cy-ny);path.lineTo(x2-nx,y2-ny);path.lineTo(x2+nx,y2+ny);path.lineTo(cx+nx,cy+ny);path.closePath();
+        }
+      });
+      return path;
+    };
+    const waterIds=new Set(['water_tile']);
+    const outerWater=makeNetworkPath(waterIds,.47),innerWater=makeNetworkPath(waterIds,.42);
+    terrainContext.fillStyle='#165b78';terrainContext.fill(outerWater);
+    terrainContext.save();terrainContext.clip(innerWater);
+    const waterGradient=terrainContext.createLinearGradient(0,0,COLS,ROWS);
+    waterGradient.addColorStop(0,'#69d9df');waterGradient.addColorStop(.48,'#26a9c6');waterGradient.addColorStop(1,'#147aa8');
+    terrainContext.fillStyle=waterGradient;terrainContext.fillRect(0,0,COLS,ROWS);
+    terrainContext.lineCap='round';terrainContext.lineWidth=.055;
+    for(let row=-.4;row<ROWS+.5;row+=.34){
+      terrainContext.beginPath();
+      for(let x=-.25;x<=COLS+.25;x+=.25){
+        const y=row+Math.sin(x*2.4+row*3.1+waterPhase)*.075;
+        if(x<0)terrainContext.moveTo(x,y);else terrainContext.lineTo(x,y);
+      }
+      terrainContext.strokeStyle='rgba(201,255,239,.36)';terrainContext.stroke();
+    }
+    terrainContext.restore();
+
+    const pathIds=pathTileIds;
+    const outerPath=makeNetworkPath(pathIds,.30),innerPath=makeNetworkPath(pathIds,.23);
+    terrainContext.fillStyle='#70502e';terrainContext.fill(outerPath);
+    const pathGradient=terrainContext.createLinearGradient(0,0,COLS,ROWS);
+    pathGradient.addColorStop(0,'#d7aa66');pathGradient.addColorStop(1,'#a9793f');
+    terrainContext.fillStyle=pathGradient;terrainContext.fill(innerPath);
+    syncWaterAnimation();
   }
   function renderObjects() {
     objectLayer.replaceChildren();
@@ -203,11 +297,11 @@
     state.objects.forEach(object => {
       const item=catalog.get(object.asset); if(!item) return;
       const phase=typeof farmState==='undefined'?1:farmState.phase;
-      if(!editing && ['pine_tree','apple_tree','apple_tree_blossom'].includes(object.asset)) return;
+      if(!editing && isCropAsset(object.asset)) return;
       if(!editing && object.stage==='cleared' && phase<=10) return;
       if(!editing && object.debris && (phase>10 || Number(farmState?.debrisRemaining?.[object.debris]||0)<=0)) return;
       const sprite=document.createElement('img');
-      sprite.className=`farm-object-sprite${['pine_tree','apple_tree','apple_tree_blossom','flower_bush'].includes(object.asset)?' is-animated':''}`;
+      sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
       sprite.style.left=`${object.x}%`; sprite.style.top=`${object.y}%`;
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
@@ -400,6 +494,8 @@
     }
   });
   localizeControls();redraw();
+  if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
+  else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
   window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();},reset:()=>{state=defaultState();redraw();save();},save};
 })();
