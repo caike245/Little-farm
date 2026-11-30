@@ -89,8 +89,10 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
 #farmScreen .farm-terrain-tile.is-water{
   z-index:2;background:linear-gradient(145deg,#45c8e1,#168dc0 62%,#0874a9);
   border-radius:var(--water-tl) var(--water-tr) var(--water-br) var(--water-bl);
-  box-shadow:inset 0 0 0 1px #d7fbf455
+  box-shadow:none!important;transform:scale(1.015);transform-origin:center
 }
+#farmScreen .farm-terrain-tile.is-water img{transform:scale(1.24);transform-origin:center}
+#farmScreen .farm-terrain-tile.is-water:after{transform:scale(1.24);transform-origin:center}
 #farmScreen .farm-terrain-tile.is-water img,
 #farmScreen .farm-terrain-tile.is-water:after{
   border-radius:var(--water-tl) var(--water-tr) var(--water-br) var(--water-bl)
@@ -121,7 +123,15 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
 #farmScreen.app.farm-home #farmInventoryButton #farmInventoryIcon{
   display:block!important;position:static!important;inset:auto!important;flex:0 0 auto!important;
   width:clamp(26px,7vw,38px)!important;height:clamp(26px,7vw,38px)!important;
-  object-fit:contain!important;opacity:1!important
+  background-image:url("../assets/game-sprites/source/objects-atlas.png")!important;
+  background-position:66.6667% 66.6667%!important;background-size:400% 400%!important;
+  background-repeat:no-repeat!important;opacity:1!important
+}
+.shop-inventory-link{display:flex;align-items:center;justify-content:center;gap:8px}
+.shop-inventory-icon{
+  display:block;width:32px;height:32px;flex:none;
+  background-image:url("../assets/game-sprites/source/objects-atlas.png");
+  background-position:66.6667% 66.6667%;background-size:400% 400%;background-repeat:no-repeat
 }
 #farmScreen.app.farm-home #farmInventoryButtonLabel,
 #farmScreen.app.farm-home #startGameLabel{
@@ -144,6 +154,35 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
   top:20%!important;bottom:auto!important;right:2%!important;left:auto!important;z-index:74!important;
   min-height:44px!important;padding:0 10px!important
 }
+/* Keep the useful farm status, without the oversized logo plaque. */
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand{
+  top:9%!important;width:max-content!important;max-width:76%!important;gap:2px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important
+}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand h1{display:none!important}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand .farm-title{
+  margin:0!important;color:#fff0bd!important;font-size:clamp(10px,2.8vw,12px)!important;
+  text-shadow:0 1px 3px #273c18,0 2px 5px #273c18!important
+}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand #farmZoneProgress{
+  color:#fff5d4!important;font-size:clamp(8px,2.2vw,10px)!important;
+  text-shadow:0 1px 3px #273c18!important
+}
+body main#farmScreen.app.farm-home.is-cleared #farmBrand{
+  display:grid!important;top:12%!important;width:max-content!important;max-width:76%!important;
+  gap:2px!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;transform:translateX(-50%)!important
+}
+body main#farmScreen.app.farm-home.is-cleared #farmBrand h1{display:none!important}
+body main#farmScreen.app.farm-home.is-cleared #farmBrand .farm-title{
+  margin:0!important;color:#fff0bd!important;font-size:clamp(10px,2.8vw,12px)!important;
+  text-shadow:0 1px 3px #273c18,0 2px 5px #273c18!important
+}
+body main#farmScreen.app.farm-home.is-cleared #farmBrand #farmZoneProgress{
+  color:#fff5d4!important;font-size:clamp(8px,2.2vw,10px)!important;
+  text-shadow:0 1px 3px #273c18!important
+}
 /* The scene stylesheet has more specific mobile rules for the cleared farm.
    Reassert the dock layout afterward so the two actions stay together below the plots. */
 body main#farmScreen.app.farm-home.is-cleared #startGameButton{
@@ -156,8 +195,13 @@ body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton{
   left:3.5%!important;right:auto!important;width:38%!important;
   height:clamp(56px,8.5%,78px)!important;min-height:56px!important;max-height:78px!important;z-index:42!important
 }
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton #farmInventoryIcon{display:block!important}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButtonLabel{
+  background:transparent!important;color:inherit!important;border:0!important;padding:0!important
+}
 body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{
-  top:6.5%!important;bottom:auto!important;right:auto!important;left:21%!important;z-index:74!important;
+  top:calc(76% + (24% - max(2.2%,env(safe-area-inset-bottom)) - clamp(56px,8.5%,78px) - clamp(32px,5vh,44px))/2)!important;
+  bottom:auto!important;right:2%!important;left:auto!important;z-index:74!important;
   height:clamp(32px,5vh,44px)!important;min-height:32px!important;
   padding:0 8px!important;font-size:clamp(9px,2.4vw,11px)!important
 }
@@ -173,6 +217,16 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;he
   body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;height:48%!important}
   #farmScreen.app.farm-home:not(.is-cleared) .world-editor-toggle{top:max(20%,96px)!important}
   body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{
-    top:max(8%,calc(25% - clamp(32px,5vh,44px) - 4px))!important
+    top:calc(73% + (27% - max(1.5%,env(safe-area-inset-bottom)) - 56px - clamp(32px,5vh,44px))/2)!important
   }
+}
+
+/* Keep editor controls touchable and let the panel scroll on short screens. */
+#farmScreen .world-editor-close,#farmScreen .world-editor-action,#farmScreen .world-editor-tab{
+  min-height:44px!important;touch-action:manipulation
+}
+#farmScreen .world-editor-close{width:44px!important;height:44px!important}
+#farmScreen .world-editor-panel{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-height:620px){
+  #farmScreen .world-editor-panel{top:max(1%,env(safe-area-inset-top));bottom:max(1%,env(safe-area-inset-bottom));gap:5px;padding:7px}
 }

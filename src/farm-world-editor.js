@@ -7,7 +7,7 @@
   const terrain = [
     ['grass_a','Grama clara'],['grass_b','Grama'],['grass_clover','Trevo'],['grass_flower','Flores'],
     ['path_vertical','Trilha vertical'],['path_horizontal','Trilha horizontal'],['path_cross','Cruzamento'],
-    ['soil','Terra'],['water_tile','Água'],['water_bank','Margem'],['wheat_field','Trigo']
+    ['soil','Terra'],['water_tile','Água'],['wheat_field','Trigo']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
   const nature = [
     ['pine_tree','Pinheiro'],['apple_tree','Macieira'],['apple_tree_blossom','Macieira florida'],['flower_bush','Arbusto florido']
@@ -18,7 +18,7 @@
   ].map(([id,label]) => ({id,label,src:`assets/sprites/buildings/${id}.png`}));
   const details = [
     ['grass_a','Grama livre'],['grass_b','Grama variada'],['path_vertical','Trilha vertical'],['path_horizontal','Trilha horizontal'],
-    ['path_cross','Cruzamento'],['water_tile','Água livre'],['water_bank','Margem'],['fence_horizontal','Cerca horizontal'],
+    ['path_cross','Cruzamento'],['fence_horizontal','Cerca horizontal'],
     ['fence_vertical','Cerca vertical'],['gate','Portão'],['grass_flower','Tufo florido'],['grass_clover','Tufo de trevo'],
     ['carrot_bed','Canteiro de cenoura'],['cabbage_bed','Canteiro de repolho']
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
@@ -31,9 +31,9 @@
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
   const EDITOR_COPY={
-    'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
-    en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
-    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',help:'选择一块素材。点击地面绘制，拖动对象调整位置。',terrain:'地面',nature:'自然',buildings:'建筑',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备'}
+    'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',terrain:'Terreno',nature:'Natureza',buildings:'Construções',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho'},
+    en:{toggle:'Edit scene',done:'Done',title:'Edit farm',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',terrain:'Ground',nature:'Nature',buildings:'Buildings',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device'},
+    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',terrain:'地面',nature:'自然',buildings:'建筑',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备'}
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
 
@@ -68,13 +68,13 @@
     // the river look like disconnected square islands. Normalize both to water;
     // the neighbor-aware renderer draws the shoreline contour around each body.
     const safeTiles = Array.from({length:COLS * ROWS},(_,i) => {
-      const id=catalog.has(value.tiles[i])?value.tiles[i]:'grass_a';
-      return id==='water_bank'?'water_tile':id;
+      const raw=value.tiles[i];
+      return raw==='water_bank'?'water_tile':catalog.has(raw)?raw:'grass_a';
     });
     const safeObjects = value.objects.filter(o => o && catalog.has(o.asset)
       // Older default saves added a house automatically after cleanup. Clearing land
       // must not construct buildings; keep only buildings placed by the player.
-      && !(o.id==='world-house' && o.asset==='farmhouse')
+      && !(o.asset==='farmhouse' && (o.id==='world-house' || o.stage==='cleared'))
       // Tree sprites belong to planted crops, which are rendered with their plots.
       && !['pine_tree','apple_tree','apple_tree_blossom'].includes(o.asset)).slice(0,250).map((o,i) => ({
       id:String(o.id || `world-${i}`), asset:o.asset,
@@ -147,7 +147,7 @@
   `;
   screen.append(panel);
 
-  let category='terrain', selectedAsset='grass_a', selectedObjectId=null, dragging=null;
+  let category='terrain', selectedAsset='grass_a', selectedObjectId=null, dragging=null, painting=null;
   const palette=panel.querySelector('#worldEditorPalette');
   const status=panel.querySelector('#worldEditorStatus');
   const help=panel.querySelector('#worldEditorHelp');
@@ -187,12 +187,12 @@
         tile.classList.add('is-water');
         const waterAt=(x,y)=>x>=0&&x<COLS&&y>=0&&y<ROWS&&state.tiles[y*COLS+x]==='water_tile';
         const top=!waterAt(col,row-1),right=!waterAt(col+1,row),bottom=!waterAt(col,row+1),left=!waterAt(col-1,row);
-        // A corner is rounded only when both of its bordering edges are exposed.
-        const radius=(a,b)=>a&&b?'30%':'0';
-        tile.style.setProperty('--water-tl',radius(top,left));
-        tile.style.setProperty('--water-tr',radius(top,right));
-        tile.style.setProperty('--water-br',radius(bottom,right));
-        tile.style.setProperty('--water-bl',radius(bottom,left));
+        // Keep diagonal neighbors joined too; soften only the outer shoreline.
+        const radius=(a,b,diagonal)=>a&&b&&!diagonal?'44%':'0';
+        tile.style.setProperty('--water-tl',radius(top,left,waterAt(col-1,row-1)));
+        tile.style.setProperty('--water-tr',radius(top,right,waterAt(col+1,row-1)));
+        tile.style.setProperty('--water-br',radius(bottom,right,waterAt(col+1,row+1)));
+        tile.style.setProperty('--water-bl',radius(bottom,left,waterAt(col-1,row+1)));
       }
       terrainLayer.append(tile);
     });
@@ -216,6 +216,7 @@
       if(object.asset==='farmhouse') {
         const lantern=document.createElement('i');
         lantern.className='farm-world-lantern';
+        lantern.dataset.objectLanternFor=object.id;
         lantern.style.left=`${object.x+object.w*.66}%`; lantern.style.top=`${object.y+object.h*.28}%`;
         lantern.style.zIndex=String(object.z+2); objectLayer.append(lantern);
       }
@@ -246,31 +247,61 @@
     const rect=world.getBoundingClientRect();
     return {x:clamp((event.clientX-rect.left)/rect.width*100,0,99),y:clamp((event.clientY-rect.top)/rect.height*100,0,99)};
   }
+  function tileIndexAt(point) {
+    const col=Math.min(COLS-1,Math.floor(point.x*COLS/100));
+    const row=Math.min(ROWS-1,Math.floor(point.y*ROWS/100));
+    return row*COLS+col;
+  }
+  function paintTerrainAt(point) {
+    if(category!=='terrain') return false;
+    const index=tileIndexAt(point);
+    const asset=selectedAsset==='water_bank'?'water_tile':selectedAsset;
+    if(state.tiles[index]===asset) return false;
+    state.tiles[index]=asset;
+    renderTiles();
+    return true;
+  }
+  function paintTerrainSegment(from,to) {
+    if(category!=='terrain') return false;
+    const span=Math.max(Math.abs(to.x-from.x)*COLS/100,Math.abs(to.y-from.y)*ROWS/100);
+    const steps=Math.max(1,Math.ceil(span*2));
+    const asset=selectedAsset==='water_bank'?'water_tile':selectedAsset;
+    let changed=false;
+    for(let step=1;step<=steps;step++){
+      const ratio=step/steps;
+      const index=tileIndexAt({x:from.x+(to.x-from.x)*ratio,y:from.y+(to.y-from.y)*ratio});
+      if(state.tiles[index]!==asset){state.tiles[index]=asset;changed=true;}
+    }
+    if(changed) renderTiles();
+    return changed;
+  }
   function updateObjectElement(object) {
     const el=objectLayer.querySelector(`[data-object-id="${CSS.escape(object.id)}"]`);
     if(!el) return;
     el.style.left=`${object.x}%`; el.style.top=`${object.y}%`;
+    const lantern=objectLayer.querySelector(`[data-object-lantern-for="${CSS.escape(object.id)}"]`);
+    if(lantern){lantern.style.left=`${object.x+object.w*.66}%`;lantern.style.top=`${object.y+object.h*.28}%`;}
   }
   function onPointerDown(event) {
     if(!screen.classList.contains('is-world-editing') || event.button>0) return;
+    const point=positionFromEvent(event);
     const sprite=event.target.closest('.farm-object-sprite');
-    if(sprite) {
-      const object=state.objects.find(value => value.id===sprite.dataset.objectId);
-      if(!object) return;
+    const hitObject=sprite&&state.objects.find(value=>value.id===sprite.dataset.objectId);
+    const object=hitObject||state.objects.slice().sort((a,b)=>b.z-a.z).find(value=>
+      point.x>=value.x&&point.x<=value.x+value.w&&point.y>=value.y&&point.y<=value.y+value.h
+    );
+    if(object) {
       event.preventDefault(); event.stopPropagation();
       selectedObjectId=object.id; renderObjects();
-      dragging={id:object.id,pointerId:event.pointerId};
+      dragging={id:object.id,pointerId:event.pointerId,offsetX:point.x-object.x,offsetY:point.y-object.y};
       world.setPointerCapture?.(event.pointerId);
       return;
     }
-    const tile=event.target.closest('.farm-terrain-tile');
-    if(!tile) return;
     event.preventDefault();
-    const point=positionFromEvent(event);
     if(category==='terrain') {
-      state.tiles[Number(tile.dataset.index)]=selectedAsset;
-      tile.querySelector('img').src=catalog.get(selectedAsset).src;
-      renderTiles();
+      paintTerrainAt(point);
+      painting={pointerId:event.pointerId,lastIndex:tileIndexAt(point),lastPoint:point};
+      world.setPointerCapture?.(event.pointerId);
       save();
     } else {
       const item=catalog.get(selectedAsset);
@@ -283,19 +314,26 @@
         x:clamp(point.x-size.w/2,0,100-size.w),y:clamp(point.y-size.h/2,0,100-size.h),...size,z:10+state.objects.length,
         stage:'always',debris:null};
       state.objects.push(object); selectedObjectId=object.id; renderObjects(); save();
-      help.textContent=`${item.label} colocado. Arraste para ajustar a posição.`;
+      help.textContent=editorText('placed');
     }
   }
   function onPointerMove(event) {
+    if(painting&&painting.pointerId===event.pointerId) {
+      event.preventDefault();
+      const point=positionFromEvent(event),index=tileIndexAt(point);
+      if(index!==painting.lastIndex){if(paintTerrainSegment(painting.lastPoint,point))save();painting.lastIndex=index;painting.lastPoint=point;}
+      return;
+    }
     if(!dragging || dragging.pointerId!==event.pointerId) return;
     event.preventDefault();
     const object=state.objects.find(value => value.id===dragging.id); if(!object) return;
     const point=positionFromEvent(event);
-    object.x=clamp(point.x-object.w/2,0,100-object.w);
-    object.y=clamp(point.y-object.h/2,0,100-object.h);
+    object.x=clamp(point.x-dragging.offsetX,0,100-object.w);
+    object.y=clamp(point.y-dragging.offsetY,0,100-object.h);
     updateObjectElement(object);
   }
   function onPointerUp(event) {
+    if(painting&&painting.pointerId===event.pointerId){painting=null;save();return;}
     if(!dragging || dragging.pointerId!==event.pointerId) return;
     dragging=null; save();
   }
@@ -308,7 +346,7 @@
   panel.querySelectorAll('.world-editor-tab').forEach(button => button.addEventListener('click',() => {
     category=button.dataset.category;
     panel.querySelectorAll('.world-editor-tab').forEach(tab => tab.setAttribute('aria-selected',String(tab===button)));
-    help.textContent=category==='terrain'?'Escolha grama, trilha ou água. Toque em cada quadrado para pintar.':'Escolha um sprite e toque no cenário para colocar. Arraste os objetos para reposicionar.';
+    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp');
     if(category==='terrain' && !catalogs.terrain.some(item => item.id===selectedAsset)) selectedAsset='grass_a';
     if(category!=='terrain' && !catalogs[category].some(item => item.id===selectedAsset)) selectedAsset=catalogs[category][0].id;
     renderPalette();
