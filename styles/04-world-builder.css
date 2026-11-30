@@ -385,3 +385,7 @@ body main#farmScreen.app.farm-home #startGameButton {
   border-radius: 6px;
   box-shadow: inset 0 0 0 2px #ffe5b3, 0 4px #463328;
 }
+
+/* Keep both settings controls above the scene and explicitly touchable. */
+#farmScreen.app.farm-home #farmSettingsButton,
+#puzzleScreen #settingsButton{position:absolute!important;z-index:77!important;pointer-events:auto!important;touch-action:manipulation}
