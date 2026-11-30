@@ -1,0 +1,177 @@
+function renderMissionDetails(){
+      const detail=document.getElementById("missionDetail");if(!detail)return;
+      detail.replaceChildren();detail.classList.toggle("is-harvest",gameMode==="harvest");detail.classList.toggle("is-plant",gameMode==="plant");
+      detail.hidden=gameMode==="cleanup";if(detail.hidden)return;
+      if(gameMode==="plant"){
+        for(const [kind,need] of Object.entries(PLANT_RECIPE)){
+          const chip=document.createElement("span"), image=document.createElement("img");
+          chip.dataset.kind=kind; image.src=tileSpriteUri({type:kind}); image.alt=tileLabel(kind);
+          const count=missionProgress[kind]||0;
+          chip.append(image,count>=need?"✓":count+"/"+need); detail.append(chip);
+        }
+        return;
+      }
+      const items=gameMode==="plant"
+        ?[[GAME_COPY[language].seedDetail,missionProgress.seed||0,PLANT_RECIPE.seed],[GAME_COPY[language].soilDetail,missionProgress.soil||0,PLANT_RECIPE.soil],[GAME_COPY[language].waterDetail,missionProgress.water||0,PLANT_RECIPE.water],[GAME_COPY[language].manureDetail,missionProgress.manure||0,PLANT_RECIPE.manure]]
+        :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
+      for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
+    }
+    const FARM_SAVE_VERSION=7;
+    const FARM_SAVE_KEY="littleFarmProgressV2";
+    const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
+    function normalizeFarmSave(saved){
+      const ids=farmRegions.map(r=>r.id),unlocked=Array.isArray(saved.unlockedRegions)?saved.unlockedRegions.filter(id=>ids.includes(id)):[];
+      if(!unlocked.includes("home"))unlocked.unshift("home");
+      const previousSchema=Number(saved.schemaVersion||2);
+      const debrisRemaining={stone:1,branch:1,grass:1,bottle:1,can:1,snack:1,shoe:1,...(saved.debrisRemaining||{})};
+      // Earlier builds counted dozens of invisible debris pieces; migrate to the visible scene props.
+      if(previousSchema<7)for(const kind of debrisKinds)debrisRemaining[kind]=1;
+      for(const key of debrisKinds)debrisRemaining[key]=Math.max(0,Math.floor(Number(debrisRemaining[key])||0));
+      const xp=Math.max(0,Math.floor(Number(saved.xp)||0));
+      const legacyPhase=Math.max(1,Math.floor(Number(saved.phase)||1));const phase=Math.min(CLEANUP_PHASES+1,legacyPhase);
+      const plots=Array.isArray(saved.plots)?saved.plots.slice(0,12):[];
+      while(plots.length<12)plots.push(null);
+      const storedSeeds=saved.seeds&&typeof saved.seeds==="object"?saved.seeds:{};
+      const seeds=emptySeedInventory();
+      for(const crop of CROP_CATALOG)seeds[crop.id]=Math.max(0,Math.floor(Number(storedSeeds[crop.id])||0));
+      if(Number(saved.schemaVersion||2)<5&&seeds.carrot===0)seeds.carrot=5;
+      const safePlots=plots.map(plot=>{if(!plot||!CROP_BY_ID[plot.crop])return null;const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now());return crop.perennial?{crop:plot.crop,plantedAt,fruitReadyAt:Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs)}:{crop:plot.crop,plantedAt};});
+      const clearedPlots=Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>legacyPhase>10||!!safePlots[i]);
+      const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
+      return {
+        schemaVersion:FARM_SAVE_VERSION,
+        coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
+        xp,level:levelFromXp(xp),phase,
+        phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),
+        phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,
+        debrisRemaining,unlockedRegions:unlocked,
+        regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",
+        seeds,selectedCrop,
+        plots:safePlots,clearedPlots,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
+      };
+    }
+    function loadFarmState(){
+      for(const key of [FARM_SAVE_KEY,FARM_BACKUP_KEY]){
+        try{
+          const raw=localStorage.getItem(key);if(!raw)continue;
+          const saved=JSON.parse(raw);if(!saved||typeof saved!=="object"||Array.isArray(saved))continue;
+          if(Number(saved.schemaVersion||2)>FARM_SAVE_VERSION)continue;
+          return normalizeFarmSave(saved);
+        }catch(_){/* Try the previous good snapshot. */}
+      }
+      return normalizeFarmSave({});
+    }
+    let farmState=loadFarmState();
+    farmState.level=levelFromXp(farmState.xp||0);
+    if(localStorage.getItem(FARM_SAVE_KEY))persistFarmState();
+    let levelUpTimer=null;
+    function updateProgressHud(){
+      const level=levelFromXp(farmState.xp||0),start=xpThreshold(level),end=xpThreshold(level+1),earned=(farmState.xp||0)-start,needed=end-start,copy=LEVEL_COPY[language];
+      farmState.level=level;
+      const progressText = Math.min(earned, needed) + " / " + needed + " " + copy.xp;
+      const progressWidth = Math.min(100, earned / needed * 100) + "%";
+      for (const ids of [
+        ["homeFarmLevel", "homeXpReadout", "homeXpFill"],
+        ["gameFarmLevel", "xpReadout", "xpFill"]
+      ]) {
+        const [levelLabel, xpLabel, xpFill] = ids.map(id => document.getElementById(id));
+        levelLabel.textContent = level;
+        xpLabel.textContent = progressText.replace(/ XP$| 经验$/, "");
+        xpFill.style.width = progressWidth;
+        levelLabel.closest(".player-badge").setAttribute("aria-label", MOBILE_COPY[language].level + " " + level + " · " + progressText);
+      }
+      const next=LEVEL_REWARDS.find(reward=>reward.level>level),icon=document.getElementById("nextUnlockIcon"),label=document.getElementById("nextUnlockLabel");
+      if(icon)icon.textContent=next?next.icon:"🔒";
+      if(label)label.textContent=next?copy.next+" · "+copy[next.id]:copy.chapter;
+    }
+    function showLevelUp(level,reward){
+      const banner=document.getElementById("levelUpBanner"),title=document.getElementById("levelUpTitle"),rewardText=document.getElementById("levelUpReward");
+      if(!banner)return;const copy=LEVEL_COPY[language];title.textContent=copy.levelUp+"  "+level;rewardText.textContent=reward?copy.unlocked+": "+copy[reward.id]:"";
+      banner.classList.remove("show");void banner.offsetWidth;banner.classList.add("show");clearTimeout(levelUpTimer);levelUpTimer=setTimeout(()=>banner.classList.remove("show"),1900);
+    }
+    function grantFarmXp(amount){
+      const previous=levelFromXp(farmState.xp||0);farmState.xp=Math.max(0,Math.floor(farmState.xp||0)+amount);const current=levelFromXp(farmState.xp);farmState.level=current;
+      const reward=LEVEL_REWARDS.find(item=>item.level>previous&&item.level<=current);updateProgressHud();
+      persistFarmState();
+      if(current>previous)showLevelUp(current,reward);
+      return current>previous?reward:null;
+    }
+    function getUnlockedKinds(){return debrisKinds.slice();}
+    let selectedRegionIndex=Math.max(0,farmRegions.findIndex(region=>region.id===farmState.regionId));
+    let farmToastTimer=null;
+    let settingsReturnFocus=null;
+
+    function regionSpriteUse(id,x,y,w,h,z=5,extraClass=""){
+      const aliases={house:"farmhouse",coop:"chicken_coop",barn:"red_barn",cabin:"wood_cabin","crop-bed":"carrot_bed","locked-lot":"soil",pine:"pine_tree","apple-tree":"apple_tree",lake:"pond",sunflowers:"sunflower_bed",chicken:"hen"};
+      const key=aliases[id]||id,src=MAP_SPRITES[key];if(!src)return "";
+      const left=(x/520*100).toFixed(4),top=(y/610*100).toFixed(4),width=(w/520*100).toFixed(4),height=(h/610*100).toFixed(4);
+      return '<img class="map-sprite '+(extraClass||"")+'" src="'+src+'" alt="" aria-hidden="true" draggable="false" style="left:'+left+'%;top:'+top+'%;width:'+width+'%;height:'+height+'%;z-index:'+z+'">';
+    }
+    function renderFarmSites(region,opened,isCleared){
+      const layer=document.getElementById("farmSiteLayer");
+      const copy=FARM_SCREEN_COPY[language]||FARM_SCREEN_COPY["pt-BR"];
+      const active=region.id==="home"&&opened;
+      layer.hidden=!active;
+      layer.classList.toggle("is-cleared",isCleared);
+      if(!active){layer.replaceChildren();return;}
+      const layouts=isCleared
+        ?[["3%","23%","22%","8%"],["27%","23%","22%","8%"],["51%","23%","22%","8%"],["75%","23%","22%","8%"]]
+        :[["4%","27%","43%","15%"],["53%","27%","43%","15%"],["4%","44%","43%","15%"],["53%","44%","43%","15%"]];
+      const completePhases=Math.min(CLEANUP_PHASES,Math.max(0,farmState.phase-1));
+      const phasePart=farmState.phase<=CLEANUP_PHASES?Math.max(0,Math.min(1,(farmState.phaseProgress||0)/Math.max(1,farmState.phaseGoal||12))):0;
+      layer.replaceChildren();
+      FARM_FUTURE_SITES.forEach((site,index)=>{
+        const [left,top,width,height]=layouts[index];
+        const clean=farmState.phase>site.cleanAt;
+        const progress=Math.min(100,Math.max(0,(completePhases+(farmState.phase<=site.cleanAt?phasePart:0))/site.cleanAt*100));
+        const name=copy.names[index];
+        const state=clean?copy.ready:copy.dirty.replace("{phase}",site.cleanAt);
+        const button=document.createElement("button");
+        button.type="button";button.className="farm-site "+(clean?"is-clean":"is-dirty");
+        button.dataset.site=site.id;button.dataset.clean=String(clean);
+        button.style.left=left;button.style.top=top;button.style.width=width;button.style.height=height;
+        button.setAttribute("aria-label",name+". "+state+". "+(clean?copy.tapReady:copy.tapDirty));
+        button.innerHTML='<span class="site-art" aria-hidden="true" style="background-position:'+(site.icon*100/3)+'% '+(clean?"100%":"0%")+'"></span><span class="site-badge" aria-hidden="true">'+FARM_SITE_ICONS[site.icon]+'</span><span class="site-plaque"><b class="site-name"></b><small class="site-state"></small></span><span class="site-progress" aria-hidden="true"><i></i></span>';
+        button.querySelector(".site-name").textContent=name;
+        button.querySelector(".site-state").textContent=clean?copy.future:state;
+        button.querySelector(".site-progress i").style.width=(clean?100:progress)+"%";
+        button.addEventListener("click",()=>{
+          if(clean)showFarmToast(copy.readyToast);
+          else startCurrentPhase();
+        });
+        layer.appendChild(button);
+      });
+    }
+    function renderFarmRegion(){
+      const art=document.getElementById("farmMapArt");
+      art.innerHTML="";art.style.backgroundImage="linear-gradient(180deg,#94d66b 0%,#76bd50 47%,#62a847 100%)";art.style.backgroundSize="cover";art.style.backgroundPosition="center";art.style.backgroundRepeat="no-repeat";art.classList.remove("region-locked");
+      const farm=document.getElementById("farmScreen");
+      const isCleared=farmState.phase>CLEANUP_PHASES;
+      farm.classList.toggle("is-cleared",isCleared);
+      farm.classList.toggle("is-wild",!isCleared);
+      document.getElementById("groundProps").hidden=true;
+      document.getElementById("farmMapPlane").classList.remove("is-region");
+      document.getElementById("farmLeafFx").hidden=true;
+      document.getElementById("henHotspot").hidden=true;
+      const phaseSign=document.getElementById("phaseTrailSign");
+      phaseSign.hidden=isCleared;
+      if(!isCleared){
+        const current=Math.max(1,Math.min(CLEANUP_PHASES,farmState.phase));
+        const goal=Math.max(1,Number(farmState.phaseGoal)||12);
+        const progress=Math.max(0,Math.min(goal,Number(farmState.phaseProgress)||0));
+        document.getElementById("phaseSignLabel").textContent=language==="en"?"Level":language==="zh"?"关卡":"Fase";
+        document.getElementById("phaseSignNumber").textContent=String(current);
+        document.getElementById("phaseSignProgress").textContent=progress+"/"+goal;
+        document.getElementById("phaseSignMeterFill").style.width=(progress/goal*100)+"%";
+        phaseSign.setAttribute("aria-label",(language==="en"?"Play level ":language==="zh"?"开始第":"Jogar fase ")+current);
+      }
+      const region=farmRegions[selectedRegionIndex]||farmRegions[0];
+      renderFarmSites(region,farmState.unlockedRegions.includes(region.id),isCleared);
+      document.getElementById("regionLockShade").hidden=true;
+      const grid=document.getElementById("plantingGrid");grid.hidden=!isCleared;
+      if(isCleared)renderPlantingPlots();
+      if(window.LittleFarmWorld?.refresh)window.LittleFarmWorld.refresh();
+    }
+        function chooseFarmRegion(step){selectedRegionIndex=(selectedRegionIndex+step+farmRegions.length)%farmRegions.length;renderFarmRegion();}
+
+    

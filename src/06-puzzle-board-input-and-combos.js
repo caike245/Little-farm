@@ -1,0 +1,516 @@
+function randomInitialBoard(){
+      const out = Array(SIZE*SIZE).fill(null);
+      for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+        let piece, tries=0;
+        do{
+          piece=tile(randomKind()); tries++;
+          const horizontal = c>=2 && out[at(r,c-1)].type===piece.type && out[at(r,c-2)].type===piece.type;
+          const vertical = r>=2 && out[at(r-1,c)].type===piece.type && out[at(r-2,c)].type===piece.type;
+          if(!horizontal && !vertical) break;
+        }while(tries<30);
+        out[at(r,c)]=piece;
+      }
+      return out;
+    }
+    function findMatches(){
+      const cells = new Map();
+      const addRun = (indices, direction) => {
+        if(indices.length < 3) return;
+        for(const i of indices){
+          if(!cells.has(i)) cells.set(i,{dirs:new Set(),runs:[]});
+          const entry=cells.get(i); entry.dirs.add(direction); entry.runs.push(indices.length);
+        }
+      };
+      for(let r=0;r<SIZE;r++){
+        let start=0;
+        for(let c=1;c<=SIZE;c++){
+          if(c<SIZE && grid[at(r,c)].type===grid[at(r,start)].type) continue;
+          addRun(Array.from({length:c-start},(_,n)=>at(r,start+n)),"h"); start=c;
+        }
+      }
+      for(let c=0;c<SIZE;c++){
+        let start=0;
+        for(let r=1;r<=SIZE;r++){
+          if(r<SIZE && grid[at(r,c)].type===grid[at(start,c)].type) continue;
+          addRun(Array.from({length:r-start},(_,n)=>at(start+n,c)),"v"); start=r;
+        }
+      }
+      return cells;
+    }
+    function adjacent(a,b){ return Math.abs(rowOf(a)-rowOf(b))+Math.abs(colOf(a)-colOf(b))===1; }
+    function swapInGrid(a,b){ const tmp=grid[a]; grid[a]=grid[b]; grid[b]=tmp; }
+    function hasAvailableMove(){
+      for(let i=0;i<grid.length;i++){
+        for(const j of [i+1, i+SIZE]){
+          if(j>=grid.length || !adjacent(i,j)) continue;
+          swapInGrid(i,j); const found=findMatches().size>0; swapInGrid(i,j);
+          if(found) return true;
+        }
+      }
+      return false;
+    }
+    function createBoard(){
+      if(gameMode==="cleanup"){
+        activePhase=pendingPlotClean===null?farmState.phase:1;
+        activeTarget=pendingPlotClean===null?phaseTargetFor(farmState.phase):null;
+        activeKinds=debrisKinds.slice();
+        if(pendingPlotClean===null){
+          farmState.phaseGoal=8+Math.min(6,Math.max(0,farmState.phase-1));
+          GOAL=Math.max(1,farmState.phaseGoal-Math.max(0,Number(farmState.phaseProgress)||0));
+        }else GOAL=8+Math.min(6,pendingPlotClean);
+      }
+      else if(gameMode==="plant"){activePhase=11;activeTarget=null;activeKinds=PLANT_KINDS.slice();GOAL=recipeTotal();missionProgress={seed:0,soil:0,water:0,manure:0};}
+      else{activePhase=11;activeTarget=activeCropId;activeKinds=[activeCropId,"scissors","gloves","package","coin","bug"];GOAL=HARVEST_GOAL;missionProgress={};harvestBugHit=false;}
+      quitRun=false;do{grid=randomInitialBoard();}while(!hasAvailableMove());selected=-1;moves=START_MOVES-(gameMode==="cleanup"&&pendingPlotClean!==null?Math.floor(pendingPlotClean/2):0);collected=0;busy=false;finished=false;
+      clearTimeout(comboTimer);comboTimer=null;if(comboAnimation){comboAnimation.cancel();comboAnimation=null;}document.getElementById("comboBanner").classList.remove("show");overlay.classList.remove("show");updateHud();render();setStatus("start");
+    }
+    function render(fallDistances=null){
+      if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
+      const stride=(boardEl.firstElementChild?.getBoundingClientRect().height||42)+(parseFloat(getComputedStyle(boardEl).rowGap)||0);
+      if(boardEl.children.length!==SIZE*SIZE){
+        boardEl.replaceChildren();tileElements.clear();
+        const fragment=document.createDocumentFragment();
+        for(let i=0;i<SIZE*SIZE;i++){
+          const cell=document.createElement("button");cell.type="button";cell.setAttribute("role","gridcell");
+          cell.className="tile";cell.dataset.index=i;
+          cell.innerHTML='<span class="drag-arrow" aria-hidden="true"></span>';
+          cell.addEventListener("click",event=>onTileClick(Number(event.currentTarget.dataset.index),event));
+          fragment.appendChild(cell);
+        }
+        boardEl.appendChild(fragment);
+      }
+      const cells=boardEl.children,wanted=new Set(grid),oldRects=new Map();
+      if(fallDistances)for(const [item,face] of tileElements){if(wanted.has(item)&&face.isConnected)oldRects.set(item,face.getBoundingClientRect());}
+      for(const [item,face] of tileElements){if(!wanted.has(item)){face.remove();tileElements.delete(item);}}
+      grid.forEach((item,i)=>{
+        const cell=cells[i];let face=tileElements.get(item);
+        if(!face){
+          face=document.createElement("span");face.className="tile-face";
+          face.innerHTML='<span class="produce-icon"></span>';
+          tileElements.set(item,face);
+        }
+        if(face.parentElement!==cell)cell.insertBefore(face,cell.firstChild);
+        cell.className="tile"+(i===selected?" selected":"")+(item.special?" special "+item.special:"")+(item.golden?" golden":"")+(gameMode==="harvest"&&item.type==="bug"?" fruit-bug":"");
+        cell.dataset.index=i;
+        cell.dataset.kind = item.type;
+         cell.setAttribute("aria-label",tileLabel(item)+(item.special?", "+t("specialPiece"):""));
+        const pieceIcon=face.querySelector(".produce-icon");pieceIcon.classList.toggle("debris-icon",gameMode==="cleanup");pieceIcon.style.backgroundImage='url("'+tileSpriteUri(item)+'")';pieceIcon.style.backgroundPosition="center";pieceIcon.style.backgroundSize="contain";pieceIcon.style.backgroundRepeat="no-repeat";
+        let badge=face.querySelector(".special-badge");
+        if(item.special&&!badge){badge=document.createElement("span");badge.className="special-badge";badge.setAttribute("aria-hidden","true");face.appendChild(badge);}
+        if(!item.special&&badge)badge.remove();
+        if(badge)badge.textContent=item.special==="rainbow"?"✦":item.special==="bomb"?"✹":"↔";
+        const arrow=cell.querySelector(".drag-arrow");if(arrow)arrow.textContent="";
+        cell.style.transition="";cell.style.transform="";cell.style.opacity="";
+        face.style.transition="";face.style.transform="";face.style.opacity="";
+      });
+      if(fallDistances){
+        const motions=[];
+        grid.forEach((item,i)=>{
+          const face=tileElements.get(item),prior=oldRects.get(item),distance=fallDistances.get(item);
+          if(!prior&&!(distance>0))return;
+          let dx=0,dy=0;
+          if(prior){const rect=face.getBoundingClientRect();dx=prior.left-rect.left;dy=prior.top-rect.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;}
+          else dy=-(distance*stride);
+          motions.push({face,dx,dy,row:rowOf(i),opacity:prior?"1":".82"});
+        });
+        if(motions.length){
+          const duration=300,maxDelay=Math.min((SIZE-1)*5,35);
+          for(const motion of motions){motion.face.style.transition="none";motion.face.style.transform="translate("+motion.dx+"px,"+motion.dy+"px)";motion.face.style.opacity=motion.opacity;}
+          requestAnimationFrame(()=>requestAnimationFrame(()=>motions.forEach(({face,row})=>{
+            const delay=Math.min(row*5,35);
+            face.style.transition="transform "+duration+"ms cubic-bezier(.18,.72,.2,1) "+delay+"ms, opacity 180ms ease "+delay+"ms";
+            face.style.transform="translate(0,0)";face.style.opacity="1";
+          })));
+          fallingTimer=setTimeout(()=>{motions.forEach(({face})=>{face.style.transition="";face.style.transform="";face.style.opacity="";});fallingTimer=null;},maxDelay+duration+60);
+        }
+      }
+    }
+    function onTileClick(i,event){
+      if(event&&event.detail>0&&performance.now()<ignoreClickUntil)return;
+      if(busy||finished)return;
+      if(selected<0){selected=i;render();return;}
+      if(selected===i){selected=-1;render();return;}
+      if(adjacent(selected,i)){const from=selected;selected=-1;render();playSwap(from,i);return;}
+      selected=i;render();
+    }
+    function measureBoard(){
+      const rect=boardEl.getBoundingClientRect(),style=getComputedStyle(boardEl);
+      const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
+      const padLeft=parseFloat(style.paddingLeft)||0,padRight=parseFloat(style.paddingRight)||0,padTop=parseFloat(style.paddingTop)||0,padBottom=parseFloat(style.paddingBottom)||0;
+      const gapX=parseFloat(style.columnGap)||0,gapY=parseFloat(style.rowGap)||0;
+      const innerWidth=boardEl.clientWidth-padLeft-padRight,innerHeight=boardEl.clientHeight-padTop-padBottom;
+      const cellWidth=(innerWidth-gapX*(SIZE-1))/SIZE,cellHeight=(innerHeight-gapY*(SIZE-1))/SIZE;
+      return {left:rect.left+borderLeft+padLeft,top:rect.top+borderTop+padTop,innerWidth,innerHeight,cellWidth,cellHeight,gapX,gapY};
+    }
+    function tileAtPoint(x,y){
+      const m=boardMetrics||measureBoard();
+      const {left,top,innerWidth,innerHeight,cellWidth,cellHeight,gapX,gapY}=m;
+      const localX=x-left,localY=y-top;
+      if(localX < -cellWidth*.45||localX > innerWidth+cellWidth*.45||localY < -cellHeight*.45||localY > innerHeight+cellHeight*.45)return null;
+      const col=Math.max(0,Math.min(SIZE-1,Math.floor((localX+gapX/2)/(cellWidth+gapX))));
+      const row=Math.max(0,Math.min(SIZE-1,Math.floor((localY+gapY/2)/(cellHeight+gapY))));
+      return boardEl.children[row*SIZE+col]||null;
+    }
+    function swipeDestination(from,x,y){
+      if(!pointerPosition)return null;
+      const dx=x-pointerPosition.x,dy=y-pointerPosition.y;
+      const threshold=Math.max(8,(boardMetrics?boardMetrics.cellWidth:40)*.18);
+      if(Math.hypot(dx,dy)<threshold)return null;
+      const to=Math.abs(dx)>Math.abs(dy)?from+(dx>0?1:-1):from+(dy>0?SIZE:-SIZE);
+      return adjacent(from,to)?boardEl.children[to]||null:null;
+    }
+    function showDragOptions(from){
+      boardEl.classList.add("drag-mode");
+      dragOriginCell=boardEl.children[from];if(dragOriginCell)dragOriginCell.classList.add("drag-origin");
+      for(const [to,arrow] of [[from-SIZE,"↑"],[from+1,"→"],[from+SIZE,"↓"],[from-1,"←"]]){
+        if(to<0||to>=grid.length||!adjacent(from,to))continue;
+        const cell=boardEl.children[to];if(!cell)continue;
+        cell.classList.add("drag-option");dragOptionCells.push(cell);const badge=cell.querySelector(".drag-arrow");if(badge)badge.textContent=arrow;
+      }
+    }
+    function clearDragOptions(){
+      boardEl.classList.remove("drag-mode");
+      if(dragOriginCell)dragOriginCell.classList.remove("drag-origin");dragOriginCell=null;
+      for(const cell of dragOptionCells){cell.classList.remove("drag-option","drop-target");const badge=cell.querySelector(".drag-arrow");if(badge)badge.textContent="";}
+      dragOptionCells=[];if(activeDropTarget)activeDropTarget.classList.remove("drop-target");activeDropTarget=null;
+    }
+    boardEl.addEventListener("pointerdown",event=>{
+      boardMetrics=measureBoard();
+      const hit=tileAtPoint(event.clientX,event.clientY),button=hit||event.target.closest(".tile");
+      if(!button || busy || finished){boardMetrics=null;return;}
+      event.preventDefault();
+      pointerStart=Number(button.dataset.index);
+      activePointerId=event.pointerId;
+      pointerPosition={x:event.clientX,y:event.clientY,moved:false};
+      boardEl.classList.add("is-dragging");
+      button.classList.add("pointer-dragging");
+      showDragOptions(pointerStart);
+      if(boardEl.setPointerCapture&&event.pointerId!==undefined){try{boardEl.setPointerCapture(event.pointerId);}catch(_){}}
+      startMusic();
+    });
+    boardEl.addEventListener("pointermove",event=>{
+      if(pointerStart===null||event.pointerId!==activePointerId||!pointerPosition)return;
+      event.preventDefault();
+      const dx=event.clientX-pointerPosition.x,dy=event.clientY-pointerPosition.y;
+      if(Math.hypot(dx,dy)>8)pointerPosition.moved=true;
+      const source=boardEl.children[pointerStart];if(source&&pointerPosition.moved)source.style.transform="translate("+dx+"px,"+dy+"px) scale(1.08)";
+      const button=swipeDestination(pointerStart,event.clientX,event.clientY)||tileAtPoint(event.clientX,event.clientY);
+      const next=button&&adjacent(pointerStart,Number(button.dataset.index))?button:null;
+      if(activeDropTarget!==next){if(activeDropTarget)activeDropTarget.classList.remove("drop-target");activeDropTarget=next;if(activeDropTarget)activeDropTarget.classList.add("drop-target");}
+    });
+    boardEl.addEventListener("pointerup",event=>{
+      if(pointerStart===null||event.pointerId!==activePointerId)return;
+      const from=pointerStart,button=swipeDestination(pointerStart,event.clientX,event.clientY)||tileAtPoint(event.clientX,event.clientY);
+      pointerStart=null; activePointerId=null; boardEl.classList.remove("is-dragging");
+      const wasDrag=!!(pointerPosition&&pointerPosition.moved);pointerPosition=null;
+      const source=boardEl.children[from];if(source){source.classList.remove("pointer-dragging");source.style.transform="";}
+      clearDragOptions();
+      boardMetrics=null;
+      if(!button){selected=from;render();return;}
+      const to=Number(button.dataset.index);
+      ignoreClickUntil=performance.now()+450;
+      if(from!==to && adjacent(from,to) && !busy && !finished){
+        selected=-1;playSwap(from,to);
+      }else if(to===from&&!wasDrag){
+        onTileClick(from);
+      }else{
+        selected=from;render();setStatus("dragNeighbor");
+      }
+    });
+    boardEl.addEventListener("pointercancel",()=>{
+      pointerStart=null;activePointerId=null;boardEl.classList.remove("is-dragging");
+      pointerPosition=null;boardEl.querySelectorAll(".pointer-dragging").forEach(cell=>{cell.classList.remove("pointer-dragging");cell.style.transform="";});
+      clearDragOptions();
+      boardMetrics=null;
+    });
+    boardEl.addEventListener("dragstart",event=>event.preventDefault());
+
+    async function animateSwapVisual(a,b){
+      const first=boardEl.children[a]?.querySelector(".tile-face"),second=boardEl.children[b]?.querySelector(".tile-face");
+      if(!first||!second)return;
+      const r1=first.getBoundingClientRect(),r2=second.getBoundingClientRect();
+      const dx=r2.left-r1.left,dy=r2.top-r1.top;
+      first.style.transition="transform 230ms cubic-bezier(.2,.78,.2,1)";second.style.transition="transform 230ms cubic-bezier(.2,.78,.2,1)";
+      first.style.transform="translate("+dx+"px,"+dy+"px) scale(1.06)";
+      second.style.transform="translate("+(-dx)+"px,"+(-dy)+"px) scale(1.06)";
+      await sleep(240);
+    }
+    async function returnSwapVisual(a,b){
+      const first=boardEl.children[a]?.querySelector(".tile-face"),second=boardEl.children[b]?.querySelector(".tile-face");
+      [first,second].forEach(face=>{if(face){face.style.transition="transform 210ms cubic-bezier(.2,.78,.2,1)";face.style.transform="translate(0,0) scale(1)";}});
+      await sleep(230);
+      [first,second].forEach(face=>{if(face){face.style.transition="";face.style.transform="";}});
+    }
+    async function playSwap(a,b){
+      if(busy||finished)return;
+      busy=true;selected=-1;playSwapSound();swapInGrid(a,b);
+      await animateSwapVisual(a,b);
+      const matches=findMatches();
+      if(matches.size===0){
+        swapInGrid(a,b);await returnSwapVisual(a,b);render();busy=false;
+        playTone(246.94,.1,.035,"sine");setStatus("invalid");
+        return;
+      }
+      moves--;updateHud();setStatus("good");
+      if(gameMode==="harvest"&&[...matches.keys()].some(i=>grid[i].type==="bug")){
+        for(const i of matches.keys())if(grid[i].type==="bug")boardEl.children[i]?.classList.add("bug-hit");
+        playTone(164.81,.35,.12,"sawtooth");await sleep(260);busy=false;finish(false,"bug");return;
+      }
+      const resolved=await resolveBoard(matches,b);
+      busy=false;
+      if(!resolved){finish(false,"bug");return;}
+      if(missionComplete()){finish(true);return;}
+      if(moves<=0){finish(false);return;}
+      if(!hasAvailableMove()){shuffleBoard();}
+      else setStatus("continue");
+    }
+    function showCombo(chain){
+      const banner=document.getElementById("comboBanner"),number=document.getElementById("comboNumber");
+      document.getElementById("comboWord").textContent=t("combo");number.textContent="×"+chain;
+      const entering=!banner.classList.contains("show");
+      if(comboAnimation){comboAnimation.cancel();comboAnimation=null;}
+      banner.classList.add("show");
+      if(typeof banner.animate==="function"){
+        const resting="translate(-50%,-50%) scale(1)";
+        comboAnimation=banner.animate(entering?[
+          {opacity:0,transform:"translate(-50%,-50%) scale(.72)"},
+          {opacity:1,transform:"translate(-50%,-50%) scale(1.1)",offset:.68},
+          {opacity:1,transform:resting}
+        ]:[
+          {transform:resting},
+          {transform:"translate(-50%,-50%) scale(1.1)",offset:.48},
+          {transform:resting}
+        ],{duration:entering?330:230,easing:"cubic-bezier(.2,.8,.25,1)",fill:"both"});
+      }
+      clearTimeout(comboTimer);comboTimer=setTimeout(()=>{
+        banner.classList.remove("show");if(comboAnimation){comboAnimation.cancel();comboAnimation=null;}
+      },800);
+    }
+    function connectedGroups(matchMap){
+      const remaining=new Set(matchMap.keys()); const groups=[];
+      while(remaining.size){
+        const seed=remaining.values().next().value; remaining.delete(seed);
+        const group=[seed], queue=[seed];
+        while(queue.length){
+          const i=queue.pop(), r=rowOf(i), c=colOf(i);
+          for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            const nr=r+dr,nc=c+dc;if(!inBounds(nr,nc))continue;
+            const n=at(nr,nc);if(remaining.has(n)){remaining.delete(n);group.push(n);queue.push(n);}
+          }
+        }
+        groups.push(group);
+      }
+      return groups;
+    }
+    function chooseSpecial(group,matchMap,preferred){
+      const entries=group.map(i=>matchMap.get(i));
+      const longest=Math.max(...entries.flatMap(e=>e.runs));
+      const crossing=entries.some(e=>e.dirs.has("h")&&e.dirs.has("v"));
+      let kind="";
+      if(longest>=5&&farmState.level>=6)kind="rainbow";
+      else if(crossing&&farmState.level>=4)kind="bomb";
+      else if(longest>=4&&farmState.level>=2){
+        const isH=entries.some(e=>e.dirs.has("h")); kind=isH?"line-h":"line-v";
+      }
+      if(!kind)return null;
+      let anchor=preferred!==undefined&&group.includes(preferred)?preferred:group[Math.floor(group.length/2)];
+      return {anchor,kind};
+    }
+    function expandSpecials(clearSet,excluded){
+      const queue=[...clearSet].filter(i=>grid[i].special && i!==excluded); const activated=new Set();
+      while(queue.length){
+        const i=queue.shift();if(activated.has(i))continue;activated.add(i);
+        const special=grid[i].special,r=rowOf(i),c=colOf(i);
+        let added=[];
+        if(special==="line-h") added=Array.from({length:SIZE},(_,x)=>at(r,x));
+        else if(special==="line-v") added=Array.from({length:SIZE},(_,x)=>at(x,c));
+        else if(special==="bomb"){
+          for(let y=Math.max(0,r-1);y<=Math.min(SIZE-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(SIZE-1,c+1);x++)added.push(at(y,x));
+        }else if(special==="rainbow"){
+          const counts={};for(const n of clearSet){if(n!==i)counts[grid[n].type]=(counts[grid[n].type]||0)+1;}
+          const chosen=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]||grid[i].type;
+          added=grid.map((item,n)=>item.type===chosen?n:-1).filter(n=>n>=0);
+        }
+        for(const n of added){if(!clearSet.has(n)){clearSet.add(n);if(grid[n].special)queue.push(n);}}
+      }
+      return clearSet;
+    }
+    function expandFarmTools(clearSet,groups){
+      if(gameMode==="plant"){
+        for(const group of groups){
+          const type=grid[group[0]].type;
+          if(type==="hoe"){
+            const neighbors=[];
+            for(const i of group){const r=rowOf(i),c=colOf(i);for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]])if(inBounds(r+dr,c+dc))neighbors.push(at(r+dr,c+dc));}
+            const rocks=neighbors.filter(i=>grid[i].type==="pebble");
+            for(const i of (rocks.length?rocks:neighbors.filter(i=>grid[i].type==="soil").slice(0,2)))clearSet.add(i);
+          }
+          // Worms remain matchable bonus pieces; they never count as seeds.
+        }
+      }
+      if(gameMode==="harvest"){
+        for(const group of groups){if(grid[group[0]].type!=="scissors")continue;const row=rowOf(group[0]);for(let c=0;c<SIZE;c++)clearSet.add(at(row,c));}
+      }
+      if(gameMode==="plant")collected=Object.keys(PLANT_RECIPE).reduce((sum,key)=>sum+(missionProgress[key]||0),0);
+    }
+    function showGoldenCoinPopup(){
+      let popup=document.getElementById("goldCoinPop");
+      if(!popup){popup=document.createElement("div");popup.id="goldCoinPop";popup.className="gold-coin-pop";popup.setAttribute("role","status");popup.setAttribute("aria-live","polite");puzzleScreen.appendChild(popup);}
+      popup.textContent=gameText("goldReward");popup.classList.remove("show");void popup.offsetWidth;popup.classList.add("show");
+      clearTimeout(goldPopTimer);goldPopTimer=setTimeout(()=>popup.classList.remove("show"),1500);
+      playTone(880,.15,.11,"triangle");playTone(1174.66,.22,.08,"sine",.07);
+    }
+    function rewardGoldenGroups(groups){
+       if(gameMode!=="harvest")return;
+      let rewards=0;
+      for(const group of groups){
+         if(grid[group[0]].type==="goldenCrop"&&group.length>=3)rewards++;
+      }
+      if(rewards){farmState.coins+=rewards*10;grantFarmXp(rewards*4);showGoldenCoinPopup();updateFarmScreen();}
+    }
+    async function resolveBoard(firstMatches,preferred){
+      let matchMap=firstMatches, preferredCell=preferred, loops=0;
+      while(matchMap.size && loops<20){
+        if(quitRun)return false;
+        if(gameMode==="harvest"&&[...matchMap.keys()].some(i=>grid[i].type==="bug")){
+          harvestBugHit=true;playTone(164.81,.35,.12,"sawtooth");await sleep(260);return false;
+        }
+        loops++;
+        if(loops>=2)showCombo(loops);
+        const groups=connectedGroups(matchMap);let newSpecials=[];const clearSet=new Set(matchMap.keys());
+        for(const group of groups){const special=chooseSpecial(group,matchMap,preferredCell);if(special){newSpecials.push(special);clearSet.delete(special.anchor);}}
+        const excluded=newSpecials.length?newSpecials[0].anchor:-1;
+        expandSpecials(clearSet,excluded);
+        expandFarmTools(clearSet,groups);
+        rewardGoldenGroups(groups);
+        for(const special of newSpecials) grid[special.anchor].special=special.kind;
+        const previousRows=new Map();
+        grid.forEach((item,i)=>{if(item)previousRows.set(item,rowOf(i));});
+        const boardButtons=[...boardEl.children];
+        for(const i of clearSet){
+          const item=grid[i],before=collected;
+          if(gameMode==="harvest"&&item.type==="coin"){farmState.coins+=1;saveFarmState();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;}
+          if(gameMode==="cleanup"){
+            const relevant=pendingPlotClean!==null?true:(activePhase<=5?item.type===activeTarget:true);
+            if(relevant){collected++;if(pendingPlotClean===null){farmState.debrisRemaining[item.type]=Math.max(0,(farmState.debrisRemaining[item.type]||0)-1);farmState.phaseProgress=Math.min(farmState.phaseGoal,(Number(farmState.phaseProgress)||0)+1);}}
+          }else if(gameMode==="plant"&&Object.hasOwn(PLANT_RECIPE,item.type)){
+            missionProgress[item.type]=Math.min(PLANT_RECIPE[item.type],(missionProgress[item.type]||0)+1);collected=Object.keys(PLANT_RECIPE).reduce((sum,key)=>sum+(missionProgress[key]||0),0);
+           }else if(gameMode==="harvest"&&(item.type===activeCropId||item.type==="goldenCrop")){collected=Math.min(HARVEST_GOAL,collected+1);}
+          if(collected>before)flySprite(boardButtons[i],gameMode==="plant"?document.querySelector('#missionDetail [data-kind="'+item.type+'"]'):goalIcon,tileSpriteUri(item));
+          if(boardButtons[i])boardButtons[i].classList.add("clearing");
+        }
+        renderCleanupScene();renderFarmRegion();
+        grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
+        playClearSound(clearSet.size,loops);
+        updateHud(); await sleep(340);
+        for(const i of clearSet)grid[i]=null;
+        activeKinds=getUnlockedKinds();
+        for(let c=0;c<SIZE;c++){
+          const survivors=[];
+          for(let r=SIZE-1;r>=0;r--){const item=grid[at(r,c)];if(item)survivors.push(item);}
+          for(let r=SIZE-1;r>=0;r--){grid[at(r,c)]=survivors[SIZE-1-r]||tile();}
+        }
+        const fallDistances=new Map();
+        grid.forEach((item,i)=>{
+          const row=rowOf(i),oldRow=previousRows.get(item);
+          const distance=oldRow===undefined?row+1:row-oldRow;
+          if(distance>0)fallDistances.set(item,distance);
+        });
+        render(fallDistances);await sleep(410);
+        matchMap=findMatches();preferredCell=undefined;
+      }
+      if(loops>=20){grid=randomInitialBoard();render();setStatus("reshuffled");}
+      if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
+      for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
+      localStorage.setItem("littleFarmProgressV2",JSON.stringify(farmState));updateFarmScreen();
+      return true;
+    }
+    function shuffleBoard(){
+      const pieces=grid.slice();
+      for(let i=pieces.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieces[i],pieces[j]]=[pieces[j],pieces[i]];}
+      grid=pieces;
+      let guard=0;
+      while((findMatches().size||!hasAvailableMove())&&guard<80){
+        for(let i=grid.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[grid[i],grid[j]]=[grid[j],grid[i]];}
+        guard++;
+      }
+      render();setStatus("noMoves");
+    }
+    let farmReward=null;
+    function flySprite(source,target,uri,delay=0){
+      if(!source||!target||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
+      const icon=document.createElement("img"),size=Math.min(a.width,44);
+      icon.src=uri;icon.alt="";icon.style.cssText="position:fixed;pointer-events:none;z-index:1000;object-fit:contain";
+      Object.assign(icon.style,{width:size+"px",height:size+"px",left:a.x+(a.width-size)/2+"px",top:a.y+(a.height-size)/2+"px"});
+      document.body.append(icon);
+      const dx=b.x+b.width/2-a.x-a.width/2,dy=b.y+b.height/2-a.y-a.height/2;
+      const motion=icon.animate([{opacity:1},{transform:"translate("+dx+"px,"+dy+"px) scale(.45)",opacity:.4}],{duration:400,delay,fill:"both"});
+      motion.onfinish=()=>icon.remove();
+    }
+    function finish(won,reason="moves"){
+      finished=true;resultWon=won;resultFirstWin=false;const completedPhase=activePhase;overlay.classList.add("show");
+      let rewardCoins=0,rewardXp=0,harvestedCount=0,resultTitle="",resultText="";
+      if(won&&gameMode==="cleanup"){
+        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;farmState.coins+=rewardCoins;grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
+        else{
+          rewardCoins=8;rewardXp=35;farmState.coins+=rewardCoins;grantFarmXp(rewardXp);
+          farmState.phase=Math.min(CLEANUP_PHASES+1,farmState.phase+1);
+          farmState.phaseProgress=0;
+          farmState.phaseGoal=farmState.phase<=CLEANUP_PHASES?8+Math.min(6,farmState.phase-1):0;
+          saveFarmState();resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("phase10Title"):cleanupText("winTitle");
+          resultText=farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):cleanupText("winText");
+        }
+      }else if(gameMode==="plant"){
+        const crop=CROP_BY_ID[pendingPlant?.crop]||CROP_BY_ID[activeCropId];
+        if(won&&pendingPlant&&crop&&(farmState.seeds[crop.id]||0)>0){
+          farmState.seeds[crop.id]--;farmState.selectedCrop=crop.id;const plantedAt=Date.now();farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt};
+          rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+          resultTitle=GAME_COPY[language].plantWinTitle;resultText=GAME_COPY[language].plantWinText.replace("{crop}",cropName(crop.id));
+        }else{
+          won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;
+        }
+      }else if(gameMode==="harvest"){
+        const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
+        if(won&&pendingHarvest&&crop){
+          const plotIndex=pendingHarvest.plotIndex;
+          if(crop.perennial){const harvestedAt=Date.now();farmState.plots[plotIndex]={crop:crop.id,plantedAt:harvestedAt-crop.growthMs,fruitReadyAt:harvestedAt+crop.growthMs};}
+          else farmState.plots[plotIndex]=null;
+          harvestedCount=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));farmState.harvestInventory||=Object.fromEntries(CROP_CATALOG.map(c=>[c.id,0]));farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+harvestedCount;rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+          resultTitle=GAME_COPY[language].harvestWinTitle;
+          resultText=(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id))+" · +"+harvestedCount+" "+(language==="en"?"items in inventory":language==="zh"?"个已存入背包":"unidades no inventário");
+        }else{
+          won=false;resultWon=false;
+          resultTitle=reason==="bug"?GAME_COPY[language].bugLossTitle:GAME_COPY[language].movesLossTitle;
+          resultText=reason==="bug"?GAME_COPY[language].bugLossText:GAME_COPY[language].movesLossText;
+        }
+      }
+      farmReward=won?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,count:harvestedCount,crop:activeCropId}:null;
+      const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won;
+      rewardEl.textContent=won?(rewardCoins?"+ "+rewardCoins+" 🪙 · + "+rewardXp+" XP":"+ "+rewardXp+" XP"):"";
+      document.getElementById("resultArt").textContent=won?"★":reason==="bug"?"🐛":"↻";
+      document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
+      document.getElementById("resultText").textContent=resultText||cleanupText(won?"winText":"loseText");
+      document.getElementById("playAgain").textContent=won?(gameMode==="cleanup"?(pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
+      setStatus(won?"goalReached":"outOfMoves");
+      document.getElementById("closeResult").hidden=won;
+      if(won){document.body.classList.add("farm-view");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
+      if(farmReward){
+        const reward=farmReward;farmReward=null;
+        const plot=document.querySelector('.plant-plot[data-index="'+reward.index+'"]');
+        if(plot){
+          const plant=plot.querySelector(".crop-sprout");
+          if(reward.mode==="plant"&&plant)plant.animate([{transform:"scale(.15)",opacity:0},{transform:"scale(1.1)",opacity:1},{transform:"scale(1)"}],650);
+          if(reward.mode==="cleanup"){
+            const pile=document.createElement("img");pile.src=EXTRA_SPRITES["trash-pile"];pile.alt="";
+            pile.style.cssText="position:absolute;left:17%;top:25%;width:66%;height:45%;object-fit:contain;pointer-events:none";
+            plot.append(pile);pile.animate([{opacity:1},{opacity:0,transform:"scale(.6)"}],550).onfinish=()=>pile.remove();
+          }
+          plot.animate([{outline:"3px solid gold"},{outline:"0 solid transparent"}],1000);
+          for(let i=0;i<reward.count;i++)flySprite(plot,document.getElementById("farmInventoryButton"),cropRasterSprite(reward.crop,"produce"),i*45);
+        }
+      }
+    }
+    }
+    const farmScreen=document.getElementById("farmScreen"),puzzleScreen=document.getElementById("puzzleScreen");
+    

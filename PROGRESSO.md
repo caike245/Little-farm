@@ -1,0 +1,45 @@
+# Progresso e decisões — Little Farm
+
+## Direção atual
+A fazenda nova começa como terreno natural abandonado. O arco inicial tem 10 fases de limpeza; galinheiro, curral, pomar e celeiro aparecem apenas como áreas reservadas, sem construções. Depois da limpeza, surge a área com 12 canteiros; cada um pode ser limpo e plantado sem esperar os demais. Não há animais ou edifícios prontos na região inicial.
+
+## Estado implementado
+O HTML mantém o Match-3 8×8 com toque/arraste, gravidade, cascatas e áudio. O HUD mobile tem estrela de nível, XP, objetivo com sprite, dado de jogadas restantes e placa tocável na trilha. A barra de XP avança da esquerda para a direita. A limpeza é individual para cada canteiro e o salvamento local funciona no modo convidado, com opção de continuar ou começar do zero. Ao tocar em canteiro limpo, a pessoa escolhe uma semente que já tem; a loja compra sementes e o botão Inventário mostra o estoque. Os sprites de lixo, ferramentas, culturas e pacotes são rasterizados no estilo da fazenda.
+
+O plantio e a colheita agora são modos próprios do Match-3:
+
+- Plantio: missão da cultura escolhida com 6 sementes, 8 terras, 4 águas e 3 estercos. Enxada, minhocas e pedrinhas entram como outras peças. Uma minhoca combinada também ajuda a missão de sementes.
+- Colheita: combinar 12 peças da cultura-alvo e usar tesouras para limpar uma fileira. Bichos da fruta são raros; juntar três causa derrota imediata e permite tentar novamente sem perder a planta. Um trio de peças douradas da colheita dá 10 moedas.
+- Frutas permanecem no canteiro após a colheita e entram no tempo de regrowth. Legumes são colhidos uma vez e deixam o canteiro livre.
+- Catálogo com 10 frutas e 10 legumes, desbloqueados por nível entre 1 e 10. No nível 1 só a cenoura está liberada; maçã fica disponível no nível 6.
+
+A loja, os lotes e as peças usam sprites inteiros com `contain`; canteiros vazios, fases da cenoura e macieira têm imagens dedicadas. O salvamento migra para o esquema 7 e guarda culturas, sementes, horários, canteiros já limpos e progresso de convidado. A fazenda nova começa com cinco sementes de cenoura.
+
+## Próxima ordem de trabalho
+1. Ajustar preços, tempos de crescimento e recompensas após partidas de balanceamento.
+2. Adicionar preparo de novos lotes, construções, abrigos e animais.
+3. Expandir fases depois do arco inicial conforme novas mecânicas e artes ficarem prontas.
+4. Atualizar HTML, documentação e ZIP em cada etapa.
+
+## Decisões preservadas
+- Match-3 de 8×8; toque/arraste; cascatas; idiomas pt-BR, inglês e chinês simplificado.
+- Música e efeitos separados, com três faixas aleatórias.
+- Regiões desbloqueadas uma vez com moedas; viagem posterior gratuita.
+- Derrota não remove planta, semente, animal ou construção.
+
+
+## Cena viva da fazenda — revisão de 29/11/2026
+
+A paisagem da tela principal agora é composta por camadas raster independentes: céu, morros, prado com trilha, árvores laterais, riacho, copa e casa. Os sprites-fonte da cena ficam em `assets/scene/`; os HTMLs incorporam os dados para continuarem abrindo sozinhos. O riacho recebe reflexos animados mascarados pela transparência do sprite. A copa e os grupos de árvores têm balanço sutil. O passarinho bate asas no voo, pausa numa pose pousada antes de partir e permanece visível sem movimento quando o sistema reduz animações.
+
+O ciclo dia/noite dura oito minutos, continua ativo ao alternar fazenda e puzzle, e escurece a paisagem inteira sem cobrir os controles. O brilho quente da luminária aparece somente no período noturno.
+
+## Cenário editável — revisão de 29/11/2026
+
+A fazenda usa tiles raster independentes para grama, trevo, flores, margem e água, além de sprites separados para árvores, arbustos, casa e entulho. O riacho faz uma curva pela borda do terreno. O estado inicial não coloca caminho ou construções; ambos podem ser montados no editor.
+
+O botão **Editar cenário** abre a edição por toque: pintar cada tile, colocar e arrastar sprites, redimensionar, duplicar, ordenar e apagar. O editor pode exportar/importar o cenário em JSON. O progresso de limpeza agora abre as fases em sequência e revela cada lote nos marcos 2, 5, 8 e 10; a fase concluída libera a tela dos canteiros.
+
+## Correções da tela inicial — 30/11/2026
+
+O HUD mantém loja, Match‑3 e inventário como ações distintas no rodapé, com a bolsa e a contagem visíveis; o botão de configurações fica acima do editor e abre música/efeitos independentes. A ação principal leva à limpeza ou ao plantio disponível, e fazendas novas/reiniciadas começam na fase 1. O cenário padrão usa um riacho contínuo com cantos arredondados por adjacência; cenários antigos convertem tiles unidirecionais de margem para água conectável. Árvores decorativas são ocultadas no jogo e ficam visíveis somente durante a edição; árvores de cultivo aparecem nos canteiros plantados.

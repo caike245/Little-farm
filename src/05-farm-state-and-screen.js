@@ -1,0 +1,67 @@
+function renderCleanupScene(){
+      const scene=document.getElementById("cleanupScene");if(!scene)return;
+      const visible=debrisKinds.filter(kind=>(farmState.debrisRemaining?.[kind]||0)>0);
+      scene.classList.toggle("empty",visible.length===0);
+      scene.innerHTML=visible.map(kind=>{const remaining=farmState.debrisRemaining[kind]||0,percent=Math.max(0,Math.min(100,remaining/24*100));return '<span class="farm-clean-meter" data-kind="'+kind+'"><img src="'+DEBRIS_SPRITES[kind]+'" alt="" aria-hidden="true"><b>'+remaining+'</b><i><em style="width:'+percent+'%"></em></i></span>';}).join('');
+    }
+    function updateFarmScreen(){
+      updateProgressHud();renderCleanupScene();
+      document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;
+      const cleanup=farmState.phase<=CLEANUP_PHASES;
+      const screenCopy=FARM_SCREEN_COPY[language]||FARM_SCREEN_COPY["pt-BR"];
+      document.getElementById("farmTitle").textContent=cleanup?cleanupText("farmTitle"):MOBILE_COPY[language].soilTitle;
+      const cleared=farmState.clearedPlots.filter(Boolean).length;
+      const readySites=FARM_FUTURE_SITES.filter(site=>farmState.phase>site.cleanAt).length;
+      document.getElementById("farmZoneProgress").textContent=cleanup
+        ?screenCopy.summary.replace("{clean}",readySites).replace("{phase}",Math.min(farmState.phase,CLEANUP_PHASES))
+        :(language==="en"?cleared+"/12 garden beds ready":language==="zh"?cleared+"/12 个菜床已准备":cleared+"/12 canteiros prontos");
+      const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=cleanup;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;
+      const startButton=document.getElementById("startGameButton");startButton.disabled=false;startButton.classList.remove("is-disabled");
+      const inventoryTotal=Object.values(farmState.seeds).reduce((a,b)=>a+(Number(b)||0),0);const invCount=document.getElementById("farmInventoryCount");if(invCount)invCount.textContent=String(inventoryTotal+Object.values(farmState.harvestInventory||{}).reduce((a,b)=>a+(Number(b)||0),0));const invIcon=document.getElementById("farmInventoryIcon");if(invIcon){const bagSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#a96d36" stroke="#5b351d" stroke-width="4" stroke-linejoin="round" d="M12 22h40l5 34H7z"/><path fill="none" stroke="#5b351d" stroke-width="5" stroke-linecap="round" d="M22 23v-6a10 10 0 0 1 20 0v6"/><path fill="#f6d887" d="M17 29h30v4H17z"/><circle cx="32" cy="40" r="4" fill="#f6d887"/></svg>';invIcon.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(bagSvg);}
+      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):(farmState.clearedPlots.some((cleared,index)=>cleared&&!farmState.plots[index])&&(farmState.seeds[farmState.selectedCrop||"carrot"]||0)>0?({"pt-BR":"Jogar plantio","en":"Play planting","zh":"开始种植"}[language]||"Jogar plantio"):MOBILE_COPY[language].shop);startLabel.dataset.label=startLabel.textContent;
+      document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
+      document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
+      renderFarmRegion();
+    }
+    function showFarmToast(message){
+      const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");
+      clearTimeout(farmToastTimer);farmToastTimer=setTimeout(()=>toast.classList.remove("show"),2400);
+    }
+    function persistFarmState(){
+      farmState.schemaVersion=FARM_SAVE_VERSION;farmState.level=levelFromXp(farmState.xp||0);
+      try{const previous=localStorage.getItem(FARM_SAVE_KEY);if(previous){JSON.parse(previous);localStorage.setItem(FARM_BACKUP_KEY,previous);}}catch(_){/* Never copy corrupt bytes into the backup. */}
+      localStorage.setItem(FARM_SAVE_KEY,JSON.stringify(farmState));
+    }
+    function saveFarmState(){persistFarmState();updateFarmScreen();}
+    function updateHud(){
+      updateProgressHud();
+      goalCurrentEl.textContent="×"+Math.max(0,GOAL-collected);document.getElementById("goalTotal").textContent="";goalProgressEl.style.width=Math.min(100,collected/GOAL*100)+"%";movesEl.textContent=moves;
+      document.querySelector(".goal-label").textContent=GAME_COPY[language].mission;
+      document.querySelector(".goal-count").setAttribute("aria-label",phaseGoalText()+": "+Math.min(collected,GOAL)+"/"+GOAL);
+      document.getElementById("phaseChip").textContent=gameMode==="cleanup"&&pendingPlotClean!==null?(language==="en"?"Bed cleanup · ":language==="zh"?"菜床清理 · ":"Limpeza · Canteiro ")+(pendingPlotClean+1):gameMode==="plant"?GAME_COPY[language].plant+" · "+cropName(activeCropId):gameMode==="harvest"?GAME_COPY[language].harvest+" · "+cropName(activeCropId):cleanupText("phase")+" "+activePhase;
+      puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
+      puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
+      puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
+      const goalKey=gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      if (goalIcon.dataset.kind !== goalKey) {
+        goalIcon.dataset.kind = goalKey;
+        if(gameMode==="plant"||gameMode==="harvest"){
+          goalIcon.innerHTML='<span class="produce-icon"></span>';
+          goalIcon.firstElementChild.style.backgroundImage='url("'+(gameMode==="plant"?seedPacketSprite(activeCropId):cropRasterSprite(activeCropId,"produce"))+'")';
+          goalIcon.firstElementChild.style.backgroundPosition="center";goalIcon.firstElementChild.style.backgroundSize="contain";goalIcon.firstElementChild.style.backgroundRepeat="no-repeat";
+        }else if (activeTarget) {
+          goalIcon.innerHTML = '<span class="produce-icon debris-icon"></span>';
+          goalIcon.firstElementChild.style.backgroundImage = 'url("' + DEBRIS_SPRITES[activeTarget] + '")';
+        } else {
+          const pile=document.createElement("img");
+          pile.src=EXTRA_SPRITES["trash-pile"];
+          pile.style.cssText="width:100%;height:100%;object-fit:contain";
+          goalIcon.replaceChildren(pile);
+        }
+      }
+      renderMissionDetails();
+      const moveChip = document.getElementById("moveChip");
+      moveChip.classList.toggle("is-low", moves <= 5);
+      moveChip.setAttribute("aria-label", MOBILE_COPY[language].moves + ": " + moves);
+    }
+    

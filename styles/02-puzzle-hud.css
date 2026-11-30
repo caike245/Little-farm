@@ -1,0 +1,153 @@
+
+/* A missão fica ancorada ao palco inteiro, fora dos wrappers HUD com display:contents. */
+#puzzleScreen.app .mission-detail:not([hidden]){position:absolute!important;left:5.5%!important;right:auto!important;top:23.75%!important;bottom:auto!important;width:89%!important;height:3.55%!important;min-height:34px!important;max-height:52px!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(2px,.7vw,5px)!important;align-items:center!important;align-content:center!important;padding:3px clamp(3px,1vw,7px)!important;overflow:hidden!important;border:2px solid #f4d28a!important;border-radius:12px!important;background:linear-gradient(180deg,#fff0c9,#dfb875)!important;box-shadow:inset 0 2px #fff9df,0 3px 0 #8e5a2d,0 5px 9px #2a291b70!important;color:#52351d!important;z-index:15!important;pointer-events:none!important}
+#puzzleScreen.app .mission-detail[hidden]{display:none!important}
+#puzzleScreen.app .mission-detail:not([hidden]) span{display:flex!important;min-width:0!important;width:100%!important;max-width:none!important;height:100%!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;padding:1px 2px!important;overflow:hidden!important;border:1px solid #b9874a!important;border-radius:7px!important;background:linear-gradient(180deg,#614326,#3f2c1e)!important;color:#fff2c9!important;text-align:center!important;text-shadow:0 1px #2f2015!important;white-space:normal!important;overflow-wrap:anywhere!important;font:900 clamp(7px,2.35vw,10px)/1.05 system-ui,sans-serif!important}
+#puzzleScreen.app .mission-detail.is-plant:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;padding:2px 4px!important}
+#puzzleScreen.app .mission-detail.is-plant:not([hidden]) span{font-size:clamp(6.5px,2vw,9px)!important}
+@media(max-width:380px){#puzzleScreen.app .mission-detail:not([hidden]){left:4%!important;width:92%!important;top:23.4%!important;height:4%!important;min-height:34px!important}#puzzleScreen.app .mission-detail:not([hidden]) span{font-size:clamp(6px,2.15vw,8px)!important}}
+
+
+
+/* Limpeza, plantio e colheita usam o mesmo palco, a mesma HUD e as mesmas coordenadas. */
+#puzzleScreen.app.mode-cleanup,#puzzleScreen.app.mode-plant,#puzzleScreen.app.mode-harvest{isolation:isolate}
+#puzzleScreen.app .phase-chip{position:absolute!important;left:23.84%!important;top:9.09%!important;width:48.96%!important;height:6.22%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:2px 7px!important;white-space:nowrap!important;text-overflow:ellipsis!important;font:1000 clamp(13px,5.1cqw,25px)/1 Georgia,serif!important;letter-spacing:-.025em!important;text-align:center!important}
+#puzzleScreen.app .goal-label{position:absolute!important;left:9.76%!important;top:17.38%!important;width:25.5%!important;height:5.42%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:1px 3px!important;white-space:normal!important;overflow-wrap:anywhere!important;font:900 clamp(8px,3.25cqw,16px)/1.05 Georgia,serif!important;letter-spacing:-.02em!important;text-align:center!important}
+#puzzleScreen.app .goal-count{position:absolute!important;left:45.76%!important;top:17.54%!important;width:17.6%!important;height:5.34%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;font-size:clamp(14px,5.2cqw,24px)!important}
+#puzzleScreen.app .moves-caption{position:absolute!important;left:68.64%!important;top:16.11%!important;width:26.24%!important;height:2.95%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;font-size:clamp(8px,2.8cqw,14px)!important}
+#puzzleScreen.app .moves-count{position:absolute!important;left:68.96%!important;top:18.9%!important;width:25.92%!important;height:4.55%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;font-size:clamp(18px,6.8cqw,34px)!important}
+#puzzleScreen.app #board{position:absolute!important;left:6.08%!important;top:27.91%!important;width:87.36%!important;height:47.69%!important;box-sizing:border-box!important}
+#puzzleScreen.app .mission-detail:not([hidden]){left:5.5%!important;top:23.65%!important;width:89%!important;height:3.8%!important;min-height:32px!important;max-height:52px!important;box-sizing:border-box!important}
+#puzzleScreen.app .bottom-actions #giveUpButton{position:absolute!important;left:36%!important;top:76.1%!important;width:28%!important;height:3.5%!important;box-sizing:border-box!important}
+@media(max-width:380px){#puzzleScreen.app .phase-chip{font-size:clamp(11px,4.8cqw,18px)!important}#puzzleScreen.app .goal-label{font-size:clamp(7px,3cqw,12px)!important}#puzzleScreen.app .mission-detail:not([hidden]){left:4%!important;width:92%!important;top:23.5%!important;height:4%!important}}
+
+
+
+/* Todos os modos usam as mesmas caixas de texto; os objetivos longos ficam detalhados nos chips da missão. */
+#puzzleScreen.app .phase-chip{left:23.84%!important;top:9.09%!important;width:48.96%!important;height:6.22%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:2px 6px!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;font-size:clamp(11px,4.2cqw,21px)!important;line-height:1!important;letter-spacing:-.02em!important;text-align:center!important}
+#puzzleScreen.app .goal-label{left:9.76%!important;top:17.38%!important;width:23.35%!important;height:5.42%!important;box-sizing:border-box!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;align-items:center!important;justify-content:center!important;padding:1px 2px!important;overflow:hidden!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:ellipsis!important;font-size:clamp(8px,2.8cqw,14px)!important;line-height:1.06!important;letter-spacing:-.02em!important;text-align:center!important}
+#puzzleScreen.app .goal-count{left:45.76%!important;top:17.54%!important;width:17.6%!important;height:5.34%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;white-space:nowrap!important;font-size:clamp(13px,4.9cqw,23px)!important;line-height:1!important}
+#puzzleScreen.app .moves-caption{left:68.64%!important;top:16.11%!important;width:26.24%!important;height:2.95%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 3px!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;font:900 clamp(8px,2.65cqw,13px)/1 system-ui,sans-serif!important;letter-spacing:0!important}
+#puzzleScreen.app .moves-count{left:68.96%!important;top:18.9%!important;width:25.92%!important;height:4.55%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;white-space:nowrap!important;font-size:clamp(18px,6.2cqw,31px)!important;line-height:1!important}
+#puzzleScreen.app .mission-detail:not([hidden]){left:5.5%!important;top:23.55%!important;width:89%!important;height:3.8%!important;min-height:30px!important;max-height:50px!important;box-sizing:border-box!important;overflow:hidden!important}
+#puzzleScreen.app .mission-detail:not([hidden]) span{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:anywhere!important;white-space:normal!important;font-size:clamp(6px,1.75cqw,9px)!important;line-height:1.05!important}
+@media(max-width:380px){#puzzleScreen.app .phase-chip{font-size:clamp(10px,4cqw,16px)!important}#puzzleScreen.app .goal-label{font-size:clamp(7px,2.6cqw,10px)!important}#puzzleScreen.app .mission-detail:not([hidden]){left:4%!important;width:92%!important;top:23.45%!important;height:4%!important;min-height:30px!important}}
+
+
+
+/* Os wrappers do HUD são transparentes para que cada texto use o palco inteiro como referência. */
+#puzzleScreen.app .challenge-hud,#puzzleScreen.app .level-card,#puzzleScreen.app .goal-row,#puzzleScreen.app .goal-copy{position:static!important;display:contents!important;transform:none!important}
+#puzzleScreen.app .level-card::before,#puzzleScreen.app .level-card::after{display:none!important;content:none!important}
+/* Alface reduzida e apoiada na terra, sem ocupar toda a placa do canteiro. */
+#farmScreen.app.farm-home.is-cleared .plant-plot.crop-lettuce:not(.dirty-plot) .crop-sprout{position:absolute!important;left:18%!important;top:25%!important;right:auto!important;bottom:auto!important;inset:auto!important;width:64%!important;height:47%!important;background-position:center bottom!important;background-size:contain!important;background-repeat:no-repeat!important;transform-origin:center bottom}
+
+
+
+/* Cartão de missão: rótulo, sprite-alvo e quantidade; o preenchimento mostra o progresso. */
+#puzzleScreen.app .goal-label{left:9%!important;top:17.55%!important;width:18%!important;height:5.2%!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:0 3px!important;font:1000 clamp(13px,3.3cqw,20px)/1 Georgia,serif!important;letter-spacing:0!important;white-space:nowrap!important;text-align:center!important}
+#puzzleScreen.app .goal-icon{left:28%!important;top:17.2%!important;width:12%!important;height:5.98%!important}
+#puzzleScreen.app .goal-count{left:42%!important;top:17.4%!important;width:20%!important;height:5.5%!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;white-space:nowrap!important;font:1000 clamp(20px,6.2cqw,32px)/1 Georgia,serif!important;letter-spacing:0!important}
+#puzzleScreen.app #goalTotal{display:none!important}
+#puzzleScreen.app .goal-copy .progress-track{position:absolute!important;left:9%!important;top:22.65%!important;width:53%!important;height:.65%!important;display:block!important;overflow:hidden!important;border:1px solid #986735!important;border-radius:99px!important;background:#53361f!important;box-shadow:inset 0 1px 2px #24180e!important}
+#puzzleScreen.app .goal-copy .progress-fill{display:block!important;height:100%!important;border-radius:inherit!important;background:linear-gradient(90deg,#8acb46,#eff285)!important;transition:width .25s ease-out}
+#puzzleScreen.app .phase-chip{left:21.5%!important;width:57%!important;top:9.1%!important;height:6.2%!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;overflow:hidden!important;padding:2px 8px!important;border:0!important;background:transparent!important;white-space:nowrap!important;text-overflow:ellipsis!important;font:1000 clamp(12px,3.7cqw,20px)/1 Georgia,serif!important;letter-spacing:0!important;text-align:center!important}
+#farmScreen.app.farm-home.is-cleared .plant-plot.crop-lettuce:not(.dirty-plot) .crop-sprout{position:absolute!important;inset:auto!important;left:15%!important;top:25%!important;right:auto!important;bottom:auto!important;width:70%!important;height:42%!important;background-position:center bottom!important;background-size:contain!important;background-repeat:no-repeat!important;transform-origin:center bottom!important}
+@media(max-width:380px){#puzzleScreen.app .goal-label{font-size:clamp(11px,3.1cqw,15px)!important}#puzzleScreen.app .goal-count{font-size:clamp(18px,6cqw,26px)!important}#puzzleScreen.app .phase-chip{font-size:clamp(11px,3.6cqw,16px)!important}}
+
+
+
+/* A pilha usa o sprite inteiro e fica apoiada na área de terra do canteiro. */
+#farmScreen.app.farm-home.is-cleared .plant-plot.dirty-plot{overflow:hidden!important}
+#farmScreen.app.farm-home.is-cleared .plant-plot.dirty-plot .crop-sprout{
+  position:absolute!important;inset:auto!important;
+  left:17%!important;right:auto!important;top:25%!important;bottom:auto!important;
+  width:66%!important;height:45%!important;
+  display:block!important;overflow:visible!important;
+  background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;
+  image-rendering:auto!important;filter:drop-shadow(0 2px 2px #3b281d80)!important;
+  z-index:1!important;pointer-events:none!important;
+}
+#farmScreen.app.farm-home.is-cleared .plant-plot.dirty-plot .plot-action{z-index:2!important}
+
+
+
+/* Mantém o título no centro livre da faixa, longe dos enfeites laterais. */
+#puzzleScreen.app #phaseChip{
+  left:30%!important;right:auto!important;top:9.09%!important;width:40%!important;height:6.22%!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;padding:2px 4px!important;overflow:hidden!important;
+  white-space:nowrap!important;text-overflow:ellipsis!important;text-align:center!important;
+  font-size:clamp(11px,3.15cqw,18px)!important;line-height:1!important;letter-spacing:0!important;
+  color:#000!important;text-shadow:none!important;
+}
+/* Cada rótulo compartilha uma div própria com o botão; a legenda centraliza pela largura da arte. */
+#puzzleScreen.app .action-label-wrap{position:absolute!important;display:block!important;pointer-events:none!important;z-index:4!important}
+#puzzleScreen.app #hintActionWrap{left:8.32%!important;top:79.5853%!important;width:28.8%!important;height:15.8692%!important}
+#puzzleScreen.app #restartActionWrap{left:54.4%!important;top:79.6651%!important;width:34.24%!important;height:15.8692%!important}
+#puzzleScreen.app #hintActionWrap #hintButton,#puzzleScreen.app #restartActionWrap #restartButton{position:absolute!important;left:0!important;right:auto!important;top:0!important;bottom:auto!important;width:100%!important;height:100%!important;display:block!important;box-sizing:border-box!important;padding:0!important;transform:none!important;pointer-events:auto!important}
+#puzzleScreen.app .action-label-wrap .tool-caption{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:8%!important;width:100%!important;height:24%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;transform:none!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;margin:0!important;padding:0 2px!important;font-size:clamp(10px,3.2cqw,17px)!important;line-height:1!important;letter-spacing:0!important;color:#111!important;text-shadow:0 1px 0 #fff0bd!important;font-family:system-ui,sans-serif!important;pointer-events:none!important}
+html:lang(pt-BR) #hintLabel,html:lang(pt-BR) #restartLabel{opacity:0!important}
+
+
+
+/* A arte e os controles compartilham a mesma proporção em qualquer janela. */
+#farmScreen.app, #puzzleScreen.app {
+  width:min(100vw,54dvh);
+  height:auto;
+  aspect-ratio:691 / 1278;
+  min-height:0;
+  max-height:100dvh;
+  margin:auto;
+}
+#puzzleScreen.app #hintActionWrap { --caption-x:78%; --caption-y:75%; }
+#puzzleScreen.app #restartActionWrap { --caption-x:37%; --caption-y:74.5%; }
+#puzzleScreen.app .action-label-wrap .tool-caption {
+  left:var(--caption-x)!important;
+  top:var(--caption-y)!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:max-content!important;
+  max-width:70%;
+  height:auto!important;
+  transform:translate(-50%,-50%)!important;
+  color:#000!important;
+  text-shadow:none!important;
+}
+#farmScreen.app.farm-home .player-star {
+  width:13cqw;
+  height:13cqw;
+}
+#homeFarmLevel, #gameFarmLevel {
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+#farmScreen.app.farm-home #homeFarmLevel {
+  font-size:5.7cqw;
+  transform:translateY(4%);
+}
+#puzzleScreen.app .player-star {
+  left:3.8%;
+  top:1.5%;
+  width:12.4%;
+  height:5.7%;
+}
+#gameFarmLevel { transform:translateY(2%); }
+
+
+
+#puzzleScreen.app{background-size:100% 80.064%;background-position:top center}
+.painted-tools{position:absolute;inset:80.064% 0 0;display:grid;grid-template-columns:305fr 320fr}
+#puzzleScreen.app .painted-tools :is(#hintButton,#restartButton){position:relative;inset:auto;width:100%;height:100%;padding:0;min-width:0;background:none!important}
+.painted-tool img{display:block;width:100%;height:100%}
+#puzzleScreen.app .painted-tool span{position:absolute;top:56.5%;transform:translate(-50%,-50%);opacity:1!important;font:900 4cqw/1 Georgia,serif;color:#391f10;white-space:nowrap}
+#hintLabel{left:63%}#restartLabel{left:35.5%}
+#puzzleScreen.app.mode-plant #missionDetail{left:11%!important;top:17.1%!important;width:50%!important;height:6%!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px}
+.mode-plant #missionDetail span{display:grid!important;place-items:center;background:transparent!important;color:#352310!important;font:bold 2.7cqw/1 system-ui!important;text-shadow:none!important;border:0!important;padding:0!important}
+.mode-plant #missionDetail img{width:5cqw;height:5cqw;object-fit:contain}
+#puzzleScreen.mode-plant :is(.goal-label,.goal-count,.goal-icon){visibility:hidden}
+
+
+
+#puzzleScreen.app #giveUpButton{width:23%!important;left:38.5%!important}
+#puzzleScreen.app.mode-harvest #missionDetail{grid-template-columns:1fr 1fr}
+#puzzleScreen.app.mode-harvest #missionDetail span:first-child,#puzzleScreen.app.mode-harvest #missionDetail span:nth-child(2){display:none!important}

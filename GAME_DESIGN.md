@@ -1,0 +1,39 @@
+# Little Farm — Game Design v0.2
+
+## Conceito
+Jogo casual mobile vertical, inicialmente offline, de Match-3 e reconstrução gradual de uma fazenda. A tela inicial começa sem casas, prédios, cercas construídas, cultivos ou animais. O terreno tomado por pedras, galhos, grama alta, garrafas vazias e latas velhas inclui quatro espaços futuros sujos: galinheiro, curral, pomar e celeiro. O jogador limpa os espaços jogando e constrói neles em etapas futuras.
+
+## Ciclo principal
+Jogar uma fase para limpar o terreno e ganhar moedas → comprar sementes → vencer uma missão Match-3 para plantar → acompanhar o crescimento → vencer uma missão de colheita → subir o nível e liberar novos cultivos; depois, construir abrigos e alojar animais.
+
+O tabuleiro só apresenta famílias de peças que correspondem a recursos ou atividades disponíveis na fazenda. A especificação das fases sem total fixo e do primeiro arco de 10 fases está em `PROGRESSAO_FAZENDA_E_MATCH3.md`.
+
+## Telas
+- Fazenda: cenário evolutivo e poucos ícones de ação contextual.
+- Puzzle: objetivo curto, movimentos, tabuleiro, pausa, COMBO e efeitos.
+- Mapa de fases: progresso e recompensas.
+- Mercado: primeiro libera somente sementes de cenoura.
+- Coleção: cultivos, animais e produtos já encontrados.
+- Configurações: idioma, volumes independentes de música/efeitos e acessibilidade.
+
+## Estado inicial e progressão
+Novo jogo começa com uma área natural cheia de pedras, galhos, grama alta, garrafas vazias e latas velhas. Não há construções, plantações, cercas de fazenda ou animais. Quatro lotes identificados para galinheiro, curral, pomar e celeiro também começam cobertos por mato e são limpos ao concluir as fases 2, 5, 8 e 10. Limpar um lote não constrói nele. As primeiras 10 fases limpam partes desse terreno; não há quantidade final fixa de fases, e novas serão acrescentadas conforme o conteúdo ficar pronto. Os recursos esgotados deixam de aparecer no Match-3 e não retornam em replay. Depois da limpeza, o mercado abre com a cenoura no nível 1; a maçã libera no nível 6 e as demais culturas entre os níveis 2 e 10. Plantio é uma missão Match-3 da semente escolhida, com terra, enxada, minhoca, pedrinha, água e esterco. Colheita é outra missão Match-3 com o produto-alvo, tesouras, bichos perigosos e poucas peças douradas. Animais exigem abrigo e alojamento antes de aparecerem, e produtos animais exigem produção disponível.
+
+A progressão depende das fases e do que foi efetivamente feito: lotes limpos, canteiros arados, sementes plantadas, colheitas e animais alojados. Recompensas precisam evitar bloqueio caso moedas sejam gastas em itens opcionais.
+
+## Protótipo atual versus direção planejada
+O HTML entregue começa com terreno natural e quatro lotes futuros sujos; apresenta o primeiro arco jogável de 10 fases de limpeza. Os sprites de entulho desaparecem do terreno conforme as combinações são feitas; os lotes ficam limpos nas fases 2, 5, 8 e 10, e a placa na trilha mostra o avanço acumulado. A partida mantém XP e nível, além dos desbloqueios de peças especiais nos níveis 2, 4, 6 e 8.
+
+Depois da décima fase, o mapa abre um campo limpo com 12 canteiros. Plantio combina 6 sementes, 8 terras, 4 águas e 3 estercos; enxada, minhocas e pedrinhas completam o tabuleiro. Colheita combina 12 peças da cultura escolhida e tesouras; três bichos da fruta causam derrota, e um trio dourado dá 10 moedas. Frutas perenes voltam a crescer no mesmo canteiro. O catálogo tem 10 frutas e 10 legumes liberados por nível, cenoura no nível 1 e maçã no nível 6. Moedas, XP, sementes e canteiros persistem no esquema 4. Construções e animais continuam planejados; nada surge automaticamente na fazenda inicial.
+
+## Direção visual
+Arte 2D colorida de jogo casual, com cenário rural vertical pintado, sprites raster de entulho e lotes, e HUD de madeira integrado ao mundo. O cenário mostra campo aberto; os lotes mudam de sujos para limpos com as fases. O campo de plantio e os canteiros usam ilustração pintada em luz quente. O terreno é o foco da fazenda, enquanto objetivo e tabuleiro são o foco da partida. Construções surgem somente como resultado da progressão. Manter controles limpos, ícones SVG coerentes e pouco texto.
+
+## Idiomas e localização
+O jogo terá português do Brasil (`pt-BR`), inglês (`en`) e chinês simplificado (`zh`). A seleção de idioma fica nas configurações e a escolha é salva no dispositivo. Traduzir menus, instruções, objetivos, botões, mensagens, itens, notificações e telas de resultado. Trocar idioma não altera tabuleiro, economia nem progresso.
+
+## Áudio e feedback
+Manter três músicas ambiente originais, escolhidas aleatoriamente sem repetir a mesma em sequência. Separar música e efeitos com controles independentes de ligar/desligar e volume visível. Trocas, recursos removidos, colheitas e combos têm sons próprios; combos recebem camadas progressivamente mais empolgantes.
+
+## Entrada e fluidez
+Arrastar peças vizinhas ou tocar em duas peças. Durante o arraste, destacar apenas os quatro destinos ortogonais válidos; ao soltar para uma direção, tentar a troca naquela direção. Troca inválida volta com animação clara. Resolução usa gravidade por coluna, reaproveita elementos e não aceita nova entrada até terminar a cascata.

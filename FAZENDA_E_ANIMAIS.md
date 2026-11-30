@@ -1,0 +1,31 @@
+# Fazenda e animais v0.3
+
+## Estado inicial
+A fazenda começa sem construções, cultivos ou animais. Galinheiro, curral, pomar e celeiro são lotes reservados cobertos por mato. Pedras, galhos, grama alta, garrafas e latas saem do terreno conforme as partidas de limpeza são vencidas.
+
+## Evolução e cultivo
+1. Limpar os materiais nas 10 fases iniciais. As fases 2, 5, 8 e 10 limpam os lotes reservados correspondentes.
+2. Após a fase 10, liberar o campo limpo com 12 canteiros.
+3. Comprar sementes na loja e tocar em um canteiro vazio. Isso inicia uma missão Match-3 de plantio: combinar a semente da cultura escolhida, terra, água e esterco; enxada, minhocas e pedrinhas completam o conjunto de peças. A semente só é consumida quando a missão vence.
+4. Quando a planta amadurecer, tocar no canteiro inicia a missão de colheita com o produto-alvo, tesouras e bichos da fruta. Três bichos combinados encerram a partida, sem apagar o cultivo; um trio dourado da cultura dá 10 moedas.
+5. Frutas ficam no mesmo canteiro e voltam a crescer depois de colhidas. Legumes liberam o canteiro para outro plantio.
+6. O catálogo tem 10 frutas e 10 legumes. Culturas são liberadas por nível; cenoura é a única disponível no nível 1 e maçã libera no nível 6.
+
+Canteiros vazios usam sprite de canteiro, cenoura e maçã usam artes completas de cada estágio, e as demais culturas usam ilustrações em área segura. O salvamento mantém moedas, XP, inventário, cultura selecionada e os horários de cada canteiro.
+
+## Animais e construções futuras
+Animais ainda dependem de abrigo pronto e de uma ação explícita de resgate/aquisição. Produtos animais só entram no Match-3 quando houver animal alojado e produção disponível. Derrota não remove animal nem construção.
+
+| Espécie | Abrigo planejado | Produto planejado |
+|---|---|---|
+| Galinha | Galinheiro construído | Ovo |
+| Vaca | Curral/estábulo construído | Leite |
+| Porco | Chiqueiro construído | A definir |
+
+## Arte
+O cenário usa `assets/farm-yard-v2.webp` e `assets/farm-sites-atlas.webp`. As imagens de canteiro estão em `assets/crops/`; todas as artes raster mantêm seus arquivos-fonte para edição. Construções e animais entram somente depois de seus desbloqueios.
+
+
+## Cena ambiente viva
+
+O fundo da fazenda é montado com camadas independentes em `assets/scene/`: `hills.png`, `meadow-path.png`, `background-trees.png` e `river-water.png`, além das camadas embutidas de céu, copa e casa. A água tem reflexos em movimento; folhas e árvores laterais balançam de leve. Um passarinho voa, pousa em locais diferentes e parte novamente. O ciclo de oito minutos alterna dia e noite e acende a luz quente da casa à noite; `prefers-reduced-motion` mantém o passarinho visível sem animação.
