@@ -1,12 +1,37 @@
-function getAudioContext(){
+let audioSuspendedForBackground=document.hidden===true;
+const activeAudioSources=new Set();
+function pauseAudioForBackground(){
+      audioSuspendedForBackground=true;
+      stopMusic();
+      if(audioContext){
+        for(const source of activeAudioSources){try{source.stop();}catch(_){}}
+        activeAudioSources.clear();
+        if(audioContext.state==='running')audioContext.suspend().catch(()=>{});
+      }
+    }
+    function resumeAudioAfterForeground(){
+      if(document.hidden)return;
+      audioSuspendedForBackground=false;
+      if(musicEnabled)startMusic();
+    }
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)pauseAudioForBackground();else resumeAudioAfterForeground();
+    });
+    window.addEventListener('pagehide',pauseAudioForBackground);
+    window.addEventListener('pageshow',resumeAudioAfterForeground);
+    window.addEventListener('blur',pauseAudioForBackground);
+    window.addEventListener('focus',resumeAudioAfterForeground);
+
+    function getAudioContext(){
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
       if(!AudioContextClass)return null;
       if(!audioContext){audioContext=new AudioContextClass();musicBus=audioContext.createGain();effectsBus=audioContext.createGain();musicBus.connect(audioContext.destination);effectsBus.connect(audioContext.destination);syncAudioBuses();}
-      if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+      if(!audioSuspendedForBackground&&!document.hidden&&audioContext.state==="suspended")audioContext.resume().catch(()=>{});
       return audioContext;
     }
     function syncAudioBuses(){if(musicBus)musicBus.gain.setTargetAtTime(musicEnabled?musicVolume:0,audioContext.currentTime,.035);if(effectsBus)effectsBus.gain.setTargetAtTime(soundEnabled?1:0,audioContext.currentTime,.025);}
     function playTone(frequency,duration,volume,wave="sine",delay=0,bus="effects"){
+      if(audioSuspendedForBackground||document.hidden)return;
       const ctx=getAudioContext();if(!ctx)return;
       const start=ctx.currentTime+delay;
       const oscillator=ctx.createOscillator(),gain=ctx.createGain();
@@ -15,6 +40,7 @@ function getAudioContext(){
       gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.018);
       gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
       oscillator.connect(gain);gain.connect(bus==="music"?musicBus:effectsBus);
+      activeAudioSources.add(oscillator);oscillator.addEventListener('ended',()=>activeAudioSources.delete(oscillator),{once:true});
       oscillator.start(start);oscillator.stop(start+duration+.025);
     }
     const ambientTracks=[
@@ -24,6 +50,7 @@ function getAudioContext(){
     ];
     function pickTrack(){let next=Math.floor(Math.random()*ambientTracks.length);if(ambientTracks.length>1&&next===currentTrack)next=(next+1+Math.floor(Math.random()*(ambientTracks.length-1)))%ambientTracks.length;currentTrack=next;currentTrackStep=0;}
     function musicBeat(){
+      if(audioSuspendedForBackground||document.hidden){musicTimer=null;return;}
       if(!musicEnabled){musicTimer=null;return;}
       if(currentTrack<0)pickTrack();
       const track=ambientTracks[currentTrack],n=currentTrackStep;
@@ -33,7 +60,7 @@ function getAudioContext(){
       if(currentTrackStep>=track.notes.length){pickTrack();musicTimer=setTimeout(musicBeat,track.tempo*1.5);}
       else musicTimer=setTimeout(musicBeat,track.tempo);
     }
-    function startMusic(){if(!musicEnabled||musicTimer)return;if(!getAudioContext())return;if(currentTrack<0)pickTrack();musicBeat();}
+    function startMusic(){if(audioSuspendedForBackground||document.hidden||!musicEnabled||musicTimer)return;if(!getAudioContext())return;if(currentTrack<0)pickTrack();musicBeat();}
     function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}}
     function playSwapSound(){playTone(440,.07,.045,"triangle");playTone(587.33,.09,.05,"sine",.035);playTone(698.46,.08,.025,"sine",.07);}
     function playClearSound(amount,chain){

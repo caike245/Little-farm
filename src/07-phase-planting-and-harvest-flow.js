@@ -1,11 +1,15 @@
 function startCurrentPhase(){
       if(farmState.phase>CLEANUP_PHASES){
-        // Keep a visible Match-3 entry after cleanup. Start a planting mission
-        // on the first available bed; if there is no seed yet, open the shop.
+        // Keep the main action aligned with the next farm task after the land is cleared.
         const plotIndex=farmState.clearedPlots.findIndex((cleared,index)=>cleared&&!farmState.plots[index]);
-        const cropId=farmState.selectedCrop||"carrot";
-        if(plotIndex>=0&&(farmState.seeds[cropId]||0)>0){startPlantingRun(plotIndex,cropId);return;}
-        openSeedShop();return;
+        const preferredCrop=farmState.selectedCrop||"carrot";
+        const cropId=(farmState.seeds[preferredCrop]||0)>0?preferredCrop:CROP_CATALOG.find(crop=>(farmState.seeds[crop.id]||0)>0)?.id;
+        if(plotIndex>=0&&cropId){startPlantingRun(plotIndex,cropId);return;}
+        const dirtyPlot=farmState.clearedPlots.findIndex((cleared,index)=>!cleared&&!farmState.plots[index]);
+        if(dirtyPlot>=0){startPlotCleaningRun(dirtyPlot);return;}
+        if(plotIndex>=0){openSeedShop();return;}
+        showFarmToast(({"pt-BR":"Todos os canteiros estão ocupados.",en:"All garden beds are occupied.",zh:"所有菜床都已占用。"})[language]||"Todos os canteiros estão ocupados.");
+        return;
       }
       pendingPlotClean=null;pendingPlant=null;pendingHarvest=null;gameMode="cleanup";
       activePhase=farmState.phase;activeTarget=phaseTargetFor(farmState.phase);activeKinds=debrisKinds.slice();

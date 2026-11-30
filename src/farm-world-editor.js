@@ -57,8 +57,7 @@
         {id:'debris-bottle',asset:'bottle',debris:'bottle',x:18,y:82,w:8,h:9,z:8},
         {id:'debris-can',asset:'can',debris:'can',x:73,y:84,w:8,h:8,z:8},
         {id:'debris-snack',asset:'snack',debris:'snack',x:43,y:83,w:8,h:8,z:8},
-        {id:'debris-shoe',asset:'shoe',debris:'shoe',x:56,y:81,w:9,h:9,z:8},
-        {id:'world-house',asset:'farmhouse',stage:'cleared',x:65,y:5,w:22,h:17,z:3}
+        {id:'debris-shoe',asset:'shoe',debris:'shoe',x:56,y:81,w:9,h:9,z:8}
       ]
     };
   }
@@ -73,6 +72,9 @@
       return id==='water_bank'?'water_tile':id;
     });
     const safeObjects = value.objects.filter(o => o && catalog.has(o.asset)
+      // Older default saves added a house automatically after cleanup. Clearing land
+      // must not construct buildings; keep only buildings placed by the player.
+      && !(o.id==='world-house' && o.asset==='farmhouse')
       // Tree sprites belong to planted crops, which are rendered with their plots.
       && !['pine_tree','apple_tree','apple_tree_blossom'].includes(o.asset)).slice(0,250).map((o,i) => ({
       id:String(o.id || `world-${i}`), asset:o.asset,
@@ -237,7 +239,8 @@
     panel.hidden=!active;
     toggle.setAttribute('aria-expanded',String(active));
     localizeControls();
-    if(!active) { selectedObjectId=null; renderObjects(); }
+    if(!active) selectedObjectId=null;
+    renderObjects();
   }
   function positionFromEvent(event) {
     const rect=world.getBoundingClientRect();
