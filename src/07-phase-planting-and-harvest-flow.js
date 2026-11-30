@@ -102,6 +102,8 @@ function startCurrentPhase(){
         const button=grid.children[index];if(!button)return;
         const icon=button.querySelector(".crop-sprout"),label=button.querySelector(".plot-action");
         button.className="plant-plot";
+        button.hidden=!farmState.clearedPlots[index];
+        if(button.hidden)return;
         button.style.backgroundImage='url("'+CROP_STAGE_SPRITES.bedEmpty+'")';
         button.style.backgroundSize="contain";button.style.backgroundPosition="center";button.style.backgroundRepeat="no-repeat";
         if(!farmState.clearedPlots[index]){
