@@ -63,6 +63,10 @@
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
 
+  const defaultPlantingPlots=()=>Array.from({length:12},(_,index)=>({
+    x:[2,24,54,76][index%4], y:[1,35,69][Math.floor(index/4)]
+  }));
+
   function defaultState() {
     const tiles = Array(COLS * ROWS).fill('grass_b');
     const set = (col,row,id) => { tiles[row * COLS + col] = id; };
@@ -76,6 +80,7 @@
     [[0,4,'path_horizontal'],[1,4,'path_horizontal'],[2,4,'path_horizontal']].forEach(([c,r,id]) => set(c,r,id));
     return {
       tiles,
+      plantingPlots:defaultPlantingPlots(),
       objects:[
         {id:'forest-pine-nw',asset:'pine_tree',x:0,y:1,w:23,h:27,z:2},
         {id:'forest-maple-ne',asset:'maple_tree',x:75,y:0,w:24,h:24,z:2},
@@ -105,6 +110,14 @@
       if(isCropAsset(raw)) return 'grass_b';
       return terrainTileIds.has(raw)?raw:'grass_b';
     });
+    const defaultPlots=defaultPlantingPlots();
+    const safePlantingPlots=Array.from({length:12},(_,index)=>{
+      const position=value.plantingPlots?.[index]||defaultPlots[index];
+      return {
+        x:clamp(Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x,0,80),
+        y:clamp(Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y,0,72)
+      };
+    });
     const safeObjects=[];
     value.objects.forEach((o,i) => {
       if(!o) return;
@@ -128,7 +141,7 @@
       });
     });
     safeObjects.splice(250);
-    return {tiles:safeTiles,objects:safeObjects};
+    return {tiles:safeTiles,plantingPlots:safePlantingPlots,objects:safeObjects};
   }
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
   let state = defaultState();
@@ -139,7 +152,7 @@
       if(normalized){
         state=normalized;
         // Persist the visual fix and remove obsolete decorative trees in the saved scene.
-        if(JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||normalized.objects.length!==savedWorld.objects.length)
+        if(JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||normalized.objects.length!==savedWorld.objects.length)
           localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
       }
     }
@@ -217,8 +230,9 @@
     <input class="world-editor-asset-input" id="worldEditorFile" type="file" accept="application/json,.json">
   `;
   screen.append(panel);
+  const plantingGrid=screen.querySelector('#plantingGrid');
 
-  let category='terrain', selectedAsset='grass_a', selectedObjectId=null, dragging=null, painting=null;
+  let category='terrain', selectedAsset='grass_a', selectedObjectId=null, dragging=null, painting=null, plotDragging=null;
   const palette=panel.querySelector('#worldEditorPalette');
   const status=panel.querySelector('#worldEditorStatus');
   const help=panel.querySelector('#worldEditorHelp');
@@ -253,6 +267,13 @@
   function save() {
     try { localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); say(editorText('saved')); }
     catch (_) { say('Não foi possível salvar no navegador'); }
+  }
+  function savePlantingPlotPositions() {
+    if(!plantingGrid)return;
+    plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
+      const index=Number(plot.dataset.index),position=state.plantingPlots[index];
+      if(position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+    });
   }
   function renderTiles() {
     if(!terrainContext) return;
@@ -414,6 +435,8 @@
     screen.classList.toggle('is-world-editing',active);
     panel.hidden=!active;
     if(active) panel.classList.remove('is-minimized');
+    plantingGrid?.classList.toggle('is-world-editor-active',active);
+    if(active)requestAnimationFrame(savePlantingPlotPositions);
     toggle.setAttribute('aria-expanded',String(active));
     localizeControls();
     if(!active) selectedObjectId=null;
@@ -523,6 +546,42 @@
     if(painting&&painting.pointerId===event.pointerId){painting=null;save();return;}
     if(!dragging || dragging.pointerId!==event.pointerId) return;
     dragging=null; save();
+  }
+  function onPlantPlotPointerDown(event){
+    if(!screen.classList.contains('is-world-editing')||event.button>0)return;
+    const plot=event.target.closest('.plant-plot');
+    if(!plot||!plantingGrid?.contains(plot))return;
+    const index=Number(plot.dataset.index),position=state.plantingPlots[index];
+    if(!position)return;
+    event.preventDefault();event.stopPropagation();
+    const plotRect=plot.getBoundingClientRect();
+    plotDragging={index,pointerId:event.pointerId,offsetX:event.clientX-plotRect.left,offsetY:event.clientY-plotRect.top};
+    plot.setPointerCapture?.(event.pointerId);
+  }
+  function onPlantPlotPointerMove(event){
+    if(!plotDragging||plotDragging.pointerId!==event.pointerId||!plantingGrid)return;
+    event.preventDefault();
+    const rect=plantingGrid.getBoundingClientRect(),position=state.plantingPlots[plotDragging.index];
+    if(!rect.width||!rect.height||!position)return;
+    position.x=clamp((event.clientX-rect.left-plotDragging.offsetX)/rect.width*100,0,80);
+    position.y=clamp((event.clientY-rect.top-plotDragging.offsetY)/rect.height*100,0,72);
+    const plot=plantingGrid.querySelector('.plant-plot[data-index="'+plotDragging.index+'"]');
+    if(plot){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+  }
+  function onPlantPlotPointerUp(event){
+    if(!plotDragging||plotDragging.pointerId!==event.pointerId)return;
+    plotDragging=null;save();
+  }
+  if(plantingGrid){
+    plantingGrid.addEventListener('pointerdown',onPlantPlotPointerDown);
+    plantingGrid.addEventListener('pointermove',onPlantPlotPointerMove);
+    plantingGrid.addEventListener('pointerup',onPlantPlotPointerUp);
+    plantingGrid.addEventListener('pointercancel',onPlantPlotPointerUp);
+    plantingGrid.addEventListener('click',event=>{
+      if(!screen.classList.contains('is-world-editing')||!event.target.closest('.plant-plot'))return;
+      event.preventDefault();event.stopImmediatePropagation();
+    },true);
+    new MutationObserver(savePlantingPlotPositions).observe(plantingGrid,{childList:true});
   }
   world.addEventListener('pointerdown',onPointerDown);
   world.addEventListener('pointermove',onPointerMove);
