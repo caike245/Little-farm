@@ -7,7 +7,9 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       document.querySelector(".settings-card nav").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
       document.getElementById("menuFarm").textContent = ft("goFarm");
-if(inGame&&busy)return;settingsReturnFocus=event.currentTarget;settingsOverlay.classList.add("show");closeSettings.focus();}
+      settingsReturnFocus=event.currentTarget;
+      settingsOverlay.classList.add("show");closeSettings.focus();
+    }
     function closeSettingsMenu(){settingsOverlay.classList.remove("show");(settingsReturnFocus||settingsButton).focus();}
     settingsButton.addEventListener("click",openSettings);farmSettingsButton.addEventListener("click",openSettings);
     closeSettings.addEventListener("click",closeSettingsMenu);
