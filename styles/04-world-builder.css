@@ -157,9 +157,11 @@ body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton{
   height:clamp(56px,8.5%,78px)!important;min-height:56px!important;max-height:78px!important;z-index:42!important
 }
 body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{
-  top:8%!important;bottom:auto!important;right:2%!important;left:auto!important;z-index:74!important
+  top:6.5%!important;bottom:auto!important;right:auto!important;left:21%!important;z-index:74!important;
+  height:clamp(32px,5vh,44px)!important;min-height:32px!important;
+  padding:0 8px!important;font-size:clamp(9px,2.4vw,11px)!important
 }
-#farmScreen.app.farm-home.is-cleared #plantingGrid{top:26%!important;height:51%!important}
+body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;height:51%!important}
 @media(max-width:380px){
   #farmScreen.app.farm-home #farmInventoryButton{left:2.5%!important;width:38%!important}
   #farmScreen.app.farm-home #startGameButton{right:2.5%!important;width:51%!important}
@@ -168,7 +170,9 @@ body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{
 @media(max-height:620px){
   #farmScreen.app.farm-home #farmInventoryButton,
   #farmScreen.app.farm-home #startGameButton{bottom:max(1.5%, env(safe-area-inset-bottom))!important;height:56px!important}
-  #farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;height:48%!important}
+  body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;height:48%!important}
   #farmScreen.app.farm-home:not(.is-cleared) .world-editor-toggle{top:max(20%,96px)!important}
-  body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{top:max(8%,52px)!important}
+  body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle{
+    top:max(8%,calc(25% - clamp(32px,5vh,44px) - 4px))!important
+  }
 }
