@@ -70,7 +70,9 @@ function renderMissionDetails(){
     }
     let farmState=loadFarmState();
     farmState.level=levelFromXp(farmState.xp||0);
-    if(localStorage.getItem(FARM_SAVE_KEY))persistFarmState();
+    if(localStorage.getItem(FARM_SAVE_KEY)){
+      document.addEventListener("DOMContentLoaded",()=>persistFarmState(),{once:true});
+    }
     let levelUpTimer=null;
     function updateProgressHud(){
       const level=levelFromXp(farmState.xp||0),start=xpThreshold(level),end=xpThreshold(level+1),earned=(farmState.xp||0)-start,needed=end-start,copy=LEVEL_COPY[language];
