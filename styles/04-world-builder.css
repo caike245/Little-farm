@@ -394,3 +394,15 @@ body main#farmScreen.app.farm-home #startGameButton {
 /* Overlay fechado não pode bloquear a fazenda ou a partida. */
 #settingsOverlay:not(.show){display:none!important;visibility:hidden!important;pointer-events:none!important}
 #settingsOverlay.show{display:flex!important;visibility:visible!important;pointer-events:auto!important}
+
+
+/* Move garden beds in edit mode without changing their gameplay indices. */
+#farmScreen.is-world-editing #plantingGrid.is-world-editor-active{
+  z-index:45!important;opacity:1!important;pointer-events:auto!important
+}
+#farmScreen.is-world-editing #plantingGrid.is-world-editor-active .plant-plot{
+  position:absolute!important;width:20%!important;height:28%!important;min-width:0!important;min-height:0!important;
+  padding:0!important;translate:none!important;transform:none!important;touch-action:none!important;
+  pointer-events:auto!important;cursor:grab
+}
+#farmScreen.is-world-editing #plantingGrid.is-world-editor-active .plant-plot:active{cursor:grabbing;transform:none!important}
