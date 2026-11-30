@@ -16,7 +16,7 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=8;
+    const FARM_SAVE_VERSION=9;
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
     function normalizeFarmSave(saved){
@@ -43,7 +43,9 @@ function renderMissionDetails(){
         if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
         return [safe];
       }):[];
-      const clearedPlots=Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>legacyPhase>10||!!safePlots[i]);
+      const hadLegacyAllBeds=previousSchema<FARM_SAVE_VERSION&&legacyPhase>10;
+      const clearedPlots=hadLegacyAllBeds?Array(12).fill(true):Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>(legacyPhase>10&&i===0)||!!safePlots[i]);
+      if(legacyPhase>10&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
       const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
       return {
         schemaVersion:FARM_SAVE_VERSION,
