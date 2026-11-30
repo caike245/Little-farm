@@ -57,7 +57,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const unlockedBeds=farmState.clearedPlots.filter(Boolean).length;
       if(farmState.phase>CLEANUP_PHASES){
         const card=document.createElement('article');card.className='seed-card planting-bed-card';
-        const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.textContent='🪴';
+        const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.style.backgroundImage='url("assets/sprites/orchard-art/soil.webp")';art.style.backgroundSize='contain';art.style.backgroundPosition='center';art.style.backgroundRepeat='no-repeat';
         const details=document.createElement('div'),title=document.createElement('h3'),info=document.createElement('p'),actions=document.createElement('div');
         title.textContent=shopCopy.bedTitle;info.textContent=(unlockedBeds<12?shopCopy.bedInfo:shopCopy.bedsFull).replace('{count}',String(unlockedBeds));
         actions.className='seed-card-actions';
