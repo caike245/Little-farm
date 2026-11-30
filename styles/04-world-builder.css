@@ -389,3 +389,8 @@ body main#farmScreen.app.farm-home #startGameButton {
 /* Keep both settings controls above the scene and explicitly touchable. */
 #farmScreen.app.farm-home #farmSettingsButton,
 #puzzleScreen #settingsButton{position:absolute!important;z-index:77!important;pointer-events:auto!important;touch-action:manipulation}
+
+
+/* Overlay fechado não pode bloquear a fazenda ou a partida. */
+#settingsOverlay:not(.show){display:none!important;visibility:hidden!important;pointer-events:none!important}
+#settingsOverlay.show{display:flex!important;visibility:visible!important;pointer-events:auto!important}
