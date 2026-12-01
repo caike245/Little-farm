@@ -587,7 +587,8 @@
     if(!position)return;
     event.preventDefault();event.stopPropagation();
     const plotRect=plot.getBoundingClientRect();
-    plotDragging={index,pointerId:event.pointerId,offsetX:(event.clientX-plotRect.left)/plotRect.width*20,offsetY:(event.clientY-plotRect.top)/plotRect.height*28};
+    const worldRect=world.getBoundingClientRect();
+    plotDragging={index,pointerId:event.pointerId,offsetX:(event.clientX-plotRect.left)/worldRect.width*100,offsetY:(event.clientY-plotRect.top)/worldRect.height*100};
     plot.setPointerCapture?.(event.pointerId);
   }
   function onPlantPlotPointerMove(event){
