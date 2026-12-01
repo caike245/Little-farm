@@ -617,6 +617,7 @@
       event.preventDefault();event.stopImmediatePropagation();
     },true);
     new MutationObserver(savePlantingPlotPositions).observe(plantingGrid,{childList:true});
+    savePlantingPlotPositions();
   }
   cameraWorld.addEventListener('pointerdown',onPointerDown);
   cameraWorld.addEventListener('pointermove',onPointerMove);
