@@ -634,7 +634,7 @@
       if(cameraPointers.size===2){
         const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
         pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
-        dragging=null;painting=null;plotDragging=null;event.preventDefault();
+        dragging=null;painting=null;plotDragging=null;event.preventDefault();event.stopPropagation();
       }
     }else if(event.button===0&&camera.panMode&&!event.target.closest('.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-object-sprite')){
       cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
