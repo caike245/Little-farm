@@ -116,8 +116,8 @@
     const safePlantingPlots=Array.from({length:12},(_,index)=>{
       const position=value.plantingPlots?.[index]||defaultPlots[index];
       return {
-        x:clamp(Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x,0,100),
-        y:clamp(Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y,0,100)
+        x:clamp(Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x,0,80),
+        y:clamp(Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y,0,92)
       };
     });
     const safeObjects=[];
@@ -299,7 +299,6 @@
   }
   function savePlantingPlotPositions() {
     if(!plantingGrid)return;
-    const editing=screen.classList.contains('is-world-editing')&&plantingGrid.classList.contains('is-world-editor-active');
     plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
       const index=Number(plot.dataset.index),position=state.plantingPlots[index];
       if(position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
