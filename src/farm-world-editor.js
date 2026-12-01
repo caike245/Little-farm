@@ -525,6 +525,7 @@
   }
   function onPointerDown(event) {
     if(!screen.classList.contains('is-world-editing') || event.button>0) return;
+    if(camera.panMode&&!event.target.closest('.farm-object-sprite,.plant-plot'))return;
     const point=positionFromEvent(event);
     const sprite=event.target.closest('.farm-object-sprite');
     const hitObject=sprite&&state.objects.find(value=>value.id===sprite.dataset.objectId);
