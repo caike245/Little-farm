@@ -601,7 +601,7 @@
     const maxY=plot?100-plot.getBoundingClientRect().height/rect.height*100:92;
     position.x=clamp((event.clientX-rect.left)/rect.width*100-plotDragging.offsetX,0,maxX);
     position.y=clamp((event.clientY-rect.top)/rect.height*100-plotDragging.offsetY,0,maxY);
-    if(plot){plot.style.left=position.x+'%';plot.style.top=position.y+'%;}
+    if(plot){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
   }
   function onPlantPlotPointerUp(event){
     if(!plotDragging||plotDragging.pointerId!==event.pointerId)return;
