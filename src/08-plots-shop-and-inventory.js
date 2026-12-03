@@ -97,6 +97,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("shopBuyTab").addEventListener("click",()=>setShopTab("buy"));
     document.getElementById("shopSellTab").addEventListener("click",()=>setShopTab("sell"));
     document.getElementById("farmInventoryButton").addEventListener("click",openInventory);
+    document.getElementById("farmShopButton").addEventListener("click",openSeedShop);
     document.getElementById("shopInventoryButton").addEventListener("click",openInventory);
     document.getElementById("closeInventory").addEventListener("click",closeInventory);
     document.getElementById("inventoryShopButton").addEventListener("click",()=>{closeInventory();openSeedShop();});
