@@ -127,9 +127,9 @@
     .region-action{min-width:76px;max-width:118px;height:38px;padding:0 10px;border:2px solid #39854a;border-radius:12px;background:linear-gradient(#7dcc67,#49a256);box-shadow:0 3px 0 #347747;color:#fff;font-family:inherit;font-size:11px;font-weight:950;white-space:nowrap;touch-action:manipulation}
     .region-action:disabled{opacity:.68;filter:saturate(.6)}
     .farm-world{position:relative;flex:1;width:100%;height:clamp(320px,55svh,505px);min-height:300px;overflow:hidden;border:3px solid #fff9d8;border-radius:30px;box-shadow:0 8px 0 #9b7048,0 14px 25px #34552e32;background:#9bd46b;isolation:isolate}
-    .farm-map-scene{position:absolute;inset:0;overflow:hidden;background-color:#78bd50;background-position:0 0;background-repeat:repeat;background-size:7.6923% 6.6667%;image-rendering:pixelated}
+    .farm-map-scene{position:absolute;inset:0;overflow:hidden;background-color:#78bd50;background-position:0 0;background-repeat:repeat;background-size:7.6923% 6.6667%;image-rendering:auto}
     .farm-map-scene.region-locked:after{content:"";position:absolute;z-index:30;inset:0;background:#20352c55;pointer-events:none}
-    .map-sprite{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 1px #253b1a35)}
+    .map-sprite{position:absolute;display:block;max-width:none;max-height:none;object-fit:contain;image-rendering:auto;pointer-events:none;filter:drop-shadow(0 2px 1px #253b1a35)}
     .map-sprite.tile{object-fit:fill;filter:none}
     .map-sprite.road{object-fit:fill;filter:none}
     .map-sprite.locked-animal{filter:grayscale(1) opacity(.72) drop-shadow(0 2px 1px #253b1a35)}
@@ -172,7 +172,7 @@
     .progress-track{height:7px;margin-top:4px}
     .move-chip{min-width:66px;height:42px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;border:1px solid #dfbd81;border-radius:15px;background:linear-gradient(180deg,#fffaf0,#f5e5c4);box-shadow:0 3px 0 #b98246;color:#496344;font-size:18px}
     .farm-scene{width:100%;height:82px;overflow:hidden;border:2px solid #ffffffb8;border-radius:22px;background:linear-gradient(#aee8fb,#eaf7cb);box-shadow:0 6px 14px #43673a21}
-    .cleanup-scene{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:space-around;padding:8px 12px;background:linear-gradient(180deg,#9bd9ed 0 35%,#85bd64 36% 72%,#5f9c4d 73%)}.cleanup-scene img{width:46px;height:52px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #284c3055)}.cleanup-scene.empty{background:linear-gradient(180deg,#9bd9ed 0 35%,#85bd64 36% 72%,#5f9c4d 73%)}.mixed-goal-sprites{display:grid;width:100%;height:100%;padding:4px;gap:1px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}.mixed-goal-sprites span{display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
+    .cleanup-scene{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:space-around;padding:8px 12px;background:linear-gradient(180deg,#9bd9ed 0 35%,#85bd64 36% 72%,#5f9c4d 73%)}.cleanup-scene img{width:46px;height:52px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 3px 2px #284c3055)}.cleanup-scene.empty{background:linear-gradient(180deg,#9bd9ed 0 35%,#85bd64 36% 72%,#5f9c4d 73%)}.mixed-goal-sprites{display:grid;width:100%;height:100%;padding:4px;gap:1px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}.mixed-goal-sprites span{display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
     .move-chip .moves-count{font-size:20px}
     .board-shell{width:100%;margin:0;padding:5px;border-radius:22px}
     .board{width:100%;aspect-ratio:1}
@@ -880,7 +880,7 @@ html:lang(pt-BR) #startGameButton:not(:disabled){background:url("data:image/webp
 .cleaning-scene{user-select:none}
 .cleanup-scene{gap:2px}
 .farm-clean-meter{position:relative;flex:1;min-width:0;height:63px;display:flex;align-items:flex-end;justify-content:center}
-.farm-clean-meter img{width:min(100%,42px);height:49px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #284c3055)}
+.farm-clean-meter img{width:min(100%,42px);height:49px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 3px 2px #284c3055)}
 .farm-clean-meter>b{position:absolute;top:0;right:calc(50% - 24px);z-index:2;min-width:21px;height:18px;display:grid;place-items:center;padding:0 4px;border:1px solid #fff0b7;border-radius:10px;background:linear-gradient(#9e5d2c,#65391e);box-shadow:0 2px 0 #3a2517;color:#fff6d4;font:900 10px/1 Georgia,serif}
 .farm-clean-meter>i{position:absolute;left:13%;right:13%;bottom:0;height:4px;overflow:hidden;border-radius:5px;background:#183c254c}
 .farm-clean-meter>i>em{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a7dc67,#e0c960);transition:width .28s ease-out}

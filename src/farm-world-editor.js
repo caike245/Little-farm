@@ -32,18 +32,21 @@
     'debris-stone':[23,68],'debris-branch':[39,73],'debris-grass':[61,70],
     'debris-bottle':[18,82],'debris-can':[73,84],'debris-snack':[43,83],'debris-shoe':[56,81]
   };
+  const LEGACY_DEFAULT_TILES_V2=['grass_a','grass_clover','grass_a','grass_flower','grass_a','water_tile','grass_clover','grass_a','grass_flower','grass_a','grass_clover','water_tile','grass_a','grass_b','grass_clover','grass_b','grass_a','water_tile','grass_flower','grass_clover','grass_b','grass_a','water_tile','water_tile','path_horizontal','path_horizontal','path_horizontal','grass_flower','water_tile','grass_flower','grass_clover','grass_a','grass_flower','water_tile','water_tile','grass_b','grass_a','grass_b','grass_a','water_tile','grass_flower','grass_clover','grass_flower','grass_clover','grass_b','water_tile','water_tile','water_tile','grass_a','grass_b','grass_a','grass_clover','grass_a','grass_flower'];
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
-  const orchardSources={
-    grass_a:'grass.webp',grass_b:'grass.webp',grass_clover:'grass.webp',grass_flower:'grass.webp',
-    path_vertical:'path.webp',path_horizontal:'path.webp',path_cross:'path.webp',soil:'earth.webp',water_tile:'water.webp',
-    pine_tree:'pine.webp',maple_tree:'maple.webp',flower_bush:'shrub.webp',stump:'stump.webp',
-    farmhouse:'cottage.webp',wood_cabin:'cottage.webp',red_barn:'barn.webp',bridge:'bridge.webp',
+  const paintedSources={
+    grass_a:'grass-tile.png',grass_b:'grass-tile.png',grass_clover:'grass-tile.png',grass_flower:'grass-tile.png',
+    path_vertical:'dirt-path-tile.png',path_horizontal:'dirt-path-tile.png',path_cross:'dirt-path-tile.png',
+    soil:'plowed-soil-tile.png',water_tile:'water-tile.png',
+    pine_tree:'tree-pine.png',maple_tree:'tree-broadleaf.png',flower_bush:'bush-flowering.png',stump:'stump.png',
+    farmhouse:'farmhouse.png',wood_cabin:'cabin.png',red_barn:'barn.png',chicken_coop:'chicken-coop.png',
+    well:'well.png',bridge:'bridge.png',pond:'pond.png',windmill:'windmill.png',
+    fence_horizontal:'fence-horizontal.png',fence_vertical:'fence-vertical.png',gate:'gate.png'
   };
   Object.values(catalogs).flat().forEach(item=>{
-    const orchard=orchardSources[item.id];
-    if(orchard)item.src=`assets/sprites/orchard-art/${orchard}`;
-    item.src=window.littleFarmPixelAssets?.[item.src]||item.src;
+    const painted=paintedSources[item.id];
+    if(painted)item.src=`assets/farm-painted/${painted}`;
   });
   const pathTileIds=new Set(['path_vertical','path_horizontal','path_cross']);
   const terrainTileIds=new Set(terrain.map(item=>item.id));
@@ -74,17 +77,8 @@
 
   function defaultState() {
     const tiles = Array(COLS * ROWS).fill('grass_b');
-    const set = (col,row,id) => { tiles[row * COLS + col] = id; };
-    // Break up the repeated tile pattern with small, irregular patches of meadow.
-    [[0,0],[2,0],[4,0],[1,1],[3,1],[0,2],[2,2],[4,2],[1,3],[3,3],[0,4],[2,4],[4,4],[1,5],[3,5],[0,6],[2,6],[4,6],[1,7],[3,7],[0,8],[2,8],[4,8]].forEach(([c,r]) => set(c,r,'grass_a'));
-    [[1,0],[5,0],[0,1],[4,1],[2,2],[5,2],[1,3],[4,3],[0,5],[3,5],[5,6],[1,7],[4,7],[3,8]].forEach(([c,r]) => set(c,r,'grass_clover'));
-    [[3,0],[2,1],[5,1],[0,3],[3,4],[5,4],[2,5],[4,6],[0,7],[5,8]].forEach(([c,r]) => set(c,r,'grass_flower'));
-    // A continuous creek follows the right edge. The renderer rounds only its exposed corners.
-    [[5,0],[5,1],[5,2],[5,3],[4,3],[4,4],[4,5],[3,5],[3,6],[3,7],[4,7],[5,7]].forEach(([c,r]) => set(c,r,'water_tile'));
-    // A short dirt path is connected across dry ground and stays clear of the creek.
-    [[0,4,'path_horizontal'],[1,4,'path_horizontal'],[2,4,'path_horizontal']].forEach(([c,r,id]) => set(c,r,id));
     return {
-      worldVersion:2,
+      worldVersion:3,
       tiles,
       plantingPlots:defaultPlantingPlots(),
       plantingCoordinateVersion:2,
@@ -117,6 +111,9 @@
       if(isCropAsset(raw)) return 'grass_b';
       return terrainTileIds.has(raw)?raw:'grass_b';
     });
+    const sourceVersion=Number(value.worldVersion||1);
+    const hadTerrainObjects=value.objects.some(object=>object&&terrainTileIds.has(object.asset));
+    if(sourceVersion<3&&!hadTerrainObjects&&JSON.stringify(value.tiles)===JSON.stringify(LEGACY_DEFAULT_TILES_V2))safeTiles.fill('grass_b');
     const defaultPlots=defaultPlantingPlots();
     const coordinateVersion=Number(value.plantingCoordinateVersion)===2?2:1;
     const safePlantingPlots=Array.from({length:12},(_,index)=>{
@@ -169,7 +166,7 @@
       });
     }
     safeObjects.splice(250);
-    return {worldVersion:2,tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
+    return {worldVersion:3,tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
   }
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
   let state = defaultState();
@@ -310,36 +307,6 @@
     camera.y=bounds.height/2-(bounds.height/2-camera.y)*(nextZoom/camera.zoom);
     camera.zoom=nextZoom;applyCamera();
   }
-  const mapControls=screen.querySelector('#farmMapControls');
-  function localizeMapControls(){
-    mapControls?.querySelectorAll('[data-map-camera]').forEach(button=>{
-      const key=button.dataset.mapCamera==='in'?'zoomIn':button.dataset.mapCamera==='out'?'zoomOut':'recenter';
-      button.setAttribute('aria-label',editorText(key));button.title=editorText(key);
-    });
-  }
-  mapControls?.addEventListener('click',event=>{
-    const button=event.target.closest('[data-map-camera]');if(button)zoomCamera(button.dataset.mapCamera);
-  });
-
-  function localizeControls(){
-    toggle.textContent=screen.classList.contains('is-world-editing')?editorText('done'):editorText('toggle');
-    panel.querySelector('.world-editor-head strong').textContent=editorText('title');
-    const minimized=panel.classList.contains('is-minimized');
-    dragHandle.setAttribute('aria-label',editorText('dragPanel'));dragHandle.title=editorText('dragPanel');
-    minimizeButton.textContent=minimized?'+':'−';
-    minimizeButton.setAttribute('aria-label',editorText(minimized?'restorePanel':'minimizePanel'));
-    minimizeButton.title=editorText(minimized?'restorePanel':'minimizePanel');
-    const closeButton=panel.querySelector('#worldEditorClose');
-    closeButton.setAttribute('aria-label',editorText('done'));closeButton.title=editorText('done');
-    panel.setAttribute('aria-label',editorText('title'));
-    help.textContent=editorText('help');status.textContent=editorText('status');
-    const cameraTools=panel.querySelector('.world-editor-camera-tools');cameraTools.setAttribute('aria-label',editorText('cameraTools'));
-    [['out','zoomOut'],['in','zoomIn'],['reset','recenter'],['pan','pan']].forEach(([action,key])=>{const button=cameraTools.querySelector('[data-camera="'+action+'"]');button.setAttribute('aria-label',editorText(key));button.title=editorText(key);});
-    panel.querySelectorAll('.world-editor-tab').forEach(tab=>tab.textContent=editorText(tab.dataset.category));
-    panel.querySelectorAll('.world-editor-tools [data-action]').forEach(button=>button.textContent=editorText(button.dataset.action));
-    panel.querySelectorAll('.world-editor-file-tools [data-action]').forEach(button=>button.textContent=editorText(button.dataset.action));
-  }
-
   function say(message) {
     status.textContent=message;
     clearTimeout(statusTimer);
@@ -360,10 +327,12 @@
   function renderTiles() {
     if(!terrainContext) return;
     const rect=terrainLayer.getBoundingClientRect();
-    const width=Math.max(COLS,Math.round(rect.width/3)),height=Math.max(ROWS,Math.round(rect.height/3));
+    const pixelRatio=Math.min(2,window.devicePixelRatio||1);
+    const width=Math.max(COLS,Math.round(rect.width*pixelRatio));
+    const height=Math.max(ROWS,Math.round(rect.height*pixelRatio));
     if(terrainCanvas.width!==width) terrainCanvas.width=width;
     if(terrainCanvas.height!==height) terrainCanvas.height=height;
-    terrainContext.imageSmoothingEnabled=false;
+    terrainContext.imageSmoothingEnabled=true;
     terrainContext.setTransform(width/COLS,0,0,height/ROWS,0,0);
     terrainContext.clearRect(0,0,COLS,ROWS);
 
@@ -390,30 +359,16 @@
       terrainContext.restore();
     };
     state.tiles.forEach((asset,index)=>{
+      if(pathTileIds.has(asset)||asset==='water_tile')return;
       const col=index%COLS,row=Math.floor(index/COLS);
-      if(asset==='grass_a'){
-        terrainContext.fillStyle='#a2b35d';
-        for(const [x,y] of [[.23,.27],[.66,.43],[.43,.77]]) {
-          terrainContext.fillRect(col+x,row+y,.09,.035);
-          terrainContext.fillRect(col+x+.04,row+y-.035,.035,.035);
-        }
-      }else if(asset==='soil'){
-        const image=getTexture(asset);if(image)terrainContext.drawImage(image,col,row,1,1);
-      }else if(asset==='grass_clover'){
-        terrainContext.fillStyle='#396b30';terrainContext.fillRect(col+.48,row+.52,.05,.27);
-        terrainContext.fillStyle='#76bd45';
-        terrainContext.fillRect(col+.30,row+.48,.17,.13);terrainContext.fillRect(col+.49,row+.34,.16,.13);
-        terrainContext.fillRect(col+.60,row+.49,.14,.12);
-      }else if(asset==='grass_flower'){
-        terrainContext.fillStyle='#367138';terrainContext.fillRect(col+.48,row+.49,.05,.32);
-        terrainContext.fillStyle='#f5d875';terrainContext.fillRect(col+.35,row+.36,.14,.13);
-        terrainContext.fillRect(col+.52,row+.36,.14,.13);terrainContext.fillRect(col+.44,row+.28,.14,.13);
-        terrainContext.fillStyle='#a55264';terrainContext.fillRect(col+.46,row+.39,.10,.10);
-      }
+      const textureId=asset.startsWith('grass_')?'grass_b':asset;
+      const image=getTexture(textureId);
+      if(image)terrainContext.drawImage(image,col,row,1,1);
+      else {terrainContext.fillStyle='#80bd49';terrainContext.fillRect(col,row,1,1);}
     });
 
     const makeNetworkPath=(ids,radius)=>{
-    const path=new Path2D();
+      const path=new Path2D();
       const has=(col,row)=>col>=0&&col<COLS&&row>=0&&row<ROWS&&ids.has(state.tiles[row*COLS+col]);
       const links=[[1,0],[0,1],[1,1],[-1,1]];
       state.tiles.forEach((asset,index)=>{
@@ -440,21 +395,6 @@
     terrainContext.fill(innerWater);
     fillTexturedNetwork('water_tile',innerWater,'#307e94');
 
-    // Paint highlights in whole canvas pixels across the connected water mask.
-    terrainContext.save();
-    terrainContext.clip(shallows);
-    terrainContext.setTransform(1,0,0,1,0,0);
-    for(let y=5;y<height;y+=8){
-      for(let x=(y*11)%13;x<width;x+=13){
-        const shimmer=Math.sin(x*.18+y*.12+waterPhase);
-        const waveY=y+Math.round(shimmer*1.4);
-        terrainContext.fillStyle=shimmer>.4?'#88cbbf':'#4c9ead';
-        terrainContext.fillRect(x,waveY,4,1);
-        terrainContext.fillRect(x+4,waveY-1,2,1);
-      }
-    }
-    terrainContext.restore();
-
     const outerPath=makeNetworkPath(pathTileIds,.22);
     const innerPath=makeNetworkPath(pathTileIds,.17);
     terrainContext.fillStyle='#94663e';
@@ -462,16 +402,6 @@
     terrainContext.fillStyle='#c89b5d';
     terrainContext.fill(innerPath);
     fillTexturedNetwork('path_horizontal',innerPath,'#c89b5d');
-    terrainContext.save();
-    terrainContext.clip(innerPath);
-    terrainContext.setTransform(1,0,0,1,0,0);
-    for(let y=2;y<height;y+=5){
-      for(let x=(y*7)%9;x<width;x+=9){
-        terrainContext.fillStyle=(x+y)%2?'#dfad6c':'#ab7949';
-        terrainContext.fillRect(x,y,2,1);
-      }
-    }
-    terrainContext.restore();
     syncWaterAnimation();
   }
   function renderObjects() {
@@ -486,7 +416,7 @@
       const sprite=document.createElement('img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
-      if(['pine_tree','maple_tree','flower_bush','stump','farmhouse','wood_cabin','red_barn','bridge','stone'].includes(object.asset))sprite.style.objectFit='contain';
+      sprite.style.objectFit='contain';
       sprite.style.left=`${object.x}%`; sprite.style.top=`${object.y}%`;
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
       if(object.id===selectedObjectId) sprite.classList.add('is-selected');
@@ -687,7 +617,7 @@
     if(action==='pan'){camera.panMode=!camera.panMode;button.setAttribute('aria-pressed',String(camera.panMode));button.setAttribute('aria-label',editorText(camera.panMode?'panActive':'pan'));button.title=editorText(camera.panMode?'panActive':'pan');cameraViewport.classList.toggle('is-camera-panning',camera.panMode);return;}
     zoomCamera(action);
   });
-  const mapUiSelector='button,input,select,textarea,.farm-header,.farm-brand,.farm-tools,.farm-footer,.player-badge,.farm-coins,.farm-map-controls,.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-free-crop-layer,.farm-field-crop,.farm-site-layer,.region-lock-shade,.farm-toast,.cleared-farm-title';
+  const mapUiSelector='button,input,select,textarea,.farm-header,.farm-brand,.farm-tools,.farm-footer,.player-badge,.farm-coins,.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-free-crop-layer,.farm-field-crop,.farm-site-layer,.region-lock-shade,.farm-toast,.cleared-farm-title';
   const isMapUiTarget=target=>!!target?.closest?.(mapUiSelector);
   screen.addEventListener('pointerdown',event=>{
     if(screen.classList.contains('is-world-editing')||event.button>0||isMapUiTarget(event.target))return;
@@ -866,9 +796,9 @@
     cameraViewportSize={width,height};applyCamera();
     if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();
   });
-  resetCamera();localizeControls();localizeMapControls();redraw();window.updateFarmEditorAvailability();
+  resetCamera();localizeControls();redraw();window.updateFarmEditorAvailability();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
-  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();localizeMapControls();renderPalette();});
+  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
   window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();savePlantingPlotPositions();},reset:()=>{state=defaultState();redraw();savePlantingPlotPositions();save();},save};
 })();

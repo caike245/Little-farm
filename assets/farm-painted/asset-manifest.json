@@ -1,0 +1,44 @@
+{
+  "source": "AI generated with built-in image_gen; source atlas crops resized/anchored by Pillow",
+  "style_reference": "assets/farm-yard-v2.webp",
+  "canvas": "256x256 pixels per individual file",
+  "transparency": "RGBA transparent background for objects; terrain tiles are opaque RGB",
+  "terrain": {
+    "grass_a": "grass-tile.png",
+    "grass_b": "grass-tile.png",
+    "grass_clover": "grass-tile.png",
+    "grass_flower": "grass-tile.png",
+    "path_vertical": "dirt-path-tile.png",
+    "path_horizontal": "dirt-path-tile.png",
+    "path_cross": "dirt-path-tile.png",
+    "soil": "plowed-soil-tile.png",
+    "water_tile": "water-tile.png"
+  },
+  "nature": {
+    "pine_tree": "tree-pine.png",
+    "maple_tree": "tree-broadleaf.png",
+    "flower_bush": "bush-flowering.png",
+    "stump": "stump.png"
+  },
+  "buildings": {
+    "farmhouse": "farmhouse.png",
+    "wood_cabin": "cabin.png",
+    "red_barn": "barn.png",
+    "chicken_coop": "chicken-coop.png",
+    "well": "well.png",
+    "bridge": "bridge.png",
+    "pond": "pond.png",
+    "windmill": "windmill.png"
+  },
+  "details": {
+    "fence_horizontal": "fence-horizontal.png",
+    "fence_vertical": "fence-vertical.png",
+    "gate": "gate.png",
+    "grass_a": "grass-tile.png",
+    "grass_b": "grass-tile.png",
+    "grass_clover": "grass-tile.png",
+    "grass_flower": "grass-tile.png"
+  },
+  "cleanup": "Reuse already-painted assets in assets/game-sprites/cleanup/*.webp; no cleanup sprites generated here.",
+  "bird": "No spare sprite cell. Hide the pixel-art farm bird until a painted replacement is available."
+}

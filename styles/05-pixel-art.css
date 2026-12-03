@@ -1,58 +1,26 @@
-/* Raster assets are authored at a smaller native resolution. Keep their pixels sharp. */
-body {
-  image-rendering: pixelated;
-}
+/* Keep painted raster artwork smooth across the farm and Match-3 interface. */
+body,#farmScreen,#puzzleScreen{image-rendering:auto}
 #farmScreen .world-editor-asset img,
 #farmScreen .farm-terrain-canvas,
 #farmScreen .farm-object-sprite,
 #farmScreen .farm-terrain-layer,
+#farmScreen .farm-field-crop-art,
 #farmScreen .crop-sprout,
 #farmScreen .plot-art,
 #farmInventoryIcon,
 .shop-inventory-icon,
 #farmInventory img,
 #seedPicker img,
-#seedShop img {
-  image-rendering: pixelated;
-}
-
+#seedShop img,
+.farm-clean-meter img,
+.cleanup-scene img,
+.harvest-inventory-row img{image-rendering:auto}
 #farmScreen.app.farm-home #farmInventoryButton #farmInventoryIcon,
-.shop-inventory-link .shop-inventory-icon {
-  background-image: url("../assets/sprites/orchard-art/seed-pouch.webp")!important;
-  background-size: contain!important;
-  background-position: center!important;
-  background-repeat: no-repeat;
+.shop-inventory-link .shop-inventory-icon{
+  background-image:url("../assets/game-sprites/tools/seed.webp")!important;
+  background-size:contain!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important
 }
-
-#farmScreen .farm-visitor-bird {
-  width: clamp(28px, 8cqw, 44px);
-  height: auto;
-  aspect-ratio: 92 / 83;
-  background-image: url("../assets/sprites/orchard-art/bird-flight.webp");
-  background-size: 400% 100%;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  animation: bird-flight-frames 420ms step-end infinite;
-}
-#farmScreen .farm-visitor-bird.is-perched {
-  animation: bird-perch 2.8s ease-in-out infinite;
-  background-position: 100% 0;
-}
-@keyframes bird-flight-frames {
-  0% { background-position: 0 0; }
-  25% { background-position: 33.333333% 0; }
-  50% { background-position: 66.666667% 0; }
-  75%, 100% { background-position: 100% 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #farmScreen .farm-visitor-bird:not([hidden]) {
-    animation: none!important;
-    background-position: 100% 0;
-  }
-}
-
-/* The Match-3 illustrations use their original resolution. */
-#puzzleScreen {
-  image-rendering: auto;
-}
+/* The old ambient bird was pixel art; keep the painted farm consistent until it has a replacement. */
+#farmScreen .farm-visitor-bird{display:none!important}

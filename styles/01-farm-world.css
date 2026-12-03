@@ -267,8 +267,8 @@
 .bottom-actions{gap:8px}
 .bottom-actions .action{min-width:0;flex:1}
 .give-up-action{background:linear-gradient(#e99565,#bc523a)!important;color:#fff!important;border-color:#f4c096!important}
-.plant-plot.dirty-plot .crop-sprout{left:12%;top:12%;width:76%;height:67%;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #3b281d80)}
-.harvest-inventory-row img{object-fit:contain;image-rendering:pixelated}
+.plant-plot.dirty-plot .crop-sprout{left:12%;top:12%;width:76%;height:67%;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;image-rendering:auto;filter:drop-shadow(0 3px 2px #3b281d80)}
+.harvest-inventory-row img{object-fit:contain;image-rendering:auto}
 @media(max-width:380px){.puzzle-screen .goal-row{gap:5px}.puzzle-screen .goal-icon{width:34px;height:34px;flex-basis:34px}.puzzle-screen .move-chip{min-width:48px}.puzzle-screen .mission-detail span{font-size:9px}.bottom-actions .tool-caption{font-size:10px}}
 
 

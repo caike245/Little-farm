@@ -16,7 +16,7 @@
 #farmScreen.is-night .farm-world-night-overlay{opacity:.64}
 #farmScreen .farm-world-lantern{position:absolute;z-index:61;width:7%;height:7%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff5bb 0,#ffd56aa8 23%,#ffb84445 54%,transparent 75%);mix-blend-mode:screen;filter:blur(1px);transition:opacity 5s ease}
 #farmScreen.is-night .farm-world-lantern{opacity:1}
-#farmScreen .farm-object-sprite{position:absolute;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none;transform-origin:center bottom;filter:drop-shadow(0 2px 2px #233b1c59)}
+#farmScreen .farm-object-sprite{position:absolute;display:block;object-fit:contain;image-rendering:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;transform-origin:center bottom;filter:drop-shadow(0 2px 2px #233b1c59)}
 #farmScreen .farm-object-sprite.is-selected{outline:2px dashed #fff2a8;outline-offset:-2px;filter:drop-shadow(0 0 5px #fff09b)}
 #farmScreen .farm-object-sprite.is-animated{animation:world-leaf-sway 5s ease-in-out infinite alternate}
 @keyframes world-leaf-sway{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
@@ -25,14 +25,14 @@
 #farmScreen.is-wild .planting-grid{display:none!important}
 #farmScreen.is-wild .farm-sprite-world{background:#75ad49}
 #farmScreen.is-cleared #plantingGrid .plant-plot{
-  background-image:url("../assets/sprites/orchard-art/soil.webp")!important;background-position:center!important;background-size:contain!important;
+  background-image:url("../assets/crops/bed-empty.webp")!important;background-position:center!important;background-size:contain!important;
   background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
 }
 #farmScreen.is-cleared #plantingGrid .plant-plot:before{display:none!important}
-#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/sprites/orchard-art/soil.webp")!important}
+#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/crops/bed-empty.webp")!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
-  background-image:url("../assets/sprites/orchard-art/soil.webp")!important;background-position:center!important;
+  background-image:url("../assets/crops/bed-empty.webp")!important;background-position:center!important;
   background-size:contain!important;background-repeat:no-repeat!important
 }
 #farmScreen.is-world-editing .farm-sprite-world{z-index:18;pointer-events:auto;touch-action:none;cursor:crosshair}
@@ -105,15 +105,15 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
 #farmScreen.app.farm-home #farmInventoryButton #farmInventoryIcon{
   display:block!important;position:static!important;inset:auto!important;flex:0 0 auto!important;
   width:clamp(26px,7vw,38px)!important;height:clamp(26px,7vw,38px)!important;
-  background-image:url("../assets/game-sprites/source/objects-atlas-pixel.webp")!important;
-  background-position:66.6667% 66.6667%!important;background-size:400% 400%!important;
-  background-repeat:no-repeat!important;opacity:1!important
+  background-image:url("../assets/game-sprites/tools/seed.webp")!important;
+  background-position:center!important;background-size:contain!important;
+  background-repeat:no-repeat!important;opacity:1!important;image-rendering:auto!important
 }
 .shop-inventory-link{display:flex;align-items:center;justify-content:center;gap:8px}
 .shop-inventory-icon{
   display:block;width:32px;height:32px;flex:none;
-  background-image:url("../assets/game-sprites/source/objects-atlas-pixel.webp");
-  background-position:66.6667% 66.6667%;background-size:400% 400%;background-repeat:no-repeat
+  background-image:url("../assets/game-sprites/tools/seed.webp");
+  background-position:center;background-size:contain;background-repeat:no-repeat
 }
 #farmScreen.app.farm-home #farmInventoryButtonLabel,
 #farmScreen.app.farm-home #startGameLabel{
@@ -213,15 +213,15 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;he
   #farmScreen .world-editor-panel{right:8px;bottom:auto;max-height:min(60%,calc(100% - 16px));gap:5px;padding:7px}
 }
 
-/* Farm HUD and meadow palette */
+/* Farm HUD and painted meadow palette */
 #farmScreen .farm-terrain-layer {
-  background: #809b4a url("../assets/sprites/orchard-art/grass.webp") repeat;
-  background-size: 192px;
-  image-rendering: pixelated;
+  background: #809b4a url("../assets/farm-painted/grass-tile.png") repeat;
+  background-size: 256px;
+  image-rendering: auto;
 }
 #farmScreen .farm-free-crop-layer{position:absolute;z-index:12;inset:0;pointer-events:none}
 #farmScreen .farm-field-crop{position:absolute;display:grid;place-items:center;gap:0;width:clamp(48px,12vw,82px);height:clamp(58px,12vh,92px);padding:0;border:0;background:transparent;transform:translate(-50%,-78%);pointer-events:auto;touch-action:manipulation;cursor:pointer}
-#farmScreen .farm-field-crop-art{display:block;width:100%;height:76%;background-position:center bottom;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #263b1d80)}
+#farmScreen .farm-field-crop-art{display:block;width:100%;height:76%;background-position:center bottom;background-size:contain;background-repeat:no-repeat;image-rendering:auto;filter:drop-shadow(0 3px 2px #263b1d80)}
 #farmScreen .farm-field-crop-status{max-width:100%;padding:3px 5px;border:1px solid #f3dca0;border-radius:8px;background:linear-gradient(#493322f2,#302319f2);color:#fff3d0;font:900 clamp(7px,1.7vw,9px)/1 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px #21180f;box-shadow:0 2px 3px #20170e88}
 #farmScreen .farm-field-crop.ready .farm-field-crop-status{background:linear-gradient(#d99934,#9b5525);color:#fff6d6}
 #farmScreen .farm-field-crop.ready .farm-field-crop-art{filter:drop-shadow(0 3px 5px #ffe277b3)}
@@ -354,7 +354,7 @@ body main#farmScreen.app.farm-home #startGameButton {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
+  image-rendering: auto;
   pointer-events: none;
 }
 #farmScreen.app.farm-home .player-badge,
@@ -472,7 +472,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
 }
 #farmScreen.app.farm-home #farmShopButton .farm-shop-icon{
   display:block;flex:0 0 auto;width:clamp(24px,6vw,34px);height:clamp(24px,6vw,34px);
-  background:url("../assets/sprites/orchard-art/seed-pouch.webp") center/contain no-repeat;
+  background:url("../assets/game-sprites/tools/seed.webp") center/contain no-repeat;
   filter:drop-shadow(0 2px 2px #49311788)
 }
 #farmScreen.app.farm-home #farmShopButtonLabel{
@@ -525,20 +525,4 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
 }
 #farmScreen.app.farm-home{touch-action:none}
 #farmScreen.app.farm-home.is-map-panning{cursor:grabbing}
-#farmScreen.app.farm-home .farm-map-controls{
-  position:absolute!important;left:50%!important;top:20%!important;z-index:76!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
-  padding:4px!important;border:2px solid #eed092!important;border-radius:14px!important;
-  background:#f6e3b8eF!important;box-shadow:0 3px #513820,0 6px 12px #192b1988!important;
-  transform:translateX(-50%)!important;touch-action:manipulation
-}
-#farmScreen.app.farm-home .farm-map-controls button{
-  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
-  display:grid!important;place-items:center!important;padding:0!important;border:1px solid #a77c49!important;
-  border-radius:10px!important;background:linear-gradient(#fff2ce,#e2bd79)!important;color:#4e361e!important;
-  font:900 22px/1 system-ui!important;box-shadow:0 2px #77502e!important;touch-action:manipulation
-}
-#farmScreen.app.farm-home.is-world-editing .farm-map-controls{display:none!important}
-@media(max-width:420px){
-  #farmScreen.app.farm-home .farm-map-controls{top:20.5%!important}
-}
+#farmScreen .farm-visitor-bird{display:none!important}
