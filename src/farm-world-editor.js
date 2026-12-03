@@ -194,6 +194,7 @@
   const toggle = document.createElement('button');
   toggle.type='button'; toggle.className='world-editor-toggle'; toggle.id='worldEditorToggle';
   toggle.textContent='Editar cenário'; toggle.setAttribute('aria-expanded','false');
+  toggle.hidden=!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
   screen.append(toggle);
   const panel = document.createElement('section');
   panel.className='world-editor-panel'; panel.id='worldEditorPanel'; panel.hidden=true;
@@ -462,6 +463,7 @@
   }
   function redraw() { renderTiles(); renderObjects(); renderPalette(); }
   function setEditing(active) {
+    if(active&&(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)){toggle.hidden=true;return;}
     screen.classList.toggle('is-world-editing',active);
     panel.hidden=!active;
     if(active) panel.classList.remove('is-minimized');
@@ -473,6 +475,11 @@
     renderObjects();
     if(active&&panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
   }
+  window.updateFarmEditorAvailability=()=>{
+    const unlocked=typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES;
+    toggle.hidden=!unlocked;
+    if(!unlocked&&!panel.hidden)setEditing(false);
+  };
   function clampEditorPanelToScreen(left,top){
     if(panel.hidden)return;
     const bounds=screen.getBoundingClientRect(),rect=panel.getBoundingClientRect();
@@ -659,7 +666,10 @@
   const finishCameraPointer=event=>{cameraPointers.delete(event.pointerId);if(cameraPointers.size<2)pinchStart=null;if(cameraDrag?.pointerId===event.pointerId)cameraDrag=null;};
   cameraViewport.addEventListener('pointerup',finishCameraPointer,true);
   cameraViewport.addEventListener('pointercancel',finishCameraPointer,true);
-  toggle.addEventListener('click',() => setEditing(panel.hidden));
+  toggle.addEventListener('click',() => {
+    if(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES){window.updateFarmEditorAvailability();return;}
+    setEditing(panel.hidden);
+  });
   panel.querySelector('#worldEditorClose').addEventListener('click',() => setEditing(false));
   panel.querySelectorAll('.world-editor-tab').forEach(button => button.addEventListener('click',() => {
     category=button.dataset.category;
@@ -698,9 +708,10 @@
       const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='little-farm-cenario.json';link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),1000);say('Arquivo do cenário exportado');
     }
-    if(action==='import') fileInput.click();
+    if(action==='import'){if(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)return;fileInput.click();}
   });
   fileInput.addEventListener('change',async () => {
+    if(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES){fileInput.value='';return;}
     const file=fileInput.files?.[0]; if(!file) return;
     try {
       const parsed=JSON.parse(await file.text());
@@ -742,7 +753,7 @@
     if(panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
   });
   window.addEventListener('resize',()=>{if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();});
-  localizeControls();redraw();
+  localizeControls();redraw();window.updateFarmEditorAvailability();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
