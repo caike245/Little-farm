@@ -108,6 +108,16 @@ function renderMissionDetails(){
       return current>previous?reward:null;
     }
     function getUnlockedKinds(){return debrisKinds.slice();}
+    function cleanupMissionProgressPercent(){
+      const phase=Math.max(1,Math.floor(Number(farmState?.phase)||1));
+      const goalFor=current=>8+Math.min(6,current-1);
+      const total=Array.from({length:CLEANUP_PHASES},(_,index)=>goalFor(index+1)).reduce((sum,value)=>sum+value,0);
+      const finishedPhases=Math.min(CLEANUP_PHASES,Math.max(0,phase-1));
+      let completed=0;
+      for(let current=1;current<=finishedPhases;current++)completed+=goalFor(current);
+      if(phase<=CLEANUP_PHASES)completed+=Math.max(0,Math.min(goalFor(phase),Number(farmState?.phaseProgress)||0));
+      return Math.max(0,Math.min(100,completed/total*100));
+    }
     let selectedRegionIndex=Math.max(0,farmRegions.findIndex(region=>region.id===farmState.regionId));
     let farmToastTimer=null;
     let settingsReturnFocus=null;
@@ -160,7 +170,15 @@ function renderMissionDetails(){
       const isCleared=farmState.phase>CLEANUP_PHASES;
       farm.classList.toggle("is-cleared",isCleared);
       farm.classList.toggle("is-wild",!isCleared);
-      document.getElementById("groundProps").hidden=true;
+      const cleanupPercent=cleanupMissionProgressPercent();
+      const groundProps=document.getElementById("groundProps");
+      if(groundProps){
+        groundProps.hidden=isCleared;
+        groundProps.querySelectorAll(".ground-prop").forEach(prop=>{
+          const removeAt=Math.max(0,Math.min(100,Number(prop.dataset.cleanupAt)||100));
+          prop.hidden=isCleared||cleanupPercent>=removeAt;
+        });
+      }
       document.getElementById("farmMapPlane").classList.remove("is-region");
       document.getElementById("farmLeafFx").hidden=true;
       document.getElementById("henHotspot").hidden=true;
