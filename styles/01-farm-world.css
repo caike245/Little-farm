@@ -326,37 +326,36 @@
 
 
 
-/* As plantas ocupam o terreno diretamente, sem a moldura do canteiro. */
+/* Mantenha cada cultivo dentro do canteiro correspondente. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
-  background-image:none!important;background-color:transparent!important;border:0!important;
-  box-shadow:none!important;overflow:visible!important;z-index:2
+  background-color:transparent!important;border:0!important;
+  box-shadow:none!important;overflow:hidden!important;z-index:2
 }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted:before{display:none!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted .crop-sprout{
-  position:absolute!important;inset:auto!important;left:8%!important;right:auto!important;
-  bottom:5%!important;top:auto!important;width:84%!important;height:92%!important;
+  position:absolute!important;inset:auto!important;left:4%!important;right:auto!important;
+  bottom:5%!important;top:auto!important;width:92%!important;height:92%!important;
   background-position:center bottom!important;background-size:contain!important;background-repeat:no-repeat!important;
   filter:drop-shadow(0 4px 3px #18341570)!important;transform-origin:center bottom!important;z-index:1
 }
-/* Árvores adultas recebem porte alto, enquanto o broto permanece pequeno. */
+/* Árvores adultas e culturas largas continuam alinhadas à célula do canteiro. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.perennial:not(.fruit-stage-sprout) .crop-sprout{
-  left:-10%!important;width:120%!important;height:125%!important;bottom:0!important
+  left:0!important;width:100%!important;height:100%!important;bottom:0!important
 }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-apple.perennial:not(.fruit-stage-sprout) .crop-sprout,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-orange.perennial:not(.fruit-stage-sprout) .crop-sprout,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-peach.perennial:not(.fruit-stage-sprout) .crop-sprout{
-  left:-19%!important;width:138%!important;height:145%!important
+  left:6%!important;width:88%!important;height:100%!important
 }
-/* Morangos e arbustos ficam baixos e largos. */
+/* Morangos e mirtilos são baixos, sem invadir as células vizinhas. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-strawberry .crop-sprout,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-blueberry .crop-sprout{
-  left:-4%!important;width:108%!important;height:78%!important;bottom:3%!important
+  left:0!important;width:100%!important;height:78%!important;bottom:3%!important
 }
-/* Melancias se espalham rente ao chão. */
+/* Melancias ficam rente ao solo dentro do canteiro. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.crop-watermelon .crop-sprout{
-  left:-22%!important;width:144%!important;height:62%!important;bottom:0!important
+  left:0!important;width:100%!important;height:62%!important;bottom:0!important
 }
-/* O rótulo só aparece como botão de ação quando a colheita estiver pronta. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted:not(.ready) .plot-action{display:none!important}
 
 
