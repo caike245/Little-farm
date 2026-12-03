@@ -128,9 +128,12 @@ function startCurrentPhase(){
           else if(!fruitReady){icon.style.backgroundImage='url("'+FRUIT_STAGE_SPRITES[crop.id].tree+'")';status=language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando";remaining=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)-now;}
           else{icon.style.backgroundImage='url("'+FRUIT_STAGE_SPRITES[crop.id].fruit+'")';}
         }else if(crop.id==="carrot"){
-          const ready=elapsed>=crop.growthMs,progress=elapsed/crop.growthMs;
-          const art=ready?CROP_STAGE_SPRITES.carrotReady:progress<.45?CROP_STAGE_SPRITES.carrotSeedling:CROP_STAGE_SPRITES.carrotGrowing;
-          icon.style.backgroundImage='url("'+art+'")';if(!ready){status=gameText("growing");remaining=crop.growthMs-elapsed;}
+          const ready=elapsed>=crop.growthMs;
+          // As artes de estágio antigas incluem outro canteiro; aqui a arte do vegetal fica sobre o canteiro da cena.
+          const art=ready?cropRasterSprite(crop.id,"produce"):CROP_STAGE_SPRITES.carrotSeedling;
+          icon.style.backgroundImage='url("'+art+'")';
+          icon.style.backgroundSize="contain";icon.style.backgroundPosition="center bottom";icon.style.backgroundRepeat="no-repeat";
+          if(!ready){status=gameText("growing");remaining=crop.growthMs-elapsed;}
         }else{
           const ready=elapsed>=crop.growthMs;
           // Todo vegetal não perene mostra o broto rasterizado enquanto cresce; a arte do vegetal só entra pronto.
