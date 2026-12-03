@@ -116,7 +116,7 @@ function startCurrentPhase(){
           button.setAttribute("aria-label",gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
         }
         // Any planted crop replaces the empty-bed artwork with the plant directly on the field.
-        button.style.backgroundImage="none";
+        /* Mantém o canteiro visível por baixo da planta como referência de posição. */
         button.style.backgroundColor="transparent";
         button.style.border="0";
         button.style.boxShadow="none";
