@@ -447,3 +447,43 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
   left:9%!important;right:9%!important;top:4%!important;bottom:auto!important;width:82%!important;height:72%!important;
   inset:auto!important;background-position:center bottom!important;background-size:contain!important;background-repeat:no-repeat!important
 }
+
+
+/* Loja acessível após a limpeza inicial; as ações do rodapé ocupam três áreas. */
+#farmScreen.app.farm-home #farmShopButton[hidden],
+#farmScreen.app.farm-home #startGameButton[hidden]{display:none!important}
+#farmScreen.app.farm-home #farmShopButton{
+  position:absolute!important;top:auto!important;bottom:max(2.2%,env(safe-area-inset-bottom))!important;
+  left:36%!important;right:auto!important;width:28%!important;
+  height:clamp(56px,8.5%,78px)!important;min-height:56px!important;max-height:78px!important;
+  z-index:42!important;display:flex;flex-direction:row;align-items:center;justify-content:center;
+  gap:5px;padding:5px 6px;border:2px solid #f4dc9b;border-radius:16px;
+  background:linear-gradient(180deg,#eacb70,#c58a3d)!important;
+  box-shadow:inset 0 1px #fff5c966,0 4px 0 #51371f,0 7px 13px #1728177a!important;
+  color:#fff8d9!important;font:900 clamp(10px,2.7vw,14px)/1.1 Georgia,serif!important;
+  text-shadow:0 1px #62441f!important;white-space:normal;touch-action:manipulation
+}
+#farmScreen.app.farm-home.is-cleared #farmInventoryButton{
+  left:3.5%!important;right:auto!important;width:28%!important
+}
+#farmScreen.app.farm-home.is-cleared #farmShopButton{left:36%!important;right:auto!important;width:28%!important}
+#farmScreen.app.farm-home.is-cleared #startGameButton{
+  left:auto!important;right:3.5%!important;width:28%!important
+}
+#farmScreen.app.farm-home #farmShopButton .farm-shop-icon{
+  display:block;flex:0 0 auto;width:clamp(24px,6vw,34px);height:clamp(24px,6vw,34px);
+  background:url("../assets/sprites/orchard-art/seed-pouch.webp") center/contain no-repeat;
+  filter:drop-shadow(0 2px 2px #49311788)
+}
+#farmScreen.app.farm-home #farmShopButtonLabel{
+  display:block;min-width:0;max-width:100%;text-align:center;font:inherit!important;
+  line-height:1.1!important;color:inherit!important;white-space:normal!important
+}
+@media(max-width:380px){
+  #farmScreen.app.farm-home.is-cleared #farmInventoryButton{left:2.5%!important;width:29%!important}
+  #farmScreen.app.farm-home.is-cleared #farmShopButton{left:35.5%!important;width:29%!important}
+  #farmScreen.app.farm-home.is-cleared #startGameButton{right:2.5%!important;width:29%!important}
+}
+@media(max-height:620px){
+  #farmScreen.app.farm-home #farmShopButton{bottom:max(1.5%,env(safe-area-inset-bottom))!important;height:56px!important}
+}
