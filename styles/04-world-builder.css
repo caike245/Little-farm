@@ -497,7 +497,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
   position:absolute!important;display:block!important;z-index:1!important;object-fit:contain!important;
   pointer-events:none!important;filter:drop-shadow(0 3px 2px #19351d9c)
 }
-#farmScreen.app.farm-home #groundProps .ground-prop[hidden]{display:none!important}
+#farmScreen.app.farm-home.is-wild #groundProps .ground-prop[hidden]{display:none!important}
 #farmScreen.app.farm-home.is-wild #startGameButton{
   position:absolute!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
   transform:translate(-50%,-50%)!important;width:min(76%,360px)!important;max-width:360px!important;
