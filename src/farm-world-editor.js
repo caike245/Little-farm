@@ -687,17 +687,75 @@
     if(action==='pan'){camera.panMode=!camera.panMode;button.setAttribute('aria-pressed',String(camera.panMode));button.setAttribute('aria-label',editorText(camera.panMode?'panActive':'pan'));button.title=editorText(camera.panMode?'panActive':'pan');cameraViewport.classList.toggle('is-camera-panning',camera.panMode);return;}
     zoomCamera(action);
   });
+  const mapUiSelector='button,input,select,textarea,.farm-header,.farm-brand,.farm-tools,.farm-footer,.player-badge,.farm-coins,.farm-map-controls,.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-free-crop-layer,.farm-field-crop,.farm-site-layer,.region-lock-shade,.farm-toast,.cleared-farm-title';
+  const isMapUiTarget=target=>!!target?.closest?.(mapUiSelector);
+  screen.addEventListener('pointerdown',event=>{
+    if(screen.classList.contains('is-world-editing')||event.button>0||isMapUiTarget(event.target))return;
+    if(event.pointerType==='touch'){
+      cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(cameraPointers.size>=2){
+        const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+        pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
+        cameraDrag=null;
+      }else cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
+    }else cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
+    screen.classList.add('is-map-panning');screen.setPointerCapture?.(event.pointerId);event.preventDefault();
+  },true);
+  screen.addEventListener('pointermove',event=>{
+    if(screen.classList.contains('is-world-editing'))return;
+    const tracked=cameraPointers.get(event.pointerId);
+    if(tracked){tracked.x=event.clientX;tracked.y=event.clientY;}
+    if(pinchStart&&cameraPointers.size>=2){
+      const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+      const bounds=screen.getBoundingClientRect(),startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top;
+      const currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
+      const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
+      const zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),.45,3);
+      camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;
+      camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
+      camera.zoom=zoom;applyCamera();event.preventDefault();return;
+    }
+    if(cameraDrag?.pointerId===event.pointerId){
+      camera.x=cameraDrag.cameraX+event.clientX-cameraDrag.x;
+      camera.y=cameraDrag.cameraY+event.clientY-cameraDrag.y;
+      applyCamera();event.preventDefault();
+    }
+  },true);
+  const finishFarmMapGesture=event=>{
+    if(screen.classList.contains('is-world-editing'))return;
+    cameraPointers.delete(event.pointerId);
+    if(cameraDrag?.pointerId===event.pointerId)cameraDrag=null;
+    if(cameraPointers.size<2){
+      pinchStart=null;
+      if(cameraPointers.size===1){
+        const [pointerId,point]=cameraPointers.entries().next().value;
+        cameraDrag={pointerId,x:point.x,y:point.y,cameraX:camera.x,cameraY:camera.y};
+      }else screen.classList.remove('is-map-panning');
+    }
+  };
+  screen.addEventListener('pointerup',finishFarmMapGesture,true);
+  screen.addEventListener('pointercancel',finishFarmMapGesture,true);
+  screen.addEventListener('wheel',event=>{
+    if(screen.classList.contains('is-world-editing')||isMapUiTarget(event.target))return;
+    const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
+    const zoom=clamp(camera.zoom*ratio,.45,3),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
+    camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
+    camera.zoom=zoom;applyCamera();event.preventDefault();
+  },{capture:true,passive:false});
   cameraViewport.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(cameraPointers.size===2){
         const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
         pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
-        dragging=null;painting=null;plotDragging=null;event.preventDefault();event.stopPropagation();
+        dragging=null;painting=null;plotDragging=null;cameraDrag=null;cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
+      }else if(camera.panMode&&!event.target.closest('.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-object-sprite')){
+        cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
+        cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
       }
     }else if(event.button===0&&camera.panMode&&!event.target.closest('.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-object-sprite')){
       cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
-      cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();
+      cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
     }
   },true);
   cameraViewport.addEventListener('pointermove',event=>{
@@ -706,8 +764,10 @@
     if(pinchStart&&cameraPointers.size>=2){
       const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
       const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
-      const zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),.5,2.4),ratio=zoom/pinchStart.zoom;
-      camera.zoom=zoom;camera.x=mid.x-(pinchStart.mid.x-pinchStart.x)*ratio;camera.y=mid.y-(pinchStart.mid.y-pinchStart.y)*ratio;applyCamera();event.preventDefault();return;
+      const bounds=screen.getBoundingClientRect(),zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),.45,3);
+      const startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top,currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
+      camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
+      camera.zoom=zoom;applyCamera();event.preventDefault();return;
     }
     if(cameraDrag?.pointerId===event.pointerId){camera.x=cameraDrag.cameraX+event.clientX-cameraDrag.x;camera.y=cameraDrag.cameraY+event.clientY-cameraDrag.y;applyCamera();event.preventDefault();}
   },true);
@@ -800,10 +860,15 @@
     localizeControls();
     if(panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
   });
-  window.addEventListener('resize',()=>{if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();});
-  localizeControls();redraw();window.updateFarmEditorAvailability();
+  window.addEventListener('resize',()=>{
+    const width=screen.clientWidth||screen.getBoundingClientRect().width,height=screen.clientHeight||screen.getBoundingClientRect().height;
+    if(cameraViewportSize.width&&cameraViewportSize.height){camera.x*=width/cameraViewportSize.width;camera.y*=height/cameraViewportSize.height;}
+    cameraViewportSize={width,height};applyCamera();
+    if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();
+  });
+  resetCamera();localizeControls();localizeMapControls();redraw();window.updateFarmEditorAvailability();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
-  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
+  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();localizeMapControls();renderPalette();});
   window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();savePlantingPlotPositions();},reset:()=>{state=defaultState();redraw();savePlantingPlotPositions();save();},save};
 })();
