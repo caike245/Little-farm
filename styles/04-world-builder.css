@@ -488,16 +488,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
   #farmScreen.app.farm-home #farmShopButton{bottom:max(1.5%,env(safe-area-inset-bottom))!important;height:56px!important}
 }
 
-/* Required cleanup flow: show the meadow debris and place its action in the center. */
-#farmScreen.app.farm-home.is-wild #groundProps{
-  position:absolute!important;inset:0!important;z-index:7!important;display:block!important;
-  overflow:visible!important;pointer-events:none!important
-}
-#farmScreen.app.farm-home.is-wild #groundProps .ground-prop{
-  position:absolute!important;display:block!important;z-index:1!important;object-fit:contain!important;
-  pointer-events:none!important;filter:drop-shadow(0 3px 2px #19351d9c)
-}
-#farmScreen.app.farm-home.is-wild #groundProps .ground-prop[hidden]{display:none!important}
+/* Keep the required cleanup action centered over the larger movable map. */
 #farmScreen.app.farm-home.is-wild #startGameButton{
   position:absolute!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
   transform:translate(-50%,-50%)!important;width:min(76%,360px)!important;max-width:360px!important;
@@ -525,4 +516,29 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
 #farmScreen.app.farm-home .world-editor-toggle[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){
   #farmScreen.app.farm-home:not(.is-cleared) #cleanupMissionProgressFill{transition:none}
+}
+
+/* The world is larger than the screen; the camera reveals it by dragging and zooming. */
+#farmScreen .farm-edit-workspace{
+  left:0!important;top:0!important;right:auto!important;bottom:auto!important;
+  width:150%!important;height:150%!important;transform-origin:0 0!important
+}
+#farmScreen.app.farm-home{touch-action:none}
+#farmScreen.app.farm-home.is-map-panning{cursor:grabbing}
+#farmScreen.app.farm-home .farm-map-controls{
+  position:absolute!important;left:50%!important;top:20%!important;z-index:76!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  padding:4px!important;border:2px solid #eed092!important;border-radius:14px!important;
+  background:#f6e3b8eF!important;box-shadow:0 3px #513820,0 6px 12px #192b1988!important;
+  transform:translateX(-50%)!important;touch-action:manipulation
+}
+#farmScreen.app.farm-home .farm-map-controls button{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  display:grid!important;place-items:center!important;padding:0!important;border:1px solid #a77c49!important;
+  border-radius:10px!important;background:linear-gradient(#fff2ce,#e2bd79)!important;color:#4e361e!important;
+  font:900 22px/1 system-ui!important;box-shadow:0 2px #77502e!important;touch-action:manipulation
+}
+#farmScreen.app.farm-home.is-world-editing .farm-map-controls{display:none!important}
+@media(max-width:420px){
+  #farmScreen.app.farm-home .farm-map-controls{top:20.5%!important}
 }
