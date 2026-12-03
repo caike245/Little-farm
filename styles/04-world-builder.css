@@ -487,3 +487,42 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
 @media(max-height:620px){
   #farmScreen.app.farm-home #farmShopButton{bottom:max(1.5%,env(safe-area-inset-bottom))!important;height:56px!important}
 }
+
+/* Required cleanup flow: show the meadow debris and place its action in the center. */
+#farmScreen.app.farm-home.is-wild #groundProps{
+  position:absolute!important;inset:0!important;z-index:7!important;display:block!important;
+  overflow:visible!important;pointer-events:none!important
+}
+#farmScreen.app.farm-home.is-wild #groundProps .ground-prop{
+  position:absolute!important;display:block!important;z-index:1!important;object-fit:contain!important;
+  pointer-events:none!important;filter:drop-shadow(0 3px 2px #19351d9c)
+}
+#farmScreen.app.farm-home #groundProps .ground-prop[hidden]{display:none!important}
+#farmScreen.app.farm-home.is-wild #startGameButton{
+  position:absolute!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
+  transform:translate(-50%,-50%)!important;width:min(76%,360px)!important;max-width:360px!important;
+  height:clamp(62px,9%,78px)!important;min-height:62px!important;max-height:78px!important;z-index:48!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;border:3px solid #ffe3a0!important;border-radius:18px!important;
+  background:linear-gradient(180deg,#a5e65a,#65b83e 52%,#468e31)!important;
+  color:#fff8d8!important;font:900 clamp(18px,5vw,22px)/1.1 Georgia,serif!important;
+  text-shadow:0 2px #385c28!important;box-shadow:inset 0 1px #fff8c777,0 5px #356c2c,0 9px 18px #183319a6!important
+}
+#farmScreen.app.farm-home.is-wild #startGameButton .play-triangle,
+#farmScreen.app.farm-home.is-wild #startGameButton .seed-cabin{display:none!important}
+#farmScreen.app.farm-home.is-wild #startGameLabel{position:static!important;display:block!important;opacity:1!important;color:inherit!important;font:inherit!important}
+#farmScreen.app.farm-home.is-wild #startGameLabel:after{content:none!important}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand .cleanup-mission-progress{
+  display:block!important;position:relative!important;width:clamp(150px,52vw,300px)!important;height:10px!important;
+  margin:5px auto 0!important;padding:2px!important;overflow:hidden!important;border:1px solid #fff0b5!important;
+  border-radius:999px!important;background:#29462d!important;box-shadow:0 2px 4px #1d351d88!important
+}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand .cleanup-mission-progress[hidden]{display:none!important}
+#farmScreen.app.farm-home:not(.is-cleared) #cleanupMissionProgressFill{
+  display:block;width:0;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,#91d652,#c9e76d 70%,#f3d66a);transition:width .35s ease-out
+}
+#farmScreen.app.farm-home .world-editor-toggle[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  #farmScreen.app.farm-home:not(.is-cleared) #cleanupMissionProgressFill{transition:none}
+}
