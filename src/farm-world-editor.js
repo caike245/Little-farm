@@ -291,7 +291,13 @@
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null;
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
-  const applyCamera=()=>{cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';};
+  const syncGrassBackdrop=()=>{
+    const tileWidth=Math.max(1,(cameraWorld.offsetWidth/COLS)*camera.zoom);
+    const tileHeight=Math.max(1,(cameraWorld.offsetHeight/ROWS)*camera.zoom);
+    cameraViewport.style.backgroundSize=tileWidth+'px '+tileHeight+'px';
+    cameraViewport.style.backgroundPosition=camera.x+'px '+camera.y+'px';
+  };
+  const applyCamera=()=>{cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';syncGrassBackdrop();};
   const resetCamera=()=>{
     const width=screen.clientWidth||screen.getBoundingClientRect().width;
     const height=screen.clientHeight||screen.getBoundingClientRect().height;
@@ -447,6 +453,7 @@
     if(active&&(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)){toggle.hidden=true;return;}
     screen.classList.toggle('is-world-editing',active);
     panel.hidden=!active;
+    toggle.hidden=active||!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
     if(active) panel.classList.remove('is-minimized');
     plantingGrid?.classList.toggle('is-world-editor-active',active);
     if(active){applyCamera();requestAnimationFrame(savePlantingPlotPositions);}else{applyCamera();savePlantingPlotPositions();}
@@ -458,7 +465,7 @@
   }
   window.updateFarmEditorAvailability=()=>{
     const unlocked=typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES;
-    toggle.hidden=!unlocked;
+    toggle.hidden=!unlocked||!panel.hidden;
     if(!unlocked&&!panel.hidden)setEditing(false);
   };
   function clampEditorPanelToScreen(left,top){

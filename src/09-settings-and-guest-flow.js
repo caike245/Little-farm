@@ -8,6 +8,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       document.getElementById("menuFarm").hidden = !inGame;
       document.getElementById("menuFarm").textContent = ft("goFarm");
       settingsReturnFocus=event.currentTarget;
+      document.querySelectorAll(".seed-shop-overlay.show").forEach(menu=>menu.classList.remove("show"));
       settingsOverlay.classList.add("show");closeSettings.focus();
     }
     function closeSettingsMenu(){settingsOverlay.classList.remove("show");(settingsReturnFocus||settingsButton).focus();}
