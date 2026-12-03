@@ -21,11 +21,17 @@
     ['fence_vertical','Cerca vertical'],['gate','Portão'],['grass_flower','Tufo florido'],['grass_clover','Tufo de trevo'],
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
   const cleanup = [
-    ['stone','Pedra','assets/sprites/debris/stone.png'],['branch','Galho','assets/sprites/debris/branch.png'],
-    ['grass','Mato alto','assets/sprites/debris/grass.png'],['bottle','Garrafa','assets/sprites/debris/bottle.png'],
-    ['can','Lata','assets/sprites/debris/can.png'],['snack','Saco de salgadinho','assets/game-sprites/cleanup/snack.webp'],
+    ['stone','Pedra','assets/game-sprites/cleanup/stone.webp'],['branch','Galho','assets/game-sprites/cleanup/branch.webp'],
+    ['grass','Mato alto','assets/game-sprites/cleanup/grass.webp'],['bottle','Garrafa','assets/game-sprites/cleanup/bottle.webp'],
+    ['can','Lata','assets/game-sprites/cleanup/can.webp'],['snack','Saco de salgadinho','assets/game-sprites/cleanup/snack.webp'],
     ['shoe','Sapato velho','assets/game-sprites/cleanup/shoe.webp']
   ].map(([id,label,src]) => ({id,label,src}));
+  const cleanupKinds=new Set(cleanup.map(item=>item.id));
+  const DEBRIS_CLEANUP_AT={stone:14,branch:28,grass:42,bottle:56,can:70,snack:84,shoe:100};
+  const LEGACY_DEBRIS_POSITIONS={
+    'debris-stone':[23,68],'debris-branch':[39,73],'debris-grass':[61,70],
+    'debris-bottle':[18,82],'debris-can':[73,84],'debris-snack':[43,83],'debris-shoe':[56,81]
+  };
   const catalogs = {terrain,nature,buildings,details,cleanup};
   const catalog = new Map(Object.values(catalogs).flat().map(item => [item.id,item]));
   const orchardSources={
@@ -33,7 +39,6 @@
     path_vertical:'path.webp',path_horizontal:'path.webp',path_cross:'path.webp',soil:'earth.webp',water_tile:'water.webp',
     pine_tree:'pine.webp',maple_tree:'maple.webp',flower_bush:'shrub.webp',stump:'stump.webp',
     farmhouse:'cottage.webp',wood_cabin:'cottage.webp',red_barn:'barn.webp',bridge:'bridge.webp',
-    stone:'rocks.webp'
   };
   Object.values(catalogs).flat().forEach(item=>{
     const orchard=orchardSources[item.id];
@@ -79,6 +84,7 @@
     // A short dirt path is connected across dry ground and stays clear of the creek.
     [[0,4,'path_horizontal'],[1,4,'path_horizontal'],[2,4,'path_horizontal']].forEach(([c,r,id]) => set(c,r,id));
     return {
+      worldVersion:2,
       tiles,
       plantingPlots:defaultPlantingPlots(),
       plantingCoordinateVersion:2,
@@ -92,13 +98,13 @@
         {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
         {id:'wild-bush-right',asset:'flower_bush',x:79,y:20,w:18,h:15,z:5},
         {id:'wild-bush-left',asset:'flower_bush',x:1,y:77,w:18,h:14,z:5},
-        {id:'debris-stone',asset:'stone',debris:'stone',x:23,y:68,w:10,h:8,z:7},
-        {id:'debris-branch',asset:'branch',debris:'branch',x:39,y:73,w:14,h:8,z:7},
-        {id:'debris-grass',asset:'grass',debris:'grass',x:61,y:70,w:12,h:10,z:7},
-        {id:'debris-bottle',asset:'bottle',debris:'bottle',x:18,y:82,w:8,h:9,z:8},
-        {id:'debris-can',asset:'can',debris:'can',x:73,y:84,w:8,h:8,z:8},
-        {id:'debris-snack',asset:'snack',debris:'snack',x:43,y:83,w:8,h:8,z:8},
-        {id:'debris-shoe',asset:'shoe',debris:'shoe',x:56,y:81,w:9,h:9,z:8}
+        {id:'debris-stone',asset:'stone',debris:'stone',cleanupAt:14,x:18,y:24,w:9,h:8,z:7},
+        {id:'debris-branch',asset:'branch',debris:'branch',cleanupAt:28,x:45,y:18,w:15,h:8,z:7},
+        {id:'debris-grass',asset:'grass',debris:'grass',cleanupAt:42,x:76,y:31,w:11,h:10,z:7},
+        {id:'debris-bottle',asset:'bottle',debris:'bottle',cleanupAt:56,x:21,y:49,w:7,h:8,z:8},
+        {id:'debris-can',asset:'can',debris:'can',cleanupAt:70,x:79,y:56,w:8,h:8,z:8},
+        {id:'debris-snack',asset:'snack',debris:'snack',cleanupAt:84,x:48,y:70,w:8,h:8,z:8},
+        {id:'debris-shoe',asset:'shoe',debris:'shoe',cleanupAt:100,x:24,y:81,w:9,h:9,z:8}
       ]
     };
   }
@@ -123,7 +129,8 @@
     const safeObjects=[];
     value.objects.forEach((o,i) => {
       if(!o) return;
-      const asset=o.asset==='water_bank'?'water_tile':o.asset;
+      const debris=cleanupKinds.has(o.debris)?o.debris:null;
+      const asset=debris||(o.asset==='water_bank'?'water_tile':o.asset);
       if(isCropAsset(asset)) return;
       // Older saves placed terrain as free sprites. Fold it back into the tile map.
       if(terrainTileIds.has(asset)){
@@ -139,11 +146,30 @@
         id:String(o.id||`world-${i}`),asset,
         x:clamp(Number(o.x),-100,200),y:clamp(Number(o.y),-100,200),
         w:clamp(Number(o.w),3,55),h:clamp(Number(o.h),3,45),z:clamp(Number(o.z)||1,1,99),
-        stage:o.stage==='cleared'?'cleared':'always',debris:catalog.has(o.debris)?o.debris:null
+        stage:o.stage==='cleared'?'cleared':'always',debris,
+        cleanupAt:debris?clamp(Number.isFinite(Number(o.cleanupAt))?Number(o.cleanupAt):DEBRIS_CLEANUP_AT[debris],10,100):null
       });
     });
+    if(Number(value.worldVersion||1)<2){
+      const defaults=defaultState().objects.filter(object=>object.debris);
+      const byId=new Map(safeObjects.map(object=>[object.id,object]));
+      defaults.forEach(defaultObject=>{
+        const existing=byId.get(defaultObject.id);
+        if(existing){
+          const legacy=LEGACY_DEBRIS_POSITIONS[existing.id];
+          if(legacy&&existing.x===legacy[0]&&existing.y===legacy[1]){
+            existing.x=defaultObject.x;existing.y=defaultObject.y;
+            existing.w=defaultObject.w;existing.h=defaultObject.h;
+          }
+          existing.asset=defaultObject.debris;
+          existing.cleanupAt=defaultObject.cleanupAt;
+        }else{
+          const copy={...defaultObject};safeObjects.push(copy);byId.set(copy.id,copy);
+        }
+      });
+    }
     safeObjects.splice(250);
-    return {tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
+    return {worldVersion:2,tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
   }
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
   let state = defaultState();
@@ -153,8 +179,8 @@
       const savedWorld=JSON.parse(rawWorld),normalized=validState(savedWorld);
       if(normalized){
         state=normalized;
-        // Persist the visual fix and remove obsolete decorative trees in the saved scene.
-        if(JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||normalized.objects.length!==savedWorld.objects.length)
+        // Persist normalized world data and migrate old debris positions to the Match-3 sprites.
+        if(normalized.worldVersion!==savedWorld.worldVersion||JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||JSON.stringify(normalized.objects)!==JSON.stringify(savedWorld.objects))
           localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
       }
     }
@@ -431,7 +457,7 @@
       const phase=typeof farmState==='undefined'?1:farmState.phase;
       if(!editing && isCropAsset(object.asset)) return;
       if(!editing && object.stage==='cleared' && phase<=10) return;
-      if(!editing && object.debris && (phase>10 || Number(farmState?.debrisRemaining?.[object.debris]||0)<=0)) return;
+      if(!editing&&object.debris&&(phase>CLEANUP_PHASES||cleanupMissionProgressPercent()>=Number(object.cleanupAt||DEBRIS_CLEANUP_AT[object.debris]||100)))return;
       const sprite=document.createElement('img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
