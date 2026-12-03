@@ -1,9 +1,11 @@
-/* Editable sprite world: 6x9 terrain tiles plus freely placed object sprites. */
+/* Editable sprite world with a free 6x9 starter plot and paid painted-grass expansions. */
 (() => {
   const screen = document.getElementById('farmScreen');
   if (!screen) return;
 
-  const COLS = 6, ROWS = 9, STORAGE_KEY = 'littleFarm.spriteWorld.v1';
+  const BASE_COLS=6,ROWS=9,MAX_LAND_EXPANSIONS=typeof FARM_MAX_LAND_EXPANSIONS==='number'?FARM_MAX_LAND_EXPANSIONS:12,STORAGE_KEY='littleFarm.spriteWorld.v1';
+  const ownedExpansionCount=typeof farmState!=='undefined'?Math.max(0,Math.min(MAX_LAND_EXPANSIONS,Math.floor(Number(farmState.landExpansionCount)||0))):0;
+  let COLS=BASE_COLS*(ownedExpansionCount+1);
   const terrain = [
     ['grass_a','Grama clara'],['grass_b','Grama'],['grass_clover','Trevo'],['grass_flower','Flores'],
     ['path_vertical','Trilha vertical'],['path_horizontal','Trilha horizontal'],['path_cross','Cruzamento'],
@@ -76,97 +78,94 @@
   }));
 
   function defaultState() {
-    const tiles = Array(COLS * ROWS).fill('grass_b');
+    const tiles=Array(COLS*ROWS).fill('grass_b'),initialScale=BASE_COLS/COLS;
+    const objects=[
+      {id:'forest-pine-nw',asset:'pine_tree',x:0,y:1,w:23,h:27,z:2},
+      {id:'forest-maple-ne',asset:'maple_tree',x:75,y:0,w:24,h:24,z:2},
+      {id:'forest-pine-sw',asset:'pine_tree',x:0,y:66,w:22,h:26,z:2},
+      {id:'forest-maple-se',asset:'maple_tree',x:77,y:73,w:22,h:23,z:2},
+      {id:'forest-shrub-n',asset:'flower_bush',x:22,y:1,w:15,h:12,z:3},
+      {id:'forest-shrub-s',asset:'flower_bush',x:63,y:85,w:14,h:11,z:3},
+      {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
+      {id:'wild-bush-right',asset:'flower_bush',x:79,y:20,w:18,h:15,z:5},
+      {id:'wild-bush-left',asset:'flower_bush',x:1,y:77,w:18,h:14,z:5},
+      {id:'debris-stone',asset:'stone',debris:'stone',cleanupAt:14,x:18,y:24,w:9,h:8,z:7},
+      {id:'debris-branch',asset:'branch',debris:'branch',cleanupAt:28,x:45,y:18,w:15,h:8,z:7},
+      {id:'debris-grass',asset:'grass',debris:'grass',cleanupAt:42,x:76,y:31,w:11,h:10,z:7},
+      {id:'debris-bottle',asset:'bottle',debris:'bottle',cleanupAt:56,x:21,y:49,w:7,h:8,z:8},
+      {id:'debris-can',asset:'can',debris:'can',cleanupAt:70,x:79,y:56,w:8,h:8,z:8},
+      {id:'debris-snack',asset:'snack',debris:'snack',cleanupAt:84,x:48,y:70,w:8,h:8,z:8},
+      {id:'debris-shoe',asset:'shoe',debris:'shoe',cleanupAt:100,x:24,y:81,w:9,h:9,z:8}
+    ].map(object=>({...object,x:object.x*initialScale,w:object.w*initialScale}));
     return {
-      worldVersion:3,
-      tiles,
-      plantingPlots:defaultPlantingPlots(),
-      plantingCoordinateVersion:2,
-      objects:[
-        {id:'forest-pine-nw',asset:'pine_tree',x:0,y:1,w:23,h:27,z:2},
-        {id:'forest-maple-ne',asset:'maple_tree',x:75,y:0,w:24,h:24,z:2},
-        {id:'forest-pine-sw',asset:'pine_tree',x:0,y:66,w:22,h:26,z:2},
-        {id:'forest-maple-se',asset:'maple_tree',x:77,y:73,w:22,h:23,z:2},
-        {id:'forest-shrub-n',asset:'flower_bush',x:22,y:1,w:15,h:12,z:3},
-        {id:'forest-shrub-s',asset:'flower_bush',x:63,y:85,w:14,h:11,z:3},
-        {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
-        {id:'wild-bush-right',asset:'flower_bush',x:79,y:20,w:18,h:15,z:5},
-        {id:'wild-bush-left',asset:'flower_bush',x:1,y:77,w:18,h:14,z:5},
-        {id:'debris-stone',asset:'stone',debris:'stone',cleanupAt:14,x:18,y:24,w:9,h:8,z:7},
-        {id:'debris-branch',asset:'branch',debris:'branch',cleanupAt:28,x:45,y:18,w:15,h:8,z:7},
-        {id:'debris-grass',asset:'grass',debris:'grass',cleanupAt:42,x:76,y:31,w:11,h:10,z:7},
-        {id:'debris-bottle',asset:'bottle',debris:'bottle',cleanupAt:56,x:21,y:49,w:7,h:8,z:8},
-        {id:'debris-can',asset:'can',debris:'can',cleanupAt:70,x:79,y:56,w:8,h:8,z:8},
-        {id:'debris-snack',asset:'snack',debris:'snack',cleanupAt:84,x:48,y:70,w:8,h:8,z:8},
-        {id:'debris-shoe',asset:'shoe',debris:'shoe',cleanupAt:100,x:24,y:81,w:9,h:9,z:8}
-      ]
+      worldVersion:4,cols:COLS,rows:ROWS,tiles,
+      plantingPlots:defaultPlantingPlots().map(position=>({...position,x:position.x*initialScale})),
+      plantingCoordinateVersion:2,objects
     };
   }
 
   function validState(value) {
-    if (!value || !Array.isArray(value.tiles) || !Array.isArray(value.objects)) return null;
-    const safeTiles = Array.from({length:COLS * ROWS},(_,i) => {
-      const raw=value.tiles[i];
-      if(raw==='water_bank') return 'water_tile';
-      if(isCropAsset(raw)) return 'grass_b';
-      return terrainTileIds.has(raw)?raw:'grass_b';
-    });
+    if(!value||!Array.isArray(value.tiles)||!Array.isArray(value.objects))return null;
     const sourceVersion=Number(value.worldVersion||1);
+    const declaredCols=Math.floor(Number(value.cols)||(sourceVersion>=4?COLS:BASE_COLS));
+    const sourceCols=Math.max(BASE_COLS,Math.min(1000,declaredCols));
+    const sourceRows=Math.max(1,Math.min(ROWS,Math.floor(Number(value.rows)||ROWS)));
+    const widthScale=sourceCols/COLS;
+    const safeTiles=Array(COLS*ROWS).fill('grass_b');
+    for(let row=0;row<Math.min(ROWS,sourceRows);row++)for(let col=0;col<Math.min(COLS,sourceCols);col++){
+      const raw=value.tiles[row*sourceCols+col];
+      safeTiles[row*COLS+col]=raw==='water_bank'?'water_tile':isCropAsset(raw)?'grass_b':terrainTileIds.has(raw)?raw:'grass_b';
+    }
     const hadTerrainObjects=value.objects.some(object=>object&&terrainTileIds.has(object.asset));
     if(sourceVersion<3&&!hadTerrainObjects&&JSON.stringify(value.tiles)===JSON.stringify(LEGACY_DEFAULT_TILES_V2))safeTiles.fill('grass_b');
     const defaultPlots=defaultPlantingPlots();
     const coordinateVersion=Number(value.plantingCoordinateVersion)===2?2:1;
     const safePlantingPlots=Array.from({length:12},(_,index)=>{
-      const position=value.plantingPlots?.[index]||defaultPlots[index];
+      const storedPosition=value.plantingPlots?.[index],position=storedPosition||defaultPlots[index];
+      const rawX=Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x;
       return {
-        x:clamp(Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x,0,80),
+        x:clamp(storedPosition?rawX*(coordinateVersion===2?widthScale:1):rawX,0,100),
         y:clamp(Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y,0,92)
       };
     });
     const safeObjects=[];
-    value.objects.forEach((o,i) => {
-      if(!o) return;
+    value.objects.forEach((o,i)=>{
+      if(!o)return;
       const debris=cleanupKinds.has(o.debris)?o.debris:null;
       const asset=debris||(o.asset==='water_bank'?'water_tile':o.asset);
-      if(isCropAsset(asset)) return;
-      // Older saves placed terrain as free sprites. Fold it back into the tile map.
+      if(isCropAsset(asset))return;
+      const rawX=Number.isFinite(Number(o.x))?Number(o.x):0,rawY=Number.isFinite(Number(o.y))?Number(o.y):0;
+      const rawW=Number.isFinite(Number(o.w))?Number(o.w):3,rawH=Number.isFinite(Number(o.h))?Number(o.h):3;
+      const x=rawX*widthScale,y=rawY,w=clamp(rawW*widthScale,3*widthScale,55*widthScale),h=clamp(rawH,3,45);
       if(terrainTileIds.has(asset)){
-        const x=clamp(Number(o.x)+Number(o.w||0)/2,0,99),y=clamp(Number(o.y)+Number(o.h||0)/2,0,99);
-        const col=Math.min(COLS-1,Math.floor(x*COLS/100)),row=Math.min(ROWS-1,Math.floor(y*ROWS/100));
-        safeTiles[row*COLS+col]=asset;
-        return;
+        const col=Math.min(COLS-1,Math.floor(clamp(x+w/2,0,99)*COLS/100)),row=Math.min(ROWS-1,Math.floor(clamp(y+h/2,0,99)*ROWS/100));
+        safeTiles[row*COLS+col]=asset;return;
       }
-      if(!catalog.has(asset)) return;
-      // Old auto-built farmhouses used world-house or the cleared phase marker.
-      if(asset==='farmhouse'&&(o.id==='world-house'||o.stage==='cleared')) return;
+      if(!catalog.has(asset))return;
+      if(asset==='farmhouse'&&(o.id==='world-house'||o.stage==='cleared'))return;
       safeObjects.push({
-        id:String(o.id||`world-${i}`),asset,
-        x:clamp(Number(o.x),-100,200),y:clamp(Number(o.y),-100,200),
-        w:clamp(Number(o.w),3,55),h:clamp(Number(o.h),3,45),z:clamp(Number(o.z)||1,1,99),
+        id:String(o.id||('world-'+i)),asset,
+        x:clamp(x,0,Math.max(0,100-w)),y:clamp(y,0,Math.max(0,100-h)),
+        w,h,z:clamp(Number(o.z)||1,1,99),
         stage:o.stage==='cleared'?'cleared':'always',debris,
         cleanupAt:debris?clamp(Number.isFinite(Number(o.cleanupAt))?Number(o.cleanupAt):DEBRIS_CLEANUP_AT[debris],10,100):null
       });
     });
-    if(Number(value.worldVersion||1)<2){
-      const defaults=defaultState().objects.filter(object=>object.debris);
-      const byId=new Map(safeObjects.map(object=>[object.id,object]));
+    if(sourceVersion<2){
+      const defaults=defaultState().objects.filter(object=>object.debris),byId=new Map(safeObjects.map(object=>[object.id,object]));
       defaults.forEach(defaultObject=>{
         const existing=byId.get(defaultObject.id);
         if(existing){
           const legacy=LEGACY_DEBRIS_POSITIONS[existing.id];
-          if(legacy&&existing.x===legacy[0]&&existing.y===legacy[1]){
-            existing.x=defaultObject.x;existing.y=defaultObject.y;
-            existing.w=defaultObject.w;existing.h=defaultObject.h;
+          if(legacy&&Math.abs(existing.x/widthScale-legacy[0])<.01&&existing.y===legacy[1]){
+            existing.x=defaultObject.x;existing.y=defaultObject.y;existing.w=defaultObject.w;existing.h=defaultObject.h;
           }
-          existing.asset=defaultObject.debris;
-          existing.cleanupAt=defaultObject.cleanupAt;
-        }else{
-          const copy={...defaultObject};safeObjects.push(copy);byId.set(copy.id,copy);
-        }
+          existing.asset=defaultObject.debris;existing.cleanupAt=defaultObject.cleanupAt;
+        }else{const copy={...defaultObject};safeObjects.push(copy);byId.set(copy.id,copy);}
       });
     }
     safeObjects.splice(250);
-    return {worldVersion:3,tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
+    return {worldVersion:4,cols:COLS,rows:ROWS,tiles:safeTiles,plantingPlots:safePlantingPlots,plantingCoordinateVersion:coordinateVersion,objects:safeObjects};
   }
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
   let state = defaultState();
@@ -177,7 +176,7 @@
       if(normalized){
         state=normalized;
         // Persist normalized world data and migrate old debris positions to the Match-3 sprites.
-        if(normalized.worldVersion!==savedWorld.worldVersion||JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||JSON.stringify(normalized.objects)!==JSON.stringify(savedWorld.objects))
+        if(normalized.worldVersion!==savedWorld.worldVersion||normalized.cols!==savedWorld.cols||normalized.rows!==savedWorld.rows||JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||JSON.stringify(normalized.objects)!==JSON.stringify(savedWorld.objects))
           localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
       }
     }
@@ -269,9 +268,16 @@
   world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
+  const syncWorkspaceDimensions=()=>{
+    cameraWorld.style.width=(COLS/BASE_COLS*100)+'%';cameraWorld.style.height='100%';
+    cameraWorld.style.setProperty('--farm-world-cols',String(COLS));
+    if(plantingGrid)plantingGrid.style.setProperty('--farm-world-cols',String(COLS));
+  };
+  syncWorkspaceDimensions();
   function migrateLegacyPlotCoordinates(){
     if(state.plantingCoordinateVersion===2)return false;
-    state.plantingPlots=state.plantingPlots.map(position=>({x:clamp(2+position.x*.96,0,80),y:clamp(32+position.y*.51,0,72)}));
+    const widthScale=BASE_COLS/COLS;
+    state.plantingPlots=state.plantingPlots.map(position=>({x:clamp((2+position.x*.96)*widthScale,0,100),y:clamp(32+position.y*.51,0,72)}));
     state.plantingCoordinateVersion=2;
     return true;
   }
@@ -297,11 +303,17 @@
     cameraViewport.style.backgroundSize=tileWidth+'px '+tileHeight+'px';
     cameraViewport.style.backgroundPosition=camera.x+'px '+camera.y+'px';
   };
-  const applyCamera=()=>{cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';syncGrassBackdrop();};
+  const applyCamera=()=>{
+    const width=cameraViewport.clientWidth||screen.clientWidth||1,height=cameraViewport.clientHeight||screen.clientHeight||1;
+    const scaledWidth=cameraWorld.offsetWidth*camera.zoom,scaledHeight=cameraWorld.offsetHeight*camera.zoom;
+    camera.x=scaledWidth<=width?(width-scaledWidth)/2:clamp(camera.x,width-scaledWidth,0);
+    camera.y=scaledHeight<=height?(height-scaledHeight)/2:clamp(camera.y,height-scaledHeight,0);
+    cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';syncGrassBackdrop();
+  };
   const resetCamera=()=>{
     const width=screen.clientWidth||screen.getBoundingClientRect().width;
     const height=screen.clientHeight||screen.getBoundingClientRect().height;
-    camera={zoom:1,x:(width-cameraWorld.offsetWidth)/2,y:(height-cameraWorld.offsetHeight)/2,panMode:false};
+    camera={zoom:1,x:cameraWorld.offsetWidth<=width?(width-cameraWorld.offsetWidth)/2:0,y:(height-cameraWorld.offsetHeight)/2,panMode:false};
     cameraViewportSize={width,height};applyCamera();
     panel.querySelector('[data-camera="pan"]').setAttribute('aria-pressed','false');
     cameraViewport.classList.remove('is-camera-panning');
@@ -329,6 +341,22 @@
       if(position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
       else{plot.style.removeProperty('left');plot.style.removeProperty('top');}
     });
+  }
+  function expandRight(){
+    const owned=typeof farmState!=='undefined'?Math.max(0,Math.min(MAX_LAND_EXPANSIONS,Math.floor(Number(farmState.landExpansionCount)||0))):0;
+    const targetCols=BASE_COLS*(owned+1);if(targetCols<=COLS||owned>MAX_LAND_EXPANSIONS)return false;
+    const oldCols=COLS,scale=oldCols/targetCols,expandedTiles=Array(targetCols*ROWS).fill('grass_b');
+    for(let row=0;row<ROWS;row++)for(let col=0;col<oldCols;col++)expandedTiles[row*targetCols+col]=state.tiles[row*oldCols+col]||'grass_b';
+    state={...state,worldVersion:4,cols:targetCols,rows:ROWS,tiles:expandedTiles,
+      plantingPlots:state.plantingPlots.map(position=>({...position,x:position.x*scale})),
+      objects:state.objects.map(object=>({...object,x:clamp(object.x*scale,0,100-object.w*scale),w:object.w*scale}))};
+    COLS=targetCols;syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();save();
+    if(typeof farmState!=='undefined'&&Array.isArray(farmState.fieldCrops)){
+      farmState.fieldCrops=farmState.fieldCrops.map(crop=>({...crop,x:clamp(Number(crop.x)*scale,0,100)}));
+      window.updateFreeFieldCrops?.();if(typeof persistFarmState==='function')persistFarmState();
+    }
+    camera.x-=(cameraViewport.clientWidth||screen.clientWidth||1)*camera.zoom*.45;applyCamera();
+    return true;
   }
   function renderTiles() {
     if(!terrainContext) return;
@@ -480,7 +508,7 @@
   }
   function positionFromEvent(event) {
     const rect=world.getBoundingClientRect();
-    return {x:clamp((event.clientX-rect.left)/rect.width*100,-100,200),y:clamp((event.clientY-rect.top)/rect.height*100,-100,200)};
+    return {x:clamp((event.clientX-rect.left)/rect.width*100,0,100),y:clamp((event.clientY-rect.top)/rect.height*100,0,100)};
   }
   function tileIndexAt(point) {
     const col=Math.min(COLS-1,Math.floor(point.x*COLS/100));
@@ -541,13 +569,13 @@
       save();
     } else {
       const item=catalog.get(selectedAsset);
-      const size = selectedAsset==='path_horizontal' ? {w:21,h:11}
-        : selectedAsset==='path_vertical' ? {w:12,h:20}
-        : selectedAsset==='path_cross' ? {w:16,h:16}
-        : selectedAsset==='water_tile' ? {w:19,h:17}
-        : {w:16,h:14};
+      const objectScale=BASE_COLS/COLS,baseSize=selectedAsset==='path_horizontal'?{w:21,h:11}
+        :selectedAsset==='path_vertical'?{w:12,h:20}
+        :selectedAsset==='path_cross'?{w:16,h:16}
+        :selectedAsset==='water_tile'?{w:19,h:17}:{w:16,h:14};
+      const size={w:baseSize.w*objectScale,h:baseSize.h};
       const object={id:`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,asset:selectedAsset,
-        x:clamp(point.x-size.w/2,-100,200-size.w),y:clamp(point.y-size.h/2,-100,200-size.h),...size,z:10+state.objects.length,
+        x:clamp(point.x-size.w/2,0,100-size.w),y:clamp(point.y-size.h/2,0,100-size.h),...size,z:10+state.objects.length,
         stage:'always',debris:null};
       state.objects.push(object); selectedObjectId=object.id; renderObjects(); save();
       help.textContent=editorText('placed');
@@ -564,8 +592,8 @@
     event.preventDefault();
     const object=state.objects.find(value => value.id===dragging.id); if(!object) return;
     const point=positionFromEvent(event);
-    object.x=clamp(point.x-dragging.offsetX,-100,200-object.w);
-    object.y=clamp(point.y-dragging.offsetY,-100,200-object.h);
+    object.x=clamp(point.x-dragging.offsetX,0,100-object.w);
+    object.y=clamp(point.y-dragging.offsetY,0,100-object.h);
     updateObjectElement(object);
   }
   function onPointerUp(event) {
@@ -733,12 +761,12 @@
     const action=event.target.closest('[data-action]')?.dataset.action;
     const object=state.objects.find(value => value.id===selectedObjectId);
     if(!object || !action) return;
-    if(action==='smaller'){object.w=clamp(object.w*.88,5,55);object.h=clamp(object.h*.88,5,45);}
-    if(action==='larger'){object.w=clamp(object.w*1.12,5,55);object.h=clamp(object.h*1.12,5,45);}
+    if(action==='smaller'){object.w=clamp(object.w*.88,3*BASE_COLS/COLS,55*BASE_COLS/COLS);object.h=clamp(object.h*.88,3,45);}
+    if(action==='larger'){object.w=clamp(object.w*1.12,3*BASE_COLS/COLS,55*BASE_COLS/COLS);object.h=clamp(object.h*1.12,3,45);}
     if(action==='front') object.z=Math.max(...state.objects.map(value=>value.z))+1;
     if(action==='back') object.z=Math.min(...state.objects.map(value=>value.z))-1;
     if(action==='duplicate') {
-      const copy={...object,id:`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,x:clamp(object.x+3,0,100-object.w),y:clamp(object.y+3,0,100-object.h),z:object.z+1};
+      const copy={...object,id:`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,x:clamp(object.x+3*BASE_COLS/COLS,0,100-object.w),y:clamp(object.y+3,0,100-object.h),z:object.z+1};
       state.objects.push(copy);selectedObjectId=copy.id;
     }
     if(action==='delete'){state.objects=state.objects.filter(value=>value.id!==object.id);selectedObjectId=null;}
@@ -807,5 +835,5 @@
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();});
-  window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{renderTiles();renderObjects();savePlantingPlotPositions();},reset:()=>{state=defaultState();redraw();savePlantingPlotPositions();save();},save};
+  window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},expandRight,reset:()=>{state=defaultState();syncWorkspaceDimensions();redraw();savePlantingPlotPositions();save();},save};
 })();

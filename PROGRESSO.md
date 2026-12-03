@@ -13,7 +13,7 @@ O plantio e a colheita agora são modos próprios do Match-3:
 - Frutas permanecem no canteiro após a colheita e entram no tempo de regrowth. Legumes são colhidos uma vez e deixam o canteiro livre.
 - Catálogo com 10 frutas e 10 legumes, desbloqueados por nível entre 1 e 10. No nível 1 só a cenoura está liberada; maçã fica disponível no nível 6.
 
-A loja, os lotes e as peças usam sprites inteiros com `contain`; canteiros vazios, fases da cenoura e macieira têm imagens dedicadas. O salvamento migra para o esquema 9 e mantém 12 posições estáveis nos arrays de canteiros, além de guardar culturas, sementes, horários e progresso de convidado. Canteiros liberados no editor mantêm posição no arquivo de cenário. A fazenda nova começa com cinco sementes de cenoura.
+A loja, os lotes e as peças usam sprites inteiros com `contain`; canteiros vazios, fases da cenoura e macieira têm imagens dedicadas. O salvamento migra para o esquema 10 e mantém 12 posições estáveis nos arrays de canteiros, além de guardar culturas, sementes, horários e progresso de convidado. Canteiros liberados no editor mantêm posição no arquivo de cenário. A fazenda nova começa com cinco sementes de cenoura.
 
 ## Próxima ordem de trabalho
 1. Ajustar preços, tempos de crescimento e recompensas após partidas de balanceamento.
@@ -43,3 +43,7 @@ O botão **Editar cenário** abre a edição por toque: pintar cada tile, coloca
 ## Correções da tela inicial — 30/11/2026
 
 O HUD mantém loja, Match‑3 e inventário como ações distintas no rodapé, com a bolsa e a contagem visíveis; o botão de configurações fica acima do editor e abre música/efeitos independentes. A ação principal leva à limpeza ou ao plantio disponível, e fazendas novas/reiniciadas começam na fase 1. O cenário padrão usa um riacho contínuo com cantos arredondados por adjacência; cenários antigos convertem tiles unidirecionais de margem para água conectável. Árvores decorativas são ocultadas no jogo e ficam visíveis somente durante a edição; árvores de cultivo aparecem nos canteiros plantados.
+
+
+## Expansão do mapa
+A área inicial da fazenda mede 6×9 tiles e usa a grama pintada `grass_b`. Depois da limpeza inicial, a loja permite comprar até 12 faixas contíguas à direita; cada nova faixa começa com a mesma grama, sem liberar canteiros. A primeira custa 300 moedas e cada compra seguinte dobra o preço (300, 600, 1.200, 2.400…). A câmera fica limitada ao terreno já comprado e os canteiros continuam custando 100 moedas cada. O número de expansões fica no save de progresso; a migração do mundo v3 preserva tiles, objetos e posições antigas.

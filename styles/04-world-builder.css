@@ -11,6 +11,7 @@
 #farmScreen #farmMapArt{display:none!important}
 #farmScreen .farm-map-plane{background:transparent!important}
 #farmScreen .farm-sprite-world{position:absolute;z-index:0;inset:0;overflow:hidden;isolation:isolate;background:#79b849;pointer-events:none}
+#farmScreen .farm-sprite-world::after{content:"";position:absolute;z-index:70;inset:0;pointer-events:none;border:clamp(2px,.55vw,6px) solid #70472c;box-shadow:inset 0 0 0 2px #edcd87,inset 0 0 14px #24411938}
 #farmScreen .farm-terrain-layer,#farmScreen .farm-object-layer{position:absolute;inset:0}
 #farmScreen .farm-world-night-overlay{position:absolute;z-index:60;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,#13244c55 0%,#172b4b34 42%,#1029415c 100%);transition:opacity 8s linear}
 #farmScreen.is-night .farm-world-night-overlay{opacity:.64}
@@ -420,7 +421,7 @@ body main#farmScreen.app.farm-home #startGameButton {
   opacity:1!important
 }
 #farmScreen.is-world-editing .farm-edit-workspace #plantingGrid.is-world-editor-active .plant-plot{
-  position:absolute!important;width:20%!important;height:28%!important;min-width:44px;min-height:44px;
+  position:absolute!important;width:calc(120% / var(--farm-world-cols, 6))!important;height:28%!important;min-width:44px;min-height:44px;
   padding:0!important;touch-action:none!important;pointer-events:auto!important;cursor:grab
 }
 #farmScreen.is-world-editing .farm-edit-workspace .farm-free-crop-layer,

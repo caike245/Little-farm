@@ -1,6 +1,6 @@
 function handlePlotTap(index){if(!farmState.clearedPlots[index])return;const plot=farmState.plots[index];if(!plot){openSeedPicker(index);return;}const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,now=Date.now(),elapsed=now-plot.plantedAt;if(elapsed<crop.growthMs){showFarmToast(gameText("growing")+" · "+formatGrowthTime(crop.growthMs-elapsed));return;}if(crop.perennial&&now<Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)){showFarmToast((language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando")+" · "+formatGrowthTime(Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)-now));return;}startHarvestRun(index,crop.id);}
 const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda não tem sementes no inventário.",store:"Ir à loja",inventory:"Inventário",inventoryEmpty:"Nenhuma semente no inventário.",total:"Sementes",coins:"Moedas",planted:"Cultivos plantados",close:"Fechar"},en:{picker:"Choose a seed",empty:"You don't have any seeds in your inventory yet.",store:"Open seed shop",inventory:"Inventory",inventoryEmpty:"No seeds in inventory.",total:"Seeds",coins:"Coins",planted:"Planted crops",close:"Close"},zh:{picker:"选择种子",empty:"背包里还没有种子。",store:"前往种子商店",inventory:"背包",inventoryEmpty:"背包里没有种子。",total:"种子",coins:"金币",planted:"已种植作物",close:"关闭"}};
-    const SHOP_COPY={"pt-BR":{buy:"Comprar",sell:"Vender",empty:"Você ainda não tem frutas ou legumes para vender.",unit:"{price} moedas por unidade",one:"Vender 1",all:"Vender tudo",sold:"Venda concluída",quantity:"Disponível",bedTitle:"Novo canteiro",bedInfo:"Libere o próximo canteiro por 100 moedas. {count}/12 liberados.",bedBuy:"Liberar canteiro · 100 🪙",bedsFull:"Todos os canteiros liberados."},en:{buy:"Buy",sell:"Sell",empty:"No fruit or vegetables to sell yet.",unit:"{price} coins per item",one:"Sell 1",all:"Sell all",sold:"Sale completed",quantity:"Available",bedTitle:"New garden bed",bedInfo:"Unlock the next bed for 100 coins. {count}/12 unlocked.",bedBuy:"Unlock bed · 100 🪙",bedsFull:"All beds are unlocked."},zh:{buy:"购买",sell:"出售",empty:"还没有可出售的水果或蔬菜。",unit:"每个 {price} 金币",one:"出售 1 个",all:"全部出售",sold:"出售完成",quantity:"库存",bedTitle:"新菜床",bedInfo:"花费100金币解锁下一个菜床。已解锁 {count}/12。",bedBuy:"解锁菜床 · 100 🪙",bedsFull:"所有菜床均已解锁。"}};
+    const SHOP_COPY={"pt-BR":{buy:"Comprar",sell:"Vender",empty:"Você ainda não tem frutas ou legumes para vender.",unit:"{price} moedas por unidade",one:"Vender 1",all:"Vender tudo",sold:"Venda concluída",quantity:"Disponível",bedTitle:"Novo canteiro",bedInfo:"Libere o próximo canteiro por 100 moedas. {count}/12 liberados.",bedBuy:"Liberar canteiro · 100 🪙",bedsFull:"Todos os canteiros liberados.",landTitle:"Nova área da fazenda",landInfo:"Faixa de grama pintada à direita · {price} moedas · {count} expansão(ões) comprada(s).",landBuy:"Comprar expansão · {price} 🪙",landMax:"Todas as áreas disponíveis foram abertas.",landNotEnough:"Moedas insuficientes para comprar esta área.",landOpened:"Nova área de grama aberta à direita!",landFailed:"Não foi possível expandir o mapa agora."},en:{buy:"Buy",sell:"Sell",empty:"No fruit or vegetables to sell yet.",unit:"{price} coins per item",one:"Sell 1",all:"Sell all",sold:"Sale completed",quantity:"Available",bedTitle:"New garden bed",bedInfo:"Unlock the next bed for 100 coins. {count}/12 unlocked.",bedBuy:"Unlock bed · 100 🪙",bedsFull:"All beds are unlocked.",landTitle:"New farm area",landInfo:"Painted grassland to the right · {price} coins · {count} expansion(s) purchased.",landBuy:"Buy expansion · {price} 🪙",landMax:"All available areas are open.",landNotEnough:"Not enough coins to buy this area.",landOpened:"New grassy area opened to the right!",landFailed:"The map could not expand right now."},zh:{buy:"购买",sell:"出售",empty:"还没有可出售的水果或蔬菜。",unit:"每个 {price} 金币",one:"出售 1 个",all:"全部出售",sold:"出售完成",quantity:"库存",bedTitle:"新菜床",bedInfo:"花费100金币解锁下一个菜床。已解锁 {count}/12。",bedBuy:"解锁菜床 · 100 🪙",bedsFull:"所有菜床均已解锁。",landTitle:"新的农场区域",landInfo:"右侧的手绘草地区域 · {price} 金币 · 已购买 {count} 次扩建。",landBuy:"购买扩建 · {price} 🪙",landMax:"所有可用区域均已开放。",landNotEnough:"金币不足，无法购买该区域。",landOpened:"右侧的新草地区域已开放！",landFailed:"现在无法扩展地图。"}};
     let shopTab="buy";
     function setShopTab(tab){shopTab=tab==="sell"?"sell":"buy";const buy=shopTab==="buy";document.getElementById("shopBuyTab").classList.toggle("active",buy);document.getElementById("shopSellTab").classList.toggle("active",!buy);document.getElementById("shopBuyTab").setAttribute("aria-selected",String(buy));document.getElementById("shopSellTab").setAttribute("aria-selected",String(!buy));document.getElementById("seedCatalog").hidden=!buy;document.getElementById("sellCatalog").hidden=buy;document.getElementById("seedInventory").hidden=!buy;document.getElementById("seedShopNote").hidden=!buy;if(!buy)renderSellCatalog();}
     function renderSellCatalog(){
@@ -44,6 +44,17 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function openInventory(){closeOtherMenus("farmInventory");renderInventory();document.getElementById("farmInventory").classList.add("show");}
     function closeInventory(){document.getElementById("farmInventory").classList.remove("show");}
     const PLANTING_BED_PRICE=100;
+    const LAND_AREA_BASE_PRICE=300;
+    function nextLandAreaPrice(){return LAND_AREA_BASE_PRICE*Math.pow(2,Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0)));}
+    function buyNextLandArea(){
+      const copy=SHOP_COPY[language]||SHOP_COPY["pt-BR"],count=Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0));
+      if(farmState.phase<=CLEANUP_PHASES)return;
+      if(count>=FARM_MAX_LAND_EXPANSIONS){updateSeedShop();return;}
+      const price=nextLandAreaPrice();if(!Number.isSafeInteger(price)||farmState.coins<price){showFarmToast(copy.landNotEnough);return;}
+      farmState.coins-=price;farmState.landExpansionCount=count+1;saveFarmState();
+      if(window.LittleFarmWorld?.expandRight?.()!==true){farmState.coins+=price;farmState.landExpansionCount=count;saveFarmState();showFarmToast(copy.landFailed);return;}
+      updateSeedShop();showFarmToast(copy.landOpened);
+    }
     function buyNextPlantingBed(){
       if(farmState.phase<=CLEANUP_PHASES||farmState.coins<PLANTING_BED_PRICE)return;
       const index=farmState.clearedPlots.findIndex(cleared=>!cleared);
@@ -62,6 +73,17 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       catalog.replaceChildren();
       const unlockedBeds=farmState.clearedPlots.filter(Boolean).length;
       if(farmState.phase>CLEANUP_PHASES){
+        const expansionCount=Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0)),landCard=document.createElement("article");landCard.className="seed-card land-expansion-card";
+        const landArt=document.createElement("span");landArt.className="seed-art";landArt.setAttribute("aria-hidden","true");landArt.style.backgroundImage='url("assets/farm-painted/grass-tile.png")';landArt.style.backgroundSize="cover";landArt.style.backgroundPosition="center";
+        const landDetails=document.createElement("div"),landTitle=document.createElement("h3"),landInfo=document.createElement("p"),landActions=document.createElement("div");
+        landTitle.textContent=shopCopy.landTitle;landActions.className="seed-card-actions";
+        if(expansionCount>=FARM_MAX_LAND_EXPANSIONS)landInfo.textContent=shopCopy.landMax;
+        else{
+          const price=nextLandAreaPrice(),locale=language==="pt-BR"?"pt-BR":language==="zh"?"zh-CN":"en-US";
+          landInfo.textContent=shopCopy.landInfo.replace("{price}",price.toLocaleString(locale)).replace("{count}",String(expansionCount));
+          const landBuy=document.createElement("button");landBuy.type="button";landBuy.className="seed-buy";landBuy.textContent=shopCopy.landBuy.replace("{price}",price.toLocaleString(locale));landBuy.disabled=farmState.coins<price;landBuy.addEventListener("click",buyNextLandArea);landActions.append(landBuy);
+        }
+        landDetails.append(landTitle,landInfo,landActions);landCard.append(landArt,landDetails);catalog.appendChild(landCard);
         const card=document.createElement('article');card.className='seed-card planting-bed-card';
         const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.style.backgroundImage='url("assets/sprites/orchard-art/soil.webp")';art.style.backgroundSize='contain';art.style.backgroundPosition='center';art.style.backgroundRepeat='no-repeat';
         const details=document.createElement('div'),title=document.createElement('h3'),info=document.createElement('p'),actions=document.createElement('div');
