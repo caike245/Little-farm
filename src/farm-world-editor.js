@@ -293,8 +293,33 @@
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null;
   const cameraPointers=new Map();
+  let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
   const applyCamera=()=>{cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';};
-  const resetCamera=()=>{camera={zoom:1,x:0,y:0,panMode:false};applyCamera();panel.querySelector('[data-camera="pan"]').setAttribute('aria-pressed','false');};
+  const resetCamera=()=>{
+    const width=screen.clientWidth||screen.getBoundingClientRect().width;
+    const height=screen.clientHeight||screen.getBoundingClientRect().height;
+    camera={zoom:1,x:(width-cameraWorld.offsetWidth)/2,y:(height-cameraWorld.offsetHeight)/2,panMode:false};
+    cameraViewportSize={width,height};applyCamera();
+    panel.querySelector('[data-camera="pan"]').setAttribute('aria-pressed','false');
+    cameraViewport.classList.remove('is-camera-panning');
+  };
+  function zoomCamera(action){
+    if(action==='reset'){resetCamera();return;}
+    const bounds=screen.getBoundingClientRect(),ratio=action==='in'?1.2:1/1.2,nextZoom=clamp(camera.zoom*ratio,.45,3);
+    camera.x=bounds.width/2-(bounds.width/2-camera.x)*(nextZoom/camera.zoom);
+    camera.y=bounds.height/2-(bounds.height/2-camera.y)*(nextZoom/camera.zoom);
+    camera.zoom=nextZoom;applyCamera();
+  }
+  const mapControls=screen.querySelector('#farmMapControls');
+  function localizeMapControls(){
+    mapControls?.querySelectorAll('[data-map-camera]').forEach(button=>{
+      const key=button.dataset.mapCamera==='in'?'zoomIn':button.dataset.mapCamera==='out'?'zoomOut':'recenter';
+      button.setAttribute('aria-label',editorText(key));button.title=editorText(key);
+    });
+  }
+  mapControls?.addEventListener('click',event=>{
+    const button=event.target.closest('[data-map-camera]');if(button)zoomCamera(button.dataset.mapCamera);
+  });
 
   function localizeControls(){
     toggle.textContent=screen.classList.contains('is-world-editing')?editorText('done'):editorText('toggle');
@@ -494,7 +519,7 @@
     panel.hidden=!active;
     if(active) panel.classList.remove('is-minimized');
     plantingGrid?.classList.toggle('is-world-editor-active',active);
-    if(active){resetCamera();requestAnimationFrame(savePlantingPlotPositions);}else{resetCamera();savePlantingPlotPositions();}
+    if(active){applyCamera();requestAnimationFrame(savePlantingPlotPositions);}else{applyCamera();savePlantingPlotPositions();}
     toggle.setAttribute('aria-expanded',String(active));
     localizeControls();
     if(!active) selectedObjectId=null;
@@ -660,10 +685,7 @@
     const action=button.dataset.camera;
     if(action==='reset'){resetCamera();return;}
     if(action==='pan'){camera.panMode=!camera.panMode;button.setAttribute('aria-pressed',String(camera.panMode));button.setAttribute('aria-label',editorText(camera.panMode?'panActive':'pan'));button.title=editorText(camera.panMode?'panActive':'pan');cameraViewport.classList.toggle('is-camera-panning',camera.panMode);return;}
-    const rect=screen.getBoundingClientRect(),ratio=action==='in'?1.2:1/1.2,nextZoom=clamp(camera.zoom*ratio,.5,2.4);
-    camera.x=rect.width/2-(rect.width/2-camera.x)*(nextZoom/camera.zoom);
-    camera.y=rect.height/2-(rect.height/2-camera.y)*(nextZoom/camera.zoom);
-    camera.zoom=nextZoom;applyCamera();
+    zoomCamera(action);
   });
   cameraViewport.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'){
