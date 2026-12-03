@@ -21,9 +21,9 @@ function renderCleanupScene(){
       const hasOpenBed=farmState.clearedPlots.some((cleared,index)=>cleared&&!farmState.plots[index]);
       const hasSeeds=CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0);
       const canPlant=hasOpenBed&&hasSeeds;
-      const canClearPlot=farmState.clearedPlots.some((cleared,index)=>!cleared&&!farmState.plots[index]);
-      const startCopy={"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",field:"Plantar no terreno",full:"Canteiros ocupados"},en:{plant:"Play planting",clear:"Clear a bed",shop:"Buy seeds",field:"Plant in the field",full:"Beds occupied"},zh:{plant:"开始种植",clear:"清理菜床",shop:"购买种子",field:"在田地种植",full:"菜床已占用"}}[language]||{"pt-BR":{plant:"Jogar plantio",clear:"Limpar canteiro",shop:"Comprar sementes",field:"Plantar no terreno",full:"Canteiros ocupados"}}["pt-BR"];
-      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:canClearPlot?startCopy.clear:hasOpenBed?startCopy.shop:hasSeeds?startCopy.field:startCopy.full;startLabel.dataset.label=startLabel.textContent;
+      const startCopy={"pt-BR":{plant:"Jogar plantio"},en:{plant:"Play planting"},zh:{plant:"开始种植"}}[language]||{"pt-BR":{plant:"Jogar plantio"}}["pt-BR"];
+      const startButton=document.getElementById("startGameButton"),startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:"";startLabel.dataset.label=startLabel.textContent;startButton.hidden=!cleanup&&!canPlant;
+      const shopButton=document.getElementById("farmShopButton"),shopLabel=MOBILE_COPY[language].shop;shopButton.hidden=cleanup;shopButton.setAttribute("aria-label",shopLabel);document.getElementById("farmShopButtonLabel").textContent=shopLabel;
       document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       renderFarmRegion();
