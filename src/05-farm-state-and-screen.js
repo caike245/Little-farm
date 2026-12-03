@@ -8,6 +8,10 @@ function renderCleanupScene(){
       updateProgressHud();renderCleanupScene();
       document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;
       const cleanup=farmState.phase<=CLEANUP_PHASES;
+      const cleanupBar=document.getElementById("cleanupMissionProgress");
+      const cleanupPercent=cleanupMissionProgressPercent();
+      if(cleanupBar){const value=Math.round(cleanupPercent);cleanupBar.hidden=!cleanup;cleanupBar.setAttribute("aria-valuenow",String(value));cleanupBar.setAttribute("aria-valuetext",value+"%");cleanupBar.setAttribute("aria-label",({"pt-BR":"Progresso da limpeza inicial",en:"Initial cleanup progress",zh:"初始清理进度"})[language]||"Progresso da limpeza inicial");document.getElementById("cleanupMissionProgressFill").style.width=cleanupPercent+"%";}
+      document.getElementById("farmZoneProgress").hidden=cleanup;
       const screenCopy=FARM_SCREEN_COPY[language]||FARM_SCREEN_COPY["pt-BR"];
       document.getElementById("farmTitle").textContent=cleanup?cleanupText("farmTitle"):MOBILE_COPY[language].soilTitle;
       const cleared=farmState.clearedPlots.filter(Boolean).length;
@@ -22,11 +26,12 @@ function renderCleanupScene(){
       const hasSeeds=CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0);
       const canPlant=hasOpenBed&&hasSeeds;
       const startCopy={"pt-BR":{plant:"Jogar plantio"},en:{plant:"Play planting"},zh:{plant:"开始种植"}}[language]||{"pt-BR":{plant:"Jogar plantio"}}["pt-BR"];
-      const startButton=document.getElementById("startGameButton"),startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:"";startLabel.dataset.label=startLabel.textContent;startButton.hidden=!cleanup&&!canPlant;
+      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:"";startLabel.dataset.label=startLabel.textContent;startButton.hidden=!cleanup&&!canPlant;
       const shopButton=document.getElementById("farmShopButton"),shopLabel=MOBILE_COPY[language].shop;shopButton.hidden=cleanup;shopButton.setAttribute("aria-label",shopLabel);document.getElementById("farmShopButtonLabel").textContent=shopLabel;
       document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       renderFarmRegion();
+      window.updateFarmEditorAvailability?.();
       window.updateFreeFieldCrops?.();
     }
     function showFarmToast(message){
