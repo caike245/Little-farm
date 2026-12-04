@@ -486,9 +486,46 @@
   const landCopy=()=>LAND_COPY[language]||LAND_COPY["pt-BR"];
   const money=n=>new Intl.NumberFormat(language==="zh"?"zh-CN":language==="en"?"en":"pt-BR").format(n);
   const svgNS='http://www.w3.org/2000/svg';
-  const fog=document.createElementNS(svgNS,'svg'),fogPath=document.createElementNS(svgNS,'path');
-  fog.classList.add('farm-land-fog');fog.setAttribute('aria-hidden','true');fog.setAttribute('preserveAspectRatio','none');
-  fogPath.setAttribute('fill-rule','evenodd');fog.append(fogPath);cameraWorld.append(fog);
+  const svgElement=(tag,attrs={})=>{
+    const element=document.createElementNS(svgNS,tag);
+    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
+    return element;
+  };
+  // A single opaque fog bank covers both purchasable land and the spaces between it.
+  const fog=svgElement('svg',{'aria-hidden':'true',preserveAspectRatio:'none'});
+  const fogPath=svgElement('path',{'fill-rule':'evenodd',class:'farm-fog-cover'});
+  const fogClouds=svgElement('path',{'fill-rule':'evenodd',fill:'url(#farmMistTexture)'});
+  const fogDefs=svgElement('defs');
+  const mist=svgElement('pattern',{id:'farmMistTexture',patternUnits:'userSpaceOnUse',width:8,height:6});
+  mist.append(svgElement('image',{href:'assets/farm-painted/exploration-mist.webp',width:8,height:6,preserveAspectRatio:'none'}));
+  const fringeGradient=svgElement('radialGradient',{id:'farmMistFringe'});
+  fringeGradient.append(svgElement('stop',{'stop-color':'#829b9c','stop-opacity':'.43'}),
+    svgElement('stop',{offset:'.55','stop-color':'#829b9c','stop-opacity':'.2'}),
+    svgElement('stop',{offset:'1','stop-color':'#829b9c','stop-opacity':'0'}));
+  const fogFringe=svgElement('g',{fill:'url(#farmMistFringe)'});
+  fogDefs.append(mist,fringeGradient);
+  fog.classList.add('farm-land-fog');fog.append(fogDefs,fogPath,fogClouds,fogFringe);cameraWorld.append(fog);
+  function paintFogFringe(){
+    const frontier=new Map();
+    // Each shared edge occurs twice, so only the actual explored perimeter gets mist.
+    for(const polygon of land.owned){
+      polygon.forEach((a,i)=>{
+        const b=polygon[(i+1)%polygon.length],key=[a.join(','),b.join(',')].sort().join(':');
+        if(frontier.has(key))frontier.delete(key);else frontier.set(key,[a,b]);
+      });
+    }
+    const fringe=document.createDocumentFragment();
+    for(const [[ax,ay],[bx,by]] of frontier.values()){
+      const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(len/.68));
+      const angle=Math.atan2(dy,dx)*180/Math.PI;
+      for(let i=0;i<steps;i++){
+        const t=(i+.5)/steps,x=ax+dx*t+originX,y=ay+dy*t+originY;
+        const r=.23+terrainRandom(Math.round((x-originX)*8),Math.round((y-originY)*8),21)*.23;
+        fringe.append(svgElement('ellipse',{cx:x,cy:y,rx:Math.max(.29,len/steps*.77),ry:r,transform:`rotate(${angle} ${x} ${y})`}));
+      }
+    }
+    fogFringe.replaceChildren(fringe);
+  }
   const offerLayer=document.createElement('div');offerLayer.className='farm-land-offers';offerLayer.hidden=true;cameraWorld.append(offerLayer);
   const offerShapes=document.createElementNS(svgNS,'svg');
   offerShapes.classList.add('farm-land-shapes');offerShapes.setAttribute('preserveAspectRatio','none');offerShapes.setAttribute('aria-hidden','true');
@@ -497,9 +534,14 @@
   const polyPath=poly=>'M'+poly.map(([x,y])=>(x+originX)+' '+(y+originY)).join('L')+'Z';
   function renderLandGeometry(){
     renderedLand=land;
-    fog.setAttribute('viewBox','0 0 '+COLS+' '+ROWS);
-    fogPath.setAttribute('d','M0 0H'+COLS+'V'+ROWS+'H0Z'+land.owned.map(polyPath).join(''));
     const view=land.view,viewWidth=view.maxX-view.minX,viewHeight=view.maxY-view.minY;
+    // Extend past the plotted offers so screen margins never reveal a hard fog edge.
+    const x=view.minX+originX-6,y=view.minY+originY-6,w=viewWidth+12,h=viewHeight+12;
+    fog.setAttribute('viewBox',[x,y,w,h].join(' '));
+    Object.assign(fog.style,{left:x*100/COLS+'%',top:y*100/ROWS+'%',width:w*100/COLS+'%',height:h*100/ROWS+'%'});
+    mist.setAttribute('x',originX);mist.setAttribute('y',originY);
+    const covered=`M${x} ${y}h${w}v${h}h-${w}Z`+land.owned.map(polyPath).join('');
+    fogPath.setAttribute('d',covered);fogClouds.setAttribute('d',covered);paintFogFringe();
     offerShapes.setAttribute('viewBox',[view.minX+originX,view.minY+originY,viewWidth,viewHeight].join(' '));
     Object.assign(offerShapes.style,{left:(view.minX+originX)*100/COLS+'%',top:(view.minY+originY)*100/ROWS+'%',
       width:viewWidth*100/COLS+'%',height:viewHeight*100/ROWS+'%'});
@@ -591,7 +633,7 @@
     if(Math.abs(ownedX-focusX)>.001||Math.abs(ownedY-focusY)>.001){
       camera.x=width/2-(ownedX+originX)*unitX;
       camera.y=height/2-(ownedY+originY)*unitY;
-      // A concave farm may leave black inside its enclosing rectangle. Keep the focus on a real parcel.
+      // A concave farm may leave fog inside its enclosing rectangle. Keep the focus on a real parcel.
       camera.x=clamp(camera.x,-COLS*unitX+width/2,width/2);
       camera.y=clamp(camera.y,-ROWS*unitY+height/2,height/2);
     }
@@ -769,6 +811,55 @@
   function fillTerrainColor(path,color){
     terrainContext.fillStyle=color;terrainContext.fill(path);
   }
+  const meadowArt={};
+  function meadowDetail(name){
+    if(!meadowArt[name]){
+      const image=new Image();meadowArt[name]=image;image.onload=renderTiles;
+      image.src='assets/farm-painted/detail-'+name+'.svg';
+    }
+    const image=meadowArt[name];
+    return image.complete&&image.naturalWidth?image:null;
+  }
+  function terrainRandom(x,y,salt){
+    let n=Math.imul(x+931,374761393)^Math.imul(y-613,668265263)^Math.imul(salt,2246822519);
+    n=Math.imul(n^(n>>>13),1274126177);
+    return ((n^(n>>>16))>>>0)/4294967296;
+  }
+  function paintMeadowLight(){
+    const ctx=terrainContext;
+    for(let y=-originY-4;y<ROWS-originY+4;y++)for(let x=-originX-4;x<COLS-originX+4;x++){
+      if(terrainRandom(x,y,1)>.13)continue;
+      const light=terrainRandom(x,y,2)>.39;
+      const radius=1.7+terrainRandom(x,y,3)*1.65;
+      ctx.save();ctx.translate(x+originX+.5,y+originY+.5);ctx.rotate(-.27);ctx.scale(1.42,.69);
+      const wash=ctx.createRadialGradient(0,0,0,0,0,radius);
+      wash.addColorStop(0,light?'#ffe48a57':'#284e4054');
+      wash.addColorStop(.55,light?'#eadb6c32':'#30563d30');
+      wash.addColorStop(1,light?'#eadb6c00':'#30563d00');
+      ctx.fillStyle=wash;ctx.fillRect(-radius,-radius,2*radius,2*radius);ctx.restore();
+    }
+  }
+  function paintMeadowDetails(){
+    const ctx=terrainContext;
+    state.tiles.forEach((asset,index)=>{
+      if(!['grass_b','grass_a','grass_clover','grass_flower'].includes(asset))return;
+      const x=index%COLS,y=Math.floor(index/COLS),wx=x-originX,wy=y-originY;
+      if(terrainRandom(wx,wy,5)>(asset==='grass_b'?.31:.48))return;
+      const flower=asset==='grass_flower'||(asset==='grass_b'&&terrainRandom(wx,wy,7)>.83);
+      const name=flower?'flower':asset==='grass_clover'?'clover':terrainRandom(wx,wy,8)>.48?'grass-b':'grass-a';
+      const art=meadowDetail(name);
+      if(!art)return;
+      const px=x+.18+terrainRandom(wx,wy,9)*.53,py=y+.17+terrainRandom(wx,wy,10)*.55;
+      const size=.14+terrainRandom(wx,wy,11)*.17;
+      ctx.globalAlpha=flower?.68:.55;
+      ctx.drawImage(art,px,py,size,size*.83);
+      if(!flower){
+        ctx.globalAlpha=.35;
+        ctx.drawImage(art,px+.13,py-.055,size*.57,size*.48);
+      }
+      ctx.globalAlpha=1;
+    });
+  }
   function renderTiles(){
     if(!terrainContext||!terrainLayer.offsetWidth||!terrainLayer.offsetHeight)return;
     const rect=terrainLayer.getBoundingClientRect(),pixelRatio=Math.min(2,window.devicePixelRatio||1);
@@ -793,6 +884,9 @@
       if(patch)terrainContext.drawImage(patch,x,y,1,1);
     });
 
+    paintMeadowLight();
+    paintMeadowDetails();
+
     if(state.tiles.includes('water_tile')){
       const shore=terrainNetwork(.49,true),wetBank=terrainNetwork(.468,true);
       const shallows=terrainNetwork(.451,true),water=terrainNetwork(.419,true);
@@ -802,12 +896,15 @@
       fillTerrainPattern('water_tile',shallows,{size:1.45,alpha:.62});
       fillTerrainColor(water,'#316c7661');
       fillTerrainPattern('water_tile',water,{size:1.45,alpha:.95});
+      const deep=terrainNetwork(.35,true);
+      fillTerrainColor(deep,'#245a754c');
     }
     if(state.tiles.some(asset=>pathTileIds.has(asset))){
-      const trackEdge=terrainNetwork(.22,false),track=terrainNetwork(.193,false);
+      const trackEdge=terrainNetwork(.235,false),track=terrainNetwork(.199,false);
       fillTerrainColor(trackEdge,'#62523945');
       fillTerrainPattern('path_horizontal',trackEdge,{size:.85,alpha:.33});
       fillTerrainPattern('path_horizontal',track,{size:.85,alpha:.94});
+      fillTerrainColor(terrainNetwork(.132,false),'#ffe5a72e');
     }
   }
   function renderObjects() {

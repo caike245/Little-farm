@@ -88,3 +88,7 @@ No inventário, **Vender itens** ativa a seleção por unidade. O jogador pode n
 O editor não oferece mais prédios, cercas ou portões: os itens de construção ficam reservados para o sistema pago. A casa inicial ainda pode ser movida e reformada normalmente. Decorações de construção já gravadas em cenários antigos são preservadas, mas não podem ser criadas, duplicadas ou alteradas pelo editor ou por importação.
 
 As gramas curta, campestre, com trevos e com flores, a terra, a trilha e a água usam texturas pintadas próprias. Variações de grama e terra se mesclam nas bordas, as trilhas indicam a direção e a água mantém as margens conectadas. O mesmo terreno aparece nas expansões compradas, sem mudar a área bloqueada nem os preços.
+
+### Névoa de exploração e acabamento do chão
+
+Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontilhada nas áreas à venda. A névoa avança suavemente pela borda e recua ao comprar o lote, sem mudar o limite da câmera, o preço ou os terrenos salvos. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
