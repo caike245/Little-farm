@@ -1,10 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isGoogleOwner(uid) {
+    function isFarmOwner(uid) {
       return request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.firebase.sign_in_provider == 'google.com';
+        && request.auth.token.firebase.sign_in_provider in ['google.com', 'facebook.com'];
     }
     function validSnapshot(data) {
       let fields = ['version', 'revision', 'snapshot', 'updatedAt'];
@@ -16,10 +16,10 @@ service cloud.firestore {
         && data.updatedAt is timestamp && data.updatedAt == request.time;
     }
     match /farmSaves/{uid} {
-      allow get: if isGoogleOwner(uid);
-      allow create: if isGoogleOwner(uid) && validSnapshot(request.resource.data)
+      allow get: if isFarmOwner(uid);
+      allow create: if isFarmOwner(uid) && validSnapshot(request.resource.data)
         && request.resource.data.revision == 1;
-      allow update: if isGoogleOwner(uid) && validSnapshot(request.resource.data)
+      allow update: if isFarmOwner(uid) && validSnapshot(request.resource.data)
         && resource.data.revision is int
         && request.resource.data.revision == resource.data.revision + 1;
     }

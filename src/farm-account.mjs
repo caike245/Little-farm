@@ -1,11 +1,16 @@
-import {cloudConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=1";
+import {cloudConfigured,facebookConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=2";
 
 const text={
   "pt-BR":{
-    account:"Conta da fazenda",login:"Entrar com Google",logout:"Sair da conta",sync:"Sincronizar agora",
+    account:"Conta da fazenda",login:"Entrar com Google",facebookLogin:"Entrar com Facebook",facebookLink:"Vincular Facebook",logout:"Sair da conta",sync:"Sincronizar agora",
+    facebookLinked:"Facebook vinculado. As duas formas de entrar abrem a mesma fazenda.",
+    facebookUnavailable:"O login pelo Facebook não está disponível agora. Sua fazenda continua salva.",
+    collision:"Este e-mail já está associado a outro método de login. Entre como antes e vincule o Facebook em Configurações para manter a mesma fazenda.",
+    linkConflict:"Este Facebook já está associado a outra conta. Nenhuma fazenda foi alterada ou mesclada.",
+    otherSession:"Já existe uma sessão de outro método de login neste aparelho. Saia da conta nas configurações antes de trocar de método.",
     guest:"Convidado: salvo neste aparelho.",disabled:"Salvamento na nuvem aguardando configuração. Seu jogo continua salvo neste aparelho.",
     loading:"Conectando à nuvem…",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
-    failed:"Não foi possível acessar o save na nuvem. Seu jogo local está preservado.",popup:"Permita a janela de login do Google e tente de novo.",
+    failed:"Não foi possível acessar o save na nuvem. Seu jogo local está preservado.",popup:"Permita a janela de login e tente de novo.",
     tooLarge:"Este save excede o limite da nuvem. A cópia local foi preservada.",badSave:"O save da nuvem é incompatível. Nenhuma cópia foi substituída.",
     conflict:"Há duas versões da sua fazenda.",conflictNote:"Escolha qual manter ativa. Se escolher a da nuvem, guardaremos uma cópia extra da versão deste aparelho.",
     keep:"Manter a deste aparelho",cloud:"Carregar a da nuvem",cancel:"Agora não",
@@ -15,10 +20,15 @@ const text={
     local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
   },
   en:{
-    account:"Farm account",login:"Sign in with Google",logout:"Sign out",sync:"Sync now",
+    account:"Farm account",login:"Sign in with Google",facebookLogin:"Sign in with Facebook",facebookLink:"Link Facebook",logout:"Sign out",sync:"Sync now",
+    facebookLinked:"Facebook linked. Both sign-in methods now open the same farm.",
+    facebookUnavailable:"Facebook sign-in is unavailable right now. Your farm is still safe.",
+    collision:"This email is already associated with a different sign-in method. Sign in as before and link Facebook in Settings to keep the same farm.",
+    linkConflict:"This Facebook account is already associated with another account. Neither farm was changed or merged.",
+    otherSession:"This device is already signed in with a different method. Sign out in Settings before switching methods.",
     guest:"Guest: saved on this device.",disabled:"Cloud saving is awaiting setup. Your game is still saved on this device.",
     loading:"Connecting to the cloud…",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
-    failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the Google sign-in window and try again.",
+    failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the sign-in window and try again.",
     tooLarge:"This save is too large for the cloud. Your local copy is safe.",badSave:"The cloud save is incompatible. Neither copy was replaced.",
     conflict:"There are two versions of your farm.",conflictNote:"Choose which version to play. Choosing the cloud version keeps an extra backup of the one on this device.",
     keep:"Keep this device’s farm",cloud:"Load cloud farm",cancel:"Not now",
@@ -28,10 +38,15 @@ const text={
     local:"Could not save on this device. Keep the game open and try again."
   },
   zh:{
-    account:"农场账号",login:"使用 Google 登录",logout:"退出账号",sync:"立即同步",
+    account:"农场账号",login:"使用 Google 登录",facebookLogin:"使用 Facebook 登录",facebookLink:"绑定 Facebook",logout:"退出账号",sync:"立即同步",
+    facebookLinked:"Facebook 已绑定，两种登录方式都会打开同一个农场。",
+    facebookUnavailable:"暂时无法使用 Facebook 登录，您的农场存档未受影响。",
+    collision:"此邮箱已关联其他登录方式。请用原有方式登录，再在设置中绑定 Facebook，以保留同一个农场。",
+    linkConflict:"此 Facebook 账号已关联其他账户，农场存档未被修改或合并。",
+    otherSession:"此设备已用其他方式登录。请先在设置中退出账号，再切换登录方式。",
     guest:"访客：进度保存在此设备。",disabled:"云存档尚未启用，游戏仍会保存在此设备上。",
     loading:"正在连接云端…",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
-    failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出 Google 登录窗口，然后重试。",
+    failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出登录窗口，然后重试。",
     tooLarge:"存档超出云端大小限制，本地副本已保留。",badSave:"云存档不兼容，未替换任何副本。",
     conflict:"您的农场有两个版本。",conflictNote:"请选择要保留的版本。选择云端版本时，会额外备份此设备上的版本。",
     keep:"保留此设备的农场",cloud:"加载云端农场",cancel:"暂不处理",
@@ -48,6 +63,7 @@ const settings=document.getElementById("farmAccountSettings");
 const gate=document.querySelector(".guest-gate .guest-card");
 let api=null,active=null,epoch=0,attaching=false,writing=null,timer=0,paused=false;
 let preferGuest=false,hydrating=false;
+let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
 
 const add=(tag,parent,cls)=>{
@@ -59,10 +75,15 @@ const button=(parent,cls,fn)=>{
 const heading=add("strong",settings);
 const settingsStatus=add("p",settings,"farm-account-status");settingsStatus.setAttribute("role","status");
 const buttons=add("div",settings,"farm-account-buttons");
-const settingsLogin=button(buttons,"farm-account-google",login);
+const settingsLogin=button(buttons,"farm-account-google",()=>login("google"));
+const settingsFacebook=facebookConfigured&&button(buttons,"farm-account-google farm-account-facebook",()=>login("facebook"));
+const facebookLink=facebookConfigured&&button(buttons,"farm-account-google farm-account-facebook-link",()=>void linkFacebook());
 const syncButton=button(buttons,"farm-account-sync",()=>void flush(true));
 const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
-const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",login);
+const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
+if(linkStatus)linkStatus.setAttribute("role","status");
+const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",()=>login("google"));
+const initialFacebook=facebookConfigured&&gate&&button(gate,"farm-account-google farm-account-initial farm-account-facebook",()=>login("facebook"));
 const initialStatus=gate&&add("p",gate,"farm-account-status");initialStatus?.setAttribute("role","status");
 const dialog=add("dialog",document.body,"farm-account-dialog");
 dialog.setAttribute("aria-labelledby","farmAccountChoiceTitle");
@@ -93,11 +114,23 @@ const cached=uid=>{
 const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
 function update(){
   heading.textContent=tr("account");
+  const authBusy=attaching||!!pendingSignIn||linking;
   settingsLogin.textContent=tr("login");settingsLogin.hidden=!!active;
-  settingsLogin.disabled=!api||attaching;
+  settingsLogin.disabled=!api||authBusy;
+  if(settingsFacebook){
+    settingsFacebook.textContent=tr("facebookLogin");settingsFacebook.hidden=!!active;
+    settingsFacebook.disabled=!api||authBusy;
+  }
+  if(facebookLink){
+    facebookLink.textContent=tr("facebookLink");
+    facebookLink.hidden=!active||!!active.user.providerData?.some(provider=>provider.providerId==="facebook.com");
+    facebookLink.disabled=!api||authBusy;
+  }
+  if(linkStatus)linkStatus.textContent=providerNotice?tr(providerNotice):"";
   syncButton.textContent=tr("sync");syncButton.hidden=!active;syncButton.disabled=attaching||!!writing;
-  logoutButton.textContent=tr("logout");logoutButton.hidden=!active&&!api?.user();logoutButton.disabled=attaching;
-  if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||attaching;}
+  logoutButton.textContent=tr("logout");logoutButton.hidden=!active&&!api?.user();logoutButton.disabled=authBusy;
+  if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||authBusy;}
+  if(initialFacebook){initialFacebook.textContent=tr("facebookLogin");initialFacebook.disabled=!api||authBusy;}
   for(const el of [settingsStatus,initialStatus])if(el)el.textContent=tr(status);
 }
 const setStatus=value=>{status=value;update();};
@@ -114,17 +147,64 @@ function decide(titleKey,detailKey,buttons){
   });
 }
 dialog.addEventListener("cancel",event=>{event.preventDefault();choice?.("cancel");});
-function login(){
-  if(!api||attaching)return;
-  preferGuest=false;
+function loginError(error,provider){
+  switch(error?.code){
+    case "auth/account-exists-with-different-credential":
+    case "auth/email-already-in-use":return "collision";
+    case "auth/popup-blocked":return "popup";
+    case "auth/cancelled-popup-request":
+    case "auth/popup-closed-by-user":return "guest";
+    case "auth/operation-not-allowed":return provider==="facebook"?"facebookUnavailable":"failed";
+    default:return "failed";
+  }
+}
+function login(provider){
+  if(!api||attaching||pendingSignIn||linking||active)return;
+  preferGuest=false;providerNotice=null;
   const user=api.user();
-  if(user){void attach(user);return;}
-  attaching=true;setStatus("loading");
-  // Start popup from this actual tap, not after a network await.
-  api.login().then(result=>{if(!preferGuest&&!active&&!attaching)void attach(result.user);}).catch(error=>{
-    attaching=false;
-    setStatus(error?.code==="auth/popup-blocked"?"popup":error?.code==="auth/popup-closed-by-user"?"guest":"failed");
+  if(user){
+    if(user.providerData?.some(entry=>entry.providerId===provider+".com"))void attach(user);
+    else setStatus("otherSession");
+    return;
+  }
+  const attempt={};pendingSignIn=attempt;setStatus("loading");
+  // Start the popup directly within the tap; never keep collision credentials.
+  api.login(provider).then(result=>{
+    if(pendingSignIn!==attempt)return;
+    pendingSignIn=null;
+    if(!preferGuest&&!active&&!attaching)void attach(result.user);
+    else update();
+  },error=>{
+    if(pendingSignIn!==attempt)return;
+    pendingSignIn=null;
+    if(!preferGuest&&!active&&!attaching)setStatus(loginError(error,provider));
+    else update();
   });
+}
+async function linkFacebook(){
+  const user=api?.user(),account=active;
+  if(!facebookConfigured||!account||user?.uid!==account.uid||attaching||pendingSignIn||linking)return;
+  // Link explicitly as the current owner: a successful link does not switch UID.
+  linking=true;providerNotice=null;update();
+  try{
+    const result=await api.linkFacebook(user);
+    if(active===account&&result.user.uid===account.uid){
+      account.user=result.user;providerNotice="facebookLinked";
+    }
+  }catch(error){
+    if(active===account){
+      switch(error?.code){
+        case "auth/credential-already-in-use":
+        case "auth/email-already-in-use":
+        case "auth/account-exists-with-different-credential":providerNotice="linkConflict";break;
+        case "auth/provider-already-linked":account.user=api.user()||account.user;providerNotice="facebookLinked";break;
+        case "auth/popup-closed-by-user":
+        case "auth/cancelled-popup-request":break;
+        case "auth/popup-blocked":providerNotice="popup";break;
+        default:providerNotice="facebookUnavailable";
+      }
+    }
+  }finally{linking=false;update();}
 }
 function persistMeta(account){
   const meta={revision:account.revision,dirty:account.dirty};
@@ -251,7 +331,7 @@ function sleepLimit(promise,ms){
   let timeout;return Promise.race([promise,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),ms);})]).finally(()=>clearTimeout(timeout));
 }
 async function leave(){
-  if(!api||attaching)return;
+  if(!api||attaching||pendingSignIn||linking)return;
   if(active?.dirty){
     await sleepLimit(flush(false),4000);
     if(active?.dirty){
@@ -262,7 +342,7 @@ async function leave(){
   try{await api.logout();}catch(_){setStatus("failed");}
 }
 function signedOut(){
-  ++epoch;clearTimeout(timer);timer=0;paused=false;attaching=false;choice?.("cancel");
+  ++epoch;clearTimeout(timer);timer=0;paused=false;attaching=false;providerNotice=null;choice?.("cancel");
   if(active){
     active=null;
     let guest;try{guest=cached(null);}catch(_){}
@@ -284,7 +364,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&active?.di
 for(const dismiss of gate?.querySelectorAll(".guest-continue,.guest-new")||[]){
   dismiss.addEventListener("click",()=>{
     preferGuest=true;
-    if(!active&&attaching){++epoch;attaching=false;choice?.("cancel");setStatus("guest");}
+    if(!active&&(attaching||pendingSignIn)){++epoch;attaching=false;choice?.("cancel");setStatus("guest");}
   },{capture:true});
 }
 update();
