@@ -25,7 +25,7 @@ Cada conta usa apenas `farmSaves/{uid}`. O documento guarda a revisão, a hora d
 
 O convidado conserva seu save original. Em uma conta sem save na nuvem, o usuário escolhe copiar a fazenda de convidado ou começar outra. As mudanças de conta são guardadas localmente por UID mesmo se estiver offline. Quando duas versões divergem, o jogo não mescla nem substitui silenciosamente o progresso: ele pede uma escolha. Ao preferir a nuvem, reserva a última versão local separadamente como recuperação.
 
-A gravação usa transação e revisão crescente. As regras isolam dados por usuário, mas o próprio jogador ainda controla seus números no jogo local. Um ranking competitivo futuro precisará de validação no servidor.
+A gravação usa transação e revisão crescente. As regras isolam dados por usuário, mas o próprio jogador ainda controla seus números no jogo local. Um ranking competitivo futuro precisará de validação no servidor. Veja [SEGURANCA.md](SEGURANCA.md) para a fronteira entre backup pessoal e economia verificada.
 
 ## Teste local das regras
 

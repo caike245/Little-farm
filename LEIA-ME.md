@@ -12,7 +12,7 @@ Escolha uma semente na loja e toque em um canteiro limpo e vazio para iniciar um
 
 Quando uma planta fica pronta, toque no canteiro para iniciar a colheita. Combine a fruta ou legume da missão e tesouras. Três bichos da fruta combinados encerram a partida; a planta permanece para uma nova tentativa. Um trio raro de peças douradas concede 10 moedas. Frutas são perenes: após a colheita, a árvore ou arbusto fica no canteiro enquanto cresce de novo. Legumes liberam o canteiro ao serem colhidos.
 
-Há 20 culturas, 10 frutas e 10 legumes, liberadas entre os níveis 1 e 10. No nível 1, cenoura é a primeira semente disponível; maçã desbloqueia no nível 6. O salvamento local registra nível, moedas, sementes, progresso de limpeza e culturas plantadas.
+Há 20 culturas, 10 frutas e 10 legumes, com cenoura no nível 1 e uma semente nova para compra a cada cinco níveis, do 5 ao 95. O salvamento local registra nível, moedas, sementes, progresso de limpeza e culturas plantadas.
 
 Leia `PROGRESSAO_FAZENDA_E_MATCH3.md` para regras centrais.
 

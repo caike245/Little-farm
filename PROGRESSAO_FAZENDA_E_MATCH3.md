@@ -26,7 +26,7 @@ O tabuleiro acompanha exatamente o que existe na fazenda. Ele começa com peças
 | B — Solo e ferramentas | Campo limpo após as 10 fases; um canteiro gratuito liberado, com adicionais compráveis enquanto houver espaço | Terra, enxada, minhoca, pedrinha, água, esterco e semente formam a missão Match-3 de plantio | Liberar o primeiro canteiro ao vencer a fase 10; compras sequenciais na loja custam 100 moedas cada e já liberam canteiros limpos |
 | C — Mercado e plantio | Um canteiro limpo após a fase 10; os adicionais são colocados em área liberada e ficam limpos ao serem comprados | Missão de plantio combina 6 sementes, 8 terras, 4 águas e 3 estercos; enxada, minhoca e pedrinha completam as peças | Comprar canteiros em ordem por 100 moedas cada; comprar a cultura desejada e vencer para consumir a semente e iniciar o crescimento |
 | D — Primeira colheita | Cultivos mostram broto, crescimento, planta pronta e contagem para nova produção nas frutas | Missão de colheita combina 12 peças do produto e tesouras; três bichos da fruta causam derrota; trio dourado concede 10 moedas | Colher frutas perenes sem remover a árvore; legumes liberam o canteiro |
-| E — Diversificação | 10 frutas e 10 legumes disponíveis por progressão de nível | O plantio e a colheita usam apenas a cultura escolhida para cada missão | Cenoura começa no nível 1; maçã é liberada no nível 6; demais sementes avançam do nível 2 ao 10 |
+| E — Diversificação | 10 frutas e 10 legumes disponíveis por progressão de nível | O plantio e a colheita usam apenas a cultura escolhida para cada missão | Cenoura começa no nível 1; uma nova semente entra na loja nos níveis 5, 10, 15 e assim por diante, até o nível 95. |
 | F — Animais | Primeiro abrigo é construído com moedas e materiais; animal só aparece depois de alojado | Ovos/leite/outros produtos entram como peças apenas enquanto o animal correspondente estiver na fazenda e houver produção disponível | Construir abrigo, adquirir/resgatar animal e iniciar produção |
 | G — Expansão | Novos lotes e regiões seguem o mesmo ciclo: terreno bruto → limpeza → preparo → cultivo/construção | Cada região ativa seus recursos próprios; tipos esgotados ou inexistentes ficam fora do conjunto | Abrir áreas com moedas; viagem entre áreas abertas é gratuita |
 
@@ -47,7 +47,7 @@ Durante a limpeza, as famílias de entulho entram gradualmente no conjunto de pe
 
 - O saldo inicial é 0; cada fase de limpeza vencida concede 15 moedas.
 - Vencer a fase 10 libera o primeiro canteiro sem custo. A loja vende canteiros adicionais por 100 moedas cada, sem limite fixo; compras deixam o novo canteiro limpo. Canteiros legados que já estavam liberados permanecem sem custo.
-- O catálogo tem 10 frutas e 10 legumes. Cenoura é a única semente liberada no nível 1; maçã desbloqueia no nível 6. As demais culturas são liberadas entre os níveis 2 e 10.
+- O catálogo tem 10 frutas e 10 legumes. Cenoura é a primeira semente, no nível 1. O catálogo libera uma nova variedade para compra nos níveis 5, 10, 15 e assim por diante, até 95. Sementes já compradas podem ser plantadas mesmo abaixo do novo nível da loja.
 - Pacotes contêm 5 sementes de cenoura e 3 das demais culturas. Preços, tempo de crescimento e recompensa ficam no catálogo do HTML.
 - Plantar inicia missão específica para a cultura selecionada. A semente só é consumida ao vencer.
 - Colher exige 12 peças do produto-alvo; combinar tesouras limpa uma fileira. Três bichos combinados causam derrota e deixam a planta pronta para nova tentativa.

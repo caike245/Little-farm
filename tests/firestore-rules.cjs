@@ -38,6 +38,12 @@ try{
  a.equal((await assertSucceeds(getDoc(ref(sameFacebook)))).data().revision,2);
  await assertSucceeds(setDoc(ref(sameFacebook),entry(3)));
  a.equal((await assertSucceeds(getDoc(ref(own)))).data().revision,3);
+ // The personal backup can never populate server-owned economy records.
+ for(const [collection,id] of [['rankedFarms','alice'],['rankedProfiles','alice'],['wallets','alice']]){
+  for(const db of [own,sameFacebook,other,guest]){
+   await assertFails(setDoc(doc(db,collection,id),{coins:100,xp:100,items:[]}));
+  }
+ }
  console.log('Firestore emulator: Google and Facebook same-UID access, isolation, timestamps, revisions, UTF-8 size, no list/delete OK');
 }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exit(1)});

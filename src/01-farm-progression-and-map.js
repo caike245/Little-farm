@@ -88,7 +88,8 @@ function renderMissionDetails(){
       }):[];
       const clearedPlots=Array.from({length:bedCount},(_,i)=>(hadLegacyAllBeds&&i<12)||!!sourceBeds[i]||!!safePlots[i]);
       if(legacyPhase>10&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
-      const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
+      const previousCrop=Object.hasOwn(CROP_BY_ID,saved.selectedCrop)?CROP_BY_ID[saved.selectedCrop]:null;
+      const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
       const landSides=normalizeLandSides(saved);
       return {
         schemaVersion:FARM_SAVE_VERSION,

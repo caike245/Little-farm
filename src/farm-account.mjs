@@ -9,7 +9,7 @@ const text={
     linkConflict:"Este Facebook já está associado a outra conta. Nenhuma fazenda foi alterada ou mesclada.",
     otherSession:"Já existe uma sessão de outro método de login neste aparelho. Saia da conta nas configurações antes de trocar de método.",
     guest:"Convidado: salvo neste aparelho.",disabled:"Salvamento na nuvem aguardando configuração. Seu jogo continua salvo neste aparelho.",
-    loading:"Conectando à nuvem…",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
+    loading:"Conectando à nuvem…",pending:"Salvo neste aparelho. Sincronização pendente.",conflictPending:"Há outra versão na nuvem. Toque em Sincronizar agora para comparar.",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
     failed:"Não foi possível acessar o save na nuvem. Seu jogo local está preservado.",popup:"Permita a janela de login e tente de novo.",
     tooLarge:"Este save excede o limite da nuvem. A cópia local foi preservada.",badSave:"O save da nuvem é incompatível. Nenhuma cópia foi substituída.",
     conflict:"Há duas versões da sua fazenda.",conflictNote:"Escolha qual manter ativa. Se escolher a da nuvem, guardaremos uma cópia extra da versão deste aparelho.",
@@ -27,7 +27,7 @@ const text={
     linkConflict:"This Facebook account is already associated with another account. Neither farm was changed or merged.",
     otherSession:"This device is already signed in with a different method. Sign out in Settings before switching methods.",
     guest:"Guest: saved on this device.",disabled:"Cloud saving is awaiting setup. Your game is still saved on this device.",
-    loading:"Connecting to the cloud…",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
+    loading:"Connecting to the cloud…",pending:"Saved on this device. Cloud sync pending.",conflictPending:"There is another version in the cloud. Tap Sync now to compare.",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
     failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the sign-in window and try again.",
     tooLarge:"This save is too large for the cloud. Your local copy is safe.",badSave:"The cloud save is incompatible. Neither copy was replaced.",
     conflict:"There are two versions of your farm.",conflictNote:"Choose which version to play. Choosing the cloud version keeps an extra backup of the one on this device.",
@@ -45,7 +45,7 @@ const text={
     linkConflict:"此 Facebook 账号已关联其他账户，农场存档未被修改或合并。",
     otherSession:"此设备已用其他方式登录。请先在设置中退出账号，再切换登录方式。",
     guest:"访客：进度保存在此设备。",disabled:"云存档尚未启用，游戏仍会保存在此设备上。",
-    loading:"正在连接云端…",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
+    loading:"正在连接云端…",pending:"已保存在此设备上，等待同步到云端。",conflictPending:"云端存在其他版本。点击“立即同步”可进行比较。",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
     failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出登录窗口，然后重试。",
     tooLarge:"存档超出云端大小限制，本地副本已保留。",badSave:"云存档不兼容，未替换任何副本。",
     conflict:"您的农场有两个版本。",conflictNote:"请选择要保留的版本。选择云端版本时，会额外备份此设备上的版本。",
@@ -58,6 +58,8 @@ const text={
 };
 const tr=key=>(text[language]||text["pt-BR"])[key];
 const worldKey="littleFarm.spriteWorld.v1",metaKey="cloud-revision",recoveryKey="cloud-recovery";
+const SYNC_QUIET_MS=25000,SYNC_MAX_MS=55000,SYNC_RETRY_MS=60000;
+const online=()=>navigator.onLine!==false;
 const store=window.FarmSaveStore;
 const settings=document.getElementById("farmAccountSettings");
 const gate=document.querySelector(".guest-gate .guest-card");
@@ -225,10 +227,17 @@ function hydrate(user,snapshot){
   try{window.applyFarmAccountSave(snapshot);applyLanguage();}
   finally{hydrating=false;}
 }
+function clearSyncTimer(){clearTimeout(timer);timer=0;}
 function queue(){
-  if(!active||paused)return;
-  clearTimeout(timer);
-  timer=setTimeout(()=>{timer=0;void flush(false);},1700);
+  clearSyncTimer();
+  if(!active?.dirty||paused||writing||!online()||document.hidden)return;
+  const account=active,now=Date.now();
+  const deadline=Math.min((account.lastDirtyAt??now)+SYNC_QUIET_MS,(account.firstDirtyAt??now)+SYNC_MAX_MS);
+  const wait=Math.max(0,deadline-now,account.retryAt-now);
+  timer=setTimeout(()=>{
+    timer=0;
+    if(active===account)void flush(false);
+  },wait);
 }
 async function attach(user){
   if(active?.uid===user.uid)return;
@@ -239,7 +248,7 @@ async function attach(user){
   try{local=cached(uid);meta=memory.get(uid)||parse(store.get(metaKey,uid));}
   catch(_){attaching=false;setStatus("local");return;}
   let remote=null,loaded=false;
-  try{remote=await sleepLimit(api.read(uid),8500);loaded=remote!==false;}
+  try{if(online()){remote=await sleepLimit(api.read(uid),8500);loaded=remote!==false;}}
   catch(_){}
   if(op!==epoch)return;
   try{
@@ -267,13 +276,15 @@ async function attach(user){
       snapshot=result==="copy"?(cached(null)||fallback()):fallback();
       dirty=true;
     }
-    const account={uid,user,revision,dirty};
+    const now=Date.now(),account={uid,user,revision,dirty,syncedSnapshot:null,
+      firstDirtyAt:dirty?now:null,lastDirtyAt:dirty?now:null,retryAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
+    if(!dirty&&(loaded||revision>0))account.syncedSnapshot=JSON.stringify(live());
     active=account;paused=false;
     window.closeFarmGuestGate?.();
-    setStatus(!loaded?"offline":dirty?"saving":"saved");
+    setStatus(!loaded?"offline":dirty?"pending":"saved");
     if(dirty&&loaded)queue();
   }catch(error){setStatus(error?.code==="bad-save"?"badSave":"local");}
   finally{if(op===epoch){attaching=false;update();}}
@@ -289,42 +300,68 @@ async function resolveConflict(account,remote){
     store.set(recoveryKey,JSON.stringify(live()),{uid:account.uid,quiet:true});
     account.revision=revision;account.dirty=false;
     stageLocal(account,fromCloud);hydrate(account.user,fromCloud);
+    account.syncedSnapshot=JSON.stringify(live());account.firstDirtyAt=null;account.lastDirtyAt=null;account.retryAt=0;
     paused=false;setStatus("saved");return false;
   }
-  account.revision=revision;persistMeta(account);return true;
+  account.revision=revision;account.syncedSnapshot=null;persistMeta(account);return true;
 }
-function flush(interactive){
+function flush(interactive,{signout=false}={}){
   if(writing)return writing;
-  if(!active||!active.dirty||(!interactive&&paused))return Promise.resolve(!active?.dirty);
+  if(!active?.dirty||(!interactive&&paused))return Promise.resolve(!active?.dirty);
+  if(!online()||(!interactive&&!signout&&document.hidden)){
+    if(!online())setStatus("offline");
+    return Promise.resolve(false);
+  }
   const account=active;
-  paused=false;clearTimeout(timer);timer=0;
-  writing=(async()=>{
+  paused=false;clearSyncTimer();
+  let followup=false;
+  // Defer the local fast path until "writing" holds this promise.
+  writing=Promise.resolve().then(async()=>{
     try{
       do{
         if(active!==account)return false;
         const snapshot=JSON.stringify(live());
+        if(snapshot===account.syncedSnapshot){
+          // The edits were undone before sync. No network request is needed.
+          account.dirty=false;account.firstDirtyAt=null;account.lastDirtyAt=null;account.retryAt=0;
+          persistMeta(account);setStatus("saved");return true;
+        }
         if(new TextEncoder().encode(snapshot).length>900000){setStatus("tooLarge");return false;}
         stageLocal(account,JSON.parse(snapshot));
         setStatus("saving");
+        // Keep the transaction's revision check; no offline-queued overwrites.
+        account.firstDirtyAt=null;account.lastDirtyAt=null;
         const result=await api.write(account.uid,account.revision,snapshot);
         if(active!==account)return false;
         if("conflict" in result){
-          if(!interactive){paused=true;setStatus("offline");return false;}
+          // Do not treat restored local content as synced after a remote conflict.
+          account.syncedSnapshot=null;
+          if(!interactive){paused=true;setStatus("conflictPending");return false;}
           if(!await resolveConflict(account,result.conflict))return !account.dirty;
           continue;
         }
-        account.revision=result.revision;
+        account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
         account.dirty=JSON.stringify(live())!==snapshot;
+        if(account.dirty){
+          const now=Date.now();
+          account.firstDirtyAt??=now;account.lastDirtyAt??=now;
+          followup=true;
+        }else{
+          account.firstDirtyAt=null;account.lastDirtyAt=null;
+        }
         persistMeta(account);
-        setStatus(account.dirty?"saving":"saved");
-        if(account.dirty)queue();
+        setStatus(account.dirty?"pending":"saved");
         return !account.dirty;
       }while(true);
     }catch(error){
-      if(active===account)setStatus(error?.code==="bad-save"?"badSave":error?.name==="QuotaExceededError"?"local":"offline");
+      if(active===account){
+        // Don't loop on network errors. A later edit, return, or reconnect may requeue.
+        account.retryAt=Date.now()+SYNC_RETRY_MS;
+        setStatus(error?.code==="bad-save"?"badSave":error?.name==="QuotaExceededError"?"local":"offline");
+      }
       return false;
     }
-  })().finally(()=>{writing=null;update();});
+  }).finally(()=>{writing=null;update();if(followup&&active===account)queue();});
   update();return writing;
 }
 function sleepLimit(promise,ms){
@@ -333,7 +370,7 @@ function sleepLimit(promise,ms){
 async function leave(){
   if(!api||attaching||pendingSignIn||linking)return;
   if(active?.dirty){
-    await sleepLimit(flush(false),4000);
+    await sleepLimit(flush(false,{signout:true}),4000);
     if(active?.dirty){
       const result=await decide("signout","signoutNote",[["logout","logout"],["cancel","cancel"]]);
       if(result!=="logout")return;
@@ -342,7 +379,7 @@ async function leave(){
   try{await api.logout();}catch(_){setStatus("failed");}
 }
 function signedOut(){
-  ++epoch;clearTimeout(timer);timer=0;paused=false;attaching=false;providerNotice=null;choice?.("cancel");
+  ++epoch;clearSyncTimer();paused=false;attaching=false;providerNotice=null;choice?.("cancel");
   if(active){
     active=null;
     let guest;try{guest=cached(null);}catch(_){}
@@ -352,15 +389,25 @@ function signedOut(){
 }
 store.onWrite(()=>{
   if(!active||attaching||hydrating)return;
-  active.dirty=true;
+  const now=Date.now();active.dirty=true;
+  active.firstDirtyAt??=now;active.lastDirtyAt=now;
+  // The store skips identical local writes. Always retry this marker if storage previously failed.
   try{persistMeta(active);}
   catch(_){setStatus("local");return;}
-  if(paused){setStatus("offline");return;}
-  setStatus("saving");queue();
+  if(paused)return;
+  if(!writing)setStatus(online()?"pending":"offline");
+  queue();
 });
 window.addEventListener("littlefarm-local-save-failed",()=>{if(active){active.dirty=true;setStatus("local");}});
-window.addEventListener("online",()=>{if(active?.dirty&&!paused)queue();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&active?.dirty)void flush(false);});
+window.addEventListener("offline",()=>{
+  clearSyncTimer();
+  if(active?.dirty&&!paused)setStatus("offline");
+});
+window.addEventListener("online",()=>{
+  if(active?.dirty&&!paused){active.retryAt=0;if(!writing)setStatus("pending");queue();}
+  else if(api?.user()&&!active&&!preferGuest&&!attaching&&!pendingSignIn&&status==="failed")void attach(api.user());
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearSyncTimer();else queue();});
 for(const dismiss of gate?.querySelectorAll(".guest-continue,.guest-new")||[]){
   dismiss.addEventListener("click",()=>{
     preferGuest=true;

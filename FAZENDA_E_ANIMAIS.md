@@ -9,7 +9,7 @@ A fazenda começa sem construções, cultivos ou animais. Galinheiro, curral, po
 3. Comprar sementes na loja e tocar em um canteiro vazio. Isso inicia uma missão Match-3 de plantio: combinar a semente da cultura escolhida, terra, água e esterco; enxada, minhocas e pedrinhas completam o conjunto de peças. A semente só é consumida quando a missão vence.
 4. Quando a planta amadurecer, tocar no canteiro inicia a missão de colheita com o produto-alvo, tesouras e bichos da fruta. Três bichos combinados encerram a partida, sem apagar o cultivo; um trio dourado da cultura dá 10 moedas.
 5. Frutas ficam no mesmo canteiro e voltam a crescer depois de colhidas. Legumes liberam o canteiro para outro plantio.
-6. O catálogo tem 10 frutas e 10 legumes. Culturas são liberadas por nível; cenoura é a única disponível no nível 1 e maçã libera no nível 6.
+6. O catálogo tem 10 frutas e 10 legumes. A cenoura está disponível no nível 1, e cada múltiplo de cinco, do 5 ao 95, abre outra semente na loja.
 
 Canteiros vazios usam sprite de canteiro, cenoura e maçã usam artes completas de cada estágio, e as demais culturas usam ilustrações em área segura. O salvamento mantém moedas, XP, inventário, cultura selecionada e os horários dos 12 índices de canteiro; os índices bloqueados continuam reservados para preservar saves antigos.
 

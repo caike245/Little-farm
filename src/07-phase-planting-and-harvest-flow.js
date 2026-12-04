@@ -129,7 +129,7 @@ function startCurrentPhase(){
     }
     function startPlantingRun(index,cropId){
       const crop=CROP_BY_ID[cropId];if(!crop)return;
-      if(levelFromXp(farmState.xp)<crop.unlockLevel){showFarmToast(gameText("lockedAt").replace("{level}",crop.unlockLevel));openSeedShop();return;}
+      // Level locks purchases, not seeds the player already owns.
       if((farmState.seeds[cropId]||0)<1){showFarmToast(gameText("seedNeed"));openSeedShop();return;}
       if(!Number.isInteger(index)||!farmState.clearedPlots[index]||farmState.plots[index])return;
       beginFarmPuzzle("plant",cropId,index);
