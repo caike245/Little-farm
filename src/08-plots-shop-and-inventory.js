@@ -432,7 +432,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     });
     document.getElementById("restartButton").addEventListener("click",()=>{if(!busy&&confirm(({en:"Restart this level?",zh:"重新开始本关？","pt-BR":"Reiniciar esta fase?"})[language]))createBoard();});
     document.getElementById("giveUpButton").addEventListener("click",()=>{if(finished)return;quitRun=true;busy=false;finished=true;overlay.classList.remove("show");returnToFarm();});
-    document.getElementById("playAgain").addEventListener("click",()=>{if(!resultWon){overlay.classList.remove("show");createBoard();}else if(gameMode==="cleanup"){overlay.classList.remove("show");if(pendingPlotClean!==null){pendingPlotClean=null;returnToFarm();}else startCurrentPhase();}else{overlay.classList.remove("show");returnToFarm();}});
+    document.getElementById("playAgain").addEventListener("click",()=>{if(!resultWon){overlay.classList.remove("show");createBoard();}else if(gameMode==="cleanup"){overlay.classList.remove("show");if(pendingCleanupDebris){returnToFarm();return;}if(pendingPlotClean!==null){pendingPlotClean=null;returnToFarm();}else startCurrentPhase();}else{overlay.classList.remove("show");returnToFarm();}});
     document.getElementById("closeResult").addEventListener("click",()=>overlay.classList.remove("show"));
     const musicToggle=document.getElementById("musicToggle"),soundToggle=document.getElementById("soundToggle");
     const volumeDown=document.getElementById("volumeDown"),volumeUp=document.getElementById("volumeUp"),volumeValue=document.getElementById("volumeValue"),languageSelect=document.getElementById("languageSelect");

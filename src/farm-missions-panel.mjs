@@ -1,8 +1,8 @@
-import {renderFarmTutorial} from "./farm-tutorial.mjs?v=1";
+import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=1";
 
 const text = {
   "pt-BR": {
-    missions:"Missões",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",
+    missions:"Missões",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
     sections:"Seções das missões",refresh:"Novas missões em {time}",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
@@ -16,7 +16,7 @@ const text = {
     progress:"{current} de {target}",reward:"Recompensa: {coins} moedas, {xp} XP."
   },
   en: {
-    missions:"Missions",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",
+    missions:"Missions",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
     sections:"Mission sections",refresh:"New missions at {time}",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
@@ -30,7 +30,7 @@ const text = {
     progress:"{current} of {target}",reward:"Reward: {coins} coins, {xp} XP."
   },
   zh: {
-    missions:"任务",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",
+    missions:"任务",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
     sections:"任务分类",refresh:"新任务刷新时间：{time}",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
@@ -80,7 +80,7 @@ export function mountFarmMissions(){
   const header=add(panel,"header","seed-shop-head");
   icon(header,"check","farm-ui-sprite panel-title-sprite");
   const heading=add(header,"h2",null,t("missions"));heading.id="farmMissionsTitle";
-  const dismiss=button(header,"seed-shop-close","",()=>close(initial?"skip":"close"));
+  const dismiss=button(header,"seed-shop-close","",()=>close());
   dismiss.autofocus=true;icon(dismiss,"close");
   const tabs=add(panel,"div","shop-tabs farm-rank-tabs farm-missions-tabs");
   tabs.setAttribute("role","tablist");
@@ -90,22 +90,20 @@ export function mountFarmMissions(){
   body.id="farmMissionsBody";
   const buttons=new Map();
   const pending=new Set();
-  let selected="daily",initial=false,onDone=null,timer=0,outcome="close",queued=false,run=0,nudgeTimer=0;
+  let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0;
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
   const afterClose=()=>{
     clearTimeout(timer);clearTimeout(nudgeTimer);timer=0;nudgeTimer=0;
-    const done=onDone,result=outcome;
     ++run;
-    onDone=null;initial=false;outcome="close";trigger.setAttribute("aria-expanded","false");notice.textContent="";
+    trigger.setAttribute("aria-expanded","false");notice.textContent="";
     body.replaceChildren();
     window.dispatchEvent(new CustomEvent("littlefarm-missions-visibility",{detail:{open:false}}));
-    if(done)done(result);
   };
-  const close=(reason="interrupted")=>{if(dialog.open){outcome=reason;dialog.close();}};
+  const close=()=>{if(dialog.open)dialog.close();};
   dialog.addEventListener("close",afterClose);
-  dialog.addEventListener("cancel",event=>{event.preventDefault();close(initial?"skip":"close");});
-  dialog.addEventListener("click",event=>{if(event.target===dialog&&!initial)close("close");});
+  dialog.addEventListener("cancel",event=>{event.preventDefault();close();});
+  dialog.addEventListener("click",event=>{if(event.target===dialog)close();});
   trigger.setAttribute("aria-haspopup","dialog");
   trigger.setAttribute("aria-controls",dialog.id);
   trigger.setAttribute("aria-expanded","false");
@@ -130,7 +128,7 @@ export function mountFarmMissions(){
   }
 
   function localize(){
-    heading.textContent=t(initial?"tutorial":"missions");
+    heading.textContent=t("missions");
     dismiss.setAttribute("aria-label",t("close"));dismiss.title=t("close");
     tabs.setAttribute("aria-label",t("sections"));
     for(const [key,{tab,label}] of buttons){
@@ -142,28 +140,32 @@ export function mountFarmMissions(){
     const triggerLabel=trigger.querySelector("span");
     if(triggerLabel) triggerLabel.textContent=t("missions");
     trigger.setAttribute("aria-label",t("missions"));
-    if(initial){
-      body.removeAttribute("role");body.removeAttribute("aria-labelledby");
-    }else{
-      body.setAttribute("role","tabpanel");body.setAttribute("aria-labelledby",buttons.get(selected).tab.id);
-    }
+    body.setAttribute("role","tabpanel");body.setAttribute("aria-labelledby",buttons.get(selected).tab.id);
   }
 
   function select(key){
     selected=key;notice.textContent="";panel.scrollTop=0;draw();
   }
 
-  function show(key,{initial:required=false,onDone:callback}={}){
+  function show(key){
     if(!canOpen()||dialog.open)return false;
-    initial=required;onDone=typeof callback==="function"?callback:null;outcome="close";
-    tabs.hidden=initial;
-    // The explicit skip and finish controls own the first-run flow.
-    dismiss.hidden=initial;
     if(typeof closeOtherMenus==="function")closeOtherMenus();
     select(key);
     dialog.showModal();trigger.setAttribute("aria-expanded","true");
     window.dispatchEvent(new CustomEvent("littlefarm-missions-visibility",{detail:{open:true}}));
     return true;
+  }
+
+  function openTutorial(options={}){
+    if(!canOpen())return false;
+    close();
+    if(typeof closeOtherMenus==="function")closeOtherMenus();
+    return startGuidedTutorial(options);
+  }
+
+  function closeMissions(){
+    close();
+    stopGuidedTutorial("interrupted");
   }
 
   function message(key){
@@ -221,7 +223,8 @@ export function mountFarmMissions(){
   function draw(){
     clearTimeout(timer);timer=0;localize();body.replaceChildren();
     if(selected==="tutorial"){
-      renderFarmTutorial(body,{language:lang(),initial,onSkip:()=>close("skip"),onFinish:()=>close("finish")});
+      add(body,"p","seed-inventory",t("guideHelp"));
+      button(body,"seed-buy farm-mission-claim",t("guide"),()=>openTutorial());
       return;
     }
     const api=window.LittleFarmMissions;
@@ -252,10 +255,10 @@ export function mountFarmMissions(){
   document.getElementById("languageSelect")?.addEventListener("change",()=>{
     if(dialog.open)draw();else localize();
   });
-  window.addEventListener("offline",()=>close("interrupted"));
-  mounted={openTutorial:options=>show("tutorial",options),close};
-  window.openFarmTutorial=mounted.openTutorial;
-  window.closeFarmMissions=close;
+  window.addEventListener("offline",closeMissions);
+  mounted={openTutorial,close:closeMissions};
+  window.openFarmTutorial=openTutorial;
+  window.closeFarmMissions=closeMissions;
   localize();
   window.dispatchEvent(new Event("littlefarm-missions-ready"));
   return mounted;

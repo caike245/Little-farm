@@ -316,6 +316,8 @@
   world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
+  const cleanupLayer=document.createElement('div');
+  cleanupLayer.className='farm-debris-actions';cameraWorld.append(cleanupLayer);
   const homeHouse=document.createElement('button'),homeHouseArt=document.createElement('img');
   let houseDrag=null;
   const houseWidth=()=>48+farmState.houseLevel;
@@ -363,7 +365,7 @@
   }
   const bedBox=(p,size=bedDimensions())=>mapBox(p.x,p.y,size.w,size.h);
   function occupiesGround(object) {
-    return !object.debris||farmState.phase<=CLEANUP_PHASES&&cleanupMissionProgressPercent()<Number(object.cleanupAt||DEBRIS_CLEANUP_AT[object.debris]||100);
+    return !object.debris||remainingDirectCleanup()[object.debris]>0;
   }
   function occupiedBoxes(scene=state){
     const size=bedDimensions();
@@ -640,9 +642,10 @@
     cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';
     if(lastTerrainZoom!==camera.zoom){lastTerrainZoom=camera.zoom;scheduleTerrainDraw();}
     offerLabels.style.setProperty('--land-label-scale',String(1/camera.zoom));
+    cleanupLayer.style.setProperty('--cleanup-label-scale',String(1/camera.zoom));
   };
   const resetCamera=()=>{
-    const {width,height}=viewportSize(),zoom=Math.max(1.23,minZoom());
+    const {width,height}=viewportSize(),zoom=farmState.phase<=CLEANUP_PHASES?minZoom():Math.max(1.23,minZoom());
     const anchor=state.houseAnchor,artHeight=homeHouse.offsetWidth;
     camera={zoom,
       x:width/2-anchor.x/100*cameraWorld.offsetWidth*zoom,
@@ -940,9 +943,33 @@
     if(state.tiles.some(asset=>pathTileIds.has(asset)))paintTrail();
   }
   function renderObjects() {
-    objectLayer.replaceChildren();
+    objectLayer.replaceChildren();cleanupLayer.replaceChildren();
     const editing=screen.classList.contains('is-world-editing');
-    state.objects.forEach(object => {
+    const remaining=remainingDirectCleanup();
+    const represented=new Set();
+    // If an older imported world lost any of the starter props, draw only that prop
+    // at its original location. Do not rewrite the imported scenery or its history.
+    const currentObjects=state.objects.slice();
+    if(farmState.phase<=CLEANUP_PHASES){
+      for(const fallback of defaultState().objects){
+        if(!fallback.debris||remaining[fallback.debris]<=0)continue;
+        if(!currentObjects.some(object=>object.debris===fallback.debris&&object.stage!=='cleared'
+          &&isOwnedPercent(object.x+object.w/2,object.y+object.h*.74)))
+          currentObjects.push({...fallback,id:fallback.id+'-fallback'});
+      }
+    }
+    currentObjects.forEach(source => {
+      let object=source;
+      // At the starter house's newer size the legacy branch can sit behind its
+      // roof. Draw it in front of the house while keeping saved geometry intact.
+      if(!editing&&source.debris==='branch'&&remaining.branch>0){
+        const width=houseWidth()*BASE_COLS/COLS,height=width*(world.offsetWidth||screen.clientWidth||1)/(world.offsetHeight||screen.clientHeight||1);
+        const anchor=state.houseAnchor,x=source.x+source.w/2,y=source.y+source.h/2;
+        if(x>anchor.x-width/2&&x<anchor.x+width/2&&y>anchor.y-height&&y<anchor.y){
+          const below=anchor.y+4*BASE_ROWS/ROWS;
+          if(isOwnedPercent(x,below+source.h*.74))object={...source,y:below};
+        }
+      }
       const item=catalog.get(object.asset); if(!item) return;
       const phase=typeof farmState==='undefined'?1:farmState.phase;
       if(!editing && isCropAsset(object.asset)) return;
@@ -957,6 +984,30 @@
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
       if(object.id===selectedObjectId) sprite.classList.add('is-selected');
       objectLayer.append(sprite);
+      if(!editing&&object.debris&&!represented.has(object.debris)&&isOwnedPercent(object.x+object.w/2,object.y+object.h*.74)){
+        represented.add(object.debris);
+        const button=document.createElement('button');
+        button.type='button';button.className='farm-debris-clean';button.dataset.cleanDebris=object.debris;
+        button.dataset.cleanLeft=String(remaining[object.debris]);
+        const labelAbove=(object.y+object.h/2)*ROWS/BASE_ROWS-originY*100/BASE_ROWS>79;
+        button.classList.toggle('is-above-debris',labelAbove);
+        button.style.left=`${object.x+object.w*.5}%`;
+        button.style.top=`${labelAbove?object.y+object.h*.06:object.y+object.h*.82}%`;
+        button.innerHTML=farmSprite('trash');
+        const label=document.createElement('span');label.textContent=directCleanupText('action');button.append(label);
+        const amount=remaining[object.debris];
+        if(amount>1){
+          const badge=document.createElement('b');badge.textContent=String(amount);badge.setAttribute('aria-hidden','true');button.append(badge);
+        }
+        const itemName=ASSET_LABELS.cleanup[language]?.[object.debris]||item.label;
+        button.setAttribute('aria-label',directCleanupText('action')+': '+itemName+(amount>1?' · '+directCleanupText('remaining').replace('{n}',amount):''));
+        button.addEventListener('click',event=>{
+          event.stopPropagation();
+          if(performance.now()<suppressOfferClickUntil&&event.detail!==0)return;
+          if(startDirectCleanupRun(object.debris))return;
+        });
+        cleanupLayer.append(button);
+      }
       if(object.asset==='farmhouse') {
         const lantern=document.createElement('i');
         lantern.className='farm-world-lantern';
@@ -1224,7 +1275,7 @@
     applyCamera();
   }
   screen.addEventListener('pointerdown',event=>{
-    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building');
+    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean');
     if(screen.classList.contains('is-world-editing')||event.button>0||(isMapUiTarget(event.target)&&!hasTap))return;
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -1281,7 +1332,7 @@
   screen.addEventListener('pointerup',finishFarmMapGesture,true);
   screen.addEventListener('pointercancel',finishFarmMapGesture,true);
   screen.addEventListener('wheel',event=>{
-    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building')))return;
+    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean')))return;
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
     const zoom=clamp(camera.zoom*ratio,minZoom(),3),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
@@ -1469,5 +1520,22 @@
     selectedObjectId=null;hidePlacement();
     syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();
   }
-  window.LittleFarmWorld={loadAccountWorld,reserveBed,focusHouse:resetCamera,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  function focusCleanup(){
+    const candidates=[...cleanupLayer.querySelectorAll('.farm-debris-clean')];
+    if(!candidates.length)return null;
+    const frame=screen.getBoundingClientRect();
+    const alreadyVisible=candidates.find(button=>{
+      const box=button.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+      return box.width>0&&box.left>=frame.left&&box.right<=frame.right&&box.top>=frame.top+48&&box.bottom<=frame.bottom-45&&button.contains(hit);
+    });
+    if(alreadyVisible)return alreadyVisible;
+    const target=candidates[0],x=parseFloat(target.style.left)/100*cameraWorld.offsetWidth,y=parseFloat(target.style.top)/100*cameraWorld.offsetHeight;
+    const {width,height}=viewportSize();
+    camera.zoom=Math.max(minZoom(),Math.min(1.23,camera.zoom));
+    camera.x=width*.5-x*camera.zoom;camera.y=height*.55-y*camera.zoom;
+    applyCamera();
+    return target;
+  }
+  window.LittleFarmWorld={loadAccountWorld,reserveBed,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

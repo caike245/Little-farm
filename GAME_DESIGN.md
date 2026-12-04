@@ -40,8 +40,10 @@ Arrastar peças vizinhas ou tocar em duas peças. Durante o arraste, destacar ap
 
 ## Missões e tutorial
 
-A engrenagem da fazenda fica no topo, à direita das moedas. O menu inferior abre Missões com três abas: Diárias, Da conta e Tutorial. Novas contas veem o tutorial de seis passos, podem pulá-lo (ou voltar a ele depois) e não precisam mudar o nome.
+A engrenagem da fazenda fica no topo, à direita das moedas. O menu inferior abre Missões com três abas: Diárias, Da conta e Tutorial. Novas contas começam com um tutorial guiado que destaca o próximo toque e bloqueia os outros controles. Pular fica sempre disponível; Missões → Tutorial permite repetir o guia. O tutorial não exige compra, mudança de nome nem reforma da fazenda.
 
 As diárias viram à meia-noite UTC. Sorteio por conta e data: durante a limpeza, ganhar moedas e vencer partidas; depois, ganhar moedas, colher e entregar produtos adequados ao nível do jogador. As entregas usam a quantidade indicada de produtos, não sementes. O progresso de colheita conta itens efetivamente guardados, e o de moedas conta ganhos do jogo e vendas, não recompensas de outras missões. Marcos permanentes recompensam a limpeza, partidas, sementes, plantio, colheita, nível, edição, expansão e reformas.
 
 Moedas, XP, entregas e resgates ficam no mesmo save privado das outras ações. Não há coleção, consulta nem cron extra no Firebase, e as telas só consultam o estado carregado.
+
+A limpeza inicial começa nos botões **Limpar** sobre os lixos no mapa, não nas Configurações. Escolher um lixo abre uma partida para limpar aquele ponto. Pontos maiores podem exigir duas vitórias; uma derrota ou saída não remove o lixo.

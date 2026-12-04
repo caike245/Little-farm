@@ -1,0 +1,33 @@
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const vm=require("node:vm");
+const source=readFileSync("src/07-phase-planting-and-harvest-flow.js","utf8");
+const rules=source.slice(0,source.indexOf("    function startDirectCleanupRun("));
+const debrisKinds=["stone","branch","grass","bottle","can","snack","shoe"];
+const state={phase:1,debrisRemaining:Object.fromEntries(debrisKinds.map(kind=>[kind,0]))};
+const context=vm.createContext({debrisKinds,CLEANUP_PHASES:10,farmState:state});
+vm.runInContext(rules,context);
+const run=expr=>vm.runInContext(expr,context);
+const sum=counts=>Object.values(counts).reduce((a,b)=>a+b,0);
+for(let phase=1;phase<=11;phase++){
+  state.phase=phase;
+  const counts=run("remainingDirectCleanup()");
+  assert.equal(sum(counts),11-phase);
+  assert.equal(Object.values(counts).filter(n=>n>0).length>0,phase<=10);
+}
+state.phase=1;
+assert.equal(Object.values(run("remainingDirectCleanup()")).filter(n=>n>0).length,7);
+assert.equal(run('consumeDirectCleanup("shoe")'),1);
+state.phase=2;
+assert.equal(run("remainingDirectCleanup().stone"),1);
+assert.equal(run("remainingDirectCleanup().shoe"),1);
+assert.equal(run('consumeDirectCleanup("shoe")'),0);
+state.phase=3;
+assert.equal(run('consumeDirectCleanup("shoe")'),null);
+assert.equal(run("remainingDirectCleanup().shoe"),0);
+assert.equal(sum(run("remainingDirectCleanup()")),8);
+state.debrisRemaining.directVersion=1;
+state.debrisRemaining.can=99;
+assert.equal(sum(run("remainingDirectCleanup()")),8);
+for(const kind of debrisKinds)assert.ok([...run('directCleanupKinds('+JSON.stringify(kind)+')')].includes(kind));
+console.log("Direct cleanup: ten wins across seven props, migrations, independent selection, and no stranding with invalid old counts.");

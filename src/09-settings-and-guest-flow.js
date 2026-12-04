@@ -71,7 +71,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     window.applyFarmAccountSave=(snapshot)=>{
       farmState=normalizeFarmSave(snapshot.progress);
       selectedSeedCrop=farmState.selectedCrop;
-      gameMode="cleanup";pendingPlant=null;pendingHarvest=null;pendingPlotClean=null;farmReward=null;
+      gameMode="cleanup";pendingPlant=null;pendingHarvest=null;pendingPlotClean=null;pendingCleanupDebris=null;farmReward=null;
       window.LittleFarmWorld.loadAccountWorld(snapshot.world?JSON.stringify(snapshot.world):null);
       returnToFarm();
       createBoard();updateFarmScreen();

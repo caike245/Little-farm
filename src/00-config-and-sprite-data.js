@@ -188,7 +188,7 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
       if(gameMode==="cleanup"&&pendingPlotClean!==null)return cleanupText("goalMixed").replace("{count}",GOAL);
       if(gameMode==="plant")return GAME_COPY[language].plantGoal+" · "+cropName(activeCropId);
       if(gameMode==="harvest")return GAME_COPY[language].harvestGoal.replace("{crop}",cropName(activeCropId));
-      const item=phaseTargetFor(activePhase);
+      const item=activeTarget;
       return item?cleanupText("goalOne").replace("{count}",GOAL).replace("{item}",MOBILE_COPY[language].pieces[debrisKinds.indexOf(item)]):cleanupText("goalMixed").replace("{count}",GOAL);
     };
     const phaseGoalText=missionGoalText;

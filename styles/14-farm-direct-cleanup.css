@@ -1,0 +1,26 @@
+/* Painted, screen-sized actions follow the starter debris as the map moves. */
+#farmScreen .farm-debris-clean {
+  position:absolute;z-index:66;display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  min-width:56px;min-height:36px;max-width:none;margin:0;padding:3px 6px;
+  transform:translate(-50%,0) scale(var(--cleanup-label-scale,1));transform-origin:50% 0;
+  border:2px solid #ffdc9b;border-radius:12px;
+  background:linear-gradient(180deg,#ffd88f 0%,#ca874c 100%);
+  color:#30190c;box-shadow:0 3px #663c21,0 3px 9px #20190d80;
+  font:900 11px/1 system-ui,sans-serif;white-space:nowrap;
+  pointer-events:auto;touch-action:none;cursor:pointer;
+}
+#farmScreen .farm-debris-clean .farm-ui-sprite{width:16px;height:16px;flex:none}
+#farmScreen .farm-debris-clean b{
+  display:grid;place-items:center;min-width:15px;min-height:15px;padding:0 2px;border-radius:9px;
+  background:#713e25;color:#fff7d8;font:900 10px/1 system-ui,sans-serif;
+}
+#farmScreen .farm-debris-clean:focus-visible{outline:3px solid #fff7d4;outline-offset:2px}
+#farmScreen .farm-debris-clean:active{filter:brightness(.95)}
+#farmScreen.is-world-editing .farm-debris-clean,#farmScreen.is-cleared .farm-debris-clean{display:none}
+@media (max-width:355px){
+  #farmScreen .farm-debris-clean{padding-inline:5px;gap:2px}
+}
+#farmScreen .farm-debris-actions{position:absolute;z-index:15;inset:0;pointer-events:none}
+#farmScreen .farm-debris-clean.is-above-debris {
+  transform:translate(-50%,-100%) scale(var(--cleanup-label-scale,1));transform-origin:50% 100%;
+}
