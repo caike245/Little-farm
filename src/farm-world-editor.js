@@ -2,6 +2,7 @@
 (() => {
   const screen = document.getElementById('farmScreen');
   if (!screen) return;
+  let weatherSurface=null;
 
   const BASE_COLS=6,BASE_ROWS=9,STORAGE_KEY='littleFarm.spriteWorld.v1';
   let land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);
@@ -323,10 +324,14 @@
   let houseDrag=null;
   const houseWidth=()=>48+farmState.houseLevel;
   homeHouse.type='button';homeHouse.id='farmHouse';homeHouse.className='farm-house-building';
-  homeHouseArt.alt='';homeHouseArt.draggable=false;homeHouse.append(homeHouseArt);cameraWorld.append(homeHouse);
+  homeHouseArt.alt='';homeHouseArt.draggable=false;
+  const homeRoofSnow=document.createElement('span');
+  homeRoofSnow.className='farm-snow-roof';homeRoofSnow.setAttribute('aria-hidden','true');
+  homeHouse.append(homeHouseArt,homeRoofSnow);cameraWorld.append(homeHouse);
   homeHouse.addEventListener('click',()=>{if(!screen.classList.contains('is-world-editing'))openSeedShop('build');});
   function renderFarmHouse(){
     const level=farmState.houseLevel,anchor=state.houseAnchor;
+    homeRoofSnow.style.setProperty('--snow-roof-frame',String(level*10)+'%');
     homeHouse.dataset.level=String(level);homeHouse.style.left=anchor.x+'%';homeHouse.style.top=anchor.y+'%';
     homeHouse.style.width=houseWidth()*BASE_COLS/COLS+'%';
     homeHouse.setAttribute('aria-label',houseText('house')+' · '+houseStageName(level));homeHouse.title=homeHouse.getAttribute('aria-label');
@@ -790,6 +795,15 @@
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
       if(object.id===selectedObjectId) sprite.classList.add('is-selected');
       objectLayer.append(sprite);
+      if(['pine_tree','maple_tree','flower_bush'].includes(object.asset)){
+        sprite.dataset.weatherCanopy=object.asset;
+        const snow=document.createElement('span');
+        snow.className='farm-snow-canopy'+(sprite.classList.contains('is-animated')?' is-animated':'');
+        snow.dataset.weatherCanopy=object.asset;
+        snow.setAttribute('aria-hidden','true');
+        snow.style.cssText=sprite.style.cssText;
+        objectLayer.append(snow);
+      }
       if(!editing&&object.debris&&!represented.has(object.debris)&&isOwnedPercent(object.x+object.w/2,object.y+object.h*.74)){
         represented.add(object.debris);
         const button=document.createElement('button');
@@ -822,7 +836,7 @@
         lantern.style.zIndex=String(object.z+2); objectLayer.append(lantern);
       }
     });
-    world.append(nightOverlay);renderFootprints();
+    world.append(nightOverlay);renderFootprints();weatherSurface?.refresh();
   }
   function renderPalette() {
     palette.replaceChildren();palette.dataset.category=category;
@@ -1310,6 +1324,8 @@
     for(const object of defaults)if(!occupiesGround(object)||placementRule(objectBox(object))==='fits')state.objects.push(object);
     selectedObjectId=null;hidePlacement();redraw();savePlantingPlotPositions();save();
   }
+  weatherSurface=FarmWeatherSurface.install({screen,terrainLayer,scene:()=>state,owned:()=>land.owned,
+    obstacles:()=>occupiedBoxes().map(({box})=>box)});
   window.installFarmWildlife?.({
     screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,house:homeHouse,
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)

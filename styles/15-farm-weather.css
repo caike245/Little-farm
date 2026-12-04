@@ -67,3 +67,65 @@
   #farmScreen .farm-weather-particles { display:none }
   #farmScreen .farm-weather-light::after { animation:none!important }
 }
+
+/* Snow sits on the painted sprite pixels, not on the viewport or the hit area. */
+#farmScreen .farm-snow-roof,#farmScreen .farm-snow-canopy {
+  position:absolute;display:block;pointer-events:none;opacity:0;transition:opacity 7s ease-in-out;
+  background-position:center;background-repeat:no-repeat;background-size:contain;
+}
+#farmScreen .farm-snow-roof {
+  inset:7.894737% 0 0;z-index:1;
+  background-position:var(--snow-roof-frame,0%) 0;background-size:1100% 100%;
+}
+#farmScreen[data-snow-art] .farm-snow-roof { background-image:url("../assets/farm-weather/snow-roofs.webp") }
+#farmScreen[data-snow-art] .farm-snow-canopy[data-weather-canopy="pine_tree"] { background-image:url("../assets/farm-weather/snow-tree-pine.webp") }
+#farmScreen[data-snow-art] .farm-snow-canopy[data-weather-canopy="maple_tree"] { background-image:url("../assets/farm-weather/snow-tree-broadleaf.webp") }
+#farmScreen[data-snow-art] .farm-snow-canopy[data-weather-canopy="flower_bush"] { background-image:url("../assets/farm-weather/snow-bush-flowering.webp") }
+#farmScreen .farm-snow-canopy.is-animated { animation:world-leaf-sway 5s ease-in-out infinite alternate;transform-origin:center bottom }
+#farmScreen.has-farm-weather[data-weather="snow"] :is(.farm-snow-roof,.farm-snow-canopy) { opacity:1;transition-duration:11s }
+#farmScreen.is-night :is(.farm-snow-roof,.farm-snow-canopy) { filter:brightness(.71) saturate(.78) }
+#farmScreen.is-world-editing :is(.farm-snow-roof,.farm-snow-canopy) { visibility:hidden }
+
+#farmScreen.has-farm-weather[data-weather="wind"] :is(.farm-object-sprite,.farm-snow-canopy)[data-weather-canopy] {
+  animation:farm-canopy-gust .72s ease-in-out infinite;
+  transform-origin:50% 89%;
+}
+#farmScreen.has-farm-weather[data-weather="wind"] :is(.farm-object-sprite,.farm-snow-canopy)[data-weather-canopy="maple_tree"] {
+  animation-duration:.57s;animation-delay:-.23s;
+}
+#farmScreen.has-farm-weather[data-weather="wind"] :is(.farm-object-sprite,.farm-snow-canopy)[data-weather-canopy="flower_bush"] {
+  animation-duration:.51s;animation-delay:-.15s;
+}
+@keyframes farm-canopy-gust {
+  0%,100% { transform:rotate(-2.7deg) skewX(1deg) }
+  30% { transform:rotate(5.8deg) skewX(-3deg) }
+  52% { transform:rotate(2.4deg) skewX(-1.3deg) }
+  74% { transform:rotate(6.7deg) skewX(-3.7deg) }
+}
+
+#farmScreen .farm-weather-ground { position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 5.8s ease }
+#farmScreen.has-farm-weather[data-weather="rain"] .farm-weather-ground { opacity:1;transition-duration:3.5s }
+#farmScreen .farm-weather-puddle {
+  position:absolute;translate:-50% -50%;display:block;
+  background:url("../assets/farm-weather/ground-puddles.webp") var(--puddle-variant,0%) center / 300% 100% no-repeat;
+}
+#farmScreen .farm-weather-puddle::before,#farmScreen .farm-weather-puddle::after {
+  content:"";position:absolute;inset:29% 40%;border:1px solid #d5f5f6c7;border-radius:50%;
+  opacity:0;
+}
+#farmScreen .farm-weather-puddle::after { inset:47% 20% 19% 63% }
+#farmScreen.has-farm-weather[data-weather="rain"] .farm-weather-puddle::before { animation:farm-puddle-ring 1.53s var(--puddle-delay) ease-out infinite }
+#farmScreen.has-farm-weather[data-weather="rain"] .farm-weather-puddle::after { animation:farm-puddle-ring 2.1s calc(var(--puddle-delay) - .67s) ease-out infinite }
+@keyframes farm-puddle-ring {
+  0% { opacity:.66;transform:scale(.13) }
+  80%,100% { opacity:0;transform:scale(1.32) }
+}
+#farmScreen .farm-terrain-canvas { transition:filter 1.2s ease }
+#farmScreen.has-farm-weather[data-weather="rain"] .farm-terrain-canvas { filter:brightness(.82) saturate(.89) }
+#farmScreen.has-farm-weather[data-weather="heat"] .farm-terrain-canvas { filter:sepia(.24) hue-rotate(-9deg) saturate(.95) brightness(1.06) }
+#farmScreen.is-world-editing .farm-weather-ground { visibility:hidden }
+@media (prefers-reduced-motion:reduce) {
+  #farmScreen :is(.farm-snow-roof,.farm-snow-canopy,.farm-weather-ground,.farm-terrain-canvas) { transition:none }
+  #farmScreen .farm-snow-canopy,#farmScreen.has-farm-weather[data-weather="wind"] [data-weather-canopy],
+  #farmScreen .farm-weather-puddle::before,#farmScreen .farm-weather-puddle::after { animation:none!important }
+}
