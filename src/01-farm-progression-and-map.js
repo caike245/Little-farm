@@ -16,7 +16,7 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=11;
+    const FARM_SAVE_VERSION=12;
     const FARM_MAX_LAND_EXPANSIONS=12;
     const FARM_LAND_SIDES=["east","west","north","south"];
     function normalizeLandSides(saved){
@@ -27,6 +27,20 @@ function renderMissionDetails(){
         counts[side]=Math.max(0,Math.min(remaining,Math.floor(raw)));remaining-=counts[side];
       }
       return counts;
+    }
+    function normalizePurchasedLand(saved,sides){
+      const owned=new Set();
+      for(let y=-sides.north;y<=sides.south;y++)for(let x=-sides.west;x<=sides.east;x++)owned.add(x+","+y);
+      const paid=[],max=Math.max(0,45-Object.values(sides).reduce((sum,n)=>sum+n,0));
+      if(!Array.isArray(saved.landPlots))return paid;
+      for(const id of saved.landPlots.slice(0,100)){
+        if(paid.length>=max)break;
+        if(typeof id!=="string"||!/^-?\d{1,2},-?\d{1,2}$/.test(id)||owned.has(id))continue;
+        const [x,y]=id.split(",").map(Number);
+        if(x+","+y!==id||![[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(pair=>owned.has(pair.join(","))))continue;
+        paid.push(id);owned.add(id);
+      }
+      return paid;
     }
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
@@ -58,10 +72,11 @@ function renderMissionDetails(){
       const clearedPlots=hadLegacyAllBeds?Array(12).fill(true):Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>(legacyPhase>10&&i===0)||!!safePlots[i]);
       if(legacyPhase>10&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
       const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
+      const landSides=normalizeLandSides(saved);
       return {
         schemaVersion:FARM_SAVE_VERSION,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
-        landSides:normalizeLandSides(saved),
+        landSides,landPlots:normalizePurchasedLand(saved,landSides),
         xp,level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),
         phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,
