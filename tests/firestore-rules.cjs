@@ -1,6 +1,6 @@
 const fs=require('node:fs'),a=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,collection,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,Timestamp,query,limit}=require('firebase/firestore');
+const {doc,collection,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,Timestamp,query,limit,orderBy}=require('firebase/firestore');
 (async()=>{
 if(!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run this test against the Firestore emulator.');
 const env=await initializeTestEnvironment({projectId:'demo-little-farm',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -67,6 +67,18 @@ try{
  await assertFails(setDoc(scene(own),{...map,coins:2}));
  await assertFails(setDoc(ranking(own),{...score,items:[]}));
  await assertFails(setDoc(ranking(own),{...score,xp:-1}));
+ // Rank new records numerically, exclude older accounts without a record and preserve owner-only writes.
+ const combos=query(collection(other,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50));
+ a.equal((await assertSucceeds(getDocs(combos))).size,0);
+ await assertSucceeds(setDoc(ranking(own),{...score,bestCombo:31}));
+ await assertSucceeds(setDoc(ranking(other,'bob'),{...score,bestCombo:9}));
+ await assertSucceeds(setDoc(ranking(otherFacebook,'carol'),score));
+ a.deepEqual((await assertSucceeds(getDocs(combos))).docs.map(d=>[d.id,d.data().bestCombo]),[['alice',31],['bob',9]]);
+ for(const bestCombo of [0,1,-2,2.5,'32',9007199254740992]){
+  await assertFails(setDoc(ranking(own),{...score,bestCombo}));
+ }
+ await assertFails(setDoc(ranking(other),{...score,bestCombo:33}));
+ await assertFails(getDocs(query(collection(guest,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50))));
  await assertFails(getDoc(ref(other)));
  console.log('Firestore emulator: Google and Facebook same-UID access, isolation, timestamps, revisions, UTF-8 size, no list/delete OK');
 }finally{await env.cleanup()}

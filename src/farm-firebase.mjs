@@ -2,7 +2,7 @@
    Firestore access is enforced by Firebase Authentication and firestore.rules. */
 export const cloudConfigured=true;
 // Enable only after the three new collections have their rules live.
-export const visitsConfigured=false;
+export const visitsConfigured=true;
 // The Meta app, OAuth redirect and Firebase Facebook provider must be verified first.
 export const facebookConfigured=false;
 const config={
@@ -44,7 +44,7 @@ export async function connectFarmFirebase(){
       async read(uid){currentUid();return saveData(await dbSdk.getDocFromServer(visitMap(uid)))?.scene||null;},
       async rank(field){
         currentUid();
-        if(field!=="xp"&&field!=="coins")throw new Error("Unknown ranking");
+        if(field!=="xp"&&field!=="coins"&&field!=="bestCombo")throw new Error("Unknown ranking");
         const query=dbSdk.query(dbSdk.collection(db,"farmCasualRanks"),dbSdk.orderBy(field,"desc"),dbSdk.limit(50));
         return (await dbSdk.getDocsFromServer(query)).docs.map(doc=>({id:doc.id,name:doc.data().name,score:doc.data()[field]}));
       },

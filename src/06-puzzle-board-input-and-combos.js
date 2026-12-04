@@ -442,6 +442,8 @@ function randomInitialBoard(){
       }
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
       for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
+      // The ranking counts a completed cascade from one swap, not a partial or cancelled move.
+      if(loops>=2&&loops>farmState.bestCombo)farmState.bestCombo=loops;
       persistFarmState();
       return true;
     }

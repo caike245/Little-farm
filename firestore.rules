@@ -33,13 +33,17 @@ service cloud.firestore {
       allow list: if isPlayer() && request.query.limit != null && request.query.limit <= 50;
       allow create, update: if isFarmOwner(uid)
         && request.resource.data.keys().hasAll(['name', 'xp', 'coins', 'updatedAt'])
-        && request.resource.data.keys().hasOnly(['name', 'xp', 'coins', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'xp', 'coins', 'bestCombo', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 28
         && request.resource.data.xp is int && request.resource.data.xp >= 0
         && request.resource.data.xp <= 9007199254740991
         && request.resource.data.coins is int && request.resource.data.coins >= 0
         && request.resource.data.coins <= 9007199254740991
+        && (!('bestCombo' in request.resource.data)
+          || (request.resource.data.bestCombo is int
+            && request.resource.data.bestCombo >= 2
+            && request.resource.data.bestCombo <= 9007199254740991))
         && request.resource.data.updatedAt == request.time;
     }
     match /farmVisitScenes/{uid} {

@@ -51,6 +51,7 @@ function renderMissionDetails(){
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
     const normalizePendingYield=(plant,crop)=>Math.min(crop.maxHarvest,Math.max(0,Math.floor(Number(plant.pendingYield)||0)));
+    const normalizeBestCombo=value=>Number.isSafeInteger(value)&&value>=2?value:0;
     function normalizeFarmSave(saved){
       const ids=farmRegions.map(r=>r.id),unlocked=Array.isArray(saved.unlockedRegions)?saved.unlockedRegions.filter(id=>ids.includes(id)):[];
       if(!unlocked.includes("home"))unlocked.unshift("home");
@@ -96,7 +97,7 @@ function renderMissionDetails(){
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
         houseLevel:Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0))),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
-        xp,level:levelFromXp(xp),phase,
+        xp,bestCombo:normalizeBestCombo(saved.bestCombo),level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),
         phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,
         debrisRemaining,unlockedRegions:unlocked,

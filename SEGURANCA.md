@@ -4,9 +4,9 @@ Há dois problemas diferentes: impedir que alguém acesse a fazenda de outra con
 
 ## O que o jogo garante hoje
 
-- `farmSaves/{uid}` é um **backup pessoal**, não um registro confiável para competição. Apenas a conta que tem aquele UID pode ler ou atualizar o documento, com provedor permitido, formato válido e revisão crescente. Listar ou excluir saves pelo cliente não é permitido. Nenhuma coleção de carteira, recompensas verificadas ou ranking é gravável pelo navegador.
+- `farmSaves/{uid}` é um **backup pessoal**, não um registro confiável para competição. Apenas a conta que tem aquele UID pode ler ou atualizar o documento, com provedor permitido, formato válido e revisão crescente. Listar ou excluir saves pelo cliente não é permitido. Nenhuma coleção de carteira, recompensas verificadas ou ranking competitivo é gravável pelo navegador. No ranking casual cada conta só escreve seu próprio registro público.
 - As mudanças ficam no aparelho na hora. A nuvem agrupa alterações e compara revisões em transação antes de gravar. Se dois aparelhos têm versões diferentes, o jogo pede uma escolha em vez de somar os saldos ou substituir a versão mais nova silenciosamente.
-- Um navegador ou emulador sob controle do jogador não é fonte confiável para moedas, XP, inventário, fases nem tempo de crescimento. Login, minificação, bloqueio de emulador ou App Check não comprovam que esses números vêm de uma partida legítima. O ranking segue inativo. Nenhum prêmio, troca ou compra de valor real deve depender desse backup.
+- Um navegador ou emulador sob controle do jogador não é fonte confiável para moedas, XP, combos, inventário, fases nem tempo de crescimento. Login, minificação, bloqueio de emulador ou App Check não comprovam que esses números vêm de uma partida legítima. O ranking casual não comprova a legitimidade da pontuação. Nenhum prêmio, troca ou compra de valor real deve depender desse backup.
 
 ## Eliminar a confiança nos números do cliente
 

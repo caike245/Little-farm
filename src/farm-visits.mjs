@@ -1,8 +1,8 @@
 import {exportVisit,drawVisit} from "./farm-visit-scene.mjs?v=1";
 const copy={
-  "pt-BR":{title:"Visitar fazendas",rank:"Ranking",intro:"Veja a última versão sincronizada da fazenda de outros jogadores. A sua também fica visível após sincronizar.",guest:"Entre com Google para continuar.",close:"Fechar",list:"Explorar fazendas",loading:"Carregando…",empty:"Nenhuma fazenda sincronizada por enquanto.",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Essa fazenda não está mais disponível.",view:"Somente leitura · última versão sincronizada",name:"Fazenda",points:"XP",coins:"Moedas",casual:"Ranking casual, sem prêmios. Os dados são informados pelo jogo do jogador.",noRank:"Ainda não há pontuações."},
-  en:{title:"Visit farms",rank:"Ranking",intro:"See other players’ last synced farm. Your farm is also visible after syncing.",guest:"Sign in with Google to continue.",close:"Close",list:"Explore farms",loading:"Loading…",empty:"No synced farms yet.",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm is no longer available.",view:"Read only · last synced version",name:"Farm",points:"XP",coins:"Coins",casual:"Casual leaderboard, without prizes. Data is submitted by each player’s game.",noRank:"No scores yet."},
-  zh:{title:"拜访农场",rank:"排行榜",intro:"查看其他玩家最近同步的农场。您的农场同步后也会显示。",guest:"使用 Google 登录后继续。",close:"关闭",list:"浏览农场",loading:"加载中…",empty:"暂时没有同步的农场。",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"这个农场已不可用。",view:"只读 · 最近一次同步的版本",name:"农场",points:"经验",coins:"金币",casual:"休闲排行榜，不设奖励。数据由玩家游戏提交。",noRank:"暂无排名。"}
+  "pt-BR":{title:"Visitar fazendas",rank:"Ranking",intro:"Veja a última versão sincronizada da fazenda de outros jogadores. A sua também fica visível após sincronizar.",guest:"Entre com Google para continuar.",close:"Fechar",list:"Explorar fazendas",loading:"Carregando…",empty:"Nenhuma fazenda sincronizada por enquanto.",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Essa fazenda não está mais disponível.",view:"Somente leitura · última versão sincronizada",name:"Fazenda",points:"XP",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",casual:"Ranking casual, sem prêmios. Os dados são informados pelo jogo do jogador.",noRank:"Ainda não há pontuações."},
+  en:{title:"Visit farms",rank:"Ranking",intro:"See other players’ last synced farm. Your farm is also visible after syncing.",guest:"Sign in with Google to continue.",close:"Close",list:"Explore farms",loading:"Loading…",empty:"No synced farms yet.",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm is no longer available.",view:"Read only · last synced version",name:"Farm",points:"XP",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",casual:"Casual leaderboard, without prizes. Data is submitted by each player’s game.",noRank:"No scores yet."},
+  zh:{title:"拜访农场",rank:"排行榜",intro:"查看其他玩家最近同步的农场。您的农场同步后也会显示。",guest:"使用 Google 登录后继续。",close:"关闭",list:"浏览农场",loading:"加载中…",empty:"暂时没有同步的农场。",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"这个农场已不可用。",view:"只读 · 最近一次同步的版本",name:"农场",points:"经验",coins:"金币",combo:"最高连击",noCombo:"暂无连击记录。",casual:"休闲排行榜，不设奖励。数据由玩家游戏提交。",noRank:"暂无排名。"}
 };
 const t=k=>(copy[language]||copy["pt-BR"])[k];
 const add=(parent,tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el;};
@@ -61,17 +61,18 @@ export function mountFarmVisits({access,enabled}){
   }
   async function rank(field){
     const g=page(t("rank"));status.textContent=t("loading");
-    for(const [key,label] of [["xp","points"],["coins","coins"]]){
+    for(const [key,label] of [["xp","points"],["coins","coins"],["bestCombo","combo"]]){
       const button=btn(nav,label,()=>void rank(key));button.setAttribute("aria-pressed",String(field===key));
     }
     try{
       const found=rankCache.get(field)||await api.rank(field);if(!current(g))return;
-      rankCache.set(field,found);status.textContent=found.length?t("casual"):t("noRank");
+      rankCache.set(field,found);status.textContent=t(found.length?"casual":field==="bestCombo"?"noCombo":"noRank");
       const rows=add(body,"ol","farm-rank-rows");
       for(const row of found){
         const li=add(rows,"li"),name=add(li,"span");
         name.textContent=String(row.name||t("name")).slice(0,28);
-        add(li,"b").textContent=new Intl.NumberFormat(language).format(capped(row.score));
+        const score=new Intl.NumberFormat(language).format(capped(row.score));
+        add(li,"b").textContent=field==="bestCombo"?"×"+score:score;
       }
     }catch(e){if(current(g))status.textContent=err(e);}
   }
@@ -81,6 +82,7 @@ export function mountFarmVisits({access,enabled}){
     if(inflight.has(uid)){again.add(uid);return;}
     let scene=null;try{scene=exportVisit();}catch(_){}
     const rank={xp:capped(farmState.xp),coins:capped(farmState.coins)},name=nameOf(uid);
+    if(farmState.bestCombo>=2)rank.bestCombo=farmState.bestCombo;
     const previous=published.get(uid)||{},rankHash=JSON.stringify(rank);
     const patch={name,scene:scene!==previous.scene?scene:null,rank:rankHash!==previous.rank?rank:null};
     if(!patch.scene&&!patch.rank)return;

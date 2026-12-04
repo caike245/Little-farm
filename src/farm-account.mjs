@@ -1,9 +1,9 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=1";
-import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=4";
+import {mountFarmVisits} from "./farm-visits.mjs?v=2";
+import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=5";
 
 const text={
   "pt-BR":{
-    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu cenário, XP e moedas. Seu inventário, seu save completo e seu e-mail não são compartilhados. Continuar como convidado mantém a fazenda neste aparelho.",publicAccept:"Continuar online",publicGuest:"Jogar como convidado",
+    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu cenário, XP, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados. Continuar como convidado mantém a fazenda neste aparelho.",publicAccept:"Continuar online",publicGuest:"Jogar como convidado",
     account:"Conta da fazenda",login:"Entrar com Google",facebookLogin:"Entrar com Facebook",facebookLink:"Vincular Facebook",logout:"Sair da conta",sync:"Sincronizar agora",
     facebookLinked:"Facebook vinculado. As duas formas de entrar abrem a mesma fazenda.",
     facebookUnavailable:"O login pelo Facebook não está disponível agora. Sua fazenda continua salva.",
@@ -22,7 +22,7 @@ const text={
     local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
   },
   en:{
-    publicTitle:"How online play works",publicNote:"Signed-in players can see your scenery, XP and coins. Your inventory, full save and email are not shared. Guest play keeps your farm on this device.",publicAccept:"Continue online",publicGuest:"Play as guest",
+    publicTitle:"How online play works",publicNote:"Signed-in players can see your scenery, XP, coins and best combo. Your inventory, full save and email are not shared. Guest play keeps your farm on this device.",publicAccept:"Continue online",publicGuest:"Play as guest",
     account:"Farm account",login:"Sign in with Google",facebookLogin:"Sign in with Facebook",facebookLink:"Link Facebook",logout:"Sign out",sync:"Sync now",
     facebookLinked:"Facebook linked. Both sign-in methods now open the same farm.",
     facebookUnavailable:"Facebook sign-in is unavailable right now. Your farm is still safe.",
@@ -41,7 +41,7 @@ const text={
     local:"Could not save on this device. Keep the game open and try again."
   },
   zh:{
-    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的农场场景、经验和金币。背包、完整存档和电子邮件不会公开。访客模式仅在此设备保存。",publicAccept:"继续在线游戏",publicGuest:"以访客身份游戏",
+    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的农场场景、经验、金币和最高连击。背包、完整存档和电子邮件不会公开。访客模式仅在此设备保存。",publicAccept:"继续在线游戏",publicGuest:"以访客身份游戏",
     account:"农场账号",login:"使用 Google 登录",facebookLogin:"使用 Facebook 登录",facebookLink:"绑定 Facebook",logout:"退出账号",sync:"立即同步",
     facebookLinked:"Facebook 已绑定，两种登录方式都会打开同一个农场。",
     facebookUnavailable:"暂时无法使用 Facebook 登录，您的农场存档未受影响。",
@@ -250,11 +250,11 @@ async function attach(user){
   const uid=user.uid;
   if(visitsConfigured){
     try{
-      if(store.get("visit-notice-v1",uid)!=="accepted"){
+      if(store.get("visit-notice-v2",uid)!=="accepted"){
         const answer=await decide("publicTitle","publicNote",[["publicAccept","accept"],["publicGuest","guest"]]);
         if(op!==epoch)return;
         if(answer!=="accept"){await api.logout();return;}
-        store.set("visit-notice-v1","accepted",{uid,quiet:true});
+        store.set("visit-notice-v2","accepted",{uid,quiet:true});
       }
     }catch(_){
       if(op===epoch){attaching=false;setStatus("failed");}
