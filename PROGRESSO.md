@@ -96,3 +96,7 @@ Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontil
 ### Curvas das trilhas e canteiros
 
 Trilhas aproveitam as peças salvas e conectam somente as direções vizinhas compatíveis. Curvas arredondadas, cruzamentos e junções são montados automaticamente; uma ligação não cria sobras em direção à grama. Os canteiros ganharam tons naturais de madeira e terra para harmonizar com o campo pintado, e as copas podem passar do topo do canteiro sem perder o ponto de plantio.
+
+### Vida ambiente na fazenda
+
+Passarinhos visitam áreas abertas: chegam voando, pousam, dão alguns passos, bicam o chão e vão embora. Peixes saltam de vez em quando nos trechos de água visíveis e deixam pequenas ondas. Os animais não interceptam toques, não alteram o terreno ou o progresso e pausam no editor, no Match‑3 e com a redução de movimento ativada.

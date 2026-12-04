@@ -1447,5 +1447,9 @@
     for(const object of defaults)if(!occupiesGround(object)||placementRule(objectBox(object))==='fits')state.objects.push(object);
     selectedObjectId=null;hidePlacement();redraw();savePlantingPlotPositions();save();
   }
+  window.installFarmWildlife?.({
+    screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,
+    owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
+  });
   window.LittleFarmWorld={reserveBed,focusHouse:resetCamera,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();
