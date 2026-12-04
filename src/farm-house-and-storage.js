@@ -33,9 +33,9 @@ function getHarvestTarget(ref,cropId){
   if(!Number.isInteger(ref.plotIndex)||farmState.plots[ref.plotIndex]?.crop!==cropId)return null;
   return {list:farmState.plots,index:ref.plotIndex,field:false};
 }
-function storeHarvest(target,crop,quantity){
-  const count=Math.min(quantity,inventoryFree());
-  if(count<=0&&quantity>0)return {count:0,left:quantity};
+function storeHarvest(target,crop,quantity,limit=inventoryFree(),keepRemainder=false){
+  const count=Math.min(quantity,inventoryFree(),limit);
+  if(count<=0&&quantity>0&&!keepRemainder)return {count:0,left:quantity};
   const left=quantity-count,plant=target.list[target.index];
   if(count>0){
     farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;

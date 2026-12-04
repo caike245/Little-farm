@@ -12,6 +12,51 @@ function randomInitialBoard(){
       }
       return out;
     }
+    function randomHarvestBoard(){
+      const batch=pendingHarvest?.batch;
+      const weather=FarmMatchWeather.piece(matchWeatherKind);
+      const quotas=new Map([["bug",3]]);
+      if(weather)quotas.set(weather,3);
+      const fixed=new Map();
+      if(batch){
+        for(const crop of Object.keys(batch.goals))quotas.set(crop,2);
+        for(const type of ["scissors","gloves","package"])quotas.set(type,2);
+        // One safe, constructive move even with twenty different crops on an 8×8 board.
+        const remaining=Object.keys(batch.goals).filter(id=>FarmBatchHarvest.remaining(batch.goals,batch.progress,id)>0);
+        const goal=remaining[Math.floor(Math.random()*remaining.length)]||activeCropId;
+        const col=Math.floor(Math.random()*(SIZE-2));
+        const row=Math.floor(Math.random()*(SIZE-1));
+        fixed.set(at(row,col),goal);fixed.set(at(row,col+1),"scissors");
+        fixed.set(at(row,col+2),goal);fixed.set(at(row+1,col+1),goal);
+      }
+      for(const type of fixed.values())if(quotas.get(type)>0)quotas.set(type,quotas.get(type)-1);
+      const plan=[...quotas].flatMap(([type,n])=>Array.from({length:n},()=>type));
+      while(plan.length<SIZE*SIZE-fixed.size)plan.push(null);
+      for(let i=plan.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[plan[i],plan[j]]=[plan[j],plan[i]];}
+      const out=Array(SIZE*SIZE);
+      for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+        const i=at(r,c);
+        // Include any preset neighbors so random cells never make triples through the motif.
+        const kind=index=>out[index]?.type||fixed.get(index);
+        const fits=type=>{
+          for(const [step,backward,forward] of [[1,c,SIZE-c-1],[SIZE,r,SIZE-r-1]]){
+            if(backward>=2&&kind(i-step)===type&&kind(i-2*step)===type||
+               backward>=1&&forward>=1&&kind(i-step)===type&&kind(i+step)===type||
+               forward>=2&&kind(i+step)===type&&kind(i+2*step)===type)return false;
+          }
+          return true;
+        };
+        if(fixed.has(i)){out[i]=tile(fixed.get(i),"",false);continue;}
+        const index=plan.findIndex(type=>type===null||fits(type));
+        const forced=index<0?plan.shift():plan.splice(index,1)[0];
+        if(forced&&fits(forced)){out[i]=tile(forced,"",false);continue;}
+        let item,attempts=0;
+        do{item=tile();attempts++;}while(!fits(item.type)&&attempts<40);
+        out[i]=item;
+      }
+      return out;
+    }
+    function newPuzzleGrid(){return gameMode==="harvest"?randomHarvestBoard():randomInitialBoard();}
     function findMatches(){
       const cells = new Map();
       const addRun = (indices, direction) => {
@@ -42,12 +87,15 @@ function randomInitialBoard(){
     function playableMatch(matches){
       return matches.size>0&&(gameMode!=="harvest"||![...matches.keys()].some(i=>grid[i].type==="bug"));
     }
-    function hasAvailableMove(requiredType=null){
+    function harvestCropType(item){return item.type==="goldenCrop"?item.cropId||activeCropId:item.type;}
+    function hasAvailableMove(requiredType=null,forBatchGoal=false){
       for(let i=0;i<grid.length;i++){
         for(const j of [i+1, i+SIZE]){
           if(j>=grid.length || !adjacent(i,j)) continue;
           swapInGrid(i,j); const matches=findMatches();
-          const found=playableMatch(matches)&&(!requiredType||[...matches.keys()].some(index=>grid[index].type===requiredType));
+          const batch=forBatchGoal?pendingHarvest?.batch:null;
+          const found=playableMatch(matches)&&(!requiredType||[...matches.keys()].some(index=>grid[index].type===requiredType))&&
+            (!batch||[...matches.keys()].some(index=>FarmBatchHarvest.remaining(batch.goals,batch.progress,harvestCropType(grid[index]))>0));
           swapInGrid(i,j);
           if(found) return true;
         }
@@ -75,16 +123,27 @@ function randomInitialBoard(){
         }else GOAL=8+Math.min(6,pendingPlotClean);
       }
       else if(gameMode==="plant"){activePhase=11;activeTarget=null;activeKinds=PLANT_KINDS.slice();GOAL=recipeTotal();missionProgress={seed:0,soil:0,water:0,manure:0};}
-      else{activePhase=11;activeTarget=activeCropId;activeKinds=[activeCropId,"scissors","gloves","package","coin","bug"];GOAL=HARVEST_GOAL;missionProgress={};harvestBugHit=false;}
+      else{
+        activePhase=11;activeTarget=activeCropId;
+        const batch=pendingHarvest?.batch;
+        if(batch)batch.progress=FarmBatchHarvest.blank(batch.goals);
+        activeKinds=[...(batch?Object.keys(batch.goals):[activeCropId]),"scissors","gloves","package","coin","bug"];
+        GOAL=batch?Object.values(batch.goals).reduce((sum,value)=>sum+value,0):HARVEST_GOAL;
+        missionProgress={};harvestBugHit=false;
+      }
       matchWeatherKind=(gameMode==="harvest"&&pendingHarvest?.weather)||FarmWeather.kindAt(Date.now());
       puzzleScreen.dataset.matchWeather=matchWeatherKind;
       const weatherPiece=gameMode==="harvest"&&FarmMatchWeather.piece(matchWeatherKind);
+      const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       if(weatherPiece)activeKinds.push(weatherPiece);
       quitRun=false;
-      do{grid=randomInitialBoard();}
-      while(!hasAvailableMove(gameMode==="cleanup"?pendingCleanupDebris:null)||
-        (weatherPiece&&grid.filter(item=>item.type===weatherPiece).length<3));
-      selected=-1;moves=START_MOVES-(gameMode==="cleanup"&&pendingPlotClean!==null?Math.floor(pendingPlotClean/2):0);collected=0;busy=false;finished=false;
+      do{grid=newPuzzleGrid();}
+      while(findMatches().size||!hasAvailableMove(gameMode==="cleanup"?pendingCleanupDebris:null,!!batch)||
+        (weatherPiece&&grid.filter(item=>item.type===weatherPiece).length<3)||
+        (gameMode==="harvest"&&grid.filter(item=>item.type==="bug").length<3)||
+        (batch&&Object.keys(batch.goals).some(id=>!grid.some(item=>item.type===id))));
+      selected=-1;moves=START_MOVES-(gameMode==="cleanup"&&pendingPlotClean!==null?Math.floor(pendingPlotClean/2):0)+(batch?FarmBatchHarvest.addMoves(batch.goals):0);
+      collected=0;busy=false;finished=false;
       clearTimeout(comboTimer);comboTimer=null;if(comboAnimation){comboAnimation.cancel();comboAnimation=null;}document.getElementById("comboBanner").classList.remove("show");overlay.classList.remove("show");updateHud();render();setStatus("start");
     }
     function render(fallDistances=null){
@@ -292,7 +351,7 @@ function randomInitialBoard(){
         if(!resolved){finish(false,"bug");return;}
         if(missionComplete()){finish(true);return;}
         if(moves<=0){finish(false);return;}
-        if(!hasAvailableMove())shuffleBoard();
+        if(!hasAvailableMove(null,gameMode==="harvest"&&!!pendingHarvest?.batch))shuffleBoard();
         else setStatus("continue");
       }catch(error){
         console.error("Match-3 move failed",error);
@@ -437,7 +496,10 @@ function randomInitialBoard(){
             if(relevant){collected++;if(pendingPlotClean===null&&!pendingCleanupDebris){farmState.debrisRemaining[item.type]=Math.max(0,(farmState.debrisRemaining[item.type]||0)-1);farmState.phaseProgress=Math.min(farmState.phaseGoal,(Number(farmState.phaseProgress)||0)+1);}}
           }else if(gameMode==="plant"&&Object.hasOwn(PLANT_RECIPE,item.type)){
             missionProgress[item.type]=Math.min(PLANT_RECIPE[item.type],(missionProgress[item.type]||0)+1);collected=Object.keys(PLANT_RECIPE).reduce((sum,key)=>sum+(missionProgress[key]||0),0);
-           }else if(gameMode==="harvest"&&(item.type===activeCropId||item.type==="goldenCrop")){collected=Math.min(HARVEST_GOAL,collected+1);}
+          }else if(gameMode==="harvest"){
+            const batch=pendingHarvest?.batch,type=harvestCropType(item);
+            if(batch?FarmBatchHarvest.record(batch,type):type===activeCropId)collected=Math.min(GOAL,collected+1);
+          }
           if(collected>before)flySprite(boardButtons[i],gameMode==="plant"?document.querySelector('#missionDetail [data-kind="'+item.type+'"]'):goalIcon,tileSpriteUri(item));
           if(boardButtons[i])boardButtons[i].classList.add("clearing");
         }
@@ -470,16 +532,18 @@ function randomInitialBoard(){
       return true;
     }
     function shuffleBoard(){
+      const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
+      const valid=()=>!findMatches().size&&hasAvailableMove(null,!!batch);
       const pieces=grid.slice();
       for(let i=pieces.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieces[i],pieces[j]]=[pieces[j],pieces[i]];}
       grid=pieces;
       let guard=0;
-      while((findMatches().size||!hasAvailableMove())&&guard<80){
+      while(!valid()&&guard<(batch?20:80)){
         for(let i=grid.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[grid[i],grid[j]]=[grid[j],grid[i]];}
         guard++;
       }
-      if(gameMode==="harvest"&&(findMatches().size||!hasAvailableMove())){
-        do{grid=randomInitialBoard();}while(findMatches().size||!hasAvailableMove());
+      if(gameMode==="harvest"&&!valid()){
+        do{grid=newPuzzleGrid();}while(!valid());
       }
       render();setStatus("noMoves");
     }
@@ -534,6 +598,17 @@ function randomInitialBoard(){
         }else{
           won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;
         }
+      }else if(gameMode==="harvest"&&pendingHarvest?.batch){
+        const batch=pendingHarvest.batch;
+        const result=won&&missionComplete()?putBatchHarvest(batch.entries):null;
+        if(result){
+          resultTitle=FarmBatchHarvest.text("done",language);resultText=batchHarvestMessage(result);
+          FarmMissionState.record("match");rewardXp=20+6*(Object.keys(batch.goals).length-1);grantFarmXp(rewardXp);saveFarmState();
+        }else{
+          const hadWin=won;won=false;resultWon=false;
+          resultTitle=reason==="bug"?GAME_COPY[language].bugLossTitle:GAME_COPY[language].movesLossTitle;
+          resultText=reason==="bug"?GAME_COPY[language].bugLossText:hadWin?FarmBatchHarvest.text("changed",language):GAME_COPY[language].movesLossText;
+        }
       }else if(gameMode==="harvest"){
         const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
         const target=won&&crop?getHarvestTarget(pendingHarvest,crop.id):null;
@@ -557,7 +632,7 @@ function randomInitialBoard(){
           resultText=target?houseText("full"):(reason==="bug"?GAME_COPY[language].bugLossText:GAME_COPY[language].movesLossText);
         }
       }
-      farmReward=won?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
+      farmReward=won&&!pendingHarvest?.batch?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
       const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won;
       rewardEl.replaceChildren();
       if(won){

@@ -178,6 +178,62 @@ function startCurrentPhase(){
       if(!Number.isInteger(index)||!farmState.clearedPlots[index]||farmState.plots[index])return;
       beginFarmPuzzle("plant",cropId,index);
     }
+    function readyHarvestEntries(now=Date.now()){
+      const entries=[];
+      const take=(plant,ref)=>{
+        const crop=plant&&CROP_BY_ID[plant.crop];if(!crop)return;
+        if(plant.pendingYield||now>=FarmWeather.growth(plant,crop,now).readyAt)
+          entries.push({...ref,crop:crop.id,plant,remaining:!!plant.pendingYield});
+      };
+      farmState.plots.forEach((plot,plotIndex)=>{if(farmState.clearedPlots[plotIndex])take(plot,{plotIndex});});
+      for(const plant of farmState.fieldCrops||[])take(plant,{fieldId:plant.id});
+      return entries;
+    }
+    function refreshHarvestAll(){
+      if(typeof FarmHarvestBatchUI==="undefined")return;
+      const count=farmState.phase>CLEANUP_PHASES?readyHarvestEntries().length:0;
+      FarmHarvestBatchUI.syncFarm(count);
+    }
+    function putBatchHarvest(entries){
+      if(!inventoryFree())return null;
+      const preparations=[];
+      for(const entry of entries){
+        const crop=CROP_BY_ID[entry.crop],target=getHarvestTarget(entry,entry.crop);
+        if(!crop||target?.list[target.index]!==entry.plant)return null;
+        const raw=entry.plant.pendingYield||crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+        const quantity=entry.plant.pendingYield?raw:FarmWeather.adjustedYield(raw,FarmWeather.growth(entry.plant,crop).production);
+        preparations.push({entry,crop,quantity});
+      }
+      const allowance=FarmBatchHarvest.allocate(preparations,inventoryFree());
+      let stored=0,left=0;
+      preparations.forEach(({entry,crop,quantity},i)=>{
+        const target=getHarvestTarget(entry,crop.id);
+        const result=storeHarvest(target,crop,quantity,allowance[i],true);
+        stored+=result.count;left+=result.left;
+      });
+      return {stored,left};
+    }
+    function batchHarvestMessage({stored,left}){
+      return stored||left?FarmBatchHarvest.text("stored",language,{n:stored})+
+        (left?" · "+FarmBatchHarvest.text("left",language,{n:left}):""):FarmBatchHarvest.text("zero",language);
+    }
+    function startHarvestAll(){
+      if(!window.LittleFarmCanPlay?.()||farmState.phase<=CLEANUP_PHASES||farmScreen.classList.contains("screen-hidden")
+        ||farmScreen.classList.contains("is-world-editing")||document.querySelector("dialog[open],#overlay.show"))return false;
+      const entries=readyHarvestEntries();if(entries.length<2)return false;
+      if(!inventoryFree()){showFarmToast(houseText("full"));openInventory();return false;}
+      const goals=FarmBatchHarvest.goals(entries),kinds=Object.keys(goals);
+      if(!kinds.length){
+        const result=putBatchHarvest(entries);
+        if(result){saveFarmState();showFarmToast(batchHarvestMessage(result));}
+        return !!result;
+      }
+      closeOtherMenus();
+      gameMode="harvest";activeCropId=kinds[0];pendingPlant=null;pendingCleanupDebris=null;pendingPlotClean=null;
+      pendingHarvest={weather:FarmWeather.kindAt(Date.now()),batch:{entries,goals,progress:FarmBatchHarvest.blank(goals)}};
+      farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
+      createBoard();startMusic();return true;
+    }
     function startHarvestRun(index,cropId){
       const crop=CROP_BY_ID[cropId],target=getHarvestTarget(typeof index==="object"?index:{plotIndex:index},cropId);
       if(!crop||!target)return;

@@ -15,17 +15,20 @@ const FarmMatchWeather=(()=>{
     const kind=Object.keys(kinds).find(key=>kinds[key]===type);
     return kind?info(kind,language)[1]:null;
   }
-  const weatherShare=.14,rareFrom=.98;
+  const weatherShare=.14,pestChance=.04,coinChance=.015;
+  const pestFrom=1-pestChance,rareFrom=pestFrom-coinChance;
+  const rareHarvest=roll=>roll>=pestFrom?"bug":roll>=rareFrom?"coin":null;
   function rollHarvest(roll,crop,kind){
-    // Rare coins and pests retain their existing odds. Weather takes space from ordinary pieces.
-    if(roll>=rareFrom)return roll<.995?"coin":"bug";
+    // Weather and pests take space from ordinary pieces, not coins.
+    const rare=rareHarvest(roll);
+    if(rare)return rare;
     const extra=piece(kind);
     if(extra&&roll<weatherShare)return extra;
-    const ordinary=extra?(roll-weatherShare)*rareFrom/(rareFrom-weatherShare):roll;
+    const ordinary=extra?(roll-weatherShare)*.98/(rareFrom-weatherShare):roll*.98/rareFrom;
     if(ordinary<.44)return crop;
     if(ordinary<.64)return "scissors";
     if(ordinary<.81)return "gloves";
     return "package";
   }
-  return Object.freeze({piece,sprite,info,label,tip:language=>lang(language).tip,rollHarvest});
+  return Object.freeze({piece,sprite,info,label,tip:language=>lang(language).tip,pestChance,coinChance,weatherShare,rareHarvest,rollHarvest});
 })();

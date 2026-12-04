@@ -252,6 +252,14 @@
   terrainLayer.append(terrainCanvas);
   const terrainContext=terrainCanvas.getContext('2d');
   const paintFarmTerrain=FarmTerrainPainter.create(terrainContext,scheduleTerrainDraw);
+  const riverEffects=FarmTerrainPainter.createRiverEffects(terrainLayer);
+  const riverWeather=()=>screen.classList.contains('is-world-editing')?'sun':screen.dataset.weather||'sun';
+  let riverMaterial='sun';
+  new MutationObserver(()=>{
+    const next=riverWeather(),material=next==='snow'||next==='heat'?next:'sun';
+    if(material===riverMaterial)return;
+    riverMaterial=material;scheduleTerrainDraw();
+  }).observe(screen,{attributes:true,attributeFilter:['class','data-weather']});
   let lastTerrainZoom=null,terrainRaf=0;
   function scheduleTerrainDraw(){
     if(terrainRaf)return;
@@ -751,7 +759,7 @@
     terrainContext.imageSmoothingEnabled=true;
     terrainContext.setTransform(width/COLS,0,0,height/ROWS,0,0);
     terrainContext.clearRect(0,0,COLS,ROWS);
-    paintFarmTerrain(state);
+    paintFarmTerrain(state,riverWeather(),riverEffects);
   }
   function renderObjects() {
     objectLayer.replaceChildren();cleanupLayer.replaceChildren();

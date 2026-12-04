@@ -4,7 +4,7 @@ function tileSpriteUri(item){
       const weatherArt=FarmMatchWeather.sprite(item.type);if(weatherArt)return weatherArt;
       if(EXTRA_SPRITES[item.type])return EXTRA_SPRITES[item.type];
       if(item.type==="goldenCrop")return cropRasterSprite(item.cropId||activeCropId,"produce",true);
-      if(item.type===activeCropId)return cropRasterSprite(activeCropId,"produce",item.golden);
+      if(Object.hasOwn(CROP_BY_ID,item.type))return cropRasterSprite(item.type,"produce",item.golden);
       return farmRasterSprite(item.type);
     }
     function tileLabel(itemOrType){
@@ -16,7 +16,7 @@ function tileSpriteUri(item){
       if(type==="gloves")return language==="en"?"Gardening gloves":language==="zh"?"园艺手套":"Luvas";
       if(type==="package")return language==="en"?"Clear produce bag":language==="zh"?"透明包装袋":"Embalagem";
       if(type==="coin")return language==="en"?"Coin":language==="zh"?"金币":"Moeda";
-      return type===activeCropId?cropName(activeCropId):GAME_COPY[language].typeNames[type]||type;
+      return Object.hasOwn(CROP_BY_ID,type)?cropName(type):GAME_COPY[language].typeNames[type]||type;
     }
 
     function setStatus(key){ statusKey=key;statusEl.textContent = t(key); }

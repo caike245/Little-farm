@@ -1,0 +1,127 @@
+#farmScreen .farm-harvest-batch-button {
+  position:absolute;
+  z-index:71;
+  top:calc(var(--profile-top) + 54px);
+  right:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:44px;
+  max-width:140px;
+  padding:4px 7px;
+  border:1px solid #eac785;
+  border-radius:11px;
+  background:linear-gradient(#5c7d47,#334d36);
+  box-shadow:inset 0 1px #f3e3a64f,0 2px #233a26,0 4px 7px #12221865;
+  color:#fff4c8;
+  font:850 clamp(11px,3.4cqw,14px)/1 system-ui,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#farmScreen .farm-harvest-batch-button:focus-visible,
+#puzzleScreen .farm-batch-goals-open:focus-visible { outline:2px solid #ffedaf;outline-offset:2px }
+#farmScreen .farm-harvest-batch-button[hidden],
+#farmScreen.is-world-editing .farm-harvest-batch-button,
+body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show,#overlay.show,.farm-guided-tutorial) #farmScreen .farm-harvest-batch-button {
+  display:none!important;
+}
+.farm-batch-icon { width:24px;height:24px;object-fit:contain;pointer-events:none }
+.farm-batch-ready-count {
+  display:grid;place-content:center;
+  min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;
+  background:#edca87;color:#332419;border:1px solid #aa8748;border-radius:7px;
+  font:850 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+#farmScreen.farm-batch-ready:not(.is-world-editing) .farm-weather-badge { max-width:calc(100% - 164px) }
+#farmScreen.farm-batch-ready .farm-weather-copy { min-width:0 }
+#farmScreen.farm-batch-ready .farm-weather-effect { overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+
+#puzzleScreen .farm-batch-goals-bar {
+  position:absolute;
+  z-index:16;
+  left:5.5%;
+  top:23.55%;
+  width:53%;
+  height:4.17%;
+  display:flex;
+  align-items:stretch;
+  gap:2px;
+  box-sizing:border-box;
+  padding:2px;
+  border:1px solid #f2cc82;
+  border-radius:8px;
+  background:linear-gradient(#fceac3,#dab179);
+  box-shadow:0 2px #8c5a30;
+  color:#4a321d;
+}
+#puzzleScreen .farm-batch-goals-bar[hidden],
+#puzzleScreen.app.has-batch-goals #missionDetail { display:none!important }
+#puzzleScreen.has-batch-goals .match-weather-badge { max-width:33%;max-height:4%;top:23.9%;right:6.5% }
+.farm-batch-goals-strip {
+  flex:1;
+  display:flex;
+  min-width:0;
+  align-items:stretch;
+  gap:3px;
+  margin:0;padding:0;
+  list-style:none;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  touch-action:pan-x;
+}
+.farm-batch-goals-strip::-webkit-scrollbar { display:none }
+.farm-batch-goal-chip {
+  display:flex;flex:none;align-items:center;gap:2px;
+  padding:1px 3px;
+  border:1px solid #9d713e;border-radius:5px;
+  background:#614226;color:#fff2ca;
+  font:850 clamp(8px,2.55cqw,12px)/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.farm-batch-goal-chip.is-complete { border-color:#b4cc79;background:#46653c;color:#f4ffd5 }
+.farm-batch-goal-chip img,.farm-batch-goals-icon {
+  width:clamp(10px,4cqw,18px);
+  height:min(100%,18px);
+  object-fit:contain;
+  pointer-events:none;
+}
+#puzzleScreen .farm-batch-goals-open {
+  display:flex;align-items:center;justify-content:center;gap:2px;
+  padding:0 4px;flex:none;
+  border:1px solid #876b3e;border-radius:5px;
+  background:linear-gradient(#55734a,#38533c);
+  color:#fff6d3;
+  font:850 clamp(8px,2.5cqw,11px)/1 system-ui,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.farm-batch-goals-dialog {
+  width:min(380px,calc(100% - 26px));max-width:none;
+  padding:0;overflow:visible;border:0;background:none;
+}
+.farm-batch-goals-dialog::backdrop { background:#11281dcc;backdrop-filter:blur(4px) }
+.farm-batch-goals-dialog .farm-batch-goals-card { width:100%;box-sizing:border-box;max-height:calc(100dvh - 30px) }
+.farm-batch-goals-dialog .seed-shop-close { display:grid;place-items:center;padding:0;cursor:pointer }
+.farm-batch-goals-list { display:grid;gap:5px;padding:0;margin:0;list-style:none }
+.farm-batch-goal-row {
+  display:grid;
+  grid-template-columns:28px minmax(0,1fr) auto;
+  column-gap:8px;align-items:center;
+  padding:5px 8px;
+  border:1px solid #c5a168;border-radius:9px;
+  background:linear-gradient(#fff5d7,#efd4a5);
+  font:750 13px/1.15 system-ui,sans-serif;color:#50351d;
+}
+.farm-batch-goal-row img { grid-row:span 2;width:28px;height:28px;object-fit:contain }
+.farm-batch-goal-row.is-complete { border-color:#96a85c;background:linear-gradient(#f3f5d3,#dbe9ad) }
+.farm-batch-goal-name { overflow-wrap:anywhere }
+.farm-batch-goal-row .farm-batch-goal-count { font-variant-numeric:tabular-nums;text-align:right }
+.farm-batch-goal-meter {
+  grid-column:2/-1;width:100%;height:6px;appearance:none;border:0;border-radius:9px;
+  background:#d8b685;accent-color:#628347;
+}
+.farm-batch-goal-meter::-webkit-progress-bar { background:#d8b685;border-radius:9px }
+.farm-batch-goal-meter::-webkit-progress-value { background:#6d954b;border-radius:9px }
+.farm-batch-goal-meter::-moz-progress-bar { background:#6d954b;border-radius:9px }

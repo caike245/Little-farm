@@ -18,6 +18,7 @@ function renderCleanupScene(){
       window.updateFarmEditorAvailability?.();
       window.updateFreeFieldCrops?.();
       window.renderFarmHouse?.();
+      refreshHarvestAll();
     }
     function showFarmToast(message){
       const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");
@@ -34,15 +35,20 @@ function renderCleanupScene(){
       updateProgressHud();
       goalCurrentEl.textContent="×"+Math.max(0,GOAL-collected);document.getElementById("goalTotal").textContent="";goalProgressEl.style.width=Math.min(100,collected/GOAL*100)+"%";movesEl.textContent=moves;
       document.querySelector(".goal-label").textContent=GAME_COPY[language].mission;
-      document.querySelector(".goal-count").setAttribute("aria-label",phaseGoalText()+": "+Math.min(collected,GOAL)+"/"+GOAL);
       document.getElementById("phaseChip").textContent=gameMode==="cleanup"&&pendingPlotClean!==null?(language==="en"?"Bed cleanup · ":language==="zh"?"菜床清理 · ":"Limpeza · Canteiro ")+(pendingPlotClean+1):gameMode==="plant"?GAME_COPY[language].plant+" · "+cropName(activeCropId):gameMode==="harvest"?GAME_COPY[language].harvest+" · "+cropName(activeCropId):cleanupText("phase")+" "+activePhase;
       puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
       puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
-      const goalKey=gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
+      puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
+      document.querySelector(".goal-count").setAttribute("aria-label",(batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
+      if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
+      const goalKey=batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
-        if(gameMode==="plant"||gameMode==="harvest"){
+        if(batch){
+          goalIcon.innerHTML=farmSprite("inventory","farm-ui-sprite");
+        }else if(gameMode==="plant"||gameMode==="harvest"){
           goalIcon.innerHTML='<span class="produce-icon"></span>';
           goalIcon.firstElementChild.style.backgroundImage='url("'+(gameMode==="plant"?seedPacketSprite(activeCropId):cropRasterSprite(activeCropId,"produce"))+'")';
           goalIcon.firstElementChild.style.backgroundPosition="center";goalIcon.firstElementChild.style.backgroundSize="contain";goalIcon.firstElementChild.style.backgroundRepeat="no-repeat";
@@ -57,6 +63,7 @@ function renderCleanupScene(){
         }
       }
       renderMissionDetails();
+      if(typeof FarmHarvestBatchUI!=="undefined")FarmHarvestBatchUI.syncPuzzle(batch?.goals||null,batch?.progress||null);
       const moveChip = document.getElementById("moveChip");
       moveChip.classList.toggle("is-low", moves <= 5);
       moveChip.setAttribute("aria-label", MOBILE_COPY[language].moves + ": " + moves);

@@ -9,10 +9,11 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   const smooth=t=>t*t*(3-2*t);
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const actors=[];
-  const dayKinds=['fish','bird','dragonfly'],nightKinds=['owl','firefly'];
+  const dayKinds=['fish','bird','dragonfly'],dryDayKinds=['bird'],nightKinds=['owl','firefly'];
+  const riverLiquid=()=>screen.dataset.weather!=='snow'&&screen.dataset.weather!=='heat';
   const due={};
   const loginGate=document.getElementById('farmLoginGate');
-  let timeout=0,raf=0,lastScene,lastNight;
+  let timeout=0,raf=0,lastScene,lastNight,lastLiquid;
   const night=()=>screen.classList.contains('is-night');
   const playing=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
     !screen.hidden&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
@@ -63,7 +64,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       ring.style.opacity=age<0||p===1?'0':String((1-p)*.88);
       ring.style.transform='translate(-50%,-50%) scale('+lerp(.45,1.5,p)+')';
     };
-    actors.push({start:now,end:now+duration+760,elements:[el,departure,landing],step(age){
+    actors.push({aquatic:true,start:now,end:now+duration+760,elements:[el,departure,landing],step(age){
       const p=clamp(age/duration,0,1);
       position(el,lerp(start,end,p),y-4*p*(1-p)*rise,map);
       art.style.transform='scaleX('+dir+') rotate('+lerp(-51,58,p)+'deg)';
@@ -147,7 +148,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       const art=node('farm-wildlife-dragonfly-art',el);
       const start=now+i*rand(470,740),duration=rand(7200,10100),period=rand(2200,3100);
       el.style.opacity='0';
-      actors.push({start,end:start+duration,elements:[el],step(age){
+      actors.push({aquatic:true,start,end:start+duration,elements:[el],step(age){
         if(age<0)return;
         const angle=age/period*2*Math.PI+i*2.2,wave=Math.sin(angle),p=(wave+1)/2;
         const linked=a!==b;
@@ -229,7 +230,16 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   }
   function wake(now=performance.now()){
     if(!playing())return stop();
-    const map=scene(),dark=night(),kinds=dark?nightKinds:dayKinds;
+    const map=scene(),dark=night(),liquid=riverLiquid(),kinds=dark?nightKinds:liquid?dayKinds:dryDayKinds;
+    if(lastLiquid!==liquid){
+      lastLiquid=liquid;
+      if(!liquid)for(let i=actors.length-1;i>=0;i--){
+        if(!actors[i].aquatic)continue;
+        for(const el of actors[i].elements)el.remove();
+        actors.splice(i,1);
+      }
+      else if(!dark)for(const kind of ['fish','dragonfly'])due[kind]=now+rand(breed[kind][3],breed[kind][4]);
+    }
     if(lastScene!==map||lastNight!==dark){
       clearActors();lastScene=map;lastNight=dark;
       layer.style.setProperty('--wild-cols',String(map.cols));
@@ -262,10 +272,13 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       // Remove actors from the previous light phase even when no frame is scheduled.
       stop();wake();return;
     }
+    if(lastLiquid!==riverLiquid()){
+      clearTimeout(timeout);cancelAnimationFrame(raf);timeout=raf=0;
+    }
     if(!timeout&&!raf)wake();
   }
   const observer=new MutationObserver(sync);
-  observer.observe(screen,{attributes:true,attributeFilter:['class','hidden']});
+  observer.observe(screen,{attributes:true,attributeFilter:['class','hidden','data-weather']});
   if(loginGate)observer.observe(loginGate,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);

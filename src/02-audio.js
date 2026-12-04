@@ -80,7 +80,9 @@ function pauseAudioForBackground(){
         if(chance<.22)return "soil";if(chance<.40)return "seed";if(chance<.55)return "water";if(chance<.68)return "manure";if(chance<.80)return "hoe";if(chance<.92)return "worm";return "pebble";
       }
       if(gameMode==="harvest"){
-        return FarmMatchWeather.rollHarvest(chance,activeCropId,matchWeatherKind);
+        const batch=pendingHarvest?.batch;
+        return batch?FarmBatchHarvest.roll(chance,matchWeatherKind,batch.goals,batch.progress):
+          FarmMatchWeather.rollHarvest(chance,activeCropId,matchWeatherKind);
       }
       const pool=activeKinds.length?activeKinds:debrisKinds;return pool[Math.floor(Math.random()*pool.length)];
     };
@@ -88,9 +90,10 @@ function pauseAudioForBackground(){
     const colOf = i => i % SIZE;
     const at = (r,c) => r * SIZE + c;
     const inBounds = (r,c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
-    const tile = (type = randomKind(), special = "") => {
-      const golden=gameMode==="harvest"&&type===activeCropId&&Math.random()<.05;
-      return {type:golden?"goldenCrop":type,cropId:golden?activeCropId:null,special,golden};
+    const tile = (type = randomKind(), special = "", allowGold = true) => {
+      const batch=pendingHarvest?.batch;
+      const golden=allowGold&&gameMode==="harvest"&&(batch?Object.hasOwn(batch.goals,type):type===activeCropId)&&Math.random()<.05;
+      return {type:golden?"goldenCrop":type,cropId:golden?type:null,special,golden};
     };
     
     

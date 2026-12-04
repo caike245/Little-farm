@@ -1,0 +1,33 @@
+/* Effects share the tile-map viewBox and move with the farm camera. The clip uses the same
+   connected-water geometry as the raster painter, so ripples don't draw on the bank. */
+#farmScreen .farm-river-effects {
+  position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;display:none;
+}
+#farmScreen.has-farm-weather:is([data-weather="wind"],[data-weather="rain"]) .farm-river-effects:not([hidden]) { display:block }
+#farmScreen .farm-river-wind,#farmScreen .farm-river-rain { display:none }
+#farmScreen[data-weather="wind"] .farm-river-wind,#farmScreen[data-weather="rain"] .farm-river-rain { display:block }
+#farmScreen[data-weather="wind"] .farm-river-flow { animation:farm-river-wind 1.45s linear infinite }
+#farmScreen[data-weather="rain"] .farm-river-rings { animation:farm-river-rings 1.32s ease-out infinite }
+#farmScreen[data-weather="rain"] .farm-river-drop { opacity:0;animation:farm-river-drop 1.32s linear infinite }
+#farmScreen[data-weather="rain"] .farm-river-rain-phase-1 { animation-delay:-.56s }
+#farmScreen[data-weather="rain"] .farm-river-rain-phase-2 { animation-delay:-.92s }
+@keyframes farm-river-wind {
+  from { transform:translate(0,-.10px);opacity:.55 }
+  48% { opacity:.94 }
+  to { transform:translate(1.12px,.12px);opacity:.50 }
+}
+@keyframes farm-river-rings {
+  0%,27% { opacity:0;transform:scale(.15) }
+  31% { opacity:.92 }
+  85%,100% { opacity:0;transform:scale(1.05) }
+}
+@keyframes farm-river-drop {
+  0%,10% { opacity:0;transform:translate(.1px,-.2px) }
+  15% { opacity:.9 }
+  27% { opacity:.45;transform:translate(0,.17px) }
+  28%,100% { opacity:0 }
+}
+@media (prefers-reduced-motion:reduce) {
+  #farmScreen .farm-river-effects :is(.farm-river-flow,.farm-river-rings,.farm-river-drop) { animation:none!important }
+  #farmScreen .farm-river-rings { opacity:.48 }
+}
