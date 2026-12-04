@@ -537,7 +537,7 @@ function randomInitialBoard(){
         const reward=farmReward;farmReward=null;
         const plot=reward.fieldId?document.querySelector('.farm-field-crop[data-field-crop-id="'+CSS.escape(reward.fieldId)+'"]'):document.querySelector('.plant-plot[data-index="'+reward.index+'"]');
         if(plot){
-          const plant=plot.querySelector(".crop-sprout");
+          const plant=plot.querySelector(".plot-crop-art:not([hidden]),.farm-field-crop-art");
           if(reward.mode==="plant"&&plant)plant.animate([{transform:"scale(.15)",opacity:0},{transform:"scale(1.1)",opacity:1},{transform:"scale(1)"}],650);
           if(reward.mode==="cleanup"){
             const pile=document.createElement("img");pile.src=EXTRA_SPRITES["trash-pile"];pile.alt="";

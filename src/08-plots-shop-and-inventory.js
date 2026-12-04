@@ -12,26 +12,24 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function sellProduce(cropId,requested){const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+earned+" 🪙");}
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
-    let seedPickerFieldPoint=null;
     function closeOtherMenus(exceptId){
       for(const id of ["seedShop","seedPicker","farmInventory","settingsOverlay"]){
         if(id!==exceptId)document.getElementById(id)?.classList.remove("show");
       }
-      if(exceptId!=="seedPicker"){seedPickerPlotIndex=null;seedPickerFieldPoint=null;}
+      if(exceptId!=="seedPicker")seedPickerPlotIndex=null;
     }
     function openSeedPicker(index){
-      seedPickerPlotIndex=index;seedPickerFieldPoint=null;showSeedPicker();
+      seedPickerPlotIndex=index;showSeedPicker();
     }
-    function openFieldSeedPicker(point){seedPickerPlotIndex=null;seedPickerFieldPoint={x:point.x,y:point.y};showSeedPicker();}
     function showSeedPicker(){
       const copy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"],modal=document.getElementById("seedPicker"),list=document.getElementById("seedPickerList");
       document.getElementById("seedPickerTitle").textContent=copy.picker;list.replaceChildren();
       const owned=CROP_CATALOG.filter(crop=>(farmState.seeds[crop.id]||0)>0);
       if(!owned.length){const empty=document.createElement("p");empty.className="seed-empty-note";empty.textContent=copy.empty;list.appendChild(empty);}
-      for(const crop of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=cropName(crop.id);const count=document.createElement("span");count.textContent="× "+farmState.seeds[crop.id];button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerFieldPoint?{...seedPickerFieldPoint}:seedPickerPlotIndex;seedPickerPlotIndex=null;seedPickerFieldPoint=null;modal.classList.remove("show");selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();startPlantingRun(target,crop.id);});list.appendChild(button);}
+      for(const crop of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=cropName(crop.id);const count=document.createElement("span");count.textContent="× "+farmState.seeds[crop.id];button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerPlotIndex;seedPickerPlotIndex=null;modal.classList.remove("show");selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();startPlantingRun(target,crop.id);});list.appendChild(button);}
       closeOtherMenus("seedPicker");modal.classList.add("show");
     }
-    function closeSeedPicker(){document.getElementById("seedPicker").classList.remove("show");seedPickerPlotIndex=null;seedPickerFieldPoint=null;}
+    function closeSeedPicker(){document.getElementById("seedPicker").classList.remove("show");seedPickerPlotIndex=null;}
     function renderInventory(){
       const copy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"],list=document.getElementById("inventorySeedList"),owned=CROP_CATALOG.filter(crop=>(farmState.seeds[crop.id]||0)>0),total=Object.values(farmState.seeds).reduce((a,b)=>a+(Number(b)||0),0),planted=farmState.plots.filter(Boolean).length+(farmState.fieldCrops||[]).length;
       document.getElementById("inventoryTitle").textContent=copy.inventory;document.getElementById("inventorySummary").textContent=copy.total+": "+total+"  ·  "+copy.coins+": "+farmState.coins+"  ·  "+copy.planted+": "+planted;list.replaceChildren();
@@ -157,7 +155,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         const reward=farmReward;farmReward=null;
         const plot=reward.fieldId?document.querySelector('.farm-field-crop[data-field-crop-id="'+CSS.escape(reward.fieldId)+'"]'):document.querySelector('.plant-plot[data-index="'+reward.index+'"]');
         if(plot){
-          const plant=plot.querySelector(".crop-sprout,.farm-field-crop-art");
+          const plant=plot.querySelector(".plot-crop-art:not([hidden]),.farm-field-crop-art");
           if(reward.mode==="plant"&&plant)plant.animate([{transform:"scale(.15)",opacity:0},{transform:"scale(1.1)",opacity:1},{transform:"scale(1)"}],650);
           if(reward.mode==="cleanup"){
             const pile=document.createElement("img");pile.src=EXTRA_SPRITES["trash-pile"];pile.alt="";

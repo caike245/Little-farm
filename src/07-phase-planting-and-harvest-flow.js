@@ -53,41 +53,20 @@ function startCurrentPhase(){
       }
     }
     window.updateFreeFieldCrops=updateFreeFieldCrops;
-    function isPlantableLocation(x,y,clientX,clientY){
-      if(x<1||x>99||y<1||y>99)return false;
-      const scene=window.LittleFarmWorld?.getState?.();
-      if(!scene)return false;
-      const col=Math.min(5,Math.floor(x*6/100)),row=Math.min(8,Math.floor(y*9/100)),tile=scene.tiles[row*6+col];
-      if(!["grass_a","grass_b","grass_clover","grass_flower","soil"].includes(tile))return false;
-      const world=document.querySelector(".farm-sprite-world"),rect=(world||farmScreen).getBoundingClientRect();
-      const px=rect.left+rect.width*x/100,py=rect.top+rect.height*y/100;
-      const hitX=Number.isFinite(clientX)?clientX:px,hitY=Number.isFinite(clientY)?clientY:py;
-      const blockedSelectors="#farmScreen .farm-header,#farmScreen .farm-brand,#farmScreen .player-badge,#farmScreen #farmCoinPill,#farmScreen #clearedFarmTitle,#farmScreen #farmZoneProgress,#farmScreen #farmInventoryButton,#farmScreen #startGameButton,#farmScreen #farmSettingsButton,#farmScreen #phaseTrailSign,#farmScreen .farm-site,#farmScreen #plantingGrid,#farmScreen .world-editor-toggle,#farmScreen .world-editor-panel,#farmScreen .ground-prop";
-      for(const element of document.querySelectorAll(blockedSelectors)){
-        if(element.hidden||getComputedStyle(element).display==="none")continue;
-        const box=element.getBoundingClientRect();if(hitX>=box.left&&hitX<=box.right&&hitY>=box.top&&hitY<=box.bottom)return false;
-      }
-      for(const sprite of document.querySelectorAll(".farm-object-layer .farm-object-sprite")){
-        const box=sprite.getBoundingClientRect();
-        if(hitX>=box.left&&hitX<=box.right&&hitY>=box.top&&hitY<=box.bottom)return false;
-      }
-      return !(farmState.fieldCrops||[]).some(plot=>Math.abs(plot.x-x)<5&&Math.abs(plot.y-y)<6);
-    }
-    farmScreen.addEventListener("click",event=>{
-      if(event.detail===0||farmScreen.classList.contains("screen-hidden")||farmScreen.classList.contains("is-world-editing"))return;
-      if(event.target.closest("button,a,input,select,textarea,[role='dialog'],.farm-site,.ground-prop,.farm-field-crop,.world-editor-panel,.world-editor-toggle,#plantingGrid,#farmSettingsButton,#farmInventoryButton,#startGameButton,#phaseTrailSign,#regionPrev,#regionNext,#regionAction"))return;
-      const world=document.querySelector(".farm-sprite-world"),rect=(world||farmScreen).getBoundingClientRect();
-      if(!rect.width||!rect.height)return;
-      const x=(event.clientX-rect.left)/rect.width*100,y=(event.clientY-rect.top)/rect.height*100;
-      if(isPlantableLocation(x,y,event.clientX,event.clientY))openFieldSeedPicker({x,y});
-    });
+    // Existing field crops stay harvestable, but new planting starts from a garden bed.
+    const GARDEN_BED_ART={
+      empty:"assets/crops/bed-empty.webp",
+      carrot:["assets/crops/carrot-seedling.webp","assets/crops/carrot-growing.webp","assets/crops/carrot-ready.webp"]
+    };
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");
-      if(grid.children.length===12){updatePlantingPlots();return;}
+      if(grid.children.length===12&&grid.querySelector(".plot-bed-art")){updatePlantingPlots();return;}
       grid.replaceChildren();
       farmState.plots.forEach((plot,index)=>{
         const button=document.createElement("button");button.type="button";button.className="plant-plot";button.dataset.index=index;
-        const icon=document.createElement("span");icon.className="crop-sprout";icon.setAttribute("aria-hidden","true");button.appendChild(icon);
+        const bed=document.createElement("span"),icon=document.createElement("span");
+        bed.className="plot-bed-art";bed.setAttribute("aria-hidden","true");
+        icon.className="plot-crop-art";icon.setAttribute("aria-hidden","true");button.append(bed,icon);
         const label=document.createElement("span");label.className="plot-action";button.appendChild(label);
         button.addEventListener("click",()=>handlePlotTap(index));grid.appendChild(button);
       });
@@ -100,51 +79,40 @@ function startCurrentPhase(){
       const now=Date.now();
       farmState.plots.forEach((plot,index)=>{
         const button=grid.children[index];if(!button)return;
-        const icon=button.querySelector(".crop-sprout"),label=button.querySelector(".plot-action");
+        const bed=button.querySelector(".plot-bed-art"),icon=button.querySelector(".plot-crop-art"),label=button.querySelector(".plot-action");
         button.className="plant-plot";
         button.hidden=!farmState.clearedPlots[index];
         if(button.hidden)return;
-        button.style.backgroundImage='url("'+CROP_STAGE_SPRITES.bedEmpty+'")';
-        button.style.backgroundSize="contain";button.style.backgroundPosition="center";button.style.backgroundRepeat="no-repeat";
-        if(!farmState.clearedPlots[index]){
-          icon.style.backgroundImage='url("'+EXTRA_SPRITES["trash-pile"]+'")';button.classList.add("dirty-plot");label.textContent=language==="en"?"Clean":language==="zh"?"清理":"Limpar";button.setAttribute("aria-label",language==="en"?"Clean garden bed "+(index+1):language==="zh"?"清理菜床 "+(index+1):"Limpar canteiro "+(index+1));return;
-        }
+        let bedArt=GARDEN_BED_ART.empty;
+        icon.hidden=true;icon.style.backgroundImage="";
         if(!plot){
+          bed.style.backgroundImage='url("'+bedArt+'")';
           const seedCrop=CROP_BY_ID[selectedSeedCrop]||CROP_BY_ID.carrot;
-          icon.style.backgroundImage="none";
-          button.classList.add("empty-plot");label.textContent="＋";
+          button.classList.add("empty-plot");label.textContent="+";
           button.setAttribute("aria-label",gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
         }
-        // Any planted crop replaces the empty-bed artwork with the plant directly on the field.
-        /* Mantém o canteiro visível por baixo da planta como referência de posição. */
-        button.style.backgroundColor="transparent";
-        button.style.border="0";
-        button.style.boxShadow="none";
-        const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,elapsed=Math.max(0,now-plot.plantedAt),sproutStage=elapsed<crop.growthMs;
-        const fruitReady=crop.perennial&&now>=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs);
-        let status="",remaining=0;
-        if(crop.perennial){
-          if(sproutStage){icon.style.backgroundImage='url("'+FRUIT_SPROUT_SPRITE+'")';status=gameText("growing");remaining=crop.growthMs-elapsed;}
-          else if(!fruitReady){icon.style.backgroundImage='url("'+FRUIT_STAGE_SPRITES[crop.id].tree+'")';status=language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando";remaining=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)-now;}
-          else{icon.style.backgroundImage='url("'+FRUIT_STAGE_SPRITES[crop.id].fruit+'")';}
-        }else if(crop.id==="carrot"){
-          const ready=elapsed>=crop.growthMs;
-          // As artes de estágio antigas incluem outro canteiro; aqui a arte do vegetal fica sobre o canteiro da cena.
-          const art=ready?cropRasterSprite(crop.id,"produce"):CROP_STAGE_SPRITES.carrotSeedling;
-          icon.style.backgroundImage='url("'+art+'")';
-          icon.style.backgroundSize="contain";icon.style.backgroundPosition="center bottom";icon.style.backgroundRepeat="no-repeat";
-          if(!ready){status=gameText("growing");remaining=crop.growthMs-elapsed;}
+        const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,elapsed=Math.max(0,now-plot.plantedAt);
+        const sproutStage=elapsed<crop.growthMs,fruitAt=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs);
+        const ready=crop.perennial?now>=fruitAt:!sproutStage;
+        let status="",remaining=0,art="";
+        if(crop.id==="carrot"){
+          // These three painted sprites all share the same soil and front rim.
+          bedArt=GARDEN_BED_ART.carrot[ready?2:elapsed/crop.growthMs<.45?0:1];
+        }else if(crop.perennial&&!sproutStage){
+          art=FRUIT_STAGE_SPRITES[crop.id]?.[ready?"fruit":"tree"]||cropRasterSprite(crop.id,"produce");
         }else{
-          const ready=elapsed>=crop.growthMs;
-          // Todo vegetal não perene mostra o broto rasterizado enquanto cresce; a arte do vegetal só entra pronto.
-          const art=ready?cropRasterSprite(crop.id,"produce"):FRUIT_SPROUT_SPRITE;
-          
-          icon.style.backgroundImage='url("'+art+'")';
-          icon.style.backgroundSize="contain";icon.style.backgroundPosition="center bottom";icon.style.backgroundRepeat="no-repeat";
-          if(!ready){status=gameText("growing");remaining=crop.growthMs-elapsed;}
+          art=ready?cropRasterSprite(crop.id,"produce"):FRUIT_SPROUT_SPRITE;
         }
-        const ready=crop.perennial?fruitReady:elapsed>=crop.growthMs;
-        button.classList.add("planted","crop-"+crop.id);button.classList.toggle("ready",ready);button.classList.toggle("perennial",crop.perennial);button.classList.toggle("fruit-stage-sprout",crop.perennial&&sproutStage);button.classList.toggle("fruit-stage-empty",crop.perennial&&!sproutStage&&!fruitReady);button.classList.toggle("fruit-stage-loaded",crop.perennial&&fruitReady);
+        if(!ready){
+          status=sproutStage||!crop.perennial?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");
+          remaining=sproutStage||!crop.perennial?crop.growthMs-elapsed:fruitAt-now;
+        }
+        bed.style.backgroundImage='url("'+bedArt+'")';
+        if(art){icon.hidden=false;icon.style.backgroundImage='url("'+art+'")';}
+        button.classList.add("planted","crop-"+crop.id);
+        button.classList.toggle("ready",ready);
+        button.classList.toggle("is-tree",crop.perennial&&!sproutStage);
+        button.classList.toggle("is-sprout",sproutStage);
         label.textContent=ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):(status+" · "+formatGrowthTime(remaining));
         button.setAttribute("aria-label",cropName(crop.id)+" · "+(ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):status+" · "+formatGrowthTime(remaining)));
       });
@@ -161,7 +129,7 @@ function startCurrentPhase(){
       const crop=CROP_BY_ID[cropId];if(!crop)return;
       if(levelFromXp(farmState.xp)<crop.unlockLevel){showFarmToast(gameText("lockedAt").replace("{level}",crop.unlockLevel));openSeedShop();return;}
       if((farmState.seeds[cropId]||0)<1){showFarmToast(gameText("seedNeed"));openSeedShop();return;}
-      if(typeof index==="object"&&!isPlantableLocation(index.x,index.y)){showFarmToast(language==="en"?"Choose an empty patch of grass or soil.":language==="zh"?"请选择没有物体的草地或土壤。":"Escolha um trecho vazio de grama ou terra.");return;}
+      if(!Number.isInteger(index)||!farmState.clearedPlots[index]||farmState.plots[index])return;
       beginFarmPuzzle("plant",cropId,index);
     }
     function startHarvestRun(index,cropId){beginFarmPuzzle("harvest",cropId,index);}

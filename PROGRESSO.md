@@ -50,3 +50,7 @@ A área inicial da fazenda mede 6×9 tiles e usa a grama pintada `grass_b`. Depo
 ## Acabamento da tela da fazenda
 
 A fazenda usa folhagem pintada como moldura, a mesma família de sprites do Match‑3 no entulho, grama contínua, iluminação suave e controles de madeira. A barra de ações tem três posições fixas; os canteiros ainda não liberados ficam escondidos inclusive durante a edição. A compra de terreno aumenta a largura real do mapa, sem esticar os canteiros existentes.
+
+## Arte e encaixe dos canteiros
+
+O canteiro inicial aparece em destaque no centro da área útil. Os canteiros têm cerca de 40% mais largura, mesmo após a expansão. Os IDs de plantio não mudam ao mover um canteiro. A cenoura usa os três estágios pintados com terra e moldura na mesma posição; as outras espécies usam o centro da terra como base. Novos plantios começam em um canteiro livre. Cultivos no chão que já existiam no arquivo salvo continuam colhíveis.

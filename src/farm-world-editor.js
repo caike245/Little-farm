@@ -73,9 +73,15 @@
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
 
-  const defaultPlantingPlots=()=>Array.from({length:12},(_,index)=>({
-    x:[4,25,54,75][index%4], y:[33,50,67][Math.floor(index/4)]
+  const legacyBedPositions=()=>Array.from({length:12},(_,index)=>({
+    x:[4,25,54,75][index%4],y:[33,50,67][Math.floor(index/4)]
   }));
+  function defaultPlantingPlots(){
+    const slots=[];
+    for(const y of [40,55,70,83])for(const x of [2,32,62])slots.push({x,y});
+    [slots[0],slots[1]]=[slots[1],slots[0]];
+    return slots;
+  }
 
   function defaultState() {
     const tiles=Array(COLS*ROWS).fill('grass_b'),initialScale=BASE_COLS/COLS;
@@ -119,12 +125,17 @@
     const hadTerrainObjects=value.objects.some(object=>object&&terrainTileIds.has(object.asset));
     if(sourceVersion<3&&!hadTerrainObjects&&JSON.stringify(value.tiles)===JSON.stringify(LEGACY_DEFAULT_TILES_V2))safeTiles.fill('grass_b');
     const defaultPlots=defaultPlantingPlots();
+    const isUntouchedGrid=Array.isArray(value.plantingPlots)&&Number(value.plantingCoordinateVersion)===2&&
+      legacyBedPositions().every(({x,y},i)=>{
+        const old=value.plantingPlots[i];return old&&Math.abs(old.x-x*BASE_COLS/sourceCols)<.01&&Math.abs(old.y-y)<.01;
+      });
     const coordinateVersion=Number(value.plantingCoordinateVersion)===2?2:1;
     const safePlantingPlots=Array.from({length:12},(_,index)=>{
+      if(isUntouchedGrid)return {...defaultPlots[index],x:defaultPlots[index].x*BASE_COLS/COLS};
       const storedPosition=value.plantingPlots?.[index],position=storedPosition||defaultPlots[index];
       const rawX=Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x;
       return {
-        x:clamp(storedPosition?rawX*(coordinateVersion===2?widthScale:1):rawX,0,100),
+        x:clamp(storedPosition?rawX*(coordinateVersion===2?widthScale:1):rawX*BASE_COLS/COLS,0,100),
         y:clamp(Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y,0,92)
       };
     });
@@ -338,7 +349,13 @@
     if(!plantingGrid)return;
     plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
       const index=Number(plot.dataset.index),position=state.plantingPlots[index];
-      if(position){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+      if(position){
+        const width=world.offsetWidth,height=world.offsetHeight;
+        const maxX=width?100-plot.offsetWidth/width*100:100;
+        const maxY=height?100-plot.offsetHeight/height*100:100;
+        plot.style.left=clamp(position.x,0,Math.max(0,maxX))+'%';
+        plot.style.top=clamp(position.y,0,Math.max(0,maxY))+'%';
+      }
       else{plot.style.removeProperty('left');plot.style.removeProperty('top');}
     });
   }
@@ -852,6 +869,7 @@
     const width=screen.clientWidth||screen.getBoundingClientRect().width,height=screen.clientHeight||screen.getBoundingClientRect().height;
     if(cameraViewportSize.width&&cameraViewportSize.height){camera.x*=width/cameraViewportSize.width;camera.y*=height/cameraViewportSize.height;}
     cameraViewportSize={width,height};applyCamera();
+    savePlantingPlotPositions();
     if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();
   });
   resetCamera();localizeControls();redraw();window.updateFarmEditorAvailability();
