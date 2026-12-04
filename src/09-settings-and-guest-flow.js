@@ -65,20 +65,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       closeSettingsMenu();window.LittleFarmWorld?.focusHouse();dockFarm.focus();
     });
     applyLanguage();
-    const guestHasSave=!!(FarmSaveStore.get(FARM_SAVE_KEY)||FarmSaveStore.get(FARM_BACKUP_KEY));
-    if(!guestHasSave){farmState=normalizeFarmSave({});saveFarmState();}
     createBoard();updateFarmScreen();
-    function showGuestGate(){
-      const copy={"pt-BR":{title:"Sua fazenda",text:"Seu progresso fica salvo neste aparelho como convidado.",continue:"Continuar de onde parei",fresh:"Começar do zero"},en:{title:"Your farm",text:"Your progress is saved on this device as a guest.",continue:"Continue where I left off",fresh:"Start from zero"},zh:{title:"你的农场",text:"进度将以访客身份保存在此设备上。",continue:"继续上次进度",fresh:"从头开始"}}[language]||{};
-      const gate=document.createElement("div");gate.className="guest-gate";gate.innerHTML='<section class="guest-card" role="dialog" aria-modal="true"><div class="guest-mark">'+farmSprite("seed")+'</div><h2></h2><p></p><button class="guest-continue" type="button"></button><button class="guest-new" type="button"></button></section>';
-      gate.querySelector("h2").textContent=copy.title;gate.querySelector("p").textContent=copy.text;gate.querySelector(".guest-continue").textContent=copy.continue;gate.querySelector(".guest-new").textContent=copy.fresh;
-      dock.inert=true;
-      const closeGate=()=>{gate.remove();dock.inert=false;};
-      window.closeFarmGuestGate=closeGate;
-      gate.querySelector(".guest-continue").addEventListener("click",closeGate);
-      gate.querySelector(".guest-new").addEventListener("click",()=>{FarmSaveStore.remove(FARM_SAVE_KEY);FarmSaveStore.remove(FARM_BACKUP_KEY);farmState=normalizeFarmSave({});selectedSeedCrop="carrot";window.LittleFarmWorld?.resetNewGame();saveFarmState();closeGate();});
-      document.body.appendChild(gate);
-    }
     window.applyFarmAccountSave=(snapshot)=>{
       farmState=normalizeFarmSave(snapshot.progress);
       selectedSeedCrop=farmState.selectedCrop;
@@ -87,5 +74,4 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       returnToFarm();
       createBoard();updateFarmScreen();
     };
-    showGuestGate();
   

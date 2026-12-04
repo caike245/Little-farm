@@ -135,7 +135,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
     }
     for(let i=actors.length-1;i>=0;i--)if(now>=actors[i].end){remove(actors[i]);actors.splice(i,1);}
     if(now>=due.fish||now>=due.bird){
-      const box=view(map),allowed=box&&!document.querySelector('.guest-gate');
+      const box=view(map),allowed=box&&!document.querySelector('#farmLoginGate[open]');
       if(now>=due.fish)due.fish=now+(allowed&&spawnFish(map,box,now)?rand(8400,17600):rand(3100,5200));
       if(now>=due.bird)due.bird=now+(allowed&&spawnBird(map,box,now)?rand(14300,24100):rand(3600,5500));
     }

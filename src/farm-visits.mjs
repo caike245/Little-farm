@@ -12,30 +12,54 @@ export function mountFarmVisits({access,enabled}){
   const entry=btn(document.getElementById("farmAccountSettings"),"title",()=>open("list"));
   entry.className="farm-visits-button";
   const rankTab=document.getElementById("farmRankingButton");
-  const dialog=add(document.body,"dialog","farm-account-dialog farm-visits-dialog");
-  dialog.setAttribute("aria-labelledby","farmVisitsTitle");
-  const h=add(dialog,"h2");h.id="farmVisitsTitle";
-  const status=add(dialog,"p");status.setAttribute("role","status");
-  const nav=add(dialog,"div","farm-account-buttons"),body=add(dialog,"div","farm-visits-body");
+  const dialog=add(document.body,"dialog","farm-visits-dialog");
+  dialog.id="farmVisitsDialog";dialog.setAttribute("aria-labelledby","farmVisitsTitle");
+  const panel=add(dialog,"section","seed-shop-card farm-visits-panel");
+  const header=add(panel,"header","seed-shop-head");
+  const crest=add(header,"img","farm-ui-sprite panel-title-sprite");crest.alt="";
+  const h=add(header,"h2");h.id="farmVisitsTitle";
+  const close=add(header,"button","seed-shop-close");close.type="button";close.innerHTML=farmSprite("close");close.autofocus=true;
+  close.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+  const nav=add(panel,"div"),status=add(panel,"p","seed-inventory farm-visits-status");
+  status.setAttribute("role","status");
+  const body=add(panel,"div","farm-visits-body");
   let generation=0,api=null,rankCache=new Map();
-  const clear=()=>{generation++;nav.replaceChildren();body.replaceChildren();status.textContent="";};
+  const clear=(keepNav=false)=>{generation++;if(!keepNav)nav.replaceChildren();body.replaceChildren();status.textContent="";};
   const err=e=>t(e?.code==="permission-denied"?"disabled":"error");
   const refresh=()=>{entry.textContent=t("title");if(dialog.open)dialog.close();};
-  const page=(title)=>{
-    clear();h.textContent=title;btn(nav,"close",()=>dialog.close());return generation;
+  const page=(title,keepNav=false)=>{
+    clear(keepNav);h.textContent=title;return generation;
   };
   const current=g=>dialog.open&&g===generation&&api===access();
-  dialog.addEventListener("close",()=>{clear();api=null;rankCache.clear();});
+  dialog.addEventListener("close",()=>{
+    clear();api=null;rankCache.clear();rankTab.setAttribute("aria-expanded","false");
+    delete dialog.dataset.mode;
+  });
   document.getElementById("languageSelect").addEventListener("change",refresh);
   if(enabled){
     rankTab.disabled=false;rankTab.removeAttribute("aria-disabled");
+    rankTab.setAttribute("aria-haspopup","dialog");rankTab.setAttribute("aria-controls",dialog.id);rankTab.setAttribute("aria-expanded","false");
     rankTab.addEventListener("click",()=>open("rank"));
   }
   function open(target){
-    api=access();page(t(target==="list"?"title":"rank"));dialog.showModal();
+    if(dialog.open)return;
+    api=access();page(t(target==="list"?"title":"rank"));
+    dialog.dataset.mode=target;
+    crest.src=farmSpriteData[target==="rank"?"ranking":"farm"];
+    close.setAttribute("aria-label",t("close"));
+    nav.className=target==="rank"?"shop-tabs farm-rank-tabs":"farm-account-buttons";
+    dialog.showModal();
+    rankTab.setAttribute("aria-expanded",String(target==="rank"));
     if(!enabled){status.textContent=t("disabled");return;}
     if(!api){status.textContent=t("guest");return;}
-    if(target==="list")void list();else void rank("xp");
+    if(target==="list"){void list();return;}
+    for(const [key,label,icon] of [["xp","points","star"],["coins","coins","coin"],["bestCombo","combo","ranking"]]){
+      const button=btn(nav,label,()=>void rank(key));button.className="shop-tab";button.dataset.field=key;
+      button.innerHTML=farmSprite(icon);
+      add(button,"span").textContent=t(label);
+    }
+    void rank("xp");
   }
   async function list(){
     const g=page(t("title"));status.textContent=t("loading");
@@ -59,16 +83,21 @@ export function mountFarmVisits({access,enabled}){
     }catch(e){if(current(g)){body.replaceChildren();status.textContent=err(e);}}
   }
   async function rank(field){
-    const g=page(t("rank"));status.textContent=t("loading");
-    for(const [key,label] of [["xp","points"],["coins","coins"],["bestCombo","combo"]]){
-      const button=btn(nav,label,()=>void rank(key));button.setAttribute("aria-pressed",String(field===key));
+    const g=page(t("rank"),true);status.textContent=t("loading");
+    for(const button of nav.children){
+      const selected=button.dataset.field===field;
+      button.setAttribute("aria-pressed",String(selected));button.classList.toggle("active",selected);
     }
+    panel.scrollTop=0;
     try{
       const found=rankCache.get(field)||await api.rank(field);if(!current(g))return;
       rankCache.set(field,found);status.textContent=t(found.length?"casual":field==="bestCombo"?"noCombo":"noRank");
-      const rows=add(body,"ol","farm-rank-rows");
-      for(const row of found){
-        const li=add(rows,"li"),name=add(li,"span");
+      if(!found.length)return;
+      const rows=add(body,"ol","farm-rank-rows");rows.setAttribute("role","list");
+      for(const [index,row] of found.entries()){
+        const li=add(rows,"li","farm-rank-row");
+        add(li,"span","farm-rank-position").textContent=String(index+1);
+        const name=add(li,"span","farm-rank-name");
         name.textContent=String(row.name||t("name")).slice(0,28);
         const score=new Intl.NumberFormat(language).format(capped(row.score));
         add(li,"b").textContent=field==="bestCombo"?"×"+score:score;

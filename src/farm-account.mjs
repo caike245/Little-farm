@@ -1,19 +1,19 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=3";
+import {mountFarmVisits} from "./farm-visits.mjs?v=4";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=6";
 
 const text={
   "pt-BR":{
-    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, XP, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados. Continuar como convidado mantém a fazenda neste aparelho.",publicAccept:"Continuar online",publicGuest:"Jogar como convidado",
+    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, XP, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados.",publicAccept:"Continuar online",
     account:"Conta da fazenda",login:"Entrar com Google",facebookLogin:"Entrar com Facebook",facebookLink:"Vincular Facebook",logout:"Sair da conta",sync:"Sincronizar agora",
     facebookLinked:"Facebook vinculado. As duas formas de entrar abrem a mesma fazenda.",
     facebookUnavailable:"O login pelo Facebook não está disponível agora. Sua fazenda continua salva.",
     collision:"Este e-mail já está associado a outro método de login. Entre como antes e vincule o Facebook em Configurações para manter a mesma fazenda.",
     linkConflict:"Este Facebook já está associado a outra conta. Nenhuma fazenda foi alterada ou mesclada.",
     otherSession:"Já existe uma sessão de outro método de login neste aparelho. Saia da conta nas configurações antes de trocar de método.",
-    guest:"Convidado: salvo neste aparelho.",disabled:"Salvamento na nuvem aguardando configuração. Seu jogo continua salvo neste aparelho.",
+    signedOut:"",disabled:"O serviço de login ainda não foi configurado.",gateIntro:"Entre na sua conta e mantenha a conexão para jogar.",gateOffline:"Você está sem conexão. O jogo está pausado.",gateRetry:"Tentar novamente",
     loading:"Conectando à nuvem…",pending:"Salvo neste aparelho. Sincronização pendente.",conflictPending:"Há outra versão na nuvem. Toque em Sincronizar agora para comparar.",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
-    failed:"Não foi possível acessar o save na nuvem. Seu jogo local está preservado.",popup:"Permita a janela de login e tente de novo.",
+    failed:"Não foi possível acessar a nuvem. Sua fazenda continua salva.",popup:"Permita a janela de login e tente de novo.",
     tooLarge:"Este save excede o limite da nuvem. A cópia local foi preservada.",badSave:"O save da nuvem é incompatível. Nenhuma cópia foi substituída.",
     conflict:"Há duas versões da sua fazenda.",conflictNote:"Escolha qual manter ativa. Se escolher a da nuvem, guardaremos uma cópia extra da versão deste aparelho.",
     keep:"Manter a deste aparelho",cloud:"Carregar a da nuvem",cancel:"Agora não",
@@ -23,14 +23,14 @@ const text={
     local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
   },
   en:{
-    publicTitle:"How online play works",publicNote:"Signed-in players can see your player name, scenery, XP, coins and best combo. Your inventory, full save and email are not shared. Guest play keeps your farm on this device.",publicAccept:"Continue online",publicGuest:"Play as guest",
+    publicTitle:"How online play works",publicNote:"Signed-in players can see your player name, scenery, XP, coins and best combo. Your inventory, full save and email are not shared.",publicAccept:"Continue online",
     account:"Farm account",login:"Sign in with Google",facebookLogin:"Sign in with Facebook",facebookLink:"Link Facebook",logout:"Sign out",sync:"Sync now",
     facebookLinked:"Facebook linked. Both sign-in methods now open the same farm.",
     facebookUnavailable:"Facebook sign-in is unavailable right now. Your farm is still safe.",
     collision:"This email is already associated with a different sign-in method. Sign in as before and link Facebook in Settings to keep the same farm.",
     linkConflict:"This Facebook account is already associated with another account. Neither farm was changed or merged.",
     otherSession:"This device is already signed in with a different method. Sign out in Settings before switching methods.",
-    guest:"Guest: saved on this device.",disabled:"Cloud saving is awaiting setup. Your game is still saved on this device.",
+    signedOut:"",disabled:"Sign-in has not been configured yet.",gateIntro:"Sign in and stay connected to play.",gateOffline:"You are offline. The game is paused.",gateRetry:"Try again",
     loading:"Connecting to the cloud…",pending:"Saved on this device. Cloud sync pending.",conflictPending:"There is another version in the cloud. Tap Sync now to compare.",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
     failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the sign-in window and try again.",
     tooLarge:"This save is too large for the cloud. Your local copy is safe.",badSave:"The cloud save is incompatible. Neither copy was replaced.",
@@ -42,14 +42,14 @@ const text={
     local:"Could not save on this device. Keep the game open and try again."
   },
   zh:{
-    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的玩家名称、农场场景、经验、金币和最高连击。背包、完整存档和电子邮件不会公开。访客模式仅在此设备保存。",publicAccept:"继续在线游戏",publicGuest:"以访客身份游戏",
+    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的玩家名称、农场场景、经验、金币和最高连击。背包、完整存档和电子邮件不会公开。",publicAccept:"继续在线游戏",
     account:"农场账号",login:"使用 Google 登录",facebookLogin:"使用 Facebook 登录",facebookLink:"绑定 Facebook",logout:"退出账号",sync:"立即同步",
     facebookLinked:"Facebook 已绑定，两种登录方式都会打开同一个农场。",
     facebookUnavailable:"暂时无法使用 Facebook 登录，您的农场存档未受影响。",
     collision:"此邮箱已关联其他登录方式。请用原有方式登录，再在设置中绑定 Facebook，以保留同一个农场。",
     linkConflict:"此 Facebook 账号已关联其他账户，农场存档未被修改或合并。",
     otherSession:"此设备已用其他方式登录。请先在设置中退出账号，再切换登录方式。",
-    guest:"访客：进度保存在此设备。",disabled:"云存档尚未启用，游戏仍会保存在此设备上。",
+    signedOut:"",disabled:"登录服务尚未配置。",gateIntro:"请登录并保持网络连接才能游玩。",gateOffline:"网络已断开，游戏已暂停。",gateRetry:"重试",
     loading:"正在连接云端…",pending:"已保存在此设备上，等待同步到云端。",conflictPending:"云端存在其他版本。点击“立即同步”可进行比较。",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
     failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出登录窗口，然后重试。",
     tooLarge:"存档超出云端大小限制，本地副本已保留。",badSave:"云存档不兼容，未替换任何副本。",
@@ -67,9 +67,10 @@ const SYNC_QUIET_MS=25000,SYNC_MAX_MS=55000,SYNC_RETRY_MS=60000;
 const online=()=>navigator.onLine!==false;
 const store=window.FarmSaveStore;
 const settings=document.getElementById("farmAccountSettings");
-const gate=document.querySelector(".guest-gate .guest-card");
+const loginGate=document.getElementById("farmLoginGate"),gate=loginGate.querySelector(".guest-card");
+loginGate.addEventListener("cancel",event=>event.preventDefault());
 let api=null,active=null,epoch=0,attaching=false,writing=null,timer=0,paused=false;
-let preferGuest=false,hydrating=false;
+let hydrating=false,reconnect=false,resuming=false;
 let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
 
@@ -89,10 +90,12 @@ const syncButton=button(buttons,"farm-account-sync",()=>void flush(true));
 const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
 const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
 if(linkStatus)linkStatus.setAttribute("role","status");
-const playerNameUi=mountFarmPlayerName(buttons,()=>!attaching&&!pendingSignIn&&!linking);
+const playerNameUi=mountFarmPlayerName(buttons,()=>canPlay()&&!attaching&&!pendingSignIn&&!linking);
 const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",()=>login("google"));
 const initialFacebook=facebookConfigured&&gate&&button(gate,"farm-account-google farm-account-initial farm-account-facebook",()=>login("facebook"));
-const initialStatus=gate&&add("p",gate,"farm-account-status");initialStatus?.setAttribute("role","status");
+const initialStatus=document.getElementById("farmLoginStatus");
+const initialRetry=button(gate,"farm-account-google",()=>void retryGate());
+const initialLogout=button(gate,"farm-account-google",()=>void leave());
 const dialog=add("dialog",document.body,"farm-account-dialog");
 dialog.setAttribute("aria-labelledby","farmAccountChoiceTitle");
 const title=add("h2",dialog);title.id="farmAccountChoiceTitle";
@@ -120,6 +123,22 @@ const cached=uid=>{
   return progress?safeSnapshot({progress,world:parse(store.get(worldKey,uid))}):null;
 };
 const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
+function canPlay(){return !!active&&online()&&!reconnect&&api?.user()?.uid===active.uid;}
+function updateGate(){
+  if(canPlay()){if(loginGate.open)loginGate.close();return;}
+  if(!loginGate.open)loginGate.showModal();
+  document.getElementById("farmLoginIntro").textContent=tr("gateIntro");
+  initialStatus.textContent=!online()?tr("gateOffline"):tr(status);
+  const busy=attaching||!!pendingSignIn||resuming;
+  const user=api?.user();
+  initialRetry.textContent=tr("gateRetry");initialRetry.hidden=(!user&&!!api)||status==="disabled";
+  initialRetry.disabled=busy||!online()||(!api&&status==="loading");
+  initialLogout.textContent=tr("logout");initialLogout.hidden=!user;
+  initialLogout.disabled=busy;
+  initialLogin.hidden=!!user;
+  initialLogin.disabled=!api||busy||!online();
+  if(initialFacebook){initialFacebook.hidden=!!user;initialFacebook.disabled=!api||busy||!online();}
+}
 function update(){
   heading.textContent=tr("account");playerNameUi.refresh();
   const authBusy=attaching||!!pendingSignIn||linking;
@@ -139,7 +158,7 @@ function update(){
   logoutButton.textContent=tr("logout");logoutButton.hidden=!active&&!api?.user();logoutButton.disabled=authBusy;
   if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||authBusy;}
   if(initialFacebook){initialFacebook.textContent=tr("facebookLogin");initialFacebook.disabled=!api||authBusy;}
-  for(const el of [settingsStatus,initialStatus])if(el)el.textContent=tr(status);
+  settingsStatus.textContent=tr(status);updateGate();
 }
 const setStatus=value=>{status=value;update();};
 document.getElementById("languageSelect").addEventListener("change",update);
@@ -161,14 +180,14 @@ function loginError(error,provider){
     case "auth/email-already-in-use":return "collision";
     case "auth/popup-blocked":return "popup";
     case "auth/cancelled-popup-request":
-    case "auth/popup-closed-by-user":return "guest";
+    case "auth/popup-closed-by-user":return "signedOut";
     case "auth/operation-not-allowed":return provider==="facebook"?"facebookUnavailable":"failed";
     default:return "failed";
   }
 }
 function login(provider){
-  if(!api||attaching||pendingSignIn||linking||active)return;
-  preferGuest=false;providerNotice=null;
+  if(!api||!online()||attaching||pendingSignIn||linking||active)return;
+  providerNotice=null;
   const user=api.user();
   if(user){
     if(user.providerData?.some(entry=>entry.providerId===provider+".com"))void attach(user);
@@ -180,12 +199,12 @@ function login(provider){
   api.login(provider).then(result=>{
     if(pendingSignIn!==attempt)return;
     pendingSignIn=null;
-    if(!preferGuest&&!active&&!attaching)void attach(result.user);
+    if(!active&&!attaching)void attach(result.user);
     else update();
   },error=>{
     if(pendingSignIn!==attempt)return;
     pendingSignIn=null;
-    if(!preferGuest&&!active&&!attaching)setStatus(loginError(error,provider));
+    if(!active&&!attaching)setStatus(loginError(error,provider));
     else update();
   });
 }
@@ -236,7 +255,7 @@ function hydrate(user,snapshot){
 function clearSyncTimer(){clearTimeout(timer);timer=0;}
 function queue(){
   clearSyncTimer();
-  if(!active?.dirty||paused||writing||!online()||document.hidden)return;
+  if(!active?.dirty||paused||writing||reconnect||!online()||document.hidden)return;
   const account=active,now=Date.now();
   const deadline=Math.min((account.lastDirtyAt??now)+SYNC_QUIET_MS,(account.firstDirtyAt??now)+SYNC_MAX_MS);
   const wait=Math.max(0,deadline-now,account.retryAt-now);
@@ -246,14 +265,14 @@ function queue(){
   },wait);
 }
 async function attach(user){
-  if(active?.uid===user.uid)return;
+  if(active?.uid===user.uid||attaching||!online()){update();return;}
   if(active)signedOut();
   const op=++epoch;attaching=true;setStatus("loading");
   const uid=user.uid;
   if(visitsConfigured){
     try{
       if(store.get("visit-notice-v2",uid)!=="accepted"){
-        const answer=await decide("publicTitle","publicNote",[["publicAccept","accept"],["publicGuest","guest"]]);
+        const answer=await decide("publicTitle","publicNote",[["publicAccept","accept"],["cancel","cancel"]]);
         if(op!==epoch)return;
         if(answer!=="accept"){await api.logout();return;}
         store.set("visit-notice-v2","accepted",{uid,quiet:true});
@@ -272,10 +291,8 @@ async function attach(user){
   if(op!==epoch)return;
   try{
     let snapshot,revision=0,dirty=false;
-    if(!loaded){
-      if(!local){setStatus("failed");return;}
-      snapshot=local;revision=meta?.revision||0;dirty=!!meta?.dirty;
-    }else if(remote){
+    if(!loaded||!online()){setStatus(online()?"failed":"offline");return;}
+    if(remote){
       const cloud=remoteValue(remote);revision=remote.revision;
       if(local&&meta?.dirty&&JSON.stringify(local)!==remote.snapshot){
         if(meta.revision===revision){snapshot=local;dirty=true;}
@@ -289,10 +306,13 @@ async function attach(user){
       }else snapshot=cloud;
     }else if(local&&meta?.dirty){snapshot=local;dirty=true;}
     else{
-      const result=await decide("first","firstNote",[["copy","copy"],["fresh","fresh"],["cancel","cancel"]]);
-      if(op!==epoch)return;
-      if(result==="cancel"){setStatus("guest");return;}
-      snapshot=result==="copy"?(cached(null)||fallback()):fallback();
+      const legacy=cached(null);
+      if(legacy){
+        const result=await decide("first","firstNote",[["copy","copy"],["fresh","fresh"],["cancel","cancel"]]);
+        if(op!==epoch)return;
+        if(result==="cancel"){setStatus("signedOut");return;}
+        snapshot=result==="copy"?legacy:fallback();
+      }else snapshot=fallback();
       dirty=true;
     }
     const now=Date.now(),account={uid,user,revision,dirty,syncedSnapshot:null,
@@ -301,11 +321,10 @@ async function attach(user){
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
     if(!dirty&&(loaded||revision>0))account.syncedSnapshot=JSON.stringify(live());
-    active=account;paused=false;visitUi.refresh();
-    if(loaded&&!dirty)void visitUi.publish(uid);
-    window.closeFarmGuestGate?.();
-    setStatus(!loaded?"offline":dirty?"pending":"saved");
-    if(dirty&&loaded)queue();
+    active=account;paused=false;reconnect=false;visitUi.refresh();
+    if(!dirty)void visitUi.publish(uid);
+    setStatus(dirty?"pending":"saved");
+    if(dirty)queue();
   }catch(error){setStatus(error?.code==="bad-save"?"badSave":"local");}
   finally{if(op===epoch){attaching=false;update();}}
 }
@@ -400,15 +419,14 @@ async function leave(){
   try{await api.logout();}catch(_){setStatus("failed");}
 }
 function signedOut(){
-  ++epoch;clearSyncTimer();paused=false;attaching=false;providerNotice=null;choice?.("cancel");
+  ++epoch;clearSyncTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
   if(active){
     active=null;visitUi.refresh();
-    let guest;try{guest=cached(null);}catch(_){}
-    hydrate(null,guest||fallback());
+    hydrate(null,fallback());
   }
-  setStatus("guest");
+  setStatus("signedOut");
 }
-const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>active&&api?.user()?.uid===active.uid?api.visits:null});
+const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>canPlay()?api.visits:null});
 store.onWrite(()=>{
   if(!active||attaching||hydrating)return;
   const now=Date.now();active.dirty=true;
@@ -421,25 +439,40 @@ store.onWrite(()=>{
   queue();
 });
 window.addEventListener("littlefarm-local-save-failed",()=>{if(active){active.dirty=true;setStatus("local");}});
+async function retryGate(){
+  if(!online()||attaching||pendingSignIn||resuming)return;
+  if(!api){location.reload();return;}
+  const user=api.user();
+  if(!user){update();return;}
+  if(!active||active.uid!==user.uid){void attach(user);return;}
+  if(!reconnect){update();return;}
+  const account=active,op=epoch;
+  resuming=true;setStatus("loading");
+  try{
+    const result=await sleepLimit(api.read(account.uid),8500);
+    if(active!==account||op!==epoch)return;
+    if(result===false||!online()){setStatus(online()?"failed":"offline");return;}
+    reconnect=false;account.retryAt=0;
+    setStatus(account.dirty?(paused?"conflictPending":"pending"):"saved");
+    if(account.dirty&&!paused)queue();
+  }catch(_){if(active===account&&op===epoch)setStatus(online()?"failed":"offline");}
+  finally{if(active===account&&op===epoch){resuming=false;update();}}
+}
 window.addEventListener("offline",()=>{
-  clearSyncTimer();
-  if(active?.dirty&&!paused)setStatus("offline");
+  clearSyncTimer();++epoch;attaching=false;resuming=false;reconnect=!!active;
+  choice?.("cancel");visitUi.refresh();setStatus("offline");
 });
 window.addEventListener("online",()=>{
-  if(active?.dirty&&!paused){active.retryAt=0;if(!writing)setStatus("pending");queue();}
-  else if(api?.user()&&!active&&!preferGuest&&!attaching&&!pendingSignIn&&status==="failed")void attach(api.user());
+  update();
+  if(api?.user())void retryGate();
+  else if(!api&&status==="offline")location.reload();
+  else if(api)setStatus("signedOut");
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clearSyncTimer();else queue();});
-for(const dismiss of gate?.querySelectorAll(".guest-continue,.guest-new")||[]){
-  dismiss.addEventListener("click",()=>{
-    preferGuest=true;
-    if(!active&&(attaching||pendingSignIn)){++epoch;attaching=false;choice?.("cancel");setStatus("guest");}
-  },{capture:true});
-}
 update();
 if(cloudConfigured){
   try{
     api=await connectFarmFirebase();update();
-    api.watch(user=>{if(user){if(!preferGuest)void attach(user);}else signedOut();},()=>setStatus("failed"));
+    api.watch(user=>{if(user)void attach(user);else signedOut();},()=>signedOut());
   }catch(_){setStatus("failed");}
 }

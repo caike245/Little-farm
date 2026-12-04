@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/06-farm-painted.css?v=mist-1">
   <link rel="stylesheet" href="styles/10-farm-wildlife.css?v=1">
-  <link rel="stylesheet" href="styles/11-farm-account.css?v=player-name-1">
+  <link rel="stylesheet" href="styles/11-farm-account.css?v=online-1">
   <link rel="preload" as="image" href="assets/farm-painted/wildlife-bird.webp" media="(prefers-reduced-motion: no-preference)">
   <link rel="preload" as="image" href="assets/farm-painted/wildlife-fish.webp" media="(prefers-reduced-motion: no-preference)">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
@@ -31,6 +31,15 @@
   <link rel="stylesheet" href="styles/09-painted-ui.css?v=nav-3">
 </head>
 <body>
+  <dialog id="farmLoginGate" class="guest-gate" aria-labelledby="farmLoginTitle">
+    <section class="guest-card">
+      <div class="guest-mark" aria-hidden="true">🌱</div>
+      <h2 id="farmLoginTitle">Little Farm</h2>
+      <p id="farmLoginIntro">Entre na sua conta e mantenha a conexão para jogar.</p>
+      <p id="farmLoginStatus" class="farm-account-status" role="status">Conectando à nuvem…</p>
+    </section>
+  </dialog>
+  <script>document.getElementById("farmLoginGate").showModal();</script>
   <main class="app farm-home" id="farmScreen">
 <div class="farm-scene-layers" aria-hidden="true">
  <div class="scene-ground"></div><div class="scene-sky"></div><div class="scene-hills"></div><div class="scene-meadow"></div><div class="scene-background-trees"></div><div class="scene-river"></div><div class="scene-foliage"></div>
@@ -215,7 +224,7 @@
 <script src="src/06-puzzle-board-input-and-combos.js?v=combo-rank-1"></script>
 <script src="src/07-phase-planting-and-harvest-flow.js?v=seed-levels-1"></script>
 <script src="src/08-plots-shop-and-inventory.js?v=seed-levels-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=account-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=online-1"></script>
 
 
 
@@ -245,9 +254,9 @@
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
-<script src="src/farm-wildlife.js?v=1"></script>
+<script src="src/farm-wildlife.js?v=online-1"></script>
 <script src="src/farm-world-editor.js?v=account-1"></script>
-<script type="module" src="src/farm-account.mjs?v=7"></script>
+<script type="module" src="src/farm-account.mjs?v=8"></script>
 
 
 
