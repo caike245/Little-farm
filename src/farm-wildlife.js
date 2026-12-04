@@ -9,7 +9,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   const smooth=t=>t*t*(3-2*t);
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const actors=[];
-  const dayKinds=['fish','bird','dragonfly'],nightKinds=['owl'];
+  const dayKinds=['fish','bird','dragonfly'],nightKinds=['owl','firefly'];
   const due={};
   const loginGate=document.getElementById('farmLoginGate');
   let timeout=0,raf=0,lastScene,lastNight;
@@ -164,11 +164,64 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     }
     return true;
   }
+  function spawnFireflies(map,box,now){
+    const meadow=tile=>tile?.startsWith('grass_')||tile==='soil'||tile?.startsWith('path_');
+    const grass=candidates(map,box,meadow);
+    if(!grass.length)return false;
+    const available=new Set(grass.map(p=>p.x+','+p.y)),spots=[...grass],busy=obstacles();
+    const open=(x,y)=>{
+      if(x<=box.left+.08||x>=box.right-.08||y<=box.top+.10||y>=box.bottom-.05||
+         !meadow(map.tiles[Math.floor(y)*map.cols+Math.floor(x)])||!owned(x-.06,y)||!owned(x+.06,y)||!owned(x,y-.06))return false;
+      const px=x*100/map.cols,py=y*100/map.rows;
+      return !busy.some(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);
+    };
+    let count=0;
+    while(spots.length&&count<6){
+      const [a]=spots.splice(Math.floor(Math.random()*spots.length),1);
+      const neighbors=[[1,0],[-1,0],[0,1],[0,-1]]
+        .map(([dx,dy])=>({x:a.x+dx,y:a.y+dy}))
+        .filter(p=>available.has(p.x+','+p.y));
+      // Try a short crossing, otherwise meander within the same open tile.
+      const ends=neighbors.length?[choose(neighbors)]:[];
+      ends.push({x:a.x+rand(-.29,.29),y:a.y+rand(-.26,.26)});
+      let flight;
+      for(const b of ends){
+        const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+        const sideX=-dy/len*.10,sideY=dx/len*.10;
+        if([0,.2,.4,.6,.8,1].every(t=>{
+          const x=lerp(a.x,b.x,t),y=lerp(a.y,b.y,t);
+          return open(x+sideX,y+sideY)&&open(x-sideX,y-sideY);
+        })){
+          flight={b,sideX,sideY};break;
+        }
+      }
+      if(!flight)continue;
+      const {b,sideX,sideY}=flight,el=node('farm-wildlife-actor farm-wildlife-firefly',layer);
+      const glow=node('farm-wildlife-firefly-glow',el);
+      const start=now+count*rand(125,340),duration=rand(10800,14500);
+      const travel=rand(4500,6900),flash=rand(1550,3150),phase=rand(0,Math.PI*2);
+      el.style.opacity='0';
+      actors.push({start,end:start+duration,elements:[el],step(age){
+        if(age<0)return;
+        const angle=age/travel*Math.PI*2;
+        const path=.5-.5*Math.cos(angle),flutter=Math.sin(angle*1.65+phase);
+        const x=lerp(a.x,b.x,path)+sideX*flutter,y=lerp(a.y,b.y,path)+sideY*flutter;
+        position(el,x,y,map);
+        // Long, staggered pulses instead of a strobe. Ease into and out of the scene.
+        const glint=(.5+.5*Math.cos(age/flash*Math.PI*2+phase))**4;
+        glow.style.opacity=String(.22+.76*glint);
+        el.style.opacity=String(clamp(Math.min(age/680,(duration-age)/900),0,1));
+      }});
+      count++;
+    }
+    return count>0;
+  }
   const breed={
     fish:[spawnFish,8400,17600,2000,4500],
     bird:[spawnBird,14300,24100,3100,6100],
     owl:[(map,box,now)=>spawnBird(map,box,now,true),16300,25400,400,1200],
-    dragonfly:[spawnDragonflies,11800,17100,1000,2500]
+    dragonfly:[spawnDragonflies,11800,17100,1000,2500],
+    firefly:[spawnFireflies,15100,18800,420,1150]
   };
   function clearActors(){
     for(const actor of actors)for(const el of actor.elements)el.remove();
@@ -206,7 +259,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     house?.classList.toggle('is-ambient-active',active);
     if(!active)return stop();
     if(lastNight!==night()){
-      // Cut daytime actors and ripples immediately, even with no frame scheduled.
+      // Remove actors from the previous light phase even when no frame is scheduled.
       stop();wake();return;
     }
     if(!timeout&&!raf)wake();

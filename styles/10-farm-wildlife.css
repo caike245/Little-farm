@@ -105,3 +105,17 @@
 @media (prefers-reduced-motion:reduce) {
   #farmScreen .farm-house-motion > div { animation:none!important }
 }
+
+#farmScreen .farm-wildlife-firefly { width:calc(28% / var(--wild-cols)) }
+#farmScreen .farm-wildlife-firefly-glow {
+  position:absolute;inset:0 auto auto 0;
+  width:100%;aspect-ratio:1;transform:translate(-50%,-66%);
+  border-radius:50%;
+  background:radial-gradient(circle,#f9ffbb8a 0%,#e3f08478 14%,#bedb702f 38%,#b1d46611 58%,transparent 72%);
+}
+#farmScreen .farm-wildlife-firefly-glow::after {
+  content:"";position:absolute;left:50%;top:50%;width:23%;aspect-ratio:1;
+  translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#ffffe6,#eefa92 66%,#9cc34d);
+  box-shadow:0 0 4px #d9ff8ab8;
+}
