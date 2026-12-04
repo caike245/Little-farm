@@ -28,7 +28,7 @@ function renderCleanupScene(){
       const canPlant=hasOpenBed&&hasSeeds;
       const startCopy={"pt-BR":{plant:"Jogar plantio"},en:{plant:"Play planting"},zh:{plant:"开始种植"}}[language]||{"pt-BR":{plant:"Jogar plantio"}}["pt-BR"];
       const startLabel=document.getElementById("startGameLabel");startLabel.textContent=cleanup?cleanupText("start"):canPlant?startCopy.plant:"";startLabel.dataset.label=startLabel.textContent;startButton.hidden=!cleanup&&!canPlant;
-      const shopButton=document.getElementById("farmShopButton"),shopLabel=houseText("shop");shopButton.hidden=cleanup;shopButton.setAttribute("aria-label",shopLabel);document.getElementById("farmShopButtonLabel").textContent=shopLabel;
+      const shopButton=document.getElementById("farmShopButton");shopButton.hidden=false;shopButton.setAttribute("aria-label",houseText("shop"));
       document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       renderFarmRegion();

@@ -126,9 +126,9 @@ function renderMissionDetails(){
       ]) {
         const [levelLabel, xpLabel, xpFill] = ids.map(id => document.getElementById(id));
         levelLabel.textContent = level;
-        xpLabel.textContent = progressText.replace(/ XP$| 经验$/, "");
+        xpLabel.textContent = ids[0]==="homeFarmLevel"?progressText:progressText.replace(/ XP$| 经验$/, "");
         xpFill.style.width = progressWidth;
-        levelLabel.closest(".player-badge").setAttribute("aria-label", MOBILE_COPY[language].level + " " + level + " · " + progressText);
+        levelLabel.closest(".player-badge,.farm-profile")?.setAttribute("aria-label", MOBILE_COPY[language].level + " " + level + " · " + progressText);
       }
       const next=LEVEL_REWARDS.find(reward=>reward.level>level),icon=document.getElementById("nextUnlockIcon"),label=document.getElementById("nextUnlockLabel");
       if(icon)icon.textContent=next?next.icon:"🔒";

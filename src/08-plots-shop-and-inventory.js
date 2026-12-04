@@ -73,6 +73,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
     function closeOtherMenus(exceptId){
+      window.closeFarmActions?.();window.LittleFarmWorld?.exitEditing();
       for(const id of ["seedShop","seedPicker","farmInventory","settingsOverlay"]){
         if(id!==exceptId)document.getElementById(id)?.classList.remove("show");
       }

@@ -60,3 +60,7 @@ A câmera aplica o deslocamento a cada movimento do dedo: ao chegar ao limite, o
 ## Casa da fazenda e armazenamento
 
 A casa começa em ruínas e muda de sprite a cada uma das dez reformas, compradas na aba Construções da loja. A primeira custa 500 moedas e cada reforma dobra de preço. O inventário começa com 10 espaços e dobra em cada reforma; cada semente e cada unidade colhida usam um espaço. O que não couber numa colheita fica no canteiro até abrir espaço, sem repetir o Match‑3. Saves antigos preservam os itens existentes; a loja permite vender sementes para liberar espaço.
+
+## Interface da fazenda
+
+A barra do topo reúne nome do jogador convidado, nível, XP e moedas. O menu inferior tem Fazenda, Inventário, Loja, Ranking desativado e Configurações. O menu Fazenda dá acesso às ações da partida, edição do cenário e reenquadramento da casa. A câmera começa mais próxima da casa e mantém os limites do terreno adquirido; arrastar a casa no editor salva a nova posição e não altera o nível de reforma. Na fazenda, os cultivos usam sprites dedicados de plantação e a grama tem um tile pintado de tom mais natural; o Match‑3 conserva suas peças.

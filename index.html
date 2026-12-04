@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles/01-farm-world.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/02-puzzle-hud.css">
   <link rel="stylesheet" href="styles/03-farm-scene.css?v=bird-plant-1">
-  <link rel="stylesheet" href="styles/04-world-builder.css?v=farm-painted-2">
+  <link rel="stylesheet" href="styles/04-world-builder.css?v=dock-1">
   
 
 
@@ -21,8 +21,9 @@
 
 
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
-  <link rel="stylesheet" href="styles/06-farm-painted.css?v=free-beds-1">
+  <link rel="stylesheet" href="styles/06-farm-painted.css?v=dock-1">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
+  <link rel="stylesheet" href="styles/08-farm-dock.css?v=dock-1">
 </head>
 <body>
   <main class="app farm-home" id="farmScreen">
@@ -31,24 +32,12 @@
  <div class="scene-cabin"></div><div class="scene-night-tint"></div><div class="scene-lantern-glow"></div>
 </div>
     <div class="farm-painted-light" aria-hidden="true"></div>
-    <header class="farm-header">
-      <div class="player-badge" aria-label="Nível e experiência">
-        <div class="player-star"><b id="homeFarmLevel">1</b></div>
-        <div class="player-xp">
-          <span id="homeXpReadout">0 / 100 XP</span>
-          <div class="game-xp-track"><i id="homeXpFill"></i></div>
-        </div>
-      </div>
-      <div class="farm-tools">
-        <div class="farm-coins" id="farmCoinPill" aria-label="Moedas"><span class="game-coin" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#f5c84e" stroke="#8b531d" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="#ffe995" stroke-width="2"/><path d="M18.8 10.7c-1.1-1-5.8-.9-5.8 1.6 0 2.9 6.2 1.7 6.2 4.8 0 2.9-4.8 3.7-7.7 1.4M16 8v16" fill="none" stroke="#88521c" stroke-width="1.7" stroke-linecap="round"/></svg></span><span id="farmCoinCount">0</span></div>
-        <button class="audio-button" id="farmSettingsButton" type="button" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f8dfa1" stroke="#633c20" stroke-width="1.5" d="M13 2h6l1.1 3.2a11 11 0 0 1 2.1.9l3-1.4 4.2 4.2-1.4 3a11 11 0 0 1 .9 2.1L32 15v6l-3.1 1.1a11 11 0 0 1-.9 2.1l1.4 3-4.2 4.2-3-1.4a11 11 0 0 1-2.1.9L19 34h-6l-1.1-3.1a11 11 0 0 1-2.1-.9l-3 1.4-4.2-4.2 1.4-3a11 11 0 0 1-.9-2.1L0 21v-6l3.1-1.1a11 11 0 0 1 .9-2.1l-1.4-3 4.2-4.2 3 1.4a11 11 0 0 1 2.1-.9z" transform="translate(1 0) scale(.9375)"/><circle cx="16" cy="16" r="4.3" fill="#83502a" stroke="#f7df9a" stroke-width="2"/></svg></button>
-      </div>
+    <header class="farm-profile" aria-label="Progresso do jogador">
+      <span id="farmPlayerName">Jogador</span>
+      <span class="farm-level-badge"><span id="farmLevelCaption">Nv.</span> <b id="homeFarmLevel">1</b></span>
+      <div class="farm-profile-xp"><span id="homeXpReadout">0 / 100 XP</span><i id="homeXpFill" aria-hidden="true"></i></div>
+      <div class="farm-profile-coins" id="farmCoinPill" aria-label="Moedas"><i aria-hidden="true"></i><b id="farmCoinCount">0</b></div>
     </header>
-    <div class="farm-brand" id="farmBrand">
-      <h1><span class="farm-logo-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 31C9 27 5 19 7 10c7 0 13 4 15 11C22 12 27 7 33 6c1 9-2 16-10 20" fill="#a9df64" stroke="#315b2b" stroke-width="2" stroke-linejoin="round"/><path d="M9 28c6-5 12-10 20-17" fill="none" stroke="#f4f0b0" stroke-width="2" stroke-linecap="round"/></svg></span><span>Little <b>Farm</b></span></h1>
-      <span class="farm-title" id="farmTitle">Terreno por limpar</span>
-      <small id="farmZoneProgress">0/4 terrenos limpos</small><div class="cleanup-mission-progress" id="cleanupMissionProgress" role="progressbar" aria-label="Progresso da limpeza inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="cleanupMissionProgressFill"></i></div>
-    </div>
     <section class="farm-world" id="farmWorld" aria-label="Fazenda">
       <div class="farm-ambience" aria-hidden="true"><i class="river-glint"></i><i class="canopy-breeze canopy-left"></i><i class="canopy-breeze canopy-right"></i></div>
       <div class="farm-map-plane" id="farmMapPlane">
@@ -67,13 +56,33 @@
       <button class="phase-trail-sign" id="phaseTrailSign" type="button" aria-label="Jogar fase 1"><span class="sign-pointer" aria-hidden="true">▾</span><span class="phase-sign-piece" id="phaseSignPiece" aria-hidden="true"></span><span class="phase-sign-copy"><small id="phaseSignLabel">Fase</small><b id="phaseSignNumber">1</b><span class="phase-sign-meter" aria-hidden="true"><i id="phaseSignMeterFill"></i></span><small class="phase-sign-progress" id="phaseSignProgress">0/10</small></span></button>
       <div class="farm-toast" id="farmToast" role="status" aria-live="polite"></div>
     </section>
-    <footer class="farm-footer">
-    
-      <div class="farm-animal-count" id="henCountPill" hidden aria-label="Animais"><span aria-hidden="true">🐔</span><span id="henCount">0/1</span></div>
-      <button class="farm-inventory-button" id="farmInventoryButton" type="button"><span class="inventory-raster-icon" id="farmInventoryIcon" aria-hidden="true"></span><span id="farmInventoryButtonLabel">Inventário</span><b id="farmInventoryCount">5</b></button>
-      <button class="farm-shop-button" id="farmShopButton" type="button" hidden><span class="farm-shop-icon" aria-hidden="true"></span><span id="farmShopButtonLabel">Loja de sementes</span></button>
-      <button class="farm-play-button" id="startGameButton" type="button"><span class="play-triangle" aria-hidden="true"></span><img class="seed-cabin" alt="" src="data:image/webp;base64,UklGRhoFAABXRUJQVlA4TA4FAAAvL8ALEB/CNrJtJV+e4Rp5/1XQDhGZ86UNxgEAqLjuUi8WML+Z/LobBo0kKdpjptfx/k0x8+/Pf5SlSZwDIgAUQBCCLZXu3Pfw4BFO5G/gb1AWDEBN8QcjR1MU2QkwBwzp17FIAchYftMgQkIYDgT8ogRAAUJOyYOjB3chRQ7/yfgLxAt9L4oH577HDz760CpLGa6QkNLshJTgP3gnq9eGzUfXORsKh5CTciU0lcZTK71tVe3eT/d+OdrROXb2peHjnQOft/4ZqNva9qTR7CK8vgpEgsggSBGxBUWchKaY8z+pUb5eft5PRP8n4Pv/wd6i7rzo/tr5oyTjZI47T7Ln/T+kp8M8WZN60P2mbpb38bh9Vn9Ee2HNjZPxmNST3nc3e377Awaz2LibP60HaqDXznLKcioev59m6RTDOluT+tdBVVZlBfR/r+E4tuqYtPhsAdp9gHuVF1QWVft3GhuaRfOTOY9/nu5E+qN+VFmeFXnZ+X3GJu4WzWNLX7zP70RUa5MqK0A5Wr+HVM8XunEytVOsTz23vs/1+o4qL6mg8vcYGKZGhh5b8xOWAZ+unZl1p/pW5gXKqkO/aWiZmvGDtBPdZ0uPSTQM7PdaR30rC+Rl79FrJml6DC22TCPGzgkkEkZtSXUd3bjT41ag7D4G1Gkgmah1A5ZJC21vqxKTg1CVJX6g2V1H/ajQHdBk3Ho1sOa1RfoptmZLj0uIvBVsT2HkH7aacadHvzcZoG4wmZt6bOIUzz88URoKxIgDREJr6thvtUbAbFJPOq9q09BgLaydHUkjHvqH4wcAcjdcHPr2u2bWdJ/UGL7SLZggbW8rEovcY/L0DBy9kEuKs59phv6otVedeG7ElrZcM1HgCqKQNiqIKAQUmYmCZ2/1eQ3gRW9uatZuuZZEJqv+brvDFoDvbeEjVNhIjOxdrWt4NfgRz/akCDyyk/MlvT5PrykRITl4isBC903T0X5mxO9Lj7d5FICIbHJWcA9HIgJsx/dowyVRdbf1YvhMj5xIWNuiQPLWf+pBporxLdYAwpHAHc7Wzlvn2TAYt4Mk5e6ByUSYyoBC/vioyptADYgze3c5KmKktJ5RW6DtZcedIwcRE0CivBnfV8Hm67r6umyUg3ymMWu1v19Lo7d4yhQVa64G6noju/LqsqHgC6uvi8dkZsVMbH03XE+uKY1DhwLVO7qOF7ph8pkEOCJYweG0u6ZnPmqiyikRT87bkNzkQK7qUJpc/dUX/K/LSk3eKf0QpCYBn+whe64cqUGyOnqqu0lwVL0vrL4uIQtovROY2GQknj9PIuMIFf+wOmLjMg4Zjk10dAKRh9d0y6QmeLumVyW5BCEb2D6pcORLCpVxyETwk+X1cmajJh5Pr6l8TDaqHNigVejwQ3IBUiKAkETXdMcbCTSwGMn7rax6ju9QGIz2FFIAWsMPIkV424toNVmqKZ3Z+JqKqm+7h0BWx9dUYpAEJoiyJExTWkZCk3B6TWnAEq/NIz8MlDFnZ09USFBDDF023aWXMxs1Gd4+UlS3syPulh8goi1L3EeWU0Z5llO2SGnR+W6K7AYqKLHXV/p8OknsR/Yyz4obVf1GyEtU5eNgM/tgE5HrjROnX76sirICus2KEkD/sBtud+vofY2Ijv4jKyhHmVGRZyA0a/V/7TnrxefLqR31y6cFSqAqq2bPpbXKVy4BAI28qNWlPr1u4fv3lMQRIAIjgET6/psE"><span id="startGameLabel">Limpar área</span></button>
-    </footer>
+    <div class="farm-animal-count" id="henCountPill" hidden aria-label="Animais"><span id="henCount">0/1</span></div>
+    <section id="farmActionPanel" class="farm-action-panel" aria-labelledby="farmPanelTitle" hidden>
+      <header><h2 id="farmPanelTitle">Fazenda</h2><button type="button" id="farmActionsClose" aria-label="Fechar">×</button></header>
+      <div id="farmBrand" class="farm-action-status">
+        <span id="farmTitle">Terreno por limpar</span><small id="farmZoneProgress"></small>
+        <div id="cleanupMissionProgress" class="farm-action-progress" role="progressbar" aria-label="Progresso da limpeza inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="cleanupMissionProgressFill"></i></div>
+      </div>
+      <div class="farm-action-buttons" id="farmActionButtons">
+        <button id="startGameButton" type="button"><span id="startGameLabel">Limpar área</span></button>
+        <button id="focusFarmHouseButton" type="button">Ir para a casa</button>
+      </div>
+    </section>
+    <nav id="farmDock" class="farm-dock" aria-label="Menu da fazenda">
+      <button id="farmActionsButton" class="dock-tab is-current" type="button" aria-controls="farmActionPanel" aria-expanded="false">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#a2c770" stroke="#1b352d" stroke-width="1.5" stroke-linejoin="round" d="M3 15 16 4l13 11-2 3-2-1v10H7V17l-2 1z"/><path fill="#557845" d="M13 19h6v8h-6z"/><path stroke="#f2e6a6" stroke-width="1.5" stroke-linecap="round" d="M9 14l7-6 7 6"/></svg><span id="farmNavLabel">Fazenda</span>
+      </button>
+      <button class="dock-tab" id="farmInventoryButton" type="button"><span class="dock-inventory-icon" id="farmInventoryIcon" aria-hidden="true"></span><span id="farmInventoryButtonLabel">Inventário</span><b id="farmInventoryCount">5</b></button>
+      <button class="dock-tab" id="farmShopButton" type="button">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#d4a969" stroke="#5c432a" stroke-width="1.5" d="M6 13h20v14H6z"/><path fill="#8b6140" d="M20 19h4v8h-4z"/><path fill="#7db18a" d="M9 19h7v5H9z"/><path fill="#f0bc70" stroke="#795234" stroke-width="1.5" stroke-linejoin="round" d="M5 7h22l3 8c-2 3-5 3-7 0-2 3-5 3-7 0-2 3-5 3-7 0-2 3-5 3-7 0z"/><path stroke="#bc7042" stroke-width="2" d="m9 14 2-6m5 6V8m7 6-2-6"/></svg><span id="farmShopButtonLabel">Loja</span>
+      </button>
+      <button class="dock-tab" id="farmRankingButton" type="button" disabled>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 6H4v4a7 7 0 0 0 7 7m13-11h4v4a7 7 0 0 1-7 7M16 20v6m-6 1h12" fill="none" stroke="#c8b07b" stroke-width="2.5" stroke-linecap="round"/><path d="M9 4h14v8a7 7 0 0 1-14 0z" fill="#d5b36d"/></svg><span id="farmRankingLabel">Ranking</span>
+      </button>
+      <button class="dock-tab" id="farmSettingsButton" type="button">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#e5c07b" stroke="#715630" stroke-width="1.4" d="M13 3h6l1 3 2 1 3-1 4 4-1 3 1 2 2 1v5l-3 1-1 2 1 3-4 3-3-1-2 1-1 2h-5l-1-3-2-1-3 1-4-4 1-3-1-2-2-1v-5l3-1 1-2-1-3 4-4 3 1 2-1z" transform="translate(1 0) scale(.92)"/><circle cx="16" cy="16" r="4.6" fill="#52614c" stroke="#ffe7a8" stroke-width="1.5"/></svg><span id="farmSettingsLabel">Configurações</span>
+      </button>
+    </nav>
     <div class="cleared-farm-title" id="clearedFarmTitle" hidden></div>
     <div class="planting-grid" id="plantingGrid" hidden aria-label="Canteiros para plantação"></div>
   </main>
@@ -159,15 +168,15 @@
   </div>
 <script src="src/00-config-and-sprite-data.js?v=bird-plant-1"></script>
 <script src="src/farm-house-and-storage.js?v=house-1"></script>
-<script src="src/01-farm-progression-and-map.js?v=free-beds-1"></script>
+<script src="src/01-farm-progression-and-map.js?v=dock-1"></script>
 <script src="src/02-audio.js"></script>
 <script src="src/03-sprite-renderers.js?v=bird-plant-1"></script>
-<script src="src/04-language-and-ui-helpers.js"></script>
-<script src="src/05-farm-state-and-screen.js?v=free-beds-1"></script>
+<script src="src/04-language-and-ui-helpers.js?v=dock-1"></script>
+<script src="src/05-farm-state-and-screen.js?v=dock-1"></script>
 <script src="src/06-puzzle-board-input-and-combos.js?v=free-beds-1"></script>
-<script src="src/07-phase-planting-and-harvest-flow.js?v=free-beds-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=free-beds-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=land-fog-1"></script>
+<script src="src/07-phase-planting-and-harvest-flow.js?v=dock-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=dock-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=dock-1"></script>
 
 
 
@@ -197,7 +206,7 @@
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
-<script src="src/farm-world-editor.js?v=free-beds-1"></script>
+<script src="src/farm-world-editor.js?v=dock-1"></script>
 
 
 

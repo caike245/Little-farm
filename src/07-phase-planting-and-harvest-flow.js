@@ -17,6 +17,9 @@ function startCurrentPhase(){
     }
     function startPlotCleaningRun(index){pendingPlotClean=index;gameMode="cleanup";activePhase=1;activeTarget=null;activeKinds=debrisKinds.slice();pendingPlant=null;pendingHarvest=null;farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");createBoard();startMusic();}
 
+    const FIELD_SPROUT_ART="assets/field-crops/sprout.webp";
+    const fieldRipeArt=cropId=>"assets/field-crops/"+cropId+"-ready.webp";
+    const fieldTreeArt=cropId=>"assets/field-crops/"+cropId+"-growing.webp";
     const SEED_PACKS=Object.fromEntries(CROP_CATALOG.map(crop=>[crop.id,crop.seedPack||3]));
     const freeCropLayer=document.createElement("div");
     freeCropLayer.className="farm-free-crop-layer";
@@ -34,14 +37,14 @@ function startCurrentPhase(){
         const fruitReady=crop.perennial&&Date.now()>=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs);
         let status="",remaining=0,art="";
         if(crop.perennial){
-          if(sprout){art=FRUIT_SPROUT_SPRITE;status=gameText("growing");remaining=crop.growthMs-elapsed;}
-          else if(fruitReady)art=FRUIT_STAGE_SPRITES[crop.id]?.fruit||cropRasterSprite(crop.id,"produce");
-          else{art=FRUIT_STAGE_SPRITES[crop.id]?.tree||FRUIT_SPROUT_SPRITE;status=language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando";remaining=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)-Date.now();}
+          if(sprout){art=FIELD_SPROUT_ART;status=gameText("growing");remaining=crop.growthMs-elapsed;}
+          else if(fruitReady)art=fieldRipeArt(crop.id);
+          else{art=fieldTreeArt(crop.id);status=language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando";remaining=Number(plot.fruitReadyAt||plot.plantedAt+crop.growthMs)-Date.now();}
         }else if(crop.id==="carrot"){
-          const progress=elapsed/crop.growthMs;art=elapsed>=crop.growthMs?CROP_STAGE_SPRITES.carrotReady:progress<.45?CROP_STAGE_SPRITES.carrotSeedling:CROP_STAGE_SPRITES.carrotGrowing;
+          const progress=elapsed/crop.growthMs;art=elapsed>=crop.growthMs?fieldRipeArt(crop.id):progress<.45?FIELD_SPROUT_ART:CROP_STAGE_SPRITES.carrotGrowing;
           if(elapsed<crop.growthMs){status=gameText("growing");remaining=crop.growthMs-elapsed;}
         }else{
-          art=elapsed>=crop.growthMs?cropRasterSprite(crop.id,"produce"):FRUIT_SPROUT_SPRITE;
+          art=elapsed>=crop.growthMs?fieldRipeArt(crop.id):FIELD_SPROUT_ART;
           if(elapsed<crop.growthMs){status=gameText("growing");remaining=crop.growthMs-elapsed;}
         }
         icon.style.backgroundImage='url("'+art+'")';
@@ -98,9 +101,9 @@ function startCurrentPhase(){
           // These three painted sprites all share the same soil and front rim.
           bedArt=GARDEN_BED_ART.carrot[ready?2:elapsed/crop.growthMs<.45?0:1];
         }else if(crop.perennial&&!sproutStage){
-          art=FRUIT_STAGE_SPRITES[crop.id]?.[ready?"fruit":"tree"]||cropRasterSprite(crop.id,"produce");
+          art=ready?fieldRipeArt(crop.id):fieldTreeArt(crop.id);
         }else{
-          art=ready?cropRasterSprite(crop.id,"produce"):FRUIT_SPROUT_SPRITE;
+          art=ready?fieldRipeArt(crop.id):FIELD_SPROUT_ART;
         }
         if(!ready){
           status=sproutStage||!crop.perennial?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");

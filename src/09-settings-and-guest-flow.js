@@ -3,6 +3,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     languageSelect.addEventListener("change",()=>{language=translations[languageSelect.value]?languageSelect.value:"pt-BR";localStorage.setItem("littleFarmLanguage",language);applyLanguage();});
     document.getElementById("menuFarm").addEventListener("click", () => {closeSettingsMenu(); returnToFarm();});
     function openSettings(event){
+      window.closeFarmActions?.();window.LittleFarmWorld?.exitEditing();
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
       document.querySelector(".settings-card nav").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
@@ -31,8 +32,19 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       shuffleBoard();
     });
     document.body.classList.add("farm-view");
-    document.getElementById("startGameButton").addEventListener("click",()=>document.body.classList.remove("farm-view"));
+    document.getElementById("startGameButton").addEventListener("click",()=>{window.closeFarmActions?.();if(!puzzleScreen.classList.contains("screen-hidden"))document.body.classList.remove("farm-view");});
     document.getElementById("goFarmButton").addEventListener("click",()=>document.body.classList.add("farm-view"));
+    const dockFarm=document.getElementById("farmActionsButton"),farmActions=document.getElementById("farmActionPanel");
+    window.closeFarmActions=()=>{farmActions.hidden=true;dockFarm.setAttribute("aria-expanded","false");};
+    dockFarm.addEventListener("click",()=>{
+      window.LittleFarmWorld?.exitEditing();
+      if(!farmActions.hidden){window.closeFarmActions();return;}
+      closeOtherMenus();farmActions.hidden=false;dockFarm.setAttribute("aria-expanded","true");
+    });
+    document.getElementById("farmActionsClose").addEventListener("click",()=>{window.closeFarmActions();dockFarm.focus();});
+    document.getElementById("focusFarmHouseButton").addEventListener("click",()=>{window.closeFarmActions();window.LittleFarmWorld?.focusHouse();dockFarm.focus();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!farmActions.hidden){window.closeFarmActions();dockFarm.focus();}});
+    farmScreen.addEventListener("pointerdown",event=>{if(!farmActions.hidden&&!event.target.closest("#farmActionPanel,#farmDock"))window.closeFarmActions();});
     applyLanguage();
     const guestHasSave=!!(localStorage.getItem(FARM_SAVE_KEY)||localStorage.getItem(FARM_BACKUP_KEY));
     if(!guestHasSave){farmState=normalizeFarmSave({});saveFarmState();}
