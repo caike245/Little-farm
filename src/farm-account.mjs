@@ -1,4 +1,4 @@
-import {cloudConfigured,facebookConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=2";
+import {cloudConfigured,facebookConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=3";
 
 const text={
   "pt-BR":{

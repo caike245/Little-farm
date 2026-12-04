@@ -1,15 +1,15 @@
-/* Enable only after authorized domains and the production rules have been verified.
-   This is a public web application configuration, not a service account. */
-export const cloudConfigured=false;
+/* Firebase Web app config is public by design. This is not a server credential.
+   Firestore access is enforced by Firebase Authentication and firestore.rules. */
+export const cloudConfigured=true;
 // The Meta app, OAuth redirect and Firebase Facebook provider must be verified first.
 export const facebookConfigured=false;
 const config={
-  apiKey:"", // To be filled with the restricted Web key for the new Firebase project.
-  authDomain:"little-farm-a6160.firebaseapp.com",
-  projectId:"little-farm-a6160",
-  storageBucket:"little-farm-a6160.firebasestorage.app",
-  messagingSenderId:"1072332644092",
-  appId:"1:1072332644092:web:21db70700be73a11158179"
+  apiKey:"AIzaSyDEpb_IVLrRmSb89qSeAQQ8vW3o6yBO61U",
+  authDomain:"little-farm-26e7d.firebaseapp.com",
+  projectId:"little-farm-26e7d",
+  storageBucket:"little-farm-26e7d.firebasestorage.app",
+  messagingSenderId:"385685859099",
+  appId:"1:385685859099:web:359cf86a232956030381be"
 };
 export async function connectFarmFirebase(){
   if(!config.apiKey)throw new Error("Firebase Web configuration is missing.");
