@@ -21,7 +21,7 @@ function tileSpriteUri(item){
     function updateAudioLabels(){
       musicToggle.setAttribute("aria-label",musicEnabled?t("musicOn"):t("musicOff"));musicToggle.setAttribute("title",musicEnabled?t("musicOn"):t("musicOff"));
       soundToggle.setAttribute("aria-label",soundEnabled?t("effectsOn"):t("effectsOff"));soundToggle.setAttribute("title",soundEnabled?t("effectsOn"):t("effectsOff"));
-      musicToggle.textContent="♫ "+t(musicEnabled?"musicStateOn":"musicStateOff");soundToggle.textContent="◖)) "+t(soundEnabled?"effectsStateOn":"effectsStateOff");
+      document.getElementById("musicToggleLabel").textContent=t(musicEnabled?"musicStateOn":"musicStateOff");document.getElementById("soundToggleLabel").textContent=t(soundEnabled?"effectsStateOn":"effectsStateOff");
       volumeDown.setAttribute("aria-label",t("volumeDown"));volumeUp.setAttribute("aria-label",t("volumeUp"));
       document.querySelector(".volume-controls").setAttribute("aria-label",t("musicVolume"));languageSelect.setAttribute("aria-label",t("language"));
       settingsButton.setAttribute("aria-label",t("settingsButton"));settingsButton.setAttribute("title",t("settingsButton"));closeSettings.setAttribute("aria-label",t("closeSettings"));
@@ -33,7 +33,7 @@ function tileSpriteUri(item){
         en:{player:"Player",level:"Lv.",farm:"Farm",store:"Shop",rank:"Rank",settings:"Settings",close:"Close",home:"Go to the house",later:"Ranking unavailable"},
         zh:{player:"玩家",level:"等级",farm:"农场",store:"商店",rank:"排行",settings:"设置",close:"关闭",home:"回到农舍",later:"排行榜暂未开放"}
       }[language];
-      for(const [id,key] of [["farmPlayerName","player"],["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButton","home"]]){
+      for(const [id,key] of [["farmPlayerName","player"],["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButtonLabel","home"]]){
         document.getElementById(id).textContent=chrome[key];
       }
       document.getElementById("farmActionsClose").setAttribute("aria-label",chrome.close);
@@ -51,7 +51,7 @@ function tileSpriteUri(item){
       back.title = ft("goFarm");
       if(!finished)statusEl.textContent=t(statusKey);
       const select=document.getElementById("languageSelect");select.value=language;
-      document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButton").textContent=menuCopy.store;document.getElementById("inventoryShopButton").textContent=menuCopy.store;if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
+      document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButtonLabel").textContent=menuCopy.store;document.getElementById("inventoryShopButtonLabel").textContent=houseText("tab");if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
       document.getElementById("hintButton").setAttribute("aria-label",t("hint"));document.getElementById("hintButton").setAttribute("title",t("hint"));
       document.getElementById("restartButton").setAttribute("aria-label",t("restart"));document.getElementById("restartButton").setAttribute("title",t("restart"));
       document.getElementById("farmTitle").textContent=farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].soilTitle:cleanupText("farmTitle");

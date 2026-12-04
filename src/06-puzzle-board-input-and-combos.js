@@ -516,7 +516,7 @@ function randomInitialBoard(){
       farmReward=won?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
       const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won;
       rewardEl.textContent=won?(rewardCoins?"+ "+rewardCoins+" 🪙 · + "+rewardXp+" XP":"+ "+rewardXp+" XP"):"";
-      document.getElementById("resultArt").textContent=won?"★":reason==="bug"?"🐛":"↻";
+      document.getElementById("resultArt").innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
       document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
       document.getElementById("resultText").textContent=resultText||cleanupText(won?"winText":"loseText");
       document.getElementById("playAgain").textContent=won?(gameMode==="cleanup"?(pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="styles/06-farm-painted.css?v=dock-1">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
   <link rel="stylesheet" href="styles/08-farm-dock.css?v=dock-2">
+  <link rel="stylesheet" href="styles/09-painted-ui.css?v=1">
 </head>
 <body>
   <main class="app farm-home" id="farmScreen">
@@ -34,9 +35,9 @@
     <div class="farm-painted-light" aria-hidden="true"></div>
     <header class="farm-profile" aria-label="Progresso do jogador">
       <span id="farmPlayerName">Jogador</span>
-      <span class="farm-level-badge"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="farmLevelGold" x2="0" y2="1"><stop stop-color="#ffef9b"/><stop offset=".54" stop-color="#f5c857"/><stop offset="1" stop-color="#d88a25"/></linearGradient></defs><path d="m20 2 5.3 11 12.2 1.7-8.8 8.6 2.1 12.1L20 29.7 9.2 35.4l2.1-12.1-8.8-8.6 12.2-1.7z" fill="url(#farmLevelGold)" stroke="#936224" stroke-width="1.5" stroke-linejoin="round"/><path d="m20 5 4.4 9.7 10 1.1" fill="none" stroke="#fff3b1" stroke-linecap="round" stroke-width="1.25"/></svg><span id="farmLevelCaption">Nv.</span><b id="homeFarmLevel">1</b></span>
+      <span class="farm-level-badge"><img class="farm-ui-sprite level-sprite" alt="" data-farm-sprite="star" ><span id="farmLevelCaption">Nv.</span><b id="homeFarmLevel">1</b></span>
       <div class="farm-profile-xp"><span id="homeXpReadout">0 / 100 XP</span><i id="homeXpFill" aria-hidden="true"></i></div>
-      <div class="farm-profile-coins" id="farmCoinPill" aria-label="Moedas"><i aria-hidden="true"></i><b id="farmCoinCount">0</b></div>
+      <div class="farm-profile-coins" id="farmCoinPill" aria-label="Moedas"><img class="farm-ui-sprite coin-sprite" alt="" data-farm-sprite="coin" ><b id="farmCoinCount">0</b></div>
     </header>
     <section class="farm-world" id="farmWorld" aria-label="Fazenda">
       <div class="farm-ambience" aria-hidden="true"><i class="river-glint"></i><i class="canopy-breeze canopy-left"></i><i class="canopy-breeze canopy-right"></i></div>
@@ -51,21 +52,21 @@
         </div>
       </div>
       <div class="farm-site-layer" id="farmSiteLayer" aria-label="Lotes da fazenda"></div>
-      <div class="region-lock-shade" id="regionLockShade" hidden><div><span aria-hidden="true">🔒</span><strong id="regionLockName">Região fechada</strong><small id="regionLockCost"></small></div></div>
-      <button class="hen-hotspot" id="henHotspot" type="button" hidden aria-label="Galinha bloqueada"><span id="henIcon">🐔</span><span class="hen-lock" id="henLock">🔒</span></button>
+      <div class="region-lock-shade" id="regionLockShade" hidden><div><img class="farm-ui-sprite" alt="" data-farm-sprite="lock" ><strong id="regionLockName">Região fechada</strong><small id="regionLockCost"></small></div></div>
+      <button class="hen-hotspot" id="henHotspot" type="button" hidden aria-label="Galinha bloqueada"><span id="henIcon">🐔</span><span class="hen-lock" id="henLock"><img class="farm-ui-sprite" alt="" data-farm-sprite="lock" ></span></button>
       <button class="phase-trail-sign" id="phaseTrailSign" type="button" aria-label="Jogar fase 1"><span class="sign-pointer" aria-hidden="true">▾</span><span class="phase-sign-piece" id="phaseSignPiece" aria-hidden="true"></span><span class="phase-sign-copy"><small id="phaseSignLabel">Fase</small><b id="phaseSignNumber">1</b><span class="phase-sign-meter" aria-hidden="true"><i id="phaseSignMeterFill"></i></span><small class="phase-sign-progress" id="phaseSignProgress">0/10</small></span></button>
       <div class="farm-toast" id="farmToast" role="status" aria-live="polite"></div>
     </section>
     <div class="farm-animal-count" id="henCountPill" hidden aria-label="Animais"><span id="henCount">0/1</span></div>
     <section id="farmActionPanel" class="farm-action-panel" aria-labelledby="farmPanelTitle" hidden>
-      <header><h2 id="farmPanelTitle">Fazenda</h2><button type="button" id="farmActionsClose" aria-label="Fechar">×</button></header>
+      <header><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="farm" ><h2 id="farmPanelTitle">Fazenda</h2><button type="button" id="farmActionsClose" aria-label="Fechar"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header>
       <div id="farmBrand" class="farm-action-status">
         <span id="farmTitle">Terreno por limpar</span><small id="farmZoneProgress"></small>
         <div id="cleanupMissionProgress" class="farm-action-progress" role="progressbar" aria-label="Progresso da limpeza inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="cleanupMissionProgressFill"></i></div>
       </div>
       <div class="farm-action-buttons" id="farmActionButtons">
-        <button id="startGameButton" type="button"><span id="startGameLabel">Limpar área</span></button>
-        <button id="focusFarmHouseButton" type="button">Ir para a casa</button>
+        <button id="startGameButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="play" ><span id="startGameLabel">Limpar área</span></button>
+        <button id="focusFarmHouseButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="home" ><span id="focusFarmHouseButtonLabel">Ir para a casa</span></button>
       </div>
     </section>
     <div class="cleared-farm-title" id="clearedFarmTitle" hidden></div>
@@ -73,26 +74,26 @@
   </main>
   <nav id="farmDock" class="farm-dock" aria-label="Menu da fazenda">
     <button id="farmActionsButton" class="dock-tab is-current" type="button" aria-controls="farmActionPanel" aria-expanded="false" aria-pressed="true">
-      <svg class="dock-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 16v15h24V16" fill="#c8a368" stroke="#30281b" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 17 18 4l15 13-3 3L18 10 6 20z" fill="#7fae69" stroke="#25392b" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 31V19h8v12" fill="#59452f" stroke="#6c5133" stroke-width="1.4"/><path d="M7 30h22M8 16 18 8l10 8" fill="none" stroke="#ffe3a0" stroke-width="1.1" stroke-linecap="round"/></svg><span id="farmNavLabel">Fazenda</span>
+      <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="farm" ><span id="farmNavLabel">Fazenda</span>
     </button>
     <button class="dock-tab" id="farmInventoryButton" type="button" aria-controls="farmInventory" aria-pressed="false">
-      <svg class="dock-icon" id="farmInventoryIcon" viewBox="0 0 36 36" aria-hidden="true"><path d="M14 9V7a4 4 0 0 1 8 0v2M7 19H4v9h4m21-9h3v9h-4" fill="#9d6f43" stroke="#392c21" stroke-width="1.8" stroke-linejoin="round"/><rect x="7" y="8" width="22" height="24" rx="6" fill="#c1884d" stroke="#392c21" stroke-width="1.8"/><path d="M8 16h20v-3c0-3-2-5-6-5h-8c-4 0-6 2-6 5z" fill="#e1ac66" stroke="#765135" stroke-width="1.5"/><path d="M12 21h12v7H12z" fill="#a57143" stroke="#62432c" stroke-width="1.3"/><path d="M17 15h2v4h-2zm-4-4h10" stroke="#ffe4a5" stroke-width="1.1" stroke-linecap="round"/></svg><span id="farmInventoryButtonLabel">Inventário</span><b id="farmInventoryCount">5</b>
+      <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="inventory" id="farmInventoryIcon"><span id="farmInventoryButtonLabel">Inventário</span><b id="farmInventoryCount">5</b>
     </button>
     <button class="dock-tab" id="farmShopButton" type="button" aria-controls="seedShop" aria-pressed="false">
-      <svg class="dock-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M7 16h22v15H7z" fill="#bc9360" stroke="#413322" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 22h5v9h-5z" fill="#78593d"/><path d="M10 22h9v5h-9z" fill="#9ac0a0" stroke="#66523b" stroke-width="1.2"/><path d="M6 7h24l3 10c-2 3-5 3-7 0-2 3-6 3-8 0-2 3-6 3-8 0-2 3-5 3-7 0z" fill="#f0c37c" stroke="#6f5030" stroke-width="1.7" stroke-linejoin="round"/><path d="m10 16 3-8m5 8V8m8 8-3-8" stroke="#ad6d48" stroke-width="2" stroke-linecap="round"/></svg><span id="farmShopButtonLabel">Loja</span>
+      <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="shop" ><span id="farmShopButtonLabel">Loja</span>
     </button>
     <button class="dock-tab" id="farmRankingButton" type="button" disabled aria-pressed="false">
-      <svg class="dock-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 8H5v4a7 7 0 0 0 7 7m14-11h5v4a7 7 0 0 1-7 7" fill="none" stroke="#cdb078" stroke-width="2.4" stroke-linecap="round"/><path d="M10 5h16v9a8 8 0 0 1-16 0zm7 17h2v6h-2zm-6 6h14v4H11z" fill="#d5b36d" stroke="#635132" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 8h10" stroke="#f4dda4" stroke-width="1.7" stroke-linecap="round"/></svg><span id="farmRankingLabel">Ranking</span>
+      <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="ranking" ><span id="farmRankingLabel">Ranking</span>
     </button>
     <button class="dock-tab" id="farmSettingsButton" type="button" aria-controls="settingsOverlay" aria-pressed="false">
-      <svg class="dock-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M15 3h6l1 4 2 .8 3.6-1.8 4.3 4.4-1.8 3.5.8 2 4 1v6l-4 1-.8 2 1.8 3.5-4.3 4.4-3.6-1.8-2 .8-1 4h-6l-1-4-2-.8-3.6 1.8L4 29.4l1.8-3.5-.8-2-4-1v-6l4-1 .8-2L4 10.4l4.4-4.4L12 7.8l2-.8z" fill="#dfba76" stroke="#755b38" stroke-width="1.5" stroke-linejoin="round" transform="translate(2.7 1.3) scale(.85)"/><circle cx="18" cy="18" r="5.3" fill="#596953" stroke="#fff0b8" stroke-width="1.7"/></svg><span id="farmSettingsLabel">Configurações</span>
+      <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="settings" ><span id="farmSettingsLabel">Configurações</span>
     </button>
   </nav>
   <div class="seed-shop-overlay" id="seedShop" role="dialog" aria-modal="false" aria-labelledby="seedShopTitle">
     <section class="seed-shop-card">
-      <header class="seed-shop-head"><h2 id="seedShopTitle">Loja de sementes</h2><button class="seed-shop-close" id="closeSeedShop" type="button" aria-label="Fechar loja">×</button></header>
-      <button class="shop-inventory-link" id="shopInventoryButton" type="button"><span class="shop-inventory-icon" aria-hidden="true"></span><span class="shop-inventory-label">Inventário</span></button>
-      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true" aria-controls="seedCatalog">Comprar</button><button class="shop-tab" id="shopSellTab" type="button" role="tab" aria-selected="false" aria-controls="sellCatalog">Vender</button><button class="shop-tab" id="shopBuildTab" type="button" role="tab" aria-selected="false" aria-controls="buildCatalog">Construções</button></nav>
+      <header class="seed-shop-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="shop" ><h2 id="seedShopTitle">Loja de sementes</h2><button class="seed-shop-close" id="closeSeedShop" type="button" aria-label="Fechar loja"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header>
+      <button class="shop-inventory-link" id="shopInventoryButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="inventory" ><span class="shop-inventory-label">Inventário</span></button>
+      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true" aria-controls="seedCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="seed" ><span id="shopBuyTabLabel">Comprar</span></button><button class="shop-tab" id="shopSellTab" type="button" role="tab" aria-selected="false" aria-controls="sellCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin" ><span id="shopSellTabLabel">Vender</span></button><button class="shop-tab" id="shopBuildTab" type="button" role="tab" aria-selected="false" aria-controls="buildCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="construction" ><span id="shopBuildTabLabel">Construções</span></button></nav>
       <p class="seed-inventory" id="seedInventory"></p>
       <div class="seed-catalog" id="seedCatalog" role="tabpanel" aria-labelledby="shopBuyTab"></div>
       <div class="sell-catalog" id="sellCatalog" role="tabpanel" aria-labelledby="shopSellTab" hidden></div>
@@ -102,16 +103,16 @@
   </div>
 
   <main class="app puzzle-screen screen-hidden" id="puzzleScreen">
-    <header class="topbar"><span id="gameCoinCount">0</span>
-      <button class="audio-button" id="backToFarm" type="button" aria-label="Fazenda" title="Fazenda">‹</button>
+    <header class="topbar"><span class="game-coin-sprite" aria-hidden="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin" ></span><span id="gameCoinCount">0</span>
+      <button class="audio-button" id="backToFarm" type="button" aria-label="Fazenda" title="Fazenda"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
       <div class="player-badge" aria-label="Nível e experiência">
-        <div class="player-star"><b id="gameFarmLevel">1</b></div>
+        <div class="player-star"><img class="farm-ui-sprite level-sprite" alt="" data-farm-sprite="star" ><b id="gameFarmLevel">1</b></div>
         <div class="player-xp">
           <span id="xpReadout">0 / 100 XP</span>
           <div class="game-xp-track"><i id="xpFill"></i></div>
         </div>
       </div>
-      <button class="audio-button" id="settingsButton" type="button" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f8dfa1" stroke="#633c20" stroke-width="1.5" d="M13 2h6l1.1 3.2a11 11 0 0 1 2.1.9l3-1.4 4.2 4.2-1.4 3a11 11 0 0 1 .9 2.1L32 15v6l-3.1 1.1a11 11 0 0 1-.9 2.1l1.4 3-4.2 4.2-3-1.4a11 11 0 0 1-2.1.9L19 34h-6l-1.1-3.1a11 11 0 0 1-2.1-.9l-3 1.4-4.2-4.2 1.4-3a11 11 0 0 1-.9-2.1L0 21v-6l3.1-1.1a11 11 0 0 1 .9-2.1l-1.4-3 4.2-4.2 3 1.4a11 11 0 0 1 2.1-.9z" transform="translate(1 0) scale(.9375)"/><circle cx="16" cy="16" r="4.3" fill="#83502a" stroke="#f7df9a" stroke-width="2"/></svg></button>
+      <button class="audio-button" id="settingsButton" type="button" aria-label="Configurações" title="Configurações"><img class="farm-ui-sprite" alt="" data-farm-sprite="settings" ></button>
     </header>
     <div class="farm-scene" aria-hidden="true"><div class="cleanup-scene" id="cleanupScene"></div></div>
     <div class="challenge-hud">
@@ -125,7 +126,7 @@
           <div class="progress-track"><div class="progress-fill" id="goalProgress"></div></div>
         </div>
         <div class="move-chip" id="moveChip" aria-label="Jogadas restantes">
-          <div class="dice-readout"><span class="dice-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="5" fill="#fff1bf" stroke="#70461f" stroke-width="2"/><circle cx="10" cy="10" r="2" fill="#71451f"/><circle cx="22" cy="10" r="2" fill="#71451f"/><circle cx="16" cy="16" r="2" fill="#71451f"/><circle cx="10" cy="22" r="2" fill="#71451f"/><circle cx="22" cy="22" r="2" fill="#71451f"/></svg></span><span class="moves-count" id="moves">25</span></div>
+          <div class="dice-readout"><span class="dice-icon" aria-hidden="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="dice" ></span><span class="moves-count" id="moves">25</span></div>
           <span class="moves-caption" id="movesCaption">Jogadas</span>
         </div>
       </div>
@@ -138,47 +139,70 @@
     </div>
     <div class="status sr-only" id="status" role="status" aria-live="polite">Arraste uma fruta ou toque em duas.</div>
     <div class="bottom-actions">
-      <button class="action give-up-action" id="giveUpButton" type="button"><span aria-hidden="true">↩</span><span class="tool-caption" id="giveUpLabel">Desistir</span></button><div class="painted-tools"><button id="hintButton" type="button" class="painted-tool"><img alt="" src="assets/conceito/match3-hint-original.webp"><span id="hintLabel">Dica</span></button><button id="restartButton" type="button" class="painted-tool"><img alt="" src="assets/conceito/match3-restart-original.webp"><span id="restartLabel">Reiniciar</span></button></div>
+      <button class="action give-up-action" id="giveUpButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ><span class="tool-caption" id="giveUpLabel">Desistir</span></button><div class="painted-tools"><button id="hintButton" type="button" class="painted-tool"><img alt="" src="assets/conceito/match3-hint-original.webp"><span id="hintLabel">Dica</span></button><button id="restartButton" type="button" class="painted-tool"><img alt="" src="assets/conceito/match3-restart-original.webp"><span id="restartLabel">Reiniciar</span></button></div>
     </div>
   </main>
 
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
-    <div class="result-card"><div class="result-art" id="resultArt" aria-hidden="true">★</div><div class="result-title" id="resultTitle">Fase concluída!</div><p class="result-text" id="resultText">Você colheu cenouras para a fazenda.</p><div class="result-rewards" id="resultRewards" hidden><span><b aria-hidden="true">✦</b> +15</span><span>+100 XP</span></div><button class="action" id="goFarmButton" type="button"><span aria-hidden="true">🏡</span> <span id="goFarmLabel">Fazenda</span></button><button class="action primary" id="playAgain" type="button">Jogar novamente</button><button class="action secondary" id="closeResult" type="button">Ver tabuleiro</button></div>
+    <div class="result-card"><div class="result-art" id="resultArt" aria-hidden="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="star" ></div><div class="result-title" id="resultTitle">Fase concluída!</div><p class="result-text" id="resultText">Você colheu cenouras para a fazenda.</p><div class="result-rewards" id="resultRewards" hidden><span><b aria-hidden="true">✦</b> +15</span><span>+100 XP</span></div><button class="action" id="goFarmButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="farm" > <span id="goFarmLabel">Fazenda</span></button><button class="action primary" id="playAgain" type="button">Jogar novamente</button><button class="action secondary" id="closeResult" type="button">Ver tabuleiro</button></div>
   </div>
   <div class="combo-banner" id="comboBanner" aria-live="polite" aria-atomic="true"><span class="combo-word" id="comboWord">COMBO</span><span class="combo-number" id="comboNumber">×2</span></div>
-  <div class="level-up-banner" id="levelUpBanner" aria-live="polite" aria-atomic="true"><span class="level-up-star">★</span><strong id="levelUpTitle">NÍVEL UP!</strong><span id="levelUpReward"></span></div>
+  <div class="level-up-banner" id="levelUpBanner" aria-live="polite" aria-atomic="true"><span class="level-up-star"><img class="farm-ui-sprite" alt="" data-farm-sprite="star" ></span><strong id="levelUpTitle">NÍVEL UP!</strong><span id="levelUpReward"></span></div>
   <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="false" aria-labelledby="settingsTitle">
     <section class="settings-card">
-      <div class="settings-head"><h2 class="settings-title" id="settingsTitle">Configurações</h2><button class="settings-close" id="closeSettings" type="button" aria-label="Fechar configurações">×</button></div>
+      <div class="settings-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="settings" ><h2 class="settings-title" id="settingsTitle">Configurações</h2><button class="settings-close" id="closeSettings" type="button" aria-label="Fechar configurações"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></div>
       <nav class="farm-region-nav" aria-label="Regiões do mapa">
-      <button class="region-arrow" id="regionPrev" type="button" aria-label="Região anterior">‹</button>
+      <button class="region-arrow" id="regionPrev" type="button" aria-label="Região anterior"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
       <div class="region-summary"><strong id="regionName">Fazenda Verde</strong><span id="regionState">Sua região inicial</span></div>
-      <button class="region-arrow" id="regionNext" type="button" aria-label="Próxima região">›</button>
+      <button class="region-arrow" id="regionNext" type="button" aria-label="Próxima região"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
       <button class="region-action" id="regionAction" type="button">Visitar</button>
-    </nav><button type="button" class="action" id="menuFarm">Fazenda</button><div class="settings-row"><label class="settings-label" id="languageLabel" for="languageSelect">Idioma</label><select class="language-select" id="languageSelect" aria-label="Idioma"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="zh">中文</option></select></div>
-      <div class="settings-row"><span class="settings-label" id="musicLabel">Música</span><div style="display:flex;align-items:center;gap:7px"><div class="volume-controls" role="group" aria-label="Volume da música"><button class="audio-button" id="volumeDown" type="button" aria-label="Diminuir volume">−</button><span class="volume-value" id="volumeValue">65%</span><button class="audio-button" id="volumeUp" type="button" aria-label="Aumentar volume">+</button></div><button class="audio-button setting-toggle" id="musicToggle" type="button" aria-pressed="true">♫ Ligada</button></div></div>
-      <div class="settings-row"><span class="settings-label" id="effectsLabel">Efeitos sonoros</span><button class="audio-button setting-toggle" id="soundToggle" type="button" aria-pressed="true">◖)) Ligados</button></div>
+    </nav><button type="button" class="action" id="menuFarm"><img class="farm-ui-sprite" alt="" data-farm-sprite="farm" ><span id="menuFarmLabel">Fazenda</span></button><div class="settings-row"><label class="settings-label" for="languageSelect"><img class="farm-ui-sprite" data-farm-sprite="globe" alt=""> <span id="languageLabel">Idioma</span></label><select class="language-select" id="languageSelect" aria-label="Idioma"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="zh">中文</option></select></div>
+      <div class="settings-row"><span class="settings-label"><img class="farm-ui-sprite" data-farm-sprite="sound" alt=""> <span id="musicLabel">Música</span></span><div style="display:flex;align-items:center;gap:7px"><div class="volume-controls" role="group" aria-label="Volume da música"><button class="audio-button" id="volumeDown" type="button" aria-label="Diminuir volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="minus" ></button><span class="volume-value" id="volumeValue">65%</span><button class="audio-button" id="volumeUp" type="button" aria-label="Aumentar volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="plus" ></button></div><button class="audio-button setting-toggle" id="musicToggle" type="button" aria-pressed="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="sound" ><span id="musicToggleLabel">Ligada</span></button></div></div>
+      <div class="settings-row"><span class="settings-label"><img class="farm-ui-sprite" data-farm-sprite="sound" alt=""> <span id="effectsLabel">Efeitos sonoros</span></span><button class="audio-button setting-toggle" id="soundToggle" type="button" aria-pressed="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="sound" ><span id="soundToggleLabel">Ligados</span></button></div>
     </section>
   </div>
 
   
   <div class="seed-shop-overlay" id="seedPicker" role="dialog" aria-modal="true" aria-labelledby="seedPickerTitle">
-    <section class="seed-shop-card seed-picker-card"><header class="seed-shop-head"><h2 id="seedPickerTitle">Escolha uma semente</h2><button class="seed-shop-close" id="closeSeedPicker" type="button" aria-label="Fechar">×</button></header><div class="seed-picker-list" id="seedPickerList"></div><button class="seed-picker-shop" id="seedPickerShopButton" type="button">Ir à loja</button></section>
+    <section class="seed-shop-card seed-picker-card"><header class="seed-shop-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="seed" ><h2 id="seedPickerTitle">Escolha uma semente</h2><button class="seed-shop-close" id="closeSeedPicker" type="button" aria-label="Fechar"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header><div class="seed-picker-list" id="seedPickerList"></div><button class="seed-picker-shop" id="seedPickerShopButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="shop" ><span id="seedPickerShopButtonLabel">Ir à loja</span></button></section>
   </div>
   <div class="seed-shop-overlay" id="farmInventory" role="dialog" aria-modal="false" aria-labelledby="inventoryTitle">
-    <section class="seed-shop-card inventory-card"><header class="seed-shop-head"><h2 id="inventoryTitle">Inventário</h2><button class="seed-shop-close" id="closeInventory" type="button" aria-label="Fechar">×</button></header><p class="inventory-summary" id="inventorySummary"></p><div class="inventory-seed-list" id="inventorySeedList"></div><button class="seed-picker-shop" id="inventoryShopButton" type="button">Loja de sementes</button></section>
+    <section class="seed-shop-card inventory-card">
+      <header class="seed-shop-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="inventory" ><h2 id="inventoryTitle">Inventário</h2><button class="seed-shop-close" id="closeInventory" type="button" aria-label="Fechar"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header>
+      <div id="inventoryOverview">
+        <p id="inventorySummary" class="inventory-summary" role="status"></p>
+        <div class="inventory-meter" aria-hidden="true"><i id="inventoryCapacityFill"></i></div>
+        <ul id="inventorySeedList" class="inventory-slots" role="list"></ul>
+        <div id="inventoryPager" class="inventory-pager" hidden>
+          <button id="inventoryPrev" type="button" aria-label="Página anterior"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
+          <b id="inventoryPages" aria-live="polite"></b>
+          <button id="inventoryNext" type="button" aria-label="Próxima página"><img class="farm-ui-sprite sprite-right" alt="" data-farm-sprite="back" ></button>
+        </div>
+        <p id="inventoryNote" class="inventory-note"></p>
+        <button class="seed-picker-shop" id="inventoryShopButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="construction" ><span id="inventoryShopButtonLabel">Construções</span></button>
+      </div>
+      <section id="inventoryDetail" class="inventory-detail" aria-labelledby="inventoryItemName" hidden>
+        <button id="inventoryItemBack" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ><span id="inventoryItemBackLabel">Voltar à grade</span></button>
+        <div id="inventoryItemArt" class="inventory-item-art"></div>
+        <p id="inventoryItemCategory" class="inventory-item-category"></p>
+        <h3 id="inventoryItemName"></h3>
+        <p id="inventoryItemDescription"></p>
+        <p id="inventoryItemFacts" hidden></p>
+      </section>
+    </section>
   </div>
+<script src="assets/ui-painted/sprites.js?v=1"></script>
 <script src="src/00-config-and-sprite-data.js?v=bird-plant-1"></script>
 <script src="src/farm-house-and-storage.js?v=house-1"></script>
 <script src="src/01-farm-progression-and-map.js?v=dock-1"></script>
 <script src="src/02-audio.js"></script>
 <script src="src/03-sprite-renderers.js?v=bird-plant-1"></script>
-<script src="src/04-language-and-ui-helpers.js?v=dock-1"></script>
+<script src="src/04-language-and-ui-helpers.js?v=painted-ui-1"></script>
 <script src="src/05-farm-state-and-screen.js?v=dock-1"></script>
-<script src="src/06-puzzle-board-input-and-combos.js?v=free-beds-1"></script>
+<script src="src/06-puzzle-board-input-and-combos.js?v=painted-ui-1"></script>
 <script src="src/07-phase-planting-and-harvest-flow.js?v=dock-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=dock-2"></script>
-<script src="src/09-settings-and-guest-flow.js?v=dock-2"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=inventory-grid-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=painted-ui-1"></script>
 
 
 
@@ -208,7 +232,7 @@
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
-<script src="src/farm-world-editor.js?v=dock-1"></script>
+<script src="src/farm-world-editor.js?v=painted-ui-1"></script>
 
 
 

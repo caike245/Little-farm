@@ -66,3 +66,7 @@ A casa começa em ruínas e muda de sprite a cada uma das dez reformas, comprada
 A barra do topo reúne nome do jogador convidado, nível, XP e moedas. O menu inferior tem Fazenda, Inventário, Loja, Ranking desativado e Configurações. O menu Fazenda dá acesso às ações da partida, edição do cenário e reenquadramento da casa. A câmera começa mais próxima da casa e mantém os limites do terreno adquirido; arrastar a casa no editor salva a nova posição e não altera o nível de reforma. Na fazenda, os cultivos usam sprites dedicados de plantação e a grama tem um tile pintado de tom mais natural; o Match‑3 conserva suas peças.
 
 A estrela dourada identifica o nível no topo. O menu inferior continua visível na fazenda, nas janelas e no Match‑3, e destaca o atalho da janela aberta. Durante uma partida, a loja fica em modo de consulta para não alterar os itens usados pelo desafio.
+
+### Inventário em grade e iconografia da interface
+
+O inventário mostra um quadrado por unidade, com arte da semente ou colheita, espaços livres e uma prévia dos bloqueados até a próxima reforma da casa. Tocar num item abre sua ficha com uso, estoque e, conforme o tipo, tempo de cultivo ou preço de venda. A grade usa páginas de até 20 espaços, sem mudar a economia, o salvamento ou a capacidade. Os menus, estados e o nível usam uma família de sprites de interface dedicada.

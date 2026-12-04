@@ -1,0 +1,131 @@
+/* Painted navigation and game chrome share a fixed-scale icon family. */
+.farm-ui-sprite {
+  display:inline-block;width:24px;height:24px;flex:none;object-fit:contain;
+  vertical-align:middle;pointer-events:none;user-select:none;
+}
+.farm-ui-sprite.sprite-right,#regionNext .farm-ui-sprite { transform:scaleX(-1) }
+#farmScreen .farm-level-badge .level-sprite {
+  position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 2px #10221999)
+}
+#farmScreen .farm-profile-coins .coin-sprite { width:22px;height:22px }
+#puzzleScreen .player-star .level-sprite {
+  position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 2px #38230f8a)
+}
+#puzzleScreen .player-star::before,#puzzleScreen .player-star::after { display:none }
+#puzzleScreen .game-coin-sprite {
+  position:absolute;z-index:1;left:61.7%;top:1.8%;width:7%;height:5.2%;pointer-events:none
+}
+#puzzleScreen .game-coin-sprite img,#puzzleScreen .dice-icon img {
+  width:100%;height:100%;object-fit:contain
+}
+#puzzleScreen :is(#backToFarm,#settingsButton) .farm-ui-sprite {
+  width:68%;height:68%;max-width:28px;max-height:28px
+}
+#puzzleScreen #giveUpButton .farm-ui-sprite { width:19px;height:19px }
+#overlay .result-art .farm-ui-sprite { width:64px;height:64px }
+.level-up-star .farm-ui-sprite,.guest-mark .farm-ui-sprite { width:45px;height:45px }
+.seed-shop-head,.settings-head { display:flex;align-items:center;gap:8px;min-width:0 }
+.seed-shop-head h2,.settings-head h2,#farmScreen #farmActionPanel header h2 { flex:1;min-width:0 }
+.panel-title-sprite { width:34px;height:34px;filter:drop-shadow(0 2px 1px #5b351b54) }
+:where(.seed-shop-head,.settings-head) button { flex:none }
+body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
+:where(.seed-shop-close,.settings-close,#farmActionsClose) .farm-ui-sprite { width:23px;height:23px }
+:is(.shop-inventory-link,.seed-picker-shop,.region-action,.setting-toggle,#menuFarm,#goFarmButton) .farm-ui-sprite {
+  margin-inline-end:5px
+}
+:is(#farmActionButtons,#settingsOverlay) :is(button,.settings-label) .farm-ui-sprite {
+  width:21px;height:21px
+}
+#farmActionButtons .farm-ui-sprite { margin-inline-end:4px }
+#seedShop .shop-tab { display:flex;align-items:center;justify-content:center;gap:3px;line-height:1.05 }
+#seedShop .shop-tab .farm-ui-sprite { width:21px;height:21px }
+#seedShop .shop-tab span { overflow-wrap:normal;min-width:0;font-size:clamp(10px,3vw,13px) }
+@media(max-width:355px) {
+  #seedShop .shop-tab { flex-direction:column;gap:0 }
+}
+
+/* One square equals one unit. The HTML never contains more than one page of cells. */
+#farmInventory .inventory-card {
+  width:min(100%,410px);padding:14px;
+  background:radial-gradient(ellipse at 50% 0,#fff5d1 0,transparent 70%),linear-gradient(#f7dfa7,#d6a568);
+}
+#farmInventory .seed-shop-head { margin-bottom:6px }
+#farmInventory .seed-shop-head h2 { font-size:clamp(21px,6.7vw,29px) }
+#farmInventory .inventory-summary {
+  background:none;margin:0;padding:0 0 5px;color:#5a3b23;
+  font:800 12px/1.2 system-ui,sans-serif;text-align:center
+}
+.inventory-meter {
+  height:8px;margin:0 0 9px;border:1px solid #916437;border-radius:20px;
+  background:#8a653b55;box-shadow:inset 0 1px 2px #5039214d;
+}
+.inventory-meter i {
+  display:block;height:100%;border-radius:inherit;background:linear-gradient(#a9c66a,#65813c);
+  box-shadow:inset 0 1px #e3ef9b;
+}
+.inventory-slots {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.35vw,7px);
+  list-style:none;padding:6px;margin:0;border:1px solid #986636;border-radius:12px;
+  background:linear-gradient(155deg,#9c6e45,#71492e);box-shadow:inset 0 2px 4px #4f2e2290,0 1px #ffedb1;
+}
+.inventory-slot {
+  position:relative;aspect-ratio:1;display:grid;place-items:center;min-width:0;
+  border:1px solid #bd8d55;border-radius:8px;overflow:hidden;box-sizing:border-box;
+  background:linear-gradient(145deg,#e7c492,#d8ae73);
+}
+.inventory-slot--empty { box-shadow:inset 0 2px 3px #8e552e65 }
+.inventory-slot--empty::after {
+  content:"";pointer-events:none;position:absolute;inset:5px;border:1px dashed #85562953;border-radius:5px
+}
+.inventory-slot--locked {
+  border-color:#88634a;background:repeating-linear-gradient(135deg,#5a473b 0 4px,#614c3c 4px 8px);
+  box-shadow:inset 0 2px 4px #3e2b24
+}
+.inventory-slot--locked .farm-ui-sprite { width:54%;height:54%;opacity:.87 }
+.inventory-slot--item {
+  border-color:#f8daa0;background:radial-gradient(ellipse,#fff4c9,#efcb8a);
+  box-shadow:inset 0 1px #fff5d5,0 1px #4b2c1b80
+}
+.inventory-slot button {
+  width:100%;height:100%;padding:3px;border:0;background:none;cursor:pointer;touch-action:manipulation;
+  display:grid;place-items:center
+}
+.inventory-slot button:hover { background:#fff4c95c }
+.inventory-slot button:active { background:#f5c675 }
+.inventory-slot button img { display:block;width:91%;height:91%;object-fit:contain;pointer-events:none }
+.inventory-slot button:focus-visible,#farmInventory button:focus-visible { outline:2px solid #285c36;outline-offset:-2px }
+#farmInventory [hidden] { display:none!important }
+.inventory-pager { display:flex;align-items:center;justify-content:center;gap:12px;margin:5px 0 0 }
+.inventory-pager button,#inventoryItemBack {
+  min-width:44px;min-height:44px;border:1px solid #ac7948;border-radius:10px;
+  background:linear-gradient(#ffedc3,#eac689);color:#53351e;font:800 12px/1.2 system-ui,sans-serif;
+  cursor:pointer;touch-action:manipulation
+}
+.inventory-pager button:disabled { opacity:.38;cursor:default }
+.inventory-pager b { font:800 12px/1.1 system-ui,sans-serif }
+.inventory-note { margin:7px 0 0;text-align:center;color:#5a402a;font:750 11px/1.25 system-ui,sans-serif }
+#farmInventory #inventoryShopButton { margin-top:7px }
+.inventory-detail {
+  text-align:center;border:1px solid #b47b4b;border-radius:12px;padding:9px 10px 13px;
+  background:linear-gradient(155deg,#fff1c6,#eed09a);
+  box-shadow:inset 0 1px #fff9e4,0 2px #985c30a0;
+}
+#inventoryItemBack { display:flex;align-items:center;gap:5px;padding-inline:8px }
+.inventory-item-art {
+  display:grid;place-items:center;width:93px;height:93px;margin:0 auto 5px;border-radius:25%;
+  background:radial-gradient(ellipse,#fff8d2,#f8daa0);box-shadow:inset 0 0 0 1px #bd905449
+}
+.inventory-item-art img { display:block;width:84%;height:84%;object-fit:contain }
+.inventory-detail #inventoryItemName { margin:3px 0 6px;color:#59371b;font:900 27px/1.1 Georgia,serif }
+.inventory-detail p { margin:5px 0 0;font:700 13px/1.35 system-ui,sans-serif;color:#60462b }
+.inventory-detail .inventory-item-category { color:#3c6036;font-size:12px }
+@media(max-height:630px) {
+  #farmInventory .inventory-card { padding:10px }
+  #farmInventory .inventory-meter { margin-bottom:5px }
+}
+@media(max-height:490px) and (min-width:440px) {
+  #farmInventory .inventory-card { width:min(100%,340px) }
+}
+#farmScreen .farm-land-price .farm-ui-sprite { width:16px;height:16px }
+#worldEditorPanel .farm-ui-sprite { width:15px;height:15px }
+#worldEditorPanel :is(.world-editor-tab,.world-editor-action) .farm-ui-sprite { margin-inline-end:3px }

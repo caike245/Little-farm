@@ -242,7 +242,8 @@
 
   const toggle = document.createElement('button');
   toggle.type='button'; toggle.className='world-editor-toggle'; toggle.id='worldEditorToggle';
-  toggle.textContent='Editar cenário'; toggle.setAttribute('aria-expanded','false');
+  const toggleText=document.createElement('span');toggleText.textContent='Editar cenário';
+  toggle.innerHTML=farmSprite('edit');toggle.append(toggleText); toggle.setAttribute('aria-expanded','false');
   toggle.hidden=!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
   (screen.querySelector("#farmActionButtons")||screen).append(toggle);
   const panel = document.createElement('section');
@@ -287,6 +288,10 @@
     <p class="world-editor-status" id="worldEditorStatus" aria-live="polite">Alterações salvas neste aparelho</p>
     <input class="world-editor-asset-input" id="worldEditorFile" type="file" accept="application/json,.json">
   `;
+  for(const [selector,icon] of [
+    ['#worldEditorDragHandle','edit'],['#worldEditorMinimize','minus'],['#worldEditorClose','check'],
+    ['[data-camera="out"]','minus'],['[data-camera="reset"]','home'],['[data-camera="in"]','plus'],['[data-camera="pan"]','globe']
+  ])panel.querySelector(selector).innerHTML=farmSprite(icon);
   screen.append(panel);
   const plantingGrid=screen.querySelector('#plantingGrid');
   const freeCropLayer=screen.querySelector('.farm-free-crop-layer');
@@ -376,7 +381,7 @@
       path.addEventListener('click',()=>requestLandPurchase(id));offerShapes.append(path);
       const btn=document.createElement('button');btn.type='button';btn.className='farm-land-offer farm-land-price';
       btn.dataset.zone=id;btn.dataset.side=side;btn.style.left=(label[0]+originX)*100/COLS+'%';btn.style.top=(label[1]+originY)*100/ROWS+'%';
-      btn.innerHTML='<i aria-hidden="true"></i><b></b>';btn.addEventListener('click',()=>requestLandPurchase(id));offerLabels.append(btn);
+      btn.innerHTML=farmSprite('coin')+'<b></b>';btn.addEventListener('click',()=>requestLandPurchase(id));offerLabels.append(btn);
     }
   }
   const landDialog=document.createElement('dialog');landDialog.id='farmLandDialog';landDialog.setAttribute('aria-labelledby','farmLandTitle');
@@ -682,11 +687,17 @@
   function localizeControls() {
     const editing=screen.classList.contains('is-world-editing');
     const minimized=panel.classList.contains('is-minimized');
-    toggle.textContent=editorText(editing?'done':'toggle');
+    toggle.querySelector('img').src=farmSpriteData[editing?'check':'edit'];
+    toggleText.textContent=editorText(editing?'done':'toggle');
     panel.querySelector('.world-editor-head strong').textContent=editorText('title');
     help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp');
+    const editorIcons={terrain:'farm',nature:'seed',buildings:'construction',details:'star',cleanup:'trash',
+      smaller:'minus',larger:'plus',duplicate:'plus',back:'back',front:'play',delete:'trash',save:'check',
+      export:'back',import:'inventory',reset:'restart'};
     for(const button of panel.querySelectorAll('[data-category], [data-action]')){
-      button.textContent=editorText(button.dataset.category||button.dataset.action);
+      const key=button.dataset.category||button.dataset.action,label=document.createElement('span');
+      label.textContent=editorText(key);
+      button.innerHTML=farmSprite(editorIcons[key]);button.append(label);
     }
     for(const [selector,key] of [
       ['#worldEditorDragHandle','dragPanel'],['#worldEditorMinimize',minimized?'restorePanel':'minimizePanel'],
@@ -696,6 +707,7 @@
       const button=panel.querySelector(selector);
       button.title=editorText(key);button.setAttribute('aria-label',editorText(key));
     }
+    minimizeButton.querySelector('img').src=farmSpriteData[minimized?'plus':'minus'];
     minimizeButton.setAttribute('aria-expanded',String(!minimized));
     panel.querySelector('.world-editor-camera-tools').setAttribute('aria-label',editorText('cameraTools'));
     panel.setAttribute('aria-label',editorText('title'));

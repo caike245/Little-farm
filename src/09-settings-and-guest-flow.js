@@ -3,13 +3,12 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     languageSelect.addEventListener("change",()=>{language=translations[languageSelect.value]?languageSelect.value:"pt-BR";localStorage.setItem("littleFarmLanguage",language);applyLanguage();});
     document.getElementById("menuFarm").addEventListener("click", () => {closeSettingsMenu(); returnToFarm();});
     function openSettings(event){
-      window.closeFarmActions?.();window.LittleFarmWorld?.exitEditing();
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
       document.querySelector(".settings-card nav").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
-      document.getElementById("menuFarm").textContent = ft("goFarm");
+      document.getElementById("menuFarmLabel").textContent = ft("goFarm");
       settingsReturnFocus=event.currentTarget;
-      document.querySelectorAll(".seed-shop-overlay.show").forEach(menu=>menu.classList.remove("show"));
+      closeOtherMenus("settingsOverlay");
       settingsOverlay.classList.add("show");closeSettings.focus();
     }
     function closeSettingsMenu(){settingsOverlay.classList.remove("show");(settingsReturnFocus||settingsButton).focus();}
@@ -75,7 +74,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     createBoard();updateFarmScreen();
     function showGuestGate(){
       const copy={"pt-BR":{title:"Sua fazenda",text:"Seu progresso fica salvo neste aparelho como convidado.",continue:"Continuar de onde parei",fresh:"Começar do zero"},en:{title:"Your farm",text:"Your progress is saved on this device as a guest.",continue:"Continue where I left off",fresh:"Start from zero"},zh:{title:"你的农场",text:"进度将以访客身份保存在此设备上。",continue:"继续上次进度",fresh:"从头开始"}}[language]||{};
-      const gate=document.createElement("div");gate.className="guest-gate";gate.innerHTML='<section class="guest-card" role="dialog" aria-modal="true"><div class="guest-mark">🌱</div><h2></h2><p></p><button class="guest-continue" type="button"></button><button class="guest-new" type="button"></button></section>';
+      const gate=document.createElement("div");gate.className="guest-gate";gate.innerHTML='<section class="guest-card" role="dialog" aria-modal="true"><div class="guest-mark">'+farmSprite("seed")+'</div><h2></h2><p></p><button class="guest-continue" type="button"></button><button class="guest-new" type="button"></button></section>';
       gate.querySelector("h2").textContent=copy.title;gate.querySelector("p").textContent=copy.text;gate.querySelector(".guest-continue").textContent=copy.continue;gate.querySelector(".guest-new").textContent=copy.fresh;
       dock.inert=true;
       const closeGate=()=>{gate.remove();dock.inert=false;};
