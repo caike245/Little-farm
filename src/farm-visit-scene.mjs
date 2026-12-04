@@ -1,99 +1,245 @@
-/* The public projection uses only fixed art IDs and scenery geometry. Never serialize farmState. */
-const ground=[
-  "terrain-grass-varied.webp","terrain-grass-short.webp","terrain-grass-clover.webp",
-  "terrain-grass-flowers.webp","terrain-dirt-path.webp","terrain-garden-soil.webp","terrain-water.webp"
-];
+/* The public projection uses fixed art IDs and visual state only. Never serialize farmState. */
+const tileIds=["grass_b","grass_a","grass_clover","grass_flower","path_cross","soil","water_tile"];
 const tileCodes={grass_b:0,grass_a:1,grass_clover:2,grass_flower:3,path_vertical:4,path_horizontal:4,path_cross:4,soil:5,water_tile:6};
-const art={
+const root="assets/farm-painted/";
+const objectArt={
   pine_tree:"tree-pine.png",maple_tree:"tree-broadleaf.png",flower_bush:"bush-flowering.png",stump:"stump.png",
   farmhouse:"farmhouse.png",wood_cabin:"cabin.png",red_barn:"barn.png",chicken_coop:"chicken-coop.png",
   well:"well.png",bridge:"bridge.png",pond:"pond.png",windmill:"windmill.png",
   fence_horizontal:"fence-horizontal.png",fence_vertical:"fence-vertical.png",gate:"gate.png",
   grass_a:"detail-grass-a.svg",grass_b:"detail-grass-b.svg",grass_clover:"detail-clover.svg",grass_flower:"detail-flower.svg"
 };
-const palette=["#839b53","#98a85c","#749453","#819e57","#ce9956","#7e5538","#408483"];
-const root="assets/farm-painted/";
+const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);
+const stages=new Set(["sprout","growing","ready"]);
 const finite=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
-const pos=(v)=>Array.isArray(v)&&finite(v[0],0,100)&&finite(v[1],0,100);
+const pos=v=>Array.isArray(v)&&finite(v[0],0,100)&&finite(v[1],0,100);
 const q=n=>Math.round(n*100)/100;
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+const sizeLimit=180000;
+function cropStage(plant,now){
+  const crop=plant&&Object.hasOwn(CROP_BY_ID,plant.crop)?CROP_BY_ID[plant.crop]:null;
+  if(!crop)return [null,null];
+  const {sproutAt,readyAt,elapsed}=FarmWeather.growth(plant,crop,now);
+  return [crop.id,now>=readyAt||plant.pendingYield?"ready":crop.perennial&&now>=sproutAt||crop.id==="carrot"&&elapsed>=crop.growthMs*.45?"growing":"sprout"];
+}
 export function exportVisit(){
   const s=window.LittleFarmWorld.getState();
   const land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);
+  const now=Date.now(),remaining=remainingDirectCleanup();
   const scene={
     v:1,c:s.cols,r:s.rows,
     t:s.tiles.map(id=>tileCodes[id]??0).join(""),
     lots:land.owned.map(poly=>poly.map(([x,y])=>[q(x+s.originX),q(y+s.originY)])),
-    house:[q(s.houseAnchor.x),q(s.houseAnchor.y),Math.max(0,Math.min(10,Math.trunc(farmState.houseLevel)||0))],
-    objects:s.objects.filter(o=>Object.hasOwn(art,o.asset)&&!o.debris).slice(0,400)
+    house:[q(s.houseAnchor.x),q(s.houseAnchor.y),clamp(Math.trunc(farmState.houseLevel)||0,0,10)],
+    objects:s.objects.filter(o=>Object.hasOwn(objectArt,o.asset)&&!o.debris&&(o.stage!=="cleared"||farmState.phase>CLEANUP_PHASES)).slice(0,400)
       .map(o=>[o.asset,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)]),
-    beds:s.plantingPlots.slice(0,500).flatMap((p,i)=>{
-      if(!p||!farmState.clearedPlots[i])return [];
-      const plant=farmState.plots[i],id=plant&&Object.hasOwn(CROP_BY_ID,plant.crop)?plant.crop:null;
-      // Publish planted species, not private timings, yield, seeds or numeric progress.
-      return [[q(p.x),q(p.y),id]];
-    })
+    beds:s.plantingPlots.slice(0,500).flatMap((p,i)=>p&&farmState.clearedPlots[i]?[[q(p.x),q(p.y),...cropStage(farmState.plots[i],now)]]:[]),
+    origin:[s.originX,s.originY],
+    // Optional fields preserve compatibility with old scene records and older visitors.
+    trails:s.tiles.flatMap((id,i)=>id==="path_vertical"?[[i,0]]:id==="path_horizontal"?[[i,1]]:[]).slice(0,1800),
+    fields:(farmState.fieldCrops||[]).slice(0,200).map(p=>[q(p.x),q(p.y),...cropStage(p,now)]),
+    debris:s.objects.filter(o=>debrisIds.has(o.debris)&&remaining[o.debris]>0&&o.stage!=="cleared").slice(0,24)
+      .map(o=>[o.debris,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)])
   };
-  const raw=JSON.stringify(scene);
-  if(new TextEncoder().encode(raw).length>180000)throw new Error("Large visit");
+  let raw=JSON.stringify(scene);
+  // Large existing layouts used the same payload ceiling; prefer geometry over optional enhancements.
+  if(new TextEncoder().encode(raw).length>sizeLimit){
+    delete scene.trails;delete scene.fields;delete scene.debris;
+    scene.beds=scene.beds.map(b=>b.slice(0,3));
+    raw=JSON.stringify(scene);
+  }
+  if(new TextEncoder().encode(raw).length>sizeLimit)throw new Error("Large visit");
   return raw;
 }
-const images=new Map();
-function image(src){
-  if(!images.has(src))images.set(src,new Promise(resolve=>{
-    const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;
-  }));
-  return images.get(src);
-}
-export async function drawVisit(canvas,raw){
-  if(typeof raw!=="string"||raw.length>180000)throw new Error("Invalid visit");
+export function parseVisit(raw){
+  if(typeof raw!=="string"||raw.length>sizeLimit)throw new Error("Invalid visit");
   const scene=JSON.parse(raw),{v,c,r,t,lots,house,objects,beds}=scene||{};
   if(v!==1||!Number.isInteger(c)||!Number.isInteger(r)||c<1||r<1||c>282||r>423||
     typeof t!=="string"||t.length!==c*r||/[^0-6]/.test(t)||
     !Array.isArray(lots)||lots.length>2240||!pos(house)||!Number.isInteger(house[2])||!finite(house[2],0,10)||
     !Array.isArray(objects)||objects.length>400||!Array.isArray(beds)||beds.length>500)throw new Error("Invalid visit");
-  const bounds=new Path2D();
-  for(const poly of lots){
-    if(!Array.isArray(poly)||poly.length<3||poly.length>16||
-      !poly.every(p=>Array.isArray(p)&&finite(p[0],-.1,c+.1)&&finite(p[1],-.1,r+.1)))continue;
-    poly.forEach(([x,y],i)=>i?bounds.lineTo(x,y):bounds.moveTo(x,y));bounds.closePath();
+  const validLots=lots.filter(poly=>Array.isArray(poly)&&poly.length>=3&&poly.length<=16&&
+    poly.every(p=>Array.isArray(p)&&finite(p[0],-.1,c+.1)&&finite(p[1],-.1,r+.1)));
+  if(!validLots.length)throw new Error("Invalid visit lots");
+  const validObject=(o,allowed)=>Array.isArray(o)&&allowed(o[0])&&pos(o.slice(1,3))&&
+    finite(o[3],0,100)&&finite(o[4],0,100)&&finite(o[5],-1000,10000);
+  const validCrop=b=>[b[0],b[1],typeof b[2]==="string"&&Object.hasOwn(CROP_BY_ID,b[2])?b[2]:null,stages.has(b[3])?b[3]:"ready"];
+  const tiles=Array.from(t,n=>tileIds[Number(n)]);
+  if(Array.isArray(scene.trails))for(const entry of scene.trails.slice(0,1800)){
+    if(Array.isArray(entry)&&Number.isInteger(entry[0])&&tiles[entry[0]]==="path_cross"&&(entry[1]===0||entry[1]===1))
+      tiles[entry[0]]=entry[1]===0?"path_vertical":"path_horizontal";
   }
-  const validObjs=objects.filter(o=>Array.isArray(o)&&Object.hasOwn(art,o[0])&&pos(o.slice(1,3))&&
-    finite(o[3],0,100)&&finite(o[4],0,100)&&finite(o[5],-1000,10000));
-  const validBeds=beds.filter(pos);
-  const farmArt=houseStageSprite(house[2]);
-  const bedArt="assets/crops/bed-empty.webp";
-  const plantArt=id=>typeof id==="string"&&Object.hasOwn(CROP_BY_ID,id)
-    ?id==="carrot"?"assets/crops/carrot-ready.webp":"assets/field-crops/"+id+"-ready.webp":null;
-  const needed=new Set([...ground.map(a=>root+a),farmArt,bedArt,root+"exploration-mist.webp",
-    ...validObjs.map(o=>root+art[o[0]]),...validBeds.map(b=>plantArt(b[2])).filter(Boolean)]);
-  const resolved=new Map(await Promise.all([...needed].map(async src=>[src,await image(src)])));
-  const w=c,h=r*1.16,scale=Math.min(840/w,1024/h,96);
-  canvas.width=Math.max(2,Math.round(w*scale));canvas.height=Math.max(2,Math.round(h*scale));
-  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas not available");
-  ctx.scale(canvas.width/c,canvas.height/r);ctx.imageSmoothingEnabled=true;
-  const mist=resolved.get(root+"exploration-mist.webp");
-  ctx.fillStyle="#29414c";ctx.fillRect(0,0,c,r);
-  if(mist){for(let y=0;y<r;y+=6)for(let x=0;x<c;x+=8)ctx.drawImage(mist,x,y,8,6);}
-  ctx.save();ctx.clip(bounds);
-  ctx.fillStyle=palette[0];ctx.fillRect(0,0,c,r);
-  for(let i=0;i<t.length;i++){
-    const k=Number(t[i]),x=i%c,y=Math.floor(i/c),img=resolved.get(root+ground[k]);
-    if(img)ctx.drawImage(img,x,y,1,1);
-    else{ctx.fillStyle=palette[k];ctx.fillRect(x,y,1,1);}
-  }
-  const units=(a,b)=>[a*c/100,b*r/100];
-  const sprite=(src,x,y,w,h)=>{
-    const img=resolved.get(src);if(img)ctx.drawImage(img,x,y,w,h);
+  const coord=(n,max)=>Number.isInteger(n)&&finite(n,0,max)?n:0;
+  return {
+    cols:c,rows:r,tiles,lots:validLots,house,originX:coord(scene.origin?.[0],c),originY:coord(scene.origin?.[1],r),
+    objects:objects.filter(o=>validObject(o,id=>Object.hasOwn(objectArt,id))),
+    beds:beds.filter(pos).map(validCrop),
+    fields:Array.isArray(scene.fields)?scene.fields.slice(0,200).filter(pos).map(validCrop).filter(b=>b[2]):[],
+    debris:Array.isArray(scene.debris)?scene.debris.slice(0,24).filter(o=>validObject(o,id=>debrisIds.has(id))):[]
   };
-  validObjs.sort((a,b)=>a[5]-b[5]);
-  for(const [id,x,y,w,h] of validObjs)sprite(root+art[id],...units(x,y),...units(w,h));
-  const houseWidth=(48+house[2])*.06,houseHeight=houseWidth*.86;
-  const [hx,hy]=units(...house);
-  sprite(farmArt,hx-houseWidth/2,hy-houseHeight*.91,houseWidth,houseHeight);
-  for(const [px,py,id] of validBeds){
-    const [x,y]=units(px,py);
-    sprite(id==="carrot"?plantArt(id):bedArt,x,y,1.68,1.29);
-    if(id&&id!=="carrot"&&plantArt(id))sprite(plantArt(id),x+.29,y-.18,1.1,.98);
+}
+const images=new Map();
+function loadImage(src){
+  if(!images.has(src))images.set(src,new Promise(resolve=>{
+    const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;
+  }));
+  return images.get(src);
+}
+const bedArt="assets/crops/bed-empty.webp";
+const carrotArts={sprout:"carrot-seedling",growing:"carrot-growing",ready:"carrot-ready"};
+function plantArt(id,stage,inBed){
+  if(inBed&&id==="carrot")return "assets/crops/"+carrotArts[stage]+".webp?v=meadow-1";
+  if(stage==="sprout")return "assets/field-crops/sprout.webp";
+  if(stage==="growing"&&id==="carrot")return CROP_STAGE_SPRITES.carrotGrowing;
+  return "assets/field-crops/"+id+"-"+stage+".webp";
+}
+function makeSprites(map){
+  const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
+  const [hx,hy]=[house[0]*c/100,house[1]*r/100];
+  const pre=objects.map(([id,x,y,w,h,z])=>({art:root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z}));
+  for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
+  pre.sort((a,b)=>a.z-b.z);
+  const houseWidth=(48+house[2])*.06;
+  const farmArt=houseStageSprite(house[2]);
+  // Each rectangle uses column widths and row heights. atBottom aligns the art to the tile.
+  const sprites=[...pre,{art:farmArt,x:hx-houseWidth/2,y:hy,w:houseWidth,aspect:304/280,atBottom:true}];
+  for(const [x,y,id,stage] of beds){
+    const bx=x*c/100,by=y*r/100;
+    const bedWidth=1.68;
+    sprites.push({art:id==="carrot"?plantArt(id,stage,true):bedArt,x:bx,y:by,w:bedWidth,aspect:1.12,stretch:true});
+    if(id&&id!=="carrot"){
+      const tree=CROP_BY_ID[id].perennial&&stage!=="sprout";
+      const width=bedWidth*(tree?.66:stage==="sprout"?.34:.44);
+      sprites.push({art:plantArt(id,stage,false),x:bx+(bedWidth-width)/2,y:by,
+        bedOffset:bedWidth/1.12*(tree?.57:.56),w:width,aspect:1,atBottom:true});
+    }
   }
-  ctx.restore();
+  for(const [x,y,id,stage] of fields)
+    sprites.push({art:plantArt(id,stage,false),x:x*c/100,y:y*r/100,w:1.04,h:1.0});
+  return sprites;
+}
+export function visitBounds(map){
+  let left=map.cols,right=0,top=map.rows,bottom=0;
+  for(const poly of map.lots)for(const [x,y] of poly){
+    left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+  }
+  if(right-left<.1||bottom-top<.1)return {left:0,top:0,right:map.cols,bottom:map.rows};
+  return {left:clamp(left,0,map.cols),right:clamp(right,0,map.cols),top:clamp(top,0,map.rows),bottom:clamp(bottom,0,map.rows)};
+}
+export function constrainVisitAxis(position,viewport,start,end){
+  return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
+}
+export function mountVisitScene(viewport,canvas,raw,controls){
+  const map=parseVisit(raw),sprites=makeSprites(map),cache=new Map();
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Canvas not available");
+  const bounds=visitBounds(map),shape=new Path2D();
+  for(const poly of map.lots){
+    poly.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+  }
+  const mistArt=root+"exploration-mist.webp";
+  let alive=true,drawFrame=0,unitX=1,unitY=1,zoom=1,min=1,max=3,left=0,top=0,w=0,h=0;
+  const abort=new AbortController(),listen=(el,type,cb,opts={})=>el.addEventListener(type,cb,{...opts,signal:abort.signal});
+  function schedule(){
+    if(!alive||drawFrame)return;
+    drawFrame=requestAnimationFrame(()=>{drawFrame=0;if(alive)draw();});
+  }
+  const terrain=FarmTerrainPainter.create(ctx,schedule);
+  for(const src of new Set([mistArt,...sprites.map(s=>s.art)].filter(Boolean)))
+    void loadImage(src).then(img=>{if(alive){cache.set(src,img);schedule();}});
+  function draw(){
+    if(!w||!h)return;
+    const mapW=map.cols*unitX,mapH=map.rows*unitY;
+    const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(8500000/(mapW*mapH)));
+    canvas.width=Math.max(2,Math.round(mapW*ratio));canvas.height=Math.max(2,Math.round(mapH*ratio));
+    ctx.setTransform(canvas.width/map.cols,0,0,canvas.height/map.rows,0,0);
+    ctx.fillStyle="#14262c";ctx.fillRect(0,0,map.cols,map.rows);
+    const mist=cache.get(mistArt);
+    if(mist)for(let y=0;y<map.rows;y+=7)for(let x=0;x<map.cols;x+=9){
+      ctx.globalAlpha=.65;ctx.drawImage(mist,x,y,9,7);
+    }
+    ctx.globalAlpha=1;
+    ctx.save();ctx.clip(shape);terrain(map);ctx.restore();
+    ctx.save();ctx.clip(shape);
+    ctx.strokeStyle="#15282780";ctx.lineWidth=.13;ctx.stroke(shape);
+    for(const s of sprites){
+      const img=cache.get(s.art);if(!img)continue;
+      const height=s.aspect?s.w*unitX/(unitY*s.aspect):s.h;
+      const available=s.w*unitX/(height*unitY),spriteRatio=img.naturalWidth/img.naturalHeight;
+      const dx=!s.stretch&&spriteRatio<available?s.w*(1-spriteRatio/available)*.5:0;
+      const dy=!s.stretch&&spriteRatio>available?height*(1-available/spriteRatio)*.5:0;
+      const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+dy;
+      ctx.drawImage(img,s.x+dx,y,s.w-2*dx,height-2*dy);
+    }
+    ctx.restore();
+  }
+  function position(){
+    const x=unitX*zoom,y=unitY*zoom;
+    left=constrainVisitAxis(left,w,bounds.left*x,bounds.right*x);
+    top=constrainVisitAxis(top,h,bounds.top*y,bounds.bottom*y);
+    canvas.style.transform="translate("+left+"px,"+top+"px) scale("+zoom+")";
+    controls.out.disabled=zoom<=min+.001;controls.in.disabled=zoom>=max-.001;
+  }
+  function focusHouse(){
+    zoom=clamp(Math.max(min,1.05),min,max);
+    left=w*.5-(map.house[0]*map.cols/100)*unitX*zoom;
+    top=h*.47-(map.house[1]*map.rows/100)*unitY*zoom;
+    position();
+  }
+  function resize(){
+    const newW=viewport.clientWidth,newH=viewport.clientHeight;
+    if(!newW||!newH||w===newW&&h===newH)return;
+    const centered=w?[(w/2-left)/(unitX*zoom),(h/2-top)/(unitY*zoom)]:null;
+    w=newW;h=newH;unitX=Math.min(w,620)*1.12/6;unitY=unitX*clamp(h/(unitX*9),1.02,1.55);
+    min=Math.max(.025,Math.min(w/((bounds.right-bounds.left)*unitX),h/((bounds.bottom-bounds.top)*unitY)));
+    max=Math.max(2.8,min*2.4);zoom=clamp(zoom,min,max);
+    canvas.style.width=map.cols*unitX+"px";canvas.style.height=map.rows*unitY+"px";
+    if(centered){left=w/2-centered[0]*unitX*zoom;top=h/2-centered[1]*unitY*zoom;position();}
+    else focusHouse();
+    schedule();
+  }
+  function magnify(z,x=w/2,y=h/2,fromX=x,fromY=y){
+    const next=clamp(z,min,max);
+    left=x-(fromX-left)*next/zoom;top=y-(fromY-top)*next/zoom;
+    zoom=next;position();
+  }
+  const pointers=new Map();
+  function point(e){
+    const rect=viewport.getBoundingClientRect();
+    return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+  }
+  const pair=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)});
+  listen(viewport,"pointerdown",e=>{
+    if(e.button>0||pointers.size>=2)return;
+    pointers.set(e.pointerId,point(e));viewport.setPointerCapture?.(e.pointerId);
+  });
+  listen(viewport,"pointermove",e=>{
+    const prev=pointers.get(e.pointerId);if(!prev)return;
+    const before=[...pointers.values()],now=point(e);pointers.set(e.pointerId,now);
+    if(before.length===2){
+      const a=pair(...before),b=pair(...pointers.values());
+      magnify(zoom*b.d/Math.max(1,a.d),b.x,b.y,a.x,a.y);
+    }else{left+=now.x-prev.x;top+=now.y-prev.y;position();}
+  });
+  for(const type of ["pointerup","pointercancel","lostpointercapture"])listen(viewport,type,e=>pointers.delete(e.pointerId));
+  listen(viewport,"wheel",e=>{e.preventDefault();const p=point(e);magnify(zoom*Math.exp(-Math.sign(e.deltaY)*.17),p.x,p.y);},{passive:false});
+  listen(viewport,"keydown",e=>{
+    if(e.key==="+")magnify(zoom*1.25);
+    else if(e.key==="-")magnify(zoom/1.25);
+    else if(e.key==="Home")focusHouse();
+    else if(e.key==="ArrowLeft"){left+=40;position();}
+    else if(e.key==="ArrowRight"){left-=40;position();}
+    else if(e.key==="ArrowUp"){top+=40;position();}
+    else if(e.key==="ArrowDown"){top-=40;position();}
+    else return;
+    e.preventDefault();
+  });
+  listen(controls.in,"click",()=>magnify(zoom*1.25));
+  listen(controls.out,"click",()=>magnify(zoom/1.25));
+  listen(controls.center,"click",focusHouse);
+  const observer=new ResizeObserver(resize);observer.observe(viewport);resize();
+  return ()=>{
+    alive=false;abort.abort();observer.disconnect();cancelAnimationFrame(drawFrame);pointers.clear();
+    canvas.width=canvas.height=1;
+  };
 }

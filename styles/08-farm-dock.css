@@ -118,33 +118,15 @@ body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay .seed-shop-card,#se
   background:linear-gradient(#172a1eab 0 calc(100% - var(--dock-reserve)),#172a1e66 calc(100% - var(--dock-reserve)));
 }
 #farmScreen #clearedFarmTitle,#settingsOverlay [hidden] { display:none!important }
-#settingsOverlay .farm-settings-actions {
-  display:grid;gap:6px;margin:0 0 10px;padding:10px;
-  border:1px solid #ae8757;border-radius:13px;background:linear-gradient(#fff3ce,#efd19b);
-}
-#settingsOverlay .farm-settings-actions h3 {
-  margin:0;color:#58381f;font:900 19px/1.1 Georgia,serif;
-}
-#settingsOverlay #farmBrand {
-  display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;color:#5a4027;
-  font:750 12px/1.18 system-ui,sans-serif;
-}
-#settingsOverlay #farmBrand small { font-size:11px;color:#604a32 }
-#settingsOverlay .farm-action-progress {
-  width:100%;height:7px;overflow:hidden;background:#ac885a90;
-  border:1px solid #936b46;border-radius:9px;
-}
-#settingsOverlay .farm-action-progress i { display:block;height:100%;background:linear-gradient(#a9c775,#678749) }
-#settingsOverlay #farmActionButtons { display:flex;flex-wrap:wrap;align-items:stretch;gap:6px }
-#settingsOverlay #farmActionButtons button {
-  flex:1 1 113px;position:static!important;z-index:auto!important;min-height:44px;height:auto!important;width:auto!important;
+#settingsOverlay #farmEditorSetting:not([hidden]):has(button:not([hidden])) { display:flex;margin:0 0 10px }
+#settingsOverlay #farmEditorSetting button {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  flex:1;position:static!important;z-index:auto!important;min-height:44px;height:auto!important;width:auto!important;
   padding:5px!important;border:1px solid #ad985c!important;border-radius:10px!important;
   color:#fff0c7!important;background:linear-gradient(#506849,#344f39)!important;
   font:800 12px/1.13 system-ui,sans-serif!important;box-shadow:inset 0 1px #f3e4aa31,0 2px #253a2b!important;
 }
-#settingsOverlay #farmActionButtons button:focus-visible { outline:2px solid #925324;outline-offset:2px }
-#settingsOverlay #startGameButton::before,#settingsOverlay #startGameLabel::after { content:none!important }
-#settingsOverlay #startGameLabel { color:inherit!important;font:inherit!important;opacity:1!important }
+#settingsOverlay #farmEditorSetting button:focus-visible { outline:2px solid #925324;outline-offset:2px }
 #farmScreen .world-editor-panel:not([style*="top:"]) { top:calc(var(--profile-top) + 50px) }
 #farmScreen.is-world-editing .farm-house-building { pointer-events:auto;cursor:grab }
 #farmScreen.is-world-editing .farm-house-building:active { cursor:grabbing }

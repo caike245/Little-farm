@@ -38,7 +38,7 @@ function tileSpriteUri(item){
         zh:{player:"玩家",level:"等级",farm:"农场",store:"商店",rank:"排行",settings:"设置",close:"关闭",home:"回到农舍",later:"排行榜暂未开放"}
       }[language];
       updateFarmPlayerLabel(chrome.player);
-      for(const [id,key] of [["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["focusFarmHouseButtonLabel","home"]]){
+      for(const [id,key] of [["farmLevelCaption","level"],["farmNavLabel","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"]]){
         document.getElementById(id).textContent=chrome[key];
       }
       document.getElementById("farmRankingButton").title=document.getElementById("farmRankingButton").disabled?chrome.later:chrome.rank;
@@ -58,8 +58,7 @@ function tileSpriteUri(item){
       document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButtonLabel").textContent=menuCopy.store;if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
       document.getElementById("hintButton").setAttribute("aria-label",t("hint"));document.getElementById("hintButton").setAttribute("title",t("hint"));
       document.getElementById("restartButton").setAttribute("aria-label",t("restart"));document.getElementById("restartButton").setAttribute("title",t("restart"));
-      document.getElementById("farmTitle").textContent=farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].soilTitle:cleanupText("farmTitle");
-      const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=farmState.phase<=CLEANUP_PHASES;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;document.getElementById("farmTitle").setAttribute("aria-label",ft("farmTitle"));document.getElementById("farmWorld").setAttribute("aria-label",ft("farmDescription"));
+      const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=farmState.phase<=CLEANUP_PHASES;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;document.getElementById("farmWorld").setAttribute("aria-label",ft("farmDescription"));
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       document.getElementById("henCountPill").hidden=true;
       if(finished&&!pendingCleanupDebris){document.getElementById("resultTitle").textContent=cleanupText(resultWon?"winTitle":"loseTitle");document.getElementById("resultText").textContent=resultWon?(farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):cleanupText("winText")):cleanupText("loseText");document.getElementById("playAgain").textContent=resultWon?(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase):t("retry");}

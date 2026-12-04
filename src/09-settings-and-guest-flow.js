@@ -4,9 +4,8 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     document.getElementById("menuFarm").addEventListener("click", () => {closeSettingsMenu(); returnToFarm();});
     function openSettings(event){
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
-      document.querySelector(".settings-card nav").hidden = inGame;
       document.getElementById("farmAccountSettings").hidden=inGame;
-      document.getElementById("farmSettingsActions").hidden = inGame;
+      document.getElementById("farmEditorSetting").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
       document.getElementById("menuFarmLabel").textContent = ft("goFarm");
       settingsReturnFocus=event.currentTarget;
@@ -34,8 +33,6 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       shuffleBoard();
     });
     document.body.classList.add("farm-view");
-    // Close the farm settings before the existing start handler switches scenes.
-    document.getElementById("startGameButton").addEventListener("click",()=>settingsOverlay.classList.remove("show"),true);
     document.getElementById("goFarmButton").addEventListener("click",()=>document.body.classList.add("farm-view"));
     const dock=document.getElementById("farmDock"),dockFarm=document.getElementById("farmActionsButton");
     const inventoryPanel=document.getElementById("farmInventory"),shopPanel=document.getElementById("seedShop");
@@ -62,9 +59,6 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     dockFarm.addEventListener("click",()=>{
       if(!puzzleScreen.classList.contains("screen-hidden"))return;
       closeOtherMenus();dockFarm.focus();
-    });
-    document.getElementById("focusFarmHouseButton").addEventListener("click",()=>{
-      closeSettingsMenu();window.LittleFarmWorld?.focusHouse();dockFarm.focus();
     });
     applyLanguage();
     createBoard();updateFarmScreen();

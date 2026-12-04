@@ -23,11 +23,11 @@
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/06-farm-painted.css?v=mist-1">
   <link rel="stylesheet" href="styles/10-farm-wildlife.css?v=night-life-1">
-  <link rel="stylesheet" href="styles/11-farm-account.css?v=online-1">
+  <link rel="stylesheet" href="styles/11-farm-account.css?v=visit-1">
   <link rel="preload" as="image" href="assets/farm-painted/wildlife-bird.webp" media="(prefers-reduced-motion: no-preference)">
   <link rel="preload" as="image" href="assets/farm-painted/wildlife-fish.webp" media="(prefers-reduced-motion: no-preference)">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
-  <link rel="stylesheet" href="styles/08-farm-dock.css?v=missions-1">
+  <link rel="stylesheet" href="styles/08-farm-dock.css?v=visit-1">
   <link rel="stylesheet" href="styles/12-farm-missions.css?v=1">
   <link rel="stylesheet" href="styles/13-farm-guided-tutorial.css?v=1">
   <link rel="stylesheet" href="styles/14-farm-direct-cleanup.css?v=1">
@@ -159,22 +159,8 @@
     <section class="settings-card">
       <div class="settings-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="settings" ><h2 class="settings-title" id="settingsTitle">Configurações</h2><button class="settings-close" id="closeSettings" type="button" aria-label="Fechar configurações"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></div>
     <section id="farmAccountSettings" class="farm-account-settings" hidden></section>
-    <section id="farmSettingsActions" class="farm-settings-actions" aria-labelledby="farmPanelTitle">
-      <h3 id="farmPanelTitle">Fazenda</h3>
-      <div id="farmBrand" class="farm-action-status" hidden>
-        <span id="farmTitle"></span><small id="farmZoneProgress"></small>
-      </div>
-      <div class="farm-action-buttons" id="farmActionButtons">
-        <button id="startGameButton" type="button" hidden><img class="farm-ui-sprite" alt="" data-farm-sprite="play" ><span id="startGameLabel">Jogar plantio</span></button>
-        <button id="focusFarmHouseButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="home" ><span id="focusFarmHouseButtonLabel">Ir para a casa</span></button>
-      </div>
-    </section>
-      <nav class="farm-region-nav" aria-label="Regiões do mapa">
-      <button class="region-arrow" id="regionPrev" type="button" aria-label="Região anterior"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
-      <div class="region-summary"><strong id="regionName">Fazenda Verde</strong><span id="regionState">Sua região inicial</span></div>
-      <button class="region-arrow" id="regionNext" type="button" aria-label="Próxima região"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
-      <button class="region-action" id="regionAction" type="button">Visitar</button>
-    </nav><button type="button" class="action" id="menuFarm"><img class="farm-ui-sprite" alt="" data-farm-sprite="farm" ><span id="menuFarmLabel">Fazenda</span></button><div class="settings-row"><label class="settings-label" for="languageSelect"><img class="farm-ui-sprite" data-farm-sprite="globe" alt=""> <span id="languageLabel">Idioma</span></label><select class="language-select" id="languageSelect" aria-label="Idioma"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="zh">中文</option></select></div>
+    <div id="farmEditorSetting"></div>
+    <button type="button" class="action" id="menuFarm"><img class="farm-ui-sprite" alt="" data-farm-sprite="farm" ><span id="menuFarmLabel">Fazenda</span></button><div class="settings-row"><label class="settings-label" for="languageSelect"><img class="farm-ui-sprite" data-farm-sprite="globe" alt=""> <span id="languageLabel">Idioma</span></label><select class="language-select" id="languageSelect" aria-label="Idioma"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="zh">中文</option></select></div>
       <div class="settings-row"><span class="settings-label"><img class="farm-ui-sprite" data-farm-sprite="sound" alt=""> <span id="musicLabel">Música</span></span><div style="display:flex;align-items:center;gap:7px"><div class="volume-controls" role="group" aria-label="Volume da música"><button class="audio-button" id="volumeDown" type="button" aria-label="Diminuir volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="minus" ></button><span class="volume-value" id="volumeValue">65%</span><button class="audio-button" id="volumeUp" type="button" aria-label="Aumentar volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="plus" ></button></div><button class="audio-button setting-toggle" id="musicToggle" type="button" aria-pressed="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="sound" ><span id="musicToggleLabel">Ligada</span></button></div></div>
       <div class="settings-row"><span class="settings-label"><img class="farm-ui-sprite" data-farm-sprite="sound" alt=""> <span id="effectsLabel">Efeitos sonoros</span></span><button class="audio-button setting-toggle" id="soundToggle" type="button" aria-pressed="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="sound" ><span id="soundToggleLabel">Ligados</span></button></div>
     </section>
@@ -225,12 +211,12 @@
 <script src="src/01-farm-progression-and-map.js?v=weather-1"></script>
 <script src="src/02-audio.js"></script>
 <script src="src/03-sprite-renderers.js?v=bird-plant-1"></script>
-<script src="src/04-language-and-ui-helpers.js?v=direct-cleanup-1"></script>
-<script src="src/05-farm-state-and-screen.js?v=direct-cleanup-1"></script>
+<script src="src/04-language-and-ui-helpers.js?v=visit-1"></script>
+<script src="src/05-farm-state-and-screen.js?v=visit-1"></script>
 <script src="src/06-puzzle-board-input-and-combos.js?v=weather-1"></script>
 <script src="src/07-phase-planting-and-harvest-flow.js?v=weather-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=weather-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=direct-cleanup-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=visit-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=visit-1"></script>
 
 
 
@@ -261,9 +247,10 @@
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
 <script src="src/farm-wildlife.js?v=night-life-1"></script>
-<script src="src/farm-world-editor.js?v=night-life-1"></script>
+<script src="src/farm-terrain-painter.js?v=1"></script>
+<script src="src/farm-world-editor.js?v=visit-1"></script>
 <script src="src/farm-weather-view.js?v=1"></script>
-<script type="module" src="src/farm-account.mjs?v=9"></script>
+<script type="module" src="src/farm-account.mjs?v=10"></script>
 <script type="module" src="src/farm-missions-panel.mjs?v=2"></script>
 
 

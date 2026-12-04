@@ -1,10 +1,10 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=4";
+import {mountFarmVisits} from "./farm-visits.mjs?v=5";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=6";
 
 const text={
   "pt-BR":{
-    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, XP, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados.",publicAccept:"Continuar online",
+    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, nível, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados.",publicAccept:"Continuar online",
     account:"Conta da fazenda",login:"Entrar com Google",facebookLogin:"Entrar com Facebook",facebookLink:"Vincular Facebook",logout:"Sair da conta",sync:"Sincronizar agora",
     facebookLinked:"Facebook vinculado. As duas formas de entrar abrem a mesma fazenda.",
     facebookUnavailable:"O login pelo Facebook não está disponível agora. Sua fazenda continua salva.",
@@ -23,7 +23,7 @@ const text={
     local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
   },
   en:{
-    publicTitle:"How online play works",publicNote:"Signed-in players can see your player name, scenery, XP, coins and best combo. Your inventory, full save and email are not shared.",publicAccept:"Continue online",
+    publicTitle:"How online play works",publicNote:"Signed-in players can see your player name, scenery, level, coins and best combo. Your inventory, full save and email are not shared.",publicAccept:"Continue online",
     account:"Farm account",login:"Sign in with Google",facebookLogin:"Sign in with Facebook",facebookLink:"Link Facebook",logout:"Sign out",sync:"Sync now",
     facebookLinked:"Facebook linked. Both sign-in methods now open the same farm.",
     facebookUnavailable:"Facebook sign-in is unavailable right now. Your farm is still safe.",
@@ -42,7 +42,7 @@ const text={
     local:"Could not save on this device. Keep the game open and try again."
   },
   zh:{
-    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的玩家名称、农场场景、经验、金币和最高连击。背包、完整存档和电子邮件不会公开。",publicAccept:"继续在线游戏",
+    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的玩家名称、农场场景、等级、金币和最高连击。背包、完整存档和电子邮件不会公开。",publicAccept:"继续在线游戏",
     account:"农场账号",login:"使用 Google 登录",facebookLogin:"使用 Facebook 登录",facebookLink:"绑定 Facebook",logout:"退出账号",sync:"立即同步",
     facebookLinked:"Facebook 已绑定，两种登录方式都会打开同一个农场。",
     facebookUnavailable:"暂时无法使用 Facebook 登录，您的农场存档未受影响。",

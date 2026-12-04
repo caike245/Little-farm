@@ -104,6 +104,9 @@ De dia, passarinhos chegam voando, pousam, bicam o chão e vão embora. Peixes s
 ### Clima e produção
 A cada três minutos há um sorteio estável por faixa de tempo UTC: neve 20% (velocidade e produção pela metade), ventania 15% (−80% da produção), calor intenso 15% (−20%), chuva 25% (+20% na velocidade) e sol 25% (normal). O crescimento soma as condições de cada faixa, mesmo com o jogo fechado; o rendimento usa o clima em que a planta amadureceu. Arredondamento probabilístico mantém as médias nas colheitas pequenas. Cultivos de saves anteriores mantêm seu prazo e rendimento atuais até o próximo plantio ou ciclo de frutos. Não há consultas extras ao Firebase.
 
+### Ranking e visita
+No ranking, a aba Nível exibe o nível do jogador e o olho ao lado do nome abre a fazenda sincronizada em tela cheia. A câmera da visita tem arrasto e zoom; as plantações e os terrenos são exclusivamente visuais. O menu de Configurações mantém o editor sem o antigo bloco Fazenda ou o seletor regional.
+
 ### Conta Google e save de fazenda
 
 A integração com Firebase separa convidados de contas Google, guarda progresso e cenário numa revisão por jogador e pede uma escolha quando duas versões do save divergem. A configuração de produção fica desligada até o domínio e as regras do Firestore serem confirmados. Veja [FIREBASE.md](FIREBASE.md).

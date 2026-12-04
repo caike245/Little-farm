@@ -16,21 +16,12 @@
 .farm-visits-dialog .farm-visits-panel { width:100%;box-sizing:border-box;max-height:calc(100dvh - var(--dock-reserve,64px) - 28px);overscroll-behavior:contain }
 .farm-visits-dialog .seed-shop-head h2 { overflow-wrap:anywhere }
 .farm-visits-dialog .seed-shop-close { display:grid;place-items:center;padding:0;cursor:pointer }
-.farm-visits-dialog .farm-account-buttons { margin:8px 0 }
-.farm-visits-dialog .farm-visits-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px }
-.farm-visits-dialog .farm-visits-grid button,.farm-visits-button {
-  min-height:44px;border:1px solid #607849;border-radius:9px;padding:7px;background:#edf2d4;color:#344823;
-  font:800 13px/1.2 system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer
-}
-.farm-visits-label { display:grid;gap:4px;font-weight:800 }
-.farm-visits-label input { width:100%;min-height:44px;box-sizing:border-box;padding:7px;border:1px solid #a68054;border-radius:8px;font:inherit;color:inherit;background:#fff8e1 }
-.farm-visit-preview { width:100%;max-height:66dvh;object-fit:contain;border-radius:10px;background:#263d47;display:block }
 .farm-visits-status { font-weight:700;line-height:1.35 }
 .farm-rank-tabs { grid-template-columns:repeat(3,minmax(0,1fr));gap:5px }
 .farm-rank-tabs .shop-tab { display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:4px;min-width:0;font-size:clamp(11px,3vw,13px);line-height:1.08;cursor:pointer }
 .farm-rank-tabs .farm-ui-sprite { width:20px;height:20px;flex:none }
 .farm-rank-rows { display:grid;gap:6px;list-style:none;margin:0;padding:0 }
-.farm-rank-row { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid #cf9f61;border-radius:12px;background:linear-gradient(#fff8de,#f1d59c);color:#50351d;font:700 13px system-ui,sans-serif }
+.farm-rank-row { display:grid;grid-template-columns:auto minmax(0,1fr) 44px auto;align-items:center;gap:6px;padding:3px 8px;border:1px solid #cf9f61;border-radius:12px;background:linear-gradient(#fff8de,#f1d59c);color:#50351d;font:700 13px system-ui,sans-serif }
 .farm-rank-position { display:grid;min-width:24px;min-height:24px;place-items:center;border:1px solid #c09865;border-radius:8px;background:#edd09a }
 .farm-rank-row:nth-child(1) .farm-rank-position { background:#f6d66b;border-color:#b48a36 }
 .farm-rank-row:nth-child(2) .farm-rank-position { background:#e8e7de;border-color:#9e987e }
@@ -51,3 +42,57 @@
 #farmLoginGate .guest-card { box-sizing:border-box;max-height:100%;overflow:auto }
 #farmLoginGate::backdrop { background:#17301d55 }
 #farmLoginGate #farmLoginStatus:empty { display:none }
+
+/* Shared painted game panel in the ranking; visit fills the entire game viewport. */
+.farm-rank-eye {
+  display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;
+  color:#5c472f;cursor:pointer;touch-action:manipulation;border-radius:12px;
+}
+.farm-rank-eye svg {
+  box-sizing:content-box;width:23px;height:23px;padding:4px;border-radius:8px;border:1px solid #bb9255;
+  background:linear-gradient(#fff7db,#eacb8b);box-shadow:inset 0 1px #fffbee,0 1px 2px #77512459;
+}
+.farm-rank-eye:hover svg,.farm-rank-eye:focus-visible svg { background:#ffedb5;border-color:#79512e }
+.farm-rank-eye:focus-visible { outline:2px solid #684828;outline-offset:-2px }
+.farm-visits-dialog[data-mode="visit"] {
+  position:fixed;inset:0;margin:0;transform:none;width:100%;height:100%;max-height:none;max-width:none;
+  overflow:hidden;background:#1c3033;color:#fff0c7;
+}
+.farm-visits-dialog[data-mode="visit"]::backdrop { backdrop-filter:none;background:#17292c }
+.farm-visits-dialog [hidden] { display:none!important }
+.farm-visit-screen,.farm-visit-viewport { position:absolute;inset:0;overflow:hidden }
+.farm-visit-viewport {
+  touch-action:none;cursor:grab;user-select:none;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 50% 60%,#324744,#17292c 75%) center/cover;
+}
+.farm-visit-viewport:active { cursor:grabbing }
+.farm-visit-viewport:focus-visible { outline:2px solid #f6d992;outline-offset:-3px }
+.farm-visit-map { position:absolute;left:0;top:0;transform-origin:0 0;display:block;pointer-events:none }
+.farm-visit-header,.farm-visit-camera {
+  position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:8px;
+  color:#fff0c7;background:linear-gradient(165deg,#354a3aef,#192d25f7);
+  border:1px solid #c0a066;border-radius:13px;
+  box-shadow:inset 0 1px #fff0bd20,0 2px #1b211ad9,0 5px 12px #14211f72;
+}
+.farm-visit-header {
+  top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  right:max(8px,env(safe-area-inset-right));max-width:610px;margin:0 auto;padding:5px;
+}
+.farm-visit-heading { flex:1;min-width:0;display:grid;gap:3px }
+.farm-visit-heading h2 { margin:0;font:800 clamp(14px,4vw,20px)/1.1 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.farm-visit-readonly { color:#e6d5ad;font:650 11px/1.05 system-ui,sans-serif }
+.farm-visit-back,.farm-visit-camera button {
+  display:grid;flex:none;place-items:center;width:44px;height:44px;padding:4px;border-radius:9px;
+  border:1px solid #c0a165;background:linear-gradient(#526443,#2a4435);
+  box-shadow:inset 0 1px #ffffd148,0 1px #18251b;color:inherit;
+  cursor:pointer;touch-action:manipulation;
+}
+.farm-visit-camera button:disabled { opacity:.44;cursor:default }
+.farm-visit-back img,.farm-visit-camera img { width:29px;height:29px }
+.farm-visit-camera { right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:4px;padding:4px }
+.farm-visit-status {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:calc(100% - 34px);box-sizing:border-box;
+  color:#fff0c7;background:#22382fef;border:1px solid #a58e5c;border-radius:12px;
+  padding:12px 15px;text-align:center;font:700 13px/1.3 system-ui,sans-serif;
+}

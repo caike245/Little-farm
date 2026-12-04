@@ -8,24 +8,9 @@ function renderCleanupScene(){
       updateProgressHud();renderCleanupScene();
       document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;
       const cleanup=farmState.phase<=CLEANUP_PHASES;
-      document.getElementById("farmBrand").hidden=cleanup;
-      document.getElementById("farmZoneProgress").hidden=cleanup;
-      const screenCopy=FARM_SCREEN_COPY[language]||FARM_SCREEN_COPY["pt-BR"];
-      document.getElementById("farmTitle").textContent=cleanup?cleanupText("farmTitle"):MOBILE_COPY[language].soilTitle;
-      const cleared=farmState.clearedPlots.filter(Boolean).length;
-      const readySites=FARM_FUTURE_SITES.filter(site=>farmState.phase>site.cleanAt).length;
-      document.getElementById("farmZoneProgress").textContent=cleanup
-        ?screenCopy.summary.replace("{clean}",readySites).replace("{phase}",Math.min(farmState.phase,CLEANUP_PHASES))
-        :(language==="en"?cleared+(cleared===1?" garden bed ready":" garden beds ready"):language==="zh"?cleared+" 个菜床已准备":cleared+(cleared===1?" canteiro pronto":" canteiros prontos"));
       const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=cleanup;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;
-      const startButton=document.getElementById("startGameButton");startButton.disabled=false;startButton.classList.remove("is-disabled");
       const invCount=document.getElementById("farmInventoryCount");
       if(invCount){invCount.textContent=String(inventoryQuantity());document.getElementById("farmInventoryButton").setAttribute("aria-label",inventoryCapacityText());}
-      const hasOpenBed=farmState.clearedPlots.some((cleared,index)=>cleared&&!farmState.plots[index]);
-      const hasSeeds=CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0);
-      const canPlant=hasOpenBed&&hasSeeds;
-      const startCopy={"pt-BR":{plant:"Jogar plantio"},en:{plant:"Play planting"},zh:{plant:"开始种植"}}[language]||{"pt-BR":{plant:"Jogar plantio"}}["pt-BR"];
-      const startLabel=document.getElementById("startGameLabel");startLabel.textContent=canPlant&&!cleanup?startCopy.plant:"";startLabel.dataset.label=startLabel.textContent;startButton.hidden=cleanup||!canPlant;
       const shopButton=document.getElementById("farmShopButton");shopButton.hidden=false;shopButton.setAttribute("aria-label",houseText("shop"));
       document.getElementById("henHotspot").hidden=true;document.getElementById("henCountPill").hidden=true;
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);

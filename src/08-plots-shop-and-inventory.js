@@ -394,21 +394,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     updateFreeFieldCrops();
     setInterval(()=>{if(farmScreen.classList.contains("screen-hidden"))return;if(farmState.phase>CLEANUP_PHASES)updatePlantingPlots();updateFreeFieldCrops();},1000);
 
-    document.getElementById("startGameButton").addEventListener("click",startCurrentPhase);
     document.getElementById("phaseTrailSign").addEventListener("click",startCurrentPhase);
     document.getElementById("henHotspot").addEventListener("click",()=>{});
-    document.getElementById("regionPrev").addEventListener("click",()=>chooseFarmRegion(-1));
-    document.getElementById("regionNext").addEventListener("click",()=>chooseFarmRegion(1));
-    document.getElementById("regionAction").addEventListener("click",()=>{
-      const region=farmRegions[selectedRegionIndex];
-      if(!farmState.unlockedRegions.includes(region.id)){
-        if(farmState.coins<region.cost){showFarmToast(ft("regionNotEnough"));return;}
-        farmState.coins-=region.cost;farmState.unlockedRegions.push(region.id);farmState.regionId=region.id;saveFarmState();
-        showFarmToast(ft("regionOpened"));return;
-      }
-      if(farmState.regionId!==region.id){farmState.regionId=region.id;saveFarmState();showFarmToast(ft("regionTraveled"));}
-    });
-
     function returnToFarm(){document.body.classList.add("farm-view");overlay.classList.remove("show");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
       if(farmReward){
         const reward=farmReward;farmReward=null;
