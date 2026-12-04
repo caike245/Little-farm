@@ -99,7 +99,7 @@ Trilhas aproveitam as peças salvas e conectam somente as direções vizinhas co
 
 ### Vida ambiente na fazenda
 
-Passarinhos visitam áreas abertas: chegam voando, pousam, dão alguns passos, bicam o chão e vão embora. Peixes saltam de vez em quando nos trechos de água visíveis e deixam pequenas ondas. Os animais não interceptam toques, não alteram o terreno ou o progresso e pausam no editor, no Match‑3 e com a redução de movimento ativada.
+De dia, passarinhos chegam voando, pousam, bicam o chão e vão embora. Peixes saltam nos trechos visíveis do rio e libélulas fazem pequenos voos de ida e volta acima da água. Ao anoitecer, a fauna diurna sai de cena e uma coruja passa a visitar a fazenda. Fazendas novas têm um pequeno riacho inicial; mapas já salvos continuam como estão. A brisa mexe as teias da casa em ruínas e a vegetação junto à construção. Esses efeitos não interceptam toques, não alteram o progresso e pausam no editor, no Match‑3 e com a redução de movimento ativada.
 
 ### Conta Google e save de fazenda
 

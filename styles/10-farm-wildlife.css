@@ -39,3 +39,69 @@
 @media(prefers-reduced-motion:reduce){
   #farmScreen .farm-wildlife {display:none}
 }
+
+#farmScreen .farm-wildlife-owl { width:calc(67% / var(--wild-cols)); --bird-anchor:92% }
+#farmScreen .farm-wildlife-owl .farm-wildlife-bird-art {
+  background-image:url("../assets/farm-painted/wildlife-owl.webp");
+  filter:brightness(.83) saturate(.84) drop-shadow(0 1px 1px #1a233e66);
+}
+#farmScreen .farm-wildlife-dragonfly { width:calc(38% / var(--wild-cols)) }
+#farmScreen .farm-wildlife-dragonfly-art {
+  position:absolute;left:0;top:0;width:100%;aspect-ratio:72/64;
+  background:url("../assets/farm-painted/wildlife-dragonfly.webp") 0 0 / 200% 100% no-repeat;
+  animation:farm-dragonfly-wing .14s steps(1,end) infinite;
+}
+@keyframes farm-dragonfly-wing { 50% { background-position:100% 0 } }
+
+#farmScreen .farm-house-motion {
+  position:absolute;inset:0;
+  /* Match the actual 304×280 image aligned to the bottom of the square button. */
+  top:7.894737%;
+  pointer-events:none;
+  z-index:1;
+}
+#farmScreen.is-night .farm-house-motion { filter:brightness(.72) saturate(.85) }
+#farmScreen .farm-house-motion > div {
+  position:absolute;
+  background-repeat:no-repeat;background-size:100% 100%;
+  animation-play-state:paused;
+}
+#farmScreen .farm-house-building.is-ambient-active .farm-house-motion > div { animation-play-state:running }
+#farmScreen .farm-house-motion-web-left,
+#farmScreen .farm-house-motion-web-right { display:none }
+#farmScreen .farm-house-building[data-level="0"] .farm-house-motion-web-left {
+  display:block;left:22.039%;top:32.143%;width:21.053%;height:26.786%;
+  background-image:url("../assets/farm-painted/house-motion-web-left.webp");
+  transform-origin:76% 8%;
+  animation-name:farm-web-breeze;animation-duration:6.3s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;
+}
+#farmScreen .farm-house-building[data-level="0"] .farm-house-motion-web-right {
+  display:block;left:66.447%;top:53.929%;width:18.092%;height:18.214%;
+  background-image:url("../assets/farm-painted/house-motion-web-right.webp");
+  transform-origin:86% 9%;
+  animation-name:farm-web-breeze;animation-duration:7.7s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-delay:-2.1s;
+}
+#farmScreen .farm-house-motion-leaf-left,
+#farmScreen .farm-house-motion-leaf-right {
+  width:12%;aspect-ratio:64/60;bottom:12%;transform-origin:54% 91%;
+  background-image:url("../assets/farm-painted/house-motion-grass.webp");
+  animation-name:farm-leaf-breeze;animation-duration:4.9s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;
+}
+#farmScreen .farm-house-motion-leaf-left { left:11% }
+#farmScreen .farm-house-motion-leaf-right { right:10%;bottom:11%;width:10.5%;animation-duration:6.1s;animation-delay:-2s }
+#farmScreen .farm-house-building:is([data-level="6"],[data-level="7"],[data-level="8"],[data-level="9"],[data-level="10"]) :is(.farm-house-motion-leaf-left,.farm-house-motion-leaf-right) {
+  background-image:url("../assets/farm-painted/house-motion-flowers.webp");
+}
+@keyframes farm-web-breeze {
+  0%,100% { transform:none }
+  43% { transform:rotate(1.45deg) skewX(-1.6deg);opacity:.79 }
+  68% { transform:rotate(-.85deg) skewX(.85deg) }
+}
+@keyframes farm-leaf-breeze {
+  0%,100% { transform:none }
+  37% { transform:rotate(6deg) skewX(-2deg) }
+  72% { transform:rotate(-4deg) }
+}
+@media (prefers-reduced-motion:reduce) {
+  #farmScreen .farm-house-motion > div { animation:none!important }
+}

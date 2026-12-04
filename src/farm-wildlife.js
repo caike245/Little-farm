@@ -1,5 +1,5 @@
 /* Small ambient animals, in world coordinates. They don't occupy tiles or alter saves. */
-window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>{
+window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,house})=>{
   const layer=document.createElement('div');
   layer.className='farm-wildlife';layer.setAttribute('aria-hidden','true');workspace.append(layer);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -9,10 +9,18 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
   const smooth=t=>t*t*(3-2*t);
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const actors=[];
-  const due={fish:0,bird:0};
-  let timeout=0,raf=0,lastScene;
-  const playing=()=>!document.hidden&&!reduced.matches&&
-    !screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
+  const dayKinds=['fish','bird','dragonfly'],nightKinds=['owl'];
+  const due={};
+  const loginGate=document.getElementById('farmLoginGate');
+  let timeout=0,raf=0,lastScene,lastNight;
+  const night=()=>screen.classList.contains('is-night');
+  const playing=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
+    !screen.hidden&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
+  if(house){
+    const detail=node('farm-house-motion',house);
+    detail.setAttribute('aria-hidden','true');
+    for(const part of ['web-left','web-right','leaf-left','leaf-right'])node('farm-house-motion-'+part,detail);
+  }
   function node(className,parent){
     const el=document.createElement('div');el.className=className;parent.append(el);return el;
   }
@@ -55,7 +63,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
       ring.style.opacity=age<0||p===1?'0':String((1-p)*.88);
       ring.style.transform='translate(-50%,-50%) scale('+lerp(.45,1.5,p)+')';
     };
-    actors.push({kind:'fish',start:now,end:now+duration+760,elements:[el,departure,landing],step(age){
+    actors.push({start:now,end:now+duration+760,elements:[el,departure,landing],step(age){
       const p=clamp(age/duration,0,1);
       position(el,lerp(start,end,p),y-4*p*(1-p)*rise,map);
       art.style.transform='scaleX('+dir+') rotate('+lerp(-51,58,p)+'deg)';
@@ -64,7 +72,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
     }});
     return true;
   }
-  function spawnBird(map,box,now){
+  function spawnBird(map,box,now,isOwl=false){
     const grass=candidates(map,box,tile=>tile?.startsWith('grass_')||tile==='soil');
     if(!grass.length)return false;
     const busy=obstacles();
@@ -86,32 +94,33 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
       start=null;
     }
     if(!start)return false;
-    const el=node('farm-wildlife-actor farm-wildlife-bird',layer);
+    const el=node('farm-wildlife-actor farm-wildlife-bird'+(isOwl?' farm-wildlife-owl':''),layer);
     const shadow=node('farm-wildlife-shadow',el),art=node('farm-wildlife-bird-art',el);
-    const inTime=rand(1100,1700),groundTime=rand(4000,5600),outTime=rand(1050,1500);
+    const inTime=isOwl?rand(1550,2100):rand(1100,1700),groundTime=isOwl?rand(5900,7500):rand(4000,5600),outTime=isOwl?1800:rand(1050,1500);
     const approach={x:dir===1?box.left-.5:box.right+.5,y:clamp(start.y-rand(.65,1.15),box.top,box.bottom)};
     const exit={x:dir===1?box.right+.55:box.left-.55,y:clamp(end.y-rand(.55,1.2),box.top,box.bottom)};
     let previousFrame=-1;
-    actors.push({kind:'bird',start:now,end:now+inTime+groundTime+outTime,elements:[el],step(age){
+    actors.push({start:now,end:now+inTime+groundTime+outTime,elements:[el],step(age){
       let frame,x,y,alt,opacity=1;
       if(age<inTime){
         const t=age/inTime,p=1-(1-t)**1.32;
         x=lerp(approach.x,start.x,p);y=lerp(approach.y,start.y,p);
         alt=(1-t)**1.25*.99+Math.sin(t*Math.PI)*.13;
-        frame=Math.floor(age/96)%2;
+        frame=Math.floor(age/(isOwl?143:96))%2;
         opacity=clamp(t*7,0,1);
       }else if(age<inTime+groundTime){
         const t=(age-inTime)/groundTime,step=clamp((t-.12)/.72,0,1)*5;
-        const walk=(Math.floor(step)+smooth(step%1))/5;
+        const walk=isOwl?0:(Math.floor(step)+smooth(step%1))/5;
         x=lerp(start.x,end.x,walk);y=lerp(start.y,end.y,walk);
         const peck=t<.12||t>.84||step%1>.73;
-        alt=peck?0:Math.sin((step%1)*Math.PI)*.032;
-        frame=peck?3:2;
+        alt=isOwl||peck?0:Math.sin((step%1)*Math.PI)*.032;
+        frame=isOwl?(t>.35&&t<.39||t>.73&&t<.77?3:2):(peck?3:2);
       }else{
         const t=clamp((age-inTime-groundTime)/outTime,0,1),p=t**1.16;
-        x=lerp(end.x,exit.x,p);y=lerp(end.y,exit.y,p);
+        const launch=isOwl?start:end;
+        x=lerp(launch.x,exit.x,p);y=lerp(launch.y,exit.y,p);
         alt=(1-(1-t)**1.45)*1.55;
-        frame=Math.floor(age/84)%2;
+        frame=Math.floor(age/(isOwl?118:84))%2;
         opacity=clamp((1-t)*4,0,1);
       }
       position(el,x,y,map);
@@ -123,39 +132,88 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles})=>
     }});
     return true;
   }
-  function remove(actor){
-    for(const el of actor.elements)el.remove();
+  function spawnDragonflies(map,box,now){
+    const water=candidates(map,box,tile=>tile==='water_tile');
+    if(!water.length)return false;
+    const byTile=new Map(water.map(p=>[p.x+','+p.y,p]));
+    const spots=[...water];
+    // Only adjacent water cells are joined; over a lone tile, hover in a short loop.
+    for(let i=0;i<Math.min(3,Math.max(2,water.length));i++){
+      const a=choose(spots.length?spots:water);spots.splice(spots.indexOf(a),1);
+      const neighbors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>byTile.get((a.x+x)+','+(a.y+y))).filter(Boolean);
+      const b=neighbors.length?choose(neighbors):a;
+      const horizontal=a.y===b.y;
+      const el=node('farm-wildlife-actor farm-wildlife-dragonfly',layer);
+      const art=node('farm-wildlife-dragonfly-art',el);
+      const start=now+i*rand(470,740),duration=rand(7200,10100),period=rand(2200,3100);
+      el.style.opacity='0';
+      actors.push({start,end:start+duration,elements:[el],step(age){
+        if(age<0)return;
+        const angle=age/period*2*Math.PI+i*2.2,wave=Math.sin(angle),p=(wave+1)/2;
+        const linked=a!==b;
+        const across=Math.cos(angle)*(linked?.10:.13);
+        const along=linked?0:wave*.28;
+        const x=lerp(a.x,b.x,p)+(horizontal?along:across);
+        const y=lerp(a.y,b.y,p)+(horizontal?across:along);
+        position(el,x,y,map);
+        const dx=horizontal?(b.x-a.x||1)*Math.cos(angle):-Math.sin(angle)*.22;
+        const dy=horizontal?-Math.sin(angle)*.22:(b.y-a.y)*Math.cos(angle);
+        art.style.transform='translate(-50%,-88%) rotate('+Math.atan2(dy,dx)*180/Math.PI+'deg)';
+        el.style.opacity=String(clamp(Math.min(age/380,(duration-age)/520),0,1));
+      }});
+    }
+    return true;
+  }
+  const breed={
+    fish:[spawnFish,8400,17600,2000,4500],
+    bird:[spawnBird,14300,24100,3100,6100],
+    owl:[(map,box,now)=>spawnBird(map,box,now,true),16300,25400,400,1200],
+    dragonfly:[spawnDragonflies,11800,17100,1000,2500]
+  };
+  function clearActors(){
+    for(const actor of actors)for(const el of actor.elements)el.remove();
+    actors.length=0;
   }
   function wake(now=performance.now()){
     if(!playing())return stop();
-    const map=scene();
-    if(lastScene!==map){
-      for(const actor of actors)remove(actor);
-      actors.length=0;lastScene=map;layer.style.setProperty('--wild-cols',String(map.cols));
+    const map=scene(),dark=night(),kinds=dark?nightKinds:dayKinds;
+    if(lastScene!==map||lastNight!==dark){
+      clearActors();lastScene=map;lastNight=dark;
+      layer.style.setProperty('--wild-cols',String(map.cols));
+      for(const kind of kinds)due[kind]=now+rand(breed[kind][3],breed[kind][4]);
     }
-    for(let i=actors.length-1;i>=0;i--)if(now>=actors[i].end){remove(actors[i]);actors.splice(i,1);}
-    if(now>=due.fish||now>=due.bird){
-      const box=view(map),allowed=box&&!document.querySelector('#farmLoginGate[open]');
-      if(now>=due.fish)due.fish=now+(allowed&&spawnFish(map,box,now)?rand(8400,17600):rand(3100,5200));
-      if(now>=due.bird)due.bird=now+(allowed&&spawnBird(map,box,now)?rand(14300,24100):rand(3600,5500));
+    for(let i=actors.length-1;i>=0;i--)if(now>=actors[i].end){
+      for(const el of actors[i].elements)el.remove();
+      actors.splice(i,1);
+    }
+    if(kinds.some(kind=>now>=due[kind])){
+      const box=view(map);
+      for(const kind of kinds)if(now>=due[kind]){
+        const [spawn,min,max]=breed[kind];
+        due[kind]=now+(box&&spawn(map,box,now)?rand(min,max):rand(3100,5200));
+      }
     }
     for(const actor of actors)actor.step(now-actor.start);
     if(actors.length)raf=requestAnimationFrame(t=>{raf=0;wake(t);});
-    else timeout=setTimeout(()=>{timeout=0;wake();},Math.max(50,Math.min(due.fish,due.bird)-now));
+    else timeout=setTimeout(()=>{timeout=0;wake();},Math.max(50,Math.min(...kinds.map(kind=>due[kind]))-now));
   }
   function stop(){
     clearTimeout(timeout);cancelAnimationFrame(raf);timeout=raf=0;
-    for(const actor of actors)remove(actor);
-    actors.length=0;
+    clearActors();lastScene=undefined;
   }
   function sync(){
-    if(!playing())return stop();
-    if(timeout||raf)return;
-    const now=performance.now();
-    due.fish=now+rand(2000,4500);due.bird=now+rand(3100,6100);
-    wake(now);
+    const active=playing();
+    house?.classList.toggle('is-ambient-active',active);
+    if(!active)return stop();
+    if(lastNight!==night()){
+      // Cut daytime actors and ripples immediately, even with no frame scheduled.
+      stop();wake();return;
+    }
+    if(!timeout&&!raf)wake();
   }
-  new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['class']});
+  const observer=new MutationObserver(sync);
+  observer.observe(screen,{attributes:true,attributeFilter:['class','hidden']});
+  if(loginGate)observer.observe(loginGate,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
   sync();

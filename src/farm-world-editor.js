@@ -113,6 +113,9 @@
 
   function defaultState() {
     const tiles=Array(COLS*ROWS).fill('grass_b');
+    // A narrow starter stream at the eastern edge, away from the initial beds.
+    // Saved layouts are still loaded verbatim, including deliberately dry farms.
+    for(const [col,row] of [[5,2],[5,3],[5,4],[5,5],[4,6],[4,7]])tiles[(originY+row)*COLS+originX+col]='water_tile';
     const objects=[
       {id:'forest-pine-nw',asset:'pine_tree',x:0,y:1,w:23,h:27,z:2},
       {id:'forest-maple-ne',asset:'maple_tree',x:75,y:0,w:24,h:24,z:2},
@@ -121,7 +124,7 @@
       {id:'forest-shrub-n',asset:'flower_bush',x:22,y:1,w:15,h:12,z:3},
       {id:'forest-shrub-s',asset:'flower_bush',x:63,y:85,w:14,h:11,z:3},
       {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
-      {id:'wild-bush-right',asset:'flower_bush',x:79,y:26,w:18,h:15,z:5},
+      {id:'wild-bush-right',asset:'flower_bush',x:72,y:26,w:18,h:15,z:5},
       {id:'wild-bush-left',asset:'flower_bush',x:25,y:80,w:18,h:14,z:5},
       {id:'debris-stone',asset:'stone',debris:'stone',cleanupAt:14,x:18,y:24,w:9,h:8,z:7},
       {id:'debris-branch',asset:'branch',debris:'branch',cleanupAt:28,x:45,y:18,w:15,h:8,z:7},
@@ -329,7 +332,7 @@
     homeHouse.dataset.level=String(level);homeHouse.style.left=anchor.x+'%';homeHouse.style.top=anchor.y+'%';
     homeHouse.style.width=houseWidth()*BASE_COLS/COLS+'%';
     homeHouse.setAttribute('aria-label',houseText('house')+' · '+houseStageName(level));homeHouse.title=homeHouse.getAttribute('aria-label');
-    const src=houseStageSprite(level);
+    const src=level===0?'assets/farm-painted/house-motion-ruin.webp':houseStageSprite(level);
     if(homeHouseArt.getAttribute('src')!==src)homeHouseArt.src=src;
   }
   window.renderFarmHouse=renderFarmHouse;
@@ -1505,7 +1508,7 @@
     selectedObjectId=null;hidePlacement();redraw();savePlantingPlotPositions();save();
   }
   window.installFarmWildlife?.({
-    screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,
+    screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,house:homeHouse,
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
   });
   function loadAccountWorld(raw){
