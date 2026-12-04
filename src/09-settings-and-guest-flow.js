@@ -42,7 +42,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       const gate=document.createElement("div");gate.className="guest-gate";gate.innerHTML='<section class="guest-card" role="dialog" aria-modal="true"><div class="guest-mark">🌱</div><h2></h2><p></p><button class="guest-continue" type="button"></button><button class="guest-new" type="button"></button></section>';
       gate.querySelector("h2").textContent=copy.title;gate.querySelector("p").textContent=copy.text;gate.querySelector(".guest-continue").textContent=copy.continue;gate.querySelector(".guest-new").textContent=copy.fresh;
       gate.querySelector(".guest-continue").addEventListener("click",()=>gate.remove());
-      gate.querySelector(".guest-new").addEventListener("click",()=>{localStorage.removeItem(FARM_SAVE_KEY);localStorage.removeItem(FARM_BACKUP_KEY);farmState=normalizeFarmSave({});selectedSeedCrop="carrot";saveFarmState();gate.remove();});
+      gate.querySelector(".guest-new").addEventListener("click",()=>{localStorage.removeItem(FARM_SAVE_KEY);localStorage.removeItem(FARM_BACKUP_KEY);farmState=normalizeFarmSave({});selectedSeedCrop="carrot";window.LittleFarmWorld?.resetNewGame();saveFarmState();gate.remove();});
       document.body.appendChild(gate);
     }
     showGuestGate();

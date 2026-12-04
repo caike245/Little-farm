@@ -16,8 +16,18 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=10;
+    const FARM_SAVE_VERSION=11;
     const FARM_MAX_LAND_EXPANSIONS=12;
+    const FARM_LAND_SIDES=["east","west","north","south"];
+    function normalizeLandSides(saved){
+      const counts={},legacyEast=Number(saved?.landExpansionCount)||0;
+      let remaining=FARM_MAX_LAND_EXPANSIONS;
+      for(const side of FARM_LAND_SIDES){
+        const raw=saved?.landSides?Number(saved.landSides[side])||0:(side==="east"?legacyEast:0);
+        counts[side]=Math.max(0,Math.min(remaining,Math.floor(raw)));remaining-=counts[side];
+      }
+      return counts;
+    }
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
     function normalizeFarmSave(saved){
@@ -51,7 +61,7 @@ function renderMissionDetails(){
       return {
         schemaVersion:FARM_SAVE_VERSION,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
-        landExpansionCount:Math.max(0,Math.min(FARM_MAX_LAND_EXPANSIONS,Math.floor(Number(saved.landExpansionCount)||0))),
+        landSides:normalizeLandSides(saved),
         xp,level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),
         phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,

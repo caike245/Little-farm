@@ -75,11 +75,6 @@ body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmZoneProgress {
 #farmScreen.app.farm-home:not(.is-cleared) #farmBrand .cleanup-mission-progress {
   margin:6px 0 0!important;width:100%!important;min-width:110px
 }
-#farmScreen.app.farm-home .farm-dock-art {
-  position:absolute;inset:auto 0 0;height:107px;z-index:40;pointer-events:none;
-  background:linear-gradient(0deg,#24361fcf,transparent),url("../assets/farm-painted/bush-flowering.png") -42px bottom/135px auto no-repeat,
-    url("../assets/farm-painted/bush-flowering.png") calc(100% + 43px) bottom/132px auto no-repeat;
-}
 body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton,
 body main#farmScreen.app.farm-home.is-cleared #farmShopButton,
 body main#farmScreen.app.farm-home.is-cleared #startGameButton,
@@ -117,36 +112,6 @@ body main#farmScreen.app.farm-home.is-wild #startGameButton { width:min(63%,276p
 body main#farmScreen.app.farm-home .world-editor-toggle { top:calc(var(--farm-safe-top) + 63px)!important;max-width:38%;padding-inline:8px!important }
 #farmScreen .world-editor-panel { top:calc(var(--farm-safe-top) + 113px) }
 
-/* The same hand-painted canopy used by the original farm art frames the HUD. */
-#farmScreen .farm-scene-layers { z-index:2!important;background:none }
-#farmScreen .farm-scene-layers .scene-foliage {
-  display:block!important;position:absolute;inset:-3% 0 auto;width:100%;height:25%;
-  background-size:100% 100%;background-position:center top;pointer-events:none;
-}
-#farmScreen.is-world-editing .farm-scene-layers .scene-foliage { opacity:.52 }
-#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand {
-  display:grid!important;text-align:left;justify-items:start;
-  background:var(--wood)!important;border:2px solid var(--wood-rim)!important;
-  box-shadow:0 3px #53361f,0 6px 13px #16261455!important;
-}
-#farmScreen.app.farm-home #homeXpReadout { display:block!important }
-#farmScreen.app.farm-home #farmSettingsButton { background:var(--wood)!important }
-#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
-#farmScreen.is-cleared.is-world-editing .farm-edit-workspace #plantingGrid.is-world-editor-active .plant-plot {
-  width:calc(120% / var(--farm-world-cols,6))!important;
-}
-#farmScreen.app.farm-home #farmBrand #farmZoneProgress[hidden] { display:none!important }
-#farmScreen.app.farm-home #homeXpReadout { z-index:26;text-align:center }
-#farmScreen.app.farm-home .game-xp-track i { inset-block:20px 3px;height:auto;max-width:100%;border-radius:7px }
-#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand {
-  width:max-content!important;max-width:60%!important;padding:7px 10px 9px!important;border-radius:12px!important;
-}
-#farmScreen.app.farm-home #farmSettingsButton { border:2px solid var(--wood-rim)!important;border-radius:13px!important }
-#farmScreen.app.farm-home .farm-edit-workspace #plantingGrid .plant-plot[hidden] {
-  display:none!important;pointer-events:none!important;
-}
-
-/* Fixed, non-overlapping slots even when the translated labels wrap. */
 body main#farmScreen.app.farm-home.is-cleared :is(#farmInventoryButton,#farmShopButton,#startGameButton) {
   width:29%!important;min-width:0!important;max-width:none!important;
   right:auto!important;transform:none!important;translate:none!important;
@@ -232,3 +197,54 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
   padding:7px 10px 9px!important;
   box-shadow:0 3px #53361f,0 6px 13px #16261455!important;
 }
+
+/* Unowned land is outside the playable grid, but shares the map camera. */
+#farmScreen .farm-land-offers { position:absolute;inset:0;z-index:7;pointer-events:none }
+#farmScreen .farm-land-offers[hidden],#farmScreen.is-world-editing .farm-land-offers { display:none }
+#farmScreen .farm-land-offer {
+  position:absolute;display:block;padding:0;margin:0;border:3px dotted #21301c;
+  background:#24392150;box-shadow:inset 0 0 16px #10201e57;
+  border-radius:0;pointer-events:auto;touch-action:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#farmScreen .farm-land-offer:focus-visible { outline:3px solid #fff0b8;outline-offset:-6px }
+#farmScreen .farm-land-offer[data-side="north"] { bottom:100%;left:0;width:100%;height:var(--land-side-height) }
+#farmScreen .farm-land-offer[data-side="south"] { top:100%;left:0;width:100%;height:var(--land-side-height) }
+#farmScreen .farm-land-offer[data-side="west"] { right:100%;top:0;height:100%;width:var(--land-side-width) }
+#farmScreen .farm-land-offer[data-side="east"] { left:100%;top:0;height:100%;width:var(--land-side-width) }
+#farmScreen .farm-land-price {
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:3px;
+  width:max-content;min-width:31px;min-height:36px;box-sizing:border-box;
+  padding:2px 6px;border:1px solid #f0ca80;border-radius:10px;
+  background:linear-gradient(#513d24,#352819);color:#ffecb9;
+  box-shadow:0 2px 4px #17201370;font:800 12px/1.1 system-ui,sans-serif;
+  white-space:nowrap;pointer-events:none;
+}
+#farmScreen .farm-land-price i { width:14px;height:14px;flex:none;background:url("../assets/puzzle-items/coin.webp") center/contain no-repeat }
+#farmScreen .farm-land-offer[data-side="north"] .farm-land-price,
+#farmScreen .farm-land-offer[data-side="south"] .farm-land-price { left:50%;translate:-50% 0 }
+#farmScreen .farm-land-offer[data-side="north"] .farm-land-price { bottom:3px;transform-origin:50% 100% }
+#farmScreen .farm-land-offer[data-side="south"] .farm-land-price { top:3px;transform-origin:50% 0 }
+#farmScreen .farm-land-offer[data-side="west"] .farm-land-price,
+#farmScreen .farm-land-offer[data-side="east"] .farm-land-price { top:50%;translate:0 -50%;flex-direction:column;gap:1px;padding:2px 4px }
+#farmScreen .farm-land-offer[data-side="west"] .farm-land-price { right:2px;transform-origin:100% 50% }
+#farmScreen .farm-land-offer[data-side="east"] .farm-land-price { left:2px;transform-origin:0 50% }
+#farmScreen .farm-land-offer .farm-land-price { transform:scale(var(--land-label-scale,1)) }
+
+#farmLandDialog {
+  max-width:min(350px,calc(100% - 30px));width:100%;max-height:calc(100dvh - 24px);overflow:auto;
+  padding:19px;border:3px solid #e9c97e;border-radius:19px;
+  background:linear-gradient(#fff4d5,#edcc91);color:#50351e;
+  box-shadow:0 5px #604024,0 12px 35px #132415aa;text-align:center;
+}
+#farmLandDialog::backdrop { background:#15291f9e }
+#farmLandDialog h2 { margin:0 0 12px;font:900 24px/1.1 Georgia,serif }
+#farmLandDialog p { margin:6px 0;font:700 14px/1.35 system-ui,sans-serif }
+#farmLandDialog .farm-land-short { color:#87321d }
+#farmLandDialog .farm-land-actions { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px }
+#farmLandDialog button {
+  min-height:44px;padding:5px 8px;border:2px solid #ad8852;border-radius:11px;
+  background:#fff4d2;color:#53351d;font:800 14px/1 system-ui,sans-serif;
+}
+#farmLandDialog button[value="buy"] { border-color:#3a6632;background:#4c8036;color:#fff3d4 }
+#farmLandDialog button:disabled { opacity:.5;cursor:not-allowed }

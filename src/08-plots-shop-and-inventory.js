@@ -42,17 +42,6 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function openInventory(){closeOtherMenus("farmInventory");renderInventory();document.getElementById("farmInventory").classList.add("show");}
     function closeInventory(){document.getElementById("farmInventory").classList.remove("show");}
     const PLANTING_BED_PRICE=100;
-    const LAND_AREA_BASE_PRICE=300;
-    function nextLandAreaPrice(){return LAND_AREA_BASE_PRICE*Math.pow(2,Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0)));}
-    function buyNextLandArea(){
-      const copy=SHOP_COPY[language]||SHOP_COPY["pt-BR"],count=Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0));
-      if(farmState.phase<=CLEANUP_PHASES)return;
-      if(count>=FARM_MAX_LAND_EXPANSIONS){updateSeedShop();return;}
-      const price=nextLandAreaPrice();if(!Number.isSafeInteger(price)||farmState.coins<price){showFarmToast(copy.landNotEnough);return;}
-      farmState.coins-=price;farmState.landExpansionCount=count+1;saveFarmState();
-      if(window.LittleFarmWorld?.expandRight?.()!==true){farmState.coins+=price;farmState.landExpansionCount=count;saveFarmState();showFarmToast(copy.landFailed);return;}
-      updateSeedShop();showFarmToast(copy.landOpened);
-    }
     function buyNextPlantingBed(){
       if(farmState.phase<=CLEANUP_PHASES||farmState.coins<PLANTING_BED_PRICE)return;
       const index=farmState.clearedPlots.findIndex(cleared=>!cleared);
@@ -71,17 +60,6 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       catalog.replaceChildren();
       const unlockedBeds=farmState.clearedPlots.filter(Boolean).length;
       if(farmState.phase>CLEANUP_PHASES){
-        const expansionCount=Math.max(0,Math.floor(Number(farmState.landExpansionCount)||0)),landCard=document.createElement("article");landCard.className="seed-card land-expansion-card";
-        const landArt=document.createElement("span");landArt.className="seed-art";landArt.setAttribute("aria-hidden","true");landArt.style.backgroundImage='url("assets/farm-painted/grass-tile.png")';landArt.style.backgroundSize="cover";landArt.style.backgroundPosition="center";
-        const landDetails=document.createElement("div"),landTitle=document.createElement("h3"),landInfo=document.createElement("p"),landActions=document.createElement("div");
-        landTitle.textContent=shopCopy.landTitle;landActions.className="seed-card-actions";
-        if(expansionCount>=FARM_MAX_LAND_EXPANSIONS)landInfo.textContent=shopCopy.landMax;
-        else{
-          const price=nextLandAreaPrice(),locale=language==="pt-BR"?"pt-BR":language==="zh"?"zh-CN":"en-US";
-          landInfo.textContent=shopCopy.landInfo.replace("{price}",price.toLocaleString(locale)).replace("{count}",String(expansionCount));
-          const landBuy=document.createElement("button");landBuy.type="button";landBuy.className="seed-buy";landBuy.textContent=shopCopy.landBuy.replace("{price}",price.toLocaleString(locale));landBuy.disabled=farmState.coins<price;landBuy.addEventListener("click",buyNextLandArea);landActions.append(landBuy);
-        }
-        landDetails.append(landTitle,landInfo,landActions);landCard.append(landArt,landDetails);catalog.appendChild(landCard);
         const card=document.createElement('article');card.className='seed-card planting-bed-card';
         const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.style.backgroundImage='url("assets/sprites/orchard-art/soil.webp")';art.style.backgroundSize='contain';art.style.backgroundPosition='center';art.style.backgroundRepeat='no-repeat';
         const details=document.createElement('div'),title=document.createElement('h3'),info=document.createElement('p'),actions=document.createElement('div');

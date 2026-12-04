@@ -46,7 +46,7 @@ O HUD mantém loja, Match‑3 e inventário como ações distintas no rodapé, c
 
 
 ## Expansão do mapa
-A área inicial da fazenda mede 6×9 tiles e usa a grama pintada `grass_b`. Depois da limpeza inicial, a loja permite comprar até 12 faixas contíguas à direita; cada nova faixa começa com a mesma grama, sem liberar canteiros. A primeira custa 300 moedas e cada compra seguinte dobra o preço (300, 600, 1.200, 2.400…). A câmera fica limitada ao terreno já comprado e os canteiros continuam custando 100 moedas cada. O número de expansões fica no save de progresso; a migração do mundo v3 preserva tiles, objetos e posições antigas.
+A área inicial da fazenda mede 6×9 tiles e usa a grama pintada `grass_b`. Depois da limpeza inicial, o mapa mostra áreas de expansão contíguas nos quatro lados com borda escura pontilhada e preço. O jogador pode comprar até 12 áreas no total: toque na área e confirme, com saldo suficiente. Cada área começa com a mesma grama, sem liberar canteiros. A primeira custa 300 moedas e cada compra seguinte dobra o preço (300, 600, 1.200, 2.400…). A câmera pode enquadrar a próxima área disponível em cada borda. Os canteiros continuam custando 100 moedas cada. Compras antigas permanecem a leste, e as compras ao norte ou oeste deslocam a origem sem deslocar os canteiros e objetos em relação ao terreno.
 ## Acabamento da tela da fazenda
 
 A fazenda usa folhagem pintada como moldura, a mesma família de sprites do Match‑3 no entulho, grama contínua, iluminação suave e controles de madeira. A barra de ações tem três posições fixas; os canteiros ainda não liberados ficam escondidos inclusive durante a edição. A compra de terreno aumenta a largura real do mapa, sem esticar os canteiros existentes.
@@ -54,3 +54,5 @@ A fazenda usa folhagem pintada como moldura, a mesma família de sprites do Matc
 ## Arte e encaixe dos canteiros
 
 O canteiro inicial aparece em destaque no centro da área útil. Os canteiros têm cerca de 40% mais largura, mesmo após a expansão. Os IDs de plantio não mudam ao mover um canteiro. A cenoura usa os três estágios pintados com terra e moldura na mesma posição; as outras espécies usam o centro da terra como base. Novos plantios começam em um canteiro livre. Cultivos no chão que já existiam no arquivo salvo continuam colhíveis.
+
+A câmera aplica o deslocamento a cada movimento do dedo: ao chegar ao limite, o jogador pode inverter o arraste imediatamente. A folhagem decorativa agora pertence ao mapa; não há mato fixo nas bordas da tela.
