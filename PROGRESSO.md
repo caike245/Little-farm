@@ -47,3 +47,6 @@ O HUD mantém loja, Match‑3 e inventário como ações distintas no rodapé, c
 
 ## Expansão do mapa
 A área inicial da fazenda mede 6×9 tiles e usa a grama pintada `grass_b`. Depois da limpeza inicial, a loja permite comprar até 12 faixas contíguas à direita; cada nova faixa começa com a mesma grama, sem liberar canteiros. A primeira custa 300 moedas e cada compra seguinte dobra o preço (300, 600, 1.200, 2.400…). A câmera fica limitada ao terreno já comprado e os canteiros continuam custando 100 moedas cada. O número de expansões fica no save de progresso; a migração do mundo v3 preserva tiles, objetos e posições antigas.
+## Acabamento da tela da fazenda
+
+A fazenda usa folhagem pintada como moldura, a mesma família de sprites do Match‑3 no entulho, grama contínua, iluminação suave e controles de madeira. A barra de ações tem três posições fixas; os canteiros ainda não liberados ficam escondidos inclusive durante a edição. A compra de terreno aumenta a largura real do mapa, sem esticar os canteiros existentes.

@@ -269,7 +269,7 @@
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
   const syncWorkspaceDimensions=()=>{
-    cameraWorld.style.width=(COLS/BASE_COLS*100)+'%';cameraWorld.style.height='100%';
+    cameraWorld.style.width=(COLS/BASE_COLS*112)+'%';cameraWorld.style.height='112%';
     cameraWorld.style.setProperty('--farm-world-cols',String(COLS));
     if(plantingGrid)plantingGrid.style.setProperty('--farm-world-cols',String(COLS));
   };
@@ -362,8 +362,9 @@
     if(!terrainContext) return;
     const rect=terrainLayer.getBoundingClientRect();
     const pixelRatio=Math.min(2,window.devicePixelRatio||1);
-    const width=Math.max(COLS,Math.round(rect.width*pixelRatio));
-    const height=Math.max(ROWS,Math.round(rect.height*pixelRatio));
+    // Bound the backing store for wide owned maps without changing the editable grid.
+    const width=Math.min(4096,Math.max(COLS,Math.round(rect.width*pixelRatio)));
+    const height=Math.min(3072,Math.max(ROWS,Math.round(rect.height*pixelRatio)));
     if(terrainCanvas.width!==width) terrainCanvas.width=width;
     if(terrainCanvas.height!==height) terrainCanvas.height=height;
     terrainContext.imageSmoothingEnabled=true;
@@ -392,11 +393,11 @@
       terrainContext.fillRect(0,0,COLS,ROWS);
       terrainContext.restore();
     };
+    fillTexturedNetwork('grass_b',new Path2D(`M0 0H${COLS}V${ROWS}H0Z`),'#80bd49');
     state.tiles.forEach((asset,index)=>{
-      if(pathTileIds.has(asset)||asset==='water_tile')return;
+      if(pathTileIds.has(asset)||asset==='water_tile'||asset.startsWith('grass_'))return;
       const col=index%COLS,row=Math.floor(index/COLS);
-      const textureId=asset.startsWith('grass_')?'grass_b':asset;
-      const image=getTexture(textureId);
+      const image=getTexture(asset);
       if(image)terrainContext.drawImage(image,col,row,1,1);
       else {terrainContext.fillStyle='#80bd49';terrainContext.fillRect(col,row,1,1);}
     });
@@ -475,6 +476,28 @@
       const label=document.createElement('span'); label.textContent=(ASSET_LABELS[language]||ASSET_LABELS['pt-BR'])[item.id]||item.label;
       button.append(img,label); palette.append(button);
     }
+  }
+  function localizeControls() {
+    const editing=screen.classList.contains('is-world-editing');
+    const minimized=panel.classList.contains('is-minimized');
+    toggle.textContent=editorText(editing?'done':'toggle');
+    panel.querySelector('.world-editor-head strong').textContent=editorText('title');
+    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp');
+    for(const button of panel.querySelectorAll('[data-category], [data-action]')){
+      button.textContent=editorText(button.dataset.category||button.dataset.action);
+    }
+    for(const [selector,key] of [
+      ['#worldEditorDragHandle','dragPanel'],['#worldEditorMinimize',minimized?'restorePanel':'minimizePanel'],
+      ['#worldEditorClose','done'],['[data-camera="in"]','zoomIn'],['[data-camera="out"]','zoomOut'],
+      ['[data-camera="reset"]','recenter'],['[data-camera="pan"]',camera.panMode?'panActive':'pan']
+    ]){
+      const button=panel.querySelector(selector);
+      button.title=editorText(key);button.setAttribute('aria-label',editorText(key));
+    }
+    minimizeButton.setAttribute('aria-expanded',String(!minimized));
+    panel.querySelector('.world-editor-camera-tools').setAttribute('aria-label',editorText('cameraTools'));
+    panel.setAttribute('aria-label',editorText('title'));
+    status.textContent=editorText('status');
   }
   function redraw() { renderTiles(); renderObjects(); renderPalette(); }
   function setEditing(active) {

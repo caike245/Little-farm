@@ -1,0 +1,175 @@
+/* Painted farm skin, scoped to the farm so the Match-3 remains unchanged. */
+#farmScreen.app.farm-home {
+  --wood-rim:#e9b86a;
+  --wood-grain:repeating-linear-gradient(176deg,#ffffff0b 0 1px,transparent 2px 8px,#3d210a20 9px 10px,transparent 11px 16px);
+  --wood:var(--wood-grain),linear-gradient(180deg,#a96932,#815027 48%,#664023);
+  --cream:#fff0c3;
+  --farm-safe-top:max(8px,env(safe-area-inset-top));
+  --farm-safe-bottom:max(12px,env(safe-area-inset-bottom));
+  height:100dvh!important;
+  max-height:none!important;
+}
+#farmScreen .farm-sprite-world::after { border:0;box-shadow:none }
+#farmScreen .farm-painted-light {
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 48% 36%,#fff5ad34,transparent 56%),
+    linear-gradient(180deg,#263e185e 0,transparent 28%,transparent 68%,#203519b3 100%);
+}
+#farmScreen.is-night .farm-painted-light { background:linear-gradient(180deg,#13243d77,transparent 34%,transparent 65%,#13243da6) }
+#farmScreen .farm-object-sprite { filter:drop-shadow(0 4px 2px #2937196b) }
+#farmScreen .farm-object-sprite.is-selected { filter:drop-shadow(0 0 5px #fff09b) }
+#farmScreen #plantingGrid .plant-plot { filter:drop-shadow(0 6px 4px #2333105c) }
+#farmScreen #plantingGrid .plant-plot:focus-visible { outline:2px solid var(--cream);outline-offset:3px }
+
+#farmScreen.app.farm-home .farm-header {
+  inset:var(--farm-safe-top) 10px auto;
+  height:52px;border:0;background:none;box-shadow:none;
+}
+#farmScreen.app.farm-home .player-star {
+  z-index:2;top:1px;left:0;width:49px;height:49px;border:0;border-radius:0;
+  background:linear-gradient(145deg,#fff09a 6%,#ffd551 42%,#e89b23 73%,#bd6c1f);
+  clip-path:polygon(50% 0,64% 28%,97% 35%,74% 61%,80% 97%,50% 80%,18% 97%,25% 61%,3% 35%,36% 28%);
+}
+#farmScreen.app.farm-home .player-star b { color:#5c3115;font:900 19px/1 Georgia,serif;text-shadow:0 1px #fff0ac }
+#farmScreen.app.farm-home .player-xp span,
+#farmScreen.app.farm-home .game-xp-track { left:33px;width:calc(100% - 174px) }
+#farmScreen.app.farm-home .player-xp span {
+  top:9px;z-index:1;padding:3px 3px 0 15px;
+  color:var(--cream);font:800 11px/1.1 system-ui,sans-serif;text-shadow:0 1px #3c2116;
+}
+#farmScreen.app.farm-home .game-xp-track {
+  top:8px;height:33px;border:2px solid var(--wood-rim);border-radius:17px;
+  background:var(--wood);box-shadow:0 3px #57341b,0 5px 10px #17271566;
+  padding:17px 4px 3px 11px;
+}
+#farmScreen.app.farm-home .game-xp-track i { background:linear-gradient(#e0f27c,#79bb3f);box-shadow:none }
+#farmScreen.app.farm-home #farmCoinPill {
+  inset:8px 50px auto auto;width:81px;height:33px;justify-content:center;
+  border:2px solid var(--wood-rim);border-radius:17px;background:var(--wood);
+  box-shadow:0 3px #57341b,0 5px 10px #17271566;
+}
+#farmScreen.app.farm-home .game-coin { width:25px;height:25px;background:url("../assets/puzzle-items/coin.webp") center/contain no-repeat }
+#farmScreen.app.farm-home .game-coin svg { visibility:hidden }
+#farmScreen.app.farm-home #farmCoinCount { color:var(--cream);text-shadow:0 1px #3c2116 }
+#farmScreen.app.farm-home #farmSettingsButton {
+  top:2px;right:0;border:2px solid var(--wood-rim);border-radius:13px;
+  background:var(--wood);box-shadow:0 3px #57341b,0 6px 10px #17271566;
+}
+
+body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand {
+  top:calc(var(--farm-safe-top) + 61px)!important;left:12px!important;
+  width:max-content;max-width:59%!important;padding:8px 12px 10px;
+  border:2px solid var(--wood-rim);border-radius:12px;background:var(--wood);
+  box-shadow:0 3px #53361f,0 6px 13px #16261455;pointer-events:none;
+}
+body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand h1 {
+  display:flex!important;align-items:center;gap:5px;margin:0 0 4px;color:#fff0be;
+  font:900 clamp(19px,5.5cqw,28px)/1 Georgia,serif;text-shadow:0 2px #503011;
+}
+#farmScreen #farmBrand .farm-logo-mark { display:inline-grid;width:22px;height:22px;margin:0 }
+#farmScreen #farmBrand .farm-logo-mark svg { width:100%;height:100% }
+body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmTitle,
+body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmZoneProgress {
+  color:#fff0c7!important;text-shadow:0 1px #503011!important;line-height:1.2;max-width:100%
+}
+#farmScreen.app.farm-home:not(.is-cleared) #farmBrand .cleanup-mission-progress {
+  margin:6px 0 0!important;width:100%!important;min-width:110px
+}
+#farmScreen.app.farm-home .farm-dock-art {
+  position:absolute;inset:auto 0 0;height:107px;z-index:40;pointer-events:none;
+  background:linear-gradient(0deg,#24361fcf,transparent),url("../assets/farm-painted/bush-flowering.png") -42px bottom/135px auto no-repeat,
+    url("../assets/farm-painted/bush-flowering.png") calc(100% + 43px) bottom/132px auto no-repeat;
+}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton,
+body main#farmScreen.app.farm-home.is-cleared #farmShopButton,
+body main#farmScreen.app.farm-home.is-cleared #startGameButton,
+body main#farmScreen.app.farm-home.is-wild #farmInventoryButton {
+  top:auto!important;bottom:var(--farm-safe-bottom)!important;
+  height:58px!important;min-height:58px!important;max-height:58px!important;
+}
+body main#farmScreen.app.farm-home :is(#farmInventoryButton,#farmShopButton,.world-editor-toggle),
+body main#farmScreen.app.farm-home.is-cleared #startGameButton {
+  border:2px solid var(--wood-rim)!important;border-radius:15px!important;background:var(--wood)!important;
+  color:var(--cream)!important;box-shadow:inset 0 1px #ffe8b170,0 4px #50321d,0 7px 12px #13261280!important;
+  text-shadow:0 1px #3b2616!important;font:900 clamp(10px,3cqw,14px)/1.1 Georgia,serif!important;
+}
+body main#farmScreen.app.farm-home #farmInventoryButtonLabel,
+body main#farmScreen.app.farm-home #startGameLabel {
+  background:none!important;color:inherit!important;text-shadow:inherit!important;font:inherit!important
+}
+body main#farmScreen.app.farm-home.is-cleared #startGameButton,
+body main#farmScreen.app.farm-home.is-wild #startGameButton {
+  background:var(--wood-grain),linear-gradient(180deg,#8bc54d,#568f2d 51%,#386829)!important;
+  color:var(--cream)!important;border:2px solid #ecd387!important;border-radius:18px!important;
+  box-shadow:inset 0 1px #fff7bc90,0 5px #365022,0 8px 16px #162714a6!important;
+  text-shadow:0 2px #2d4e20!important;
+}
+body main#farmScreen.app.farm-home.is-wild #startGameButton { width:min(63%,276px)!important;top:54%!important }
+#farmScreen.app.farm-home.is-wild #startGameButton::before {
+  content:"";width:39px;height:39px;flex:0 0 auto;
+  background:url("../assets/puzzle-items/gloves.webp") center/contain no-repeat;
+  filter:drop-shadow(0 2px 1px #2a431e99);
+}
+#farmScreen.app.farm-home :is(#farmInventoryButton,#farmShopButton,#startGameButton):focus-visible,
+#farmScreen.app.farm-home :is(.world-editor-toggle,#farmSettingsButton):focus-visible {
+  outline:2px solid #fff9d2;outline-offset:3px;
+}
+body main#farmScreen.app.farm-home .world-editor-toggle { top:calc(var(--farm-safe-top) + 63px)!important;max-width:38%;padding-inline:8px!important }
+#farmScreen .world-editor-panel { top:calc(var(--farm-safe-top) + 113px) }
+
+/* The same hand-painted canopy used by the original farm art frames the HUD. */
+#farmScreen .farm-scene-layers { z-index:2!important;background:none }
+#farmScreen .farm-scene-layers .scene-foliage {
+  display:block!important;position:absolute;inset:-3% 0 auto;width:100%;height:25%;
+  background-size:100% 100%;background-position:center top;pointer-events:none;
+}
+#farmScreen.is-world-editing .farm-scene-layers .scene-foliage { opacity:.52 }
+#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand {
+  display:grid!important;text-align:left;justify-items:start;
+  background:var(--wood)!important;border:2px solid var(--wood-rim)!important;
+  box-shadow:0 3px #53361f,0 6px 13px #16261455!important;
+}
+#farmScreen.app.farm-home #homeXpReadout { display:block!important }
+#farmScreen.app.farm-home #farmSettingsButton { background:var(--wood)!important }
+#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
+#farmScreen.is-cleared.is-world-editing .farm-edit-workspace #plantingGrid.is-world-editor-active .plant-plot {
+  width:calc(120% / var(--farm-world-cols,6))!important;
+}
+#farmScreen.app.farm-home #farmBrand #farmZoneProgress[hidden] { display:none!important }
+#farmScreen.app.farm-home #homeXpReadout { z-index:26;text-align:center }
+#farmScreen.app.farm-home .game-xp-track i { inset-block:20px 3px;height:auto;max-width:100%;border-radius:7px }
+#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmBrand {
+  width:max-content!important;max-width:60%!important;padding:7px 10px 9px!important;border-radius:12px!important;
+}
+#farmScreen.app.farm-home #farmSettingsButton { border:2px solid var(--wood-rim)!important;border-radius:13px!important }
+#farmScreen.app.farm-home .farm-edit-workspace #plantingGrid .plant-plot[hidden] {
+  display:none!important;pointer-events:none!important;
+}
+
+/* Fixed, non-overlapping slots even when the translated labels wrap. */
+body main#farmScreen.app.farm-home.is-cleared :is(#farmInventoryButton,#farmShopButton,#startGameButton) {
+  width:29%!important;min-width:0!important;max-width:none!important;
+  right:auto!important;transform:none!important;translate:none!important;
+}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton { left:3%!important }
+body main#farmScreen.app.farm-home.is-cleared #farmShopButton { left:35.5%!important }
+body main#farmScreen.app.farm-home.is-cleared #startGameButton { left:68%!important }
+body main#farmScreen.app.farm-home.is-cleared #farmBrand { background:var(--wood)!important }
+body main#farmScreen.app.farm-home.is-cleared .world-editor-toggle {
+  top:calc(var(--farm-safe-top) + 63px)!important;bottom:auto!important;height:44px!important;min-height:44px!important;
+}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton {
+  border:2px solid var(--wood-rim)!important;background:var(--wood)!important;
+  box-shadow:inset 0 1px #ffe8b170,0 4px #50321d,0 7px 12px #13261280!important;
+}
+body main#farmScreen.app.farm-home.is-cleared :is(#farmInventoryButton,#farmShopButton,#startGameButton) {
+  flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:4px!important;padding:5px!important;
+}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton #farmInventoryIcon {
+  flex:0 0 25px;width:25px!important;height:25px!important;
+}
+body main#farmScreen.app.farm-home.is-cleared #farmInventoryButton #farmInventoryCount {
+  top:-6px!important;right:-3px!important;bottom:auto!important;
+}
+body main#farmScreen.app.farm-home.is-cleared #startGameButton :is(.seed-cabin,.play-triangle) { display:none!important }
+body main#farmScreen.app.farm-home.is-cleared #startGameLabel { padding:0!important;border:0!important;max-width:100%;text-align:center }

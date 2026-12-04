@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles/01-farm-world.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/02-puzzle-hud.css">
   <link rel="stylesheet" href="styles/03-farm-scene.css?v=bird-plant-1">
-  <link rel="stylesheet" href="styles/04-world-builder.css?v=farm-map-5">
+  <link rel="stylesheet" href="styles/04-world-builder.css?v=farm-painted-2">
   
 
 
@@ -21,6 +21,7 @@
 
 
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
+  <link rel="stylesheet" href="styles/06-farm-painted.css">
 </head>
 <body>
   <main class="app farm-home" id="farmScreen">
@@ -28,6 +29,7 @@
  <div class="scene-ground"></div><div class="scene-sky"></div><div class="scene-hills"></div><div class="scene-meadow"></div><div class="scene-background-trees"></div><div class="scene-river"></div><div class="scene-foliage"></div>
  <div class="scene-cabin"></div><div class="scene-night-tint"></div><div class="scene-lantern-glow"></div>
 </div>
+    <div class="farm-painted-light" aria-hidden="true"></div>
     <header class="farm-header">
       <div class="player-badge" aria-label="Nível e experiência">
         <div class="player-star"><b id="homeFarmLevel">1</b></div>
@@ -65,6 +67,7 @@
       <div class="farm-toast" id="farmToast" role="status" aria-live="polite"></div>
     </section>
     <footer class="farm-footer">
+      <span class="farm-dock-art" aria-hidden="true"></span>
     
       <div class="farm-animal-count" id="henCountPill" hidden aria-label="Animais"><span aria-hidden="true">🐔</span><span id="henCount">0/1</span></div>
       <button class="farm-inventory-button" id="farmInventoryButton" type="button"><span class="inventory-raster-icon" id="farmInventoryIcon" aria-hidden="true"></span><span id="farmInventoryButtonLabel">Inventário</span><b id="farmInventoryCount">5</b></button>
@@ -191,7 +194,7 @@
 
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
-<script src="src/farm-world-editor.js?v=farm-map-5"></script>
+<script src="src/farm-world-editor.js?v=farm-painted-2"></script>
 
 
 
