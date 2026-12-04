@@ -101,6 +101,9 @@ Trilhas aproveitam as peças salvas e conectam somente as direções vizinhas co
 
 De dia, passarinhos chegam voando, pousam, bicam o chão e vão embora. Peixes saltam nos trechos visíveis do rio e libélulas fazem pequenos voos de ida e volta acima da água. Ao anoitecer, a fauna diurna sai de cena e uma coruja passa a visitar a fazenda. Fazendas novas têm um pequeno riacho inicial; mapas já salvos continuam como estão. A brisa mexe as teias da casa em ruínas e a vegetação junto à construção. Esses efeitos não interceptam toques, não alteram o progresso e pausam no editor, no Match‑3 e com a redução de movimento ativada.
 
+### Clima e produção
+A cada três minutos há um sorteio estável por faixa de tempo UTC: neve 20% (velocidade e produção pela metade), ventania 15% (−80% da produção), calor intenso 15% (−20%), chuva 25% (+20% na velocidade) e sol 25% (normal). O crescimento soma as condições de cada faixa, mesmo com o jogo fechado; o rendimento usa o clima em que a planta amadureceu. Arredondamento probabilístico mantém as médias nas colheitas pequenas. Cultivos de saves anteriores mantêm seu prazo e rendimento atuais até o próximo plantio ou ciclo de frutos. Não há consultas extras ao Firebase.
+
 ### Conta Google e save de fazenda
 
 A integração com Firebase separa convidados de contas Google, guarda progresso e cenário numa revisão por jogador e pede uma escolha quando duas versões do save divergem. A configuração de produção fica desligada até o domínio e as regras do Firestore serem confirmados. Veja [FIREBASE.md](FIREBASE.md).

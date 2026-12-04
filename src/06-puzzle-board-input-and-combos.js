@@ -497,11 +497,11 @@ function randomInitialBoard(){
           farmState.seeds[crop.id]--;farmState.selectedCrop=crop.id;const plantedAt=Date.now();
           if(pendingPlant.field){
             farmState.fieldCrops||=[];pendingPlant.fieldId="field-crop-"+plantedAt+"-"+Math.random().toString(36).slice(2,7);
-            const fieldCrop={id:pendingPlant.fieldId,x:pendingPlant.x,y:pendingPlant.y,crop:crop.id,plantedAt};
+            const fieldCrop={id:pendingPlant.fieldId,x:pendingPlant.x,y:pendingPlant.y,crop:crop.id,plantedAt,weatherCycleAt:plantedAt};
             if(crop.perennial)fieldCrop.fruitReadyAt=plantedAt+crop.growthMs*2;
             farmState.fieldCrops.push(fieldCrop);
           }else if(Number.isInteger(pendingPlant.plotIndex)&&pendingPlant.plotIndex>=0&&pendingPlant.plotIndex<farmState.plots.length&&farmState.clearedPlots[pendingPlant.plotIndex]&&!farmState.plots[pendingPlant.plotIndex]){
-            farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt};
+            farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,weatherCycleAt:plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt,weatherCycleAt:plantedAt};
           }else{farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
           if(won){
           FarmMissionState.record("match");FarmMissionState.record("plant");
@@ -515,13 +515,19 @@ function randomInitialBoard(){
         const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
         const target=won&&crop?getHarvestTarget(pendingHarvest,crop.id):null;
         if(target&&inventoryFree()>0){
-          const quantity=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+          const base=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+          const {production}=FarmWeather.growth(target.list[target.index],crop);
+          const quantity=FarmWeather.adjustedYield(base,production);
           const harvest=storeHarvest(target,crop,quantity);
           harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;
           const message=harvest.left?houseText("left",{count:harvest.left})
             :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));
-          resultText=message+" · +"+harvestedCount+" "+(language==="en"?"items in inventory":language==="zh"?"个已存入背包":"unidades no inventário");
+          resultText=quantity===0?farmWeatherText("noYield"):message+" · +"+harvestedCount+" "+(language==="en"?(harvestedCount===1?"item in inventory":"items in inventory"):language==="zh"?"个已存入背包":harvestedCount===1?"unidade no inventário":"unidades no inventário");
+          if(production<1&&quantity>0){
+            const impact=farmWeatherText("yieldImpact").replace("{n}",String(Math.round((1-production)*100)));
+            resultText+=" · "+impact;
+          }
         }else{
           won=false;resultWon=false;
           resultTitle=reason==="bug"?GAME_COPY[language].bugLossTitle:GAME_COPY[language].movesLossTitle;

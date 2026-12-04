@@ -35,14 +35,16 @@ function getHarvestTarget(ref,cropId){
 }
 function storeHarvest(target,crop,quantity){
   const count=Math.min(quantity,inventoryFree());
-  if(count<=0)return {count:0,left:quantity};
+  if(count<=0&&quantity>0)return {count:0,left:quantity};
   const left=quantity-count,plant=target.list[target.index];
-  farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;
-  FarmMissionState.record("harvest",count,crop.id);
+  if(count>0){
+    farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;
+    FarmMissionState.record("harvest",count,crop.id);
+  }
   if(left>0)plant.pendingYield=left;
   else if(crop.perennial){
     const now=Date.now();
-    delete plant.pendingYield;plant.plantedAt=now-crop.growthMs;plant.fruitReadyAt=now+crop.growthMs;
+    delete plant.pendingYield;plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
   }else if(target.field)target.list.splice(target.index,1);
   else target.list[target.index]=null;
   return {count,left};

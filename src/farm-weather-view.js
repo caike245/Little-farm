@@ -1,0 +1,109 @@
+/* View-local atmosphere. Nothing in this file writes game data. */
+const FARM_WEATHER_COPY={
+  "pt-BR":{snow:["Neve","Crescimento −50% · produção −50%"],wind:["Ventania","Produção −80%"],heat:["Calor intenso","Produção −20%"],rain:["Chuva","Crescimento +20%"],sun:["Sol","Crescimento e produção normais"],yieldImpact:"Produção −{n}% pelo clima na maturação",noYield:"O clima estragou esta colheita."},
+  en:{snow:["Snow","Growth −50% · yield −50%"],wind:["Gale","Yield −80%"],heat:["Extreme heat","Yield −20%"],rain:["Rain","Growth +20%"],sun:["Clear","Normal growth and yield"],yieldImpact:"Yield −{n}% due to weather at maturity",noYield:"The weather ruined this harvest."},
+  zh:{snow:["下雪","生长 −50% · 产量 −50%"],wind:["大风","产量 −80%"],heat:["酷热","产量 −20%"],rain:["下雨","生长 +20%"],sun:["晴朗","生长和产量正常"],yieldImpact:"成熟时的天气导致减产 {n}%",noYield:"这次收成因天气受损。"}
+};
+const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-BR"])[key];
+(()=>{
+  const screen=document.getElementById("farmScreen"),view=document.getElementById("farmEditViewport");
+  if(!screen||!view)return;
+  const element=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
+  const atmosphere=element("div","farm-weather-atmosphere");
+  atmosphere.setAttribute("aria-hidden","true");
+  const light=element("div","farm-weather-light"),canvas=element("canvas","farm-weather-particles");
+  atmosphere.append(light,canvas);view.append(atmosphere);
+  const badge=element("div","farm-weather-badge");
+  const icon=element("span","farm-weather-icon"),copy=element("span","farm-weather-copy");
+  icon.setAttribute("aria-hidden","true");
+  copy.setAttribute("role","status");
+  const label=element("strong","farm-weather-label"),effect=element("small","farm-weather-effect");
+  copy.append(label,effect);badge.append(icon,copy);
+  screen.append(badge);
+  const symbols={
+    snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10.5l4-.9-.7-4M20.3 13.5l-4 .9.7 4M3.7 13.5l4 .9-.7 4M20.3 10.5l-4-.9.7-4"/>',
+    wind:'<path d="M3 9h12a2.8 2.8 0 1 0-2.8-2.8M2 13h17a2.4 2.4 0 0 1 0 4.8h-2M6 17h4a2 2 0 1 1 0 4H8"/>',
+    heat:'<path d="M9 14.7V5a3 3 0 0 1 6 0v9.7a5 5 0 1 1-6 0Z"/><path d="M12 8v9m5-10h2m-2 4h2"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/>',
+    rain:'<path d="M5 13.5a3.2 3.2 0 0 1-.6-6.3 5 5 0 0 1 9.6-1.3 3.9 3.9 0 1 1 3 7.6H5Z"/><path d="m7 16-2 3m7-3-2 4m7-4-2 3"/>',
+    sun:'<circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity=".38"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>'
+  };
+  const gate=document.getElementById("farmLoginGate"),motion=matchMedia("(prefers-reduced-motion: reduce)");
+  const ctx=canvas.getContext("2d");
+  const random=(min,max)=>min+(max-min)*Math.random();
+  let nowKind,seenLanguage,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false;
+  function size(){
+    w=view.clientWidth;h=view.clientHeight;
+    const dpr=Math.min(1.5,devicePixelRatio||1);
+    canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
+    ctx?.setTransform(dpr,0,0,dpr,0,0);
+    resetParticles();
+  }
+  function particle(inside=true){
+    return {x:inside?random(0,w):-random(15,80),y:inside?random(0,h):random(-35,0),speed:random(.6,1.35),r:random(.5,1.7),phase:random(0,6.28),alpha:random(.34,.86)};
+  }
+  function resetParticles(){
+    const area=w*h;
+    const count=Math.floor(Math.max(16,Math.min(64,area/(nowKind==="rain"?4800:8200))));
+    particles=Array.from({length:count},()=>particle());
+  }
+  function draw(time){
+    frame=0;if(!visible||motion.matches||!ctx)return;
+    const dt=last?Math.min(33,time-last):16;last=time;
+    ctx.clearRect(0,0,w,h);
+    for(const p of particles){
+      ctx.globalAlpha=p.alpha;
+      if(nowKind==="snow"){
+        p.phase+=dt*.0018;p.y+=dt*.023*p.speed;p.x+=dt*(.011+Math.sin(p.phase)*.017);
+        ctx.fillStyle="#f3fcff";ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.12,0,Math.PI*2);ctx.fill();
+      }else if(nowKind==="rain"){
+        p.y+=dt*.56*p.speed;p.x-=dt*.137*p.speed;
+        ctx.strokeStyle="#c9efff";ctx.lineWidth=.55+p.r*.32;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+4.5*p.speed,p.y-19*p.speed);ctx.stroke();
+      }else if(nowKind==="wind"){
+        p.phase+=dt*.006;p.x+=dt*.28*p.speed;p.y+=dt*(.042+Math.sin(p.phase)*.067);
+        if(p.r>1.09){
+          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.phase);
+          ctx.fillStyle=p.r>1.45?"#e3bc65":"#9cb263";
+          ctx.beginPath();ctx.ellipse(0,0,4*p.r,p.r*1.32,0,0,2*Math.PI);ctx.fill();ctx.restore();
+        }else{
+          ctx.strokeStyle="#faf1c4";ctx.lineWidth=1;
+          ctx.beginPath();ctx.moveTo(p.x-31*p.speed,p.y+4);ctx.quadraticCurveTo(p.x-11,p.y-4,p.x,p.y);ctx.stroke();
+        }
+      }
+      if(p.y>h+24||p.x>w+30||p.x<-32){
+        Object.assign(p,particle(false));
+        if(nowKind==="rain")p.x=random(0,w+45);
+        if(nowKind==="snow")p.x=random(0,w);
+        if(nowKind==="wind")p.y=random(0,h*.92);
+      }
+    }
+    ctx.globalAlpha=1;
+    frame=requestAnimationFrame(draw);
+  }
+  function sync(){
+    const kind=FarmWeather.kindAt(Date.now());
+    if(kind!==nowKind||seenLanguage!==language){
+      if(kind!==nowKind){nowKind=kind;resetParticles();ctx?.clearRect(0,0,w,h);}
+      seenLanguage=language;screen.dataset.weather=kind;
+      [label.textContent,effect.textContent]=farmWeatherText(kind);
+      icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+symbols[kind]+'</svg>';
+    }
+    visible=!document.hidden&&!gate?.open&&!screen.hidden&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing");
+    screen.classList.toggle("has-farm-weather",visible);
+    if(visible&&!motion.matches&&ctx&&["snow","rain","wind"].includes(kind)){
+      if(!frame){last=0;frame=requestAnimationFrame(draw);}
+    }else{
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;ctx?.clearRect(0,0,w,h);
+    }
+    clearTimeout(timer);
+    if(visible)timer=setTimeout(sync,Math.max(10,FarmWeather.nextBoundary(Date.now())-Date.now()+5));
+  }
+  const observer=new MutationObserver(sync);
+  observer.observe(screen,{attributes:true,attributeFilter:["class","hidden"]});
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  if(gate)observer.observe(gate,{attributes:true,attributeFilter:["open"]});
+  new ResizeObserver(size).observe(view);
+  document.addEventListener("visibilitychange",sync);
+  motion.addEventListener("change",sync);
+  size();sync();
+})();

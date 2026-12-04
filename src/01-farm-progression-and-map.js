@@ -95,6 +95,7 @@ function renderMissionDetails(){
         if(!plot||!CROP_BY_ID[plot.crop])return null;
         const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now()),safe={crop:crop.id,plantedAt};
         if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs);
+        const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:plot.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
         const pending=normalizePendingYield(plot,crop);if(pending)safe.pendingYield=pending;
         return safe;
       });
@@ -103,6 +104,7 @@ function renderMissionDetails(){
         const crop=CROP_BY_ID[entry.crop],plantedAt=Math.max(0,Number(entry.plantedAt)||Date.now());
         const safe={id:String(entry.id||`field-crop-${index}`).slice(0,80),x:Math.max(0,Math.min(100,Number(entry.x)||0)),y:Math.max(0,Math.min(100,Number(entry.y)||0)),crop:crop.id,plantedAt};
         if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
+        const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:entry.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
         const pending=normalizePendingYield(entry,crop);if(pending)safe.pendingYield=pending;
         return [safe];
       }):[];
