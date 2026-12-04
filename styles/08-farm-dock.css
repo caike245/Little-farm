@@ -1,11 +1,12 @@
 /* Farm navigation replaces the floating HUD; the Match-3 HUD is separate. */
-#farmScreen.app.farm-home {
+body {
   --nav-cream:#fff0c7;--nav-gold:#dabe7c;--nav-forest:#172a22;
   --profile-top:max(8px,env(safe-area-inset-top));
   --dock-bottom:max(7px,env(safe-area-inset-bottom));
-  --dock-h:61px;
+  --dock-h:69px;
+  --dock-reserve:calc(var(--dock-h) + var(--dock-bottom) + 7px);
 }
-#farmScreen .farm-profile,#farmScreen #farmDock {
+#farmScreen .farm-profile,body #farmDock {
   box-sizing:border-box;
   position:absolute;z-index:77;
   background:linear-gradient(175deg,#283c30f5,#172a23fc);
@@ -13,20 +14,27 @@
   box-shadow:inset 0 1px #fae7b326,0 3px #0b1814b0,0 6px 13px #10191362;
 }
 #farmScreen .farm-profile {
-  display:grid;grid-template-columns:minmax(41px,.8fr) max-content minmax(59px,1.3fr) max-content;
+  display:grid;grid-template-columns:minmax(41px,.8fr) 39px minmax(52px,1.3fr) max-content;
   align-items:center;gap:7px;inset:var(--profile-top) 8px auto;
-  height:42px;padding:4px 8px;border-radius:13px;pointer-events:none;
+  height:45px;padding:3px 8px;border-radius:13px;pointer-events:none;
 }
 #farmScreen #farmPlayerName {
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font:800 clamp(11px,3.25cqw,15px)/1.05 system-ui,sans-serif;
 }
 #farmScreen .farm-level-badge {
-  display:inline-flex;align-items:center;gap:3px;white-space:nowrap;
-  padding:4px 6px;border:1px solid #a2854d;border-radius:8px;
-  background:#59462d;color:#ffe6a2;font:800 10px/1.1 system-ui,sans-serif;
+  position:relative;width:39px;height:39px;display:grid;place-items:center;
 }
-#farmScreen .farm-level-badge b { color:#fff0b7;font-size:13px }
+#farmScreen .farm-level-badge svg {
+  position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 2px #10221999);
+}
+#farmScreen .farm-level-badge #farmLevelCaption {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+}
+#farmScreen .farm-level-badge b {
+  position:relative;z-index:1;transform:translateY(1px);color:#533417;
+  font:950 15px/1 Georgia,serif;text-shadow:0 1px #fff0a7;
+}
 #farmScreen .farm-profile-xp {
   position:relative;overflow:hidden;height:18px;
   border:1px solid #788a5c;border-radius:99px;background:#18251e;
@@ -49,44 +57,60 @@
 #farmScreen.app.farm-home .farm-profile #farmCoinCount {
   overflow:hidden;text-overflow:ellipsis;color:var(--nav-cream);font:800 clamp(10px,3.1cqw,14px)/1 system-ui,sans-serif;
 }
-#farmScreen #farmDock {
-  inset:auto 7px var(--dock-bottom);height:var(--dock-h);border-radius:17px;
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;padding:4px 3px;
+body #farmDock {
+  position:fixed;z-index:1200;left:50%;bottom:var(--dock-bottom);translate:-50% 0;
+  width:min(calc(100vw - 14px),calc(60dvh - 14px),520px);height:var(--dock-h);border-radius:17px;
+  container-type:inline-size;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:3px;padding:4px;
 }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmDock .dock-tab {
-  position:relative!important;inset:auto!important;translate:none!important;transform:none!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
-  min-width:0!important;max-width:none!important;width:100%!important;height:auto!important;
-  min-height:0!important;max-height:none!important;padding:1px 0!important;
-  border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;
-  color:var(--nav-cream)!important;text-shadow:0 1px #18241a!important;
-  font:750 clamp(8px,2.48cqw,11px)/1.08 system-ui,sans-serif!important;
-  white-space:nowrap;touch-action:manipulation;
+body #farmDock .dock-tab {
+  position:relative;box-sizing:border-box;inset:auto;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:37px 13px;justify-items:center;align-content:center;gap:3px;
+  min-width:0;min-height:44px;width:100%;height:100%;padding:0 1px;
+  border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none;
+  color:var(--nav-cream);text-shadow:0 1px #18241a;
+  font:800 clamp(8px,2.55cqw,11px)/1.08 system-ui,sans-serif;white-space:nowrap;
+  touch-action:manipulation;cursor:pointer;
 }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmDock .dock-tab.is-current,
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmDock .dock-tab[aria-expanded="true"] {
-  background:linear-gradient(#42614a,#304739)!important;border-color:#a18856!important;
+body #farmDock .dock-tab.is-current {
+  background:linear-gradient(#547553,#385540);border-color:#c6ac70;
+  color:#fff7d6;box-shadow:inset 0 1px #e1d19942;
 }
-#farmScreen #farmDock .dock-tab:focus-visible { outline:2px solid var(--nav-gold);outline-offset:-2px }
-#farmScreen #farmDock .dock-tab:disabled { opacity:.45;cursor:default }
-#farmScreen #farmDock .dock-tab svg,
-body main#farmScreen.app.farm-home #farmDock #farmInventoryIcon {
-  width:25px!important;height:25px!important;flex:0 0 25px;
-  display:block!important;filter:drop-shadow(0 1px 2px #101c13a0);
+body #farmDock .dock-tab.is-current::before {
+  content:"";position:absolute;bottom:2px;left:50%;translate:-50% 0;
+  width:12px;height:2px;border-radius:2px;background:#edca82;
 }
-#farmScreen #farmDock .dock-inventory-icon {
-  background:url("../assets/game-sprites/seeds/carrot.webp") center/contain no-repeat;
+body #farmDock .dock-tab:focus-visible { outline:2px solid var(--nav-gold);outline-offset:-2px }
+body #farmDock .dock-tab:disabled { opacity:.48;cursor:default }
+body #farmDock .dock-tab .dock-icon {
+  display:block;width:37px;height:37px;align-self:center;justify-self:center;
+  filter:drop-shadow(0 1px 2px #101c13a0);pointer-events:none;
 }
-#farmScreen #farmDock .dock-tab span:not(.dock-inventory-icon) { padding:0!important }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmDock #farmInventoryCount {
-  position:absolute!important;top:0!important;right:1px!important;bottom:auto!important;
-  width:auto!important;height:16px!important;min-width:16px!important;padding:0 2px!important;
-  font:750 9px/14px system-ui,sans-serif!important;
+body #farmDock .dock-tab span { align-self:center;max-width:100%;text-align:center }
+body #farmDock #farmSettingsLabel { font-size:clamp(7.5px,2.36cqw,10px) }
+body #farmDock #farmInventoryCount {
+  position:absolute;top:4px;right:max(2px,calc(50% - 23px));
+  display:grid;place-items:center;padding:0 3px;min-width:17px;height:17px;
+  border:1px solid #f3cf8f;border-radius:99px;background:#a55034;color:#fff3d7;
+  font:800 9px/1 system-ui,sans-serif;box-shadow:0 1px 2px #291d18;pointer-events:none;
 }
-#farmScreen #farmDock #farmShopButtonLabel,
-#farmScreen #farmDock #farmInventoryButtonLabel {
-  max-width:100%;border:0!important;background:none!important;
-  color:inherit!important;font:inherit!important;white-space:nowrap!important;
+body #farmDock[inert] { pointer-events:none }
+body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmActionsButton::after {
+  content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;
+  background:#e8c17a;box-shadow:0 0 0 2px #324833;
+}
+/* Reserve the dock area for both Match-3 controls and all menu sheets. */
+body #puzzleScreen.app.puzzle-screen { height:calc(100dvh - var(--dock-reserve))!important }
+body :is(.seed-shop-overlay,#settingsOverlay,#overlay) {
+  padding-bottom:calc(var(--dock-reserve) + 8px);
+}
+body .seed-shop-overlay .seed-shop-card,
+body #settingsOverlay .settings-card,
+body #overlay .result-card {
+  max-height:calc(100dvh - var(--dock-reserve) - 21px);
+}
+#farmLandDialog::backdrop {
+  background:linear-gradient(#172a1eab 0 calc(100% - var(--dock-reserve)),#172a1e66 calc(100% - var(--dock-reserve)));
 }
 #farmScreen #farmActionPanel[hidden],#farmScreen #clearedFarmTitle { display:none!important }
 #farmScreen #farmActionPanel {
@@ -131,14 +155,17 @@ body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel #st
 @media(max-width:350px) {
   #farmScreen .farm-profile { gap:4px;padding-inline:5px }
 }
-@media (max-height:580px) {
-  #farmScreen.app.farm-home { --dock-h:56px }
-  #farmScreen #farmDock .dock-tab svg,#farmScreen #farmDock #farmInventoryIcon { width:21px!important;height:21px!important;flex-basis:21px }
-}
-#farmScreen.is-wild #farmActionsButton::after {
-  content:"";position:absolute;top:3px;right:5px;width:7px;height:7px;
-  border-radius:50%;background:#e8c17a;box-shadow:0 0 0 2px #324833;
+@media(max-height:630px) {
+  body { --dock-h:62px }
+  body #farmDock .dock-tab { grid-template-rows:32px 12px;gap:2px }
+  body #farmDock .dock-tab .dock-icon { width:32px;height:32px }
 }
 #farmScreen.is-world-editing #farmHouse:focus-visible { outline-offset:-3px }
 #farmScreen .farm-painted-light { opacity:.42 }
 #farmScreen.is-world-editing #farmHouse { z-index:23; }
+/* The split painted button raster must shrink into the shorter puzzle viewport. */
+#puzzleScreen.app .painted-tools { grid-template-rows:minmax(0,1fr);min-height:0 }
+#puzzleScreen.app .painted-tools .painted-tool { min-height:0!important;overflow:hidden }
+#puzzleScreen.app .painted-tools .painted-tool img {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:fill;
+}

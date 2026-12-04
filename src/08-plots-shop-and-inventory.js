@@ -2,6 +2,7 @@ function handlePlotTap(index){if(!farmState.clearedPlots[index])return;const plo
 const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda não tem sementes no inventário.",store:"Ir à loja",inventory:"Inventário",inventoryEmpty:"Nenhuma semente no inventário.",total:"Sementes",coins:"Moedas",planted:"Cultivos plantados",close:"Fechar"},en:{picker:"Choose a seed",empty:"You don't have any seeds in your inventory yet.",store:"Open seed shop",inventory:"Inventory",inventoryEmpty:"No seeds in inventory.",total:"Seeds",coins:"Coins",planted:"Planted crops",close:"Close"},zh:{picker:"选择种子",empty:"背包里还没有种子。",store:"前往种子商店",inventory:"背包",inventoryEmpty:"背包里没有种子。",total:"种子",coins:"金币",planted:"已种植作物",close:"关闭"}};
     const SHOP_COPY={"pt-BR":{buy:"Comprar",sell:"Vender",empty:"Você ainda não tem frutas ou legumes para vender.",unit:"{price} moedas por unidade",one:"Vender 1",all:"Vender tudo",sold:"Venda concluída",quantity:"Disponível",bedTitle:"Novo canteiro",bedInfo:"Libere o próximo canteiro por 100 moedas. Canteiros liberados: {count}.",bedBuy:"Liberar canteiro · 100 🪙",bedsFull:"Todos os canteiros liberados.",landTitle:"Nova área da fazenda",landInfo:"Faixa de grama pintada à direita · {price} moedas · {count} expansão(ões) comprada(s).",landBuy:"Comprar expansão · {price} 🪙",landMax:"Todas as áreas disponíveis foram abertas.",landNotEnough:"Moedas insuficientes para comprar esta área.",landOpened:"Nova área de grama aberta à direita!",landFailed:"Não foi possível expandir o mapa agora."},en:{buy:"Buy",sell:"Sell",empty:"No fruit or vegetables to sell yet.",unit:"{price} coins per item",one:"Sell 1",all:"Sell all",sold:"Sale completed",quantity:"Available",bedTitle:"New garden bed",bedInfo:"Unlock the next bed for 100 coins. Beds unlocked: {count}.",bedBuy:"Unlock bed · 100 🪙",bedsFull:"All beds are unlocked.",landTitle:"New farm area",landInfo:"Painted grassland to the right · {price} coins · {count} expansion(s) purchased.",landBuy:"Buy expansion · {price} 🪙",landMax:"All available areas are open.",landNotEnough:"Not enough coins to buy this area.",landOpened:"New grassy area opened to the right!",landFailed:"The map could not expand right now."},zh:{buy:"购买",sell:"出售",empty:"还没有可出售的水果或蔬菜。",unit:"每个 {price} 金币",one:"出售 1 个",all:"全部出售",sold:"出售完成",quantity:"库存",bedTitle:"新菜床",bedInfo:"花费100金币解锁下一个菜床。已解锁 {count} 个。",bedBuy:"解锁菜床 · 100 🪙",bedsFull:"所有菜床均已解锁。",landTitle:"新的农场区域",landInfo:"右侧的手绘草地区域 · {price} 金币 · 已购买 {count} 次扩建。",landBuy:"购买扩建 · {price} 🪙",landMax:"所有可用区域均已开放。",landNotEnough:"金币不足，无法购买该区域。",landOpened:"右侧的新草地区域已开放！",landFailed:"现在无法扩展地图。"}};
     let shopTab="buy";
+    function shopBrowseOnly(){return !puzzleScreen.classList.contains("screen-hidden");}
     function setShopTab(tab){
       shopTab=["buy","sell","build"].includes(tab)?tab:"buy";
       for(const [key,tabId,catalogId] of [["buy","shopBuyTab","seedCatalog"],["sell","shopSellTab","sellCatalog"],["build","shopBuildTab","buildCatalog"]]){
@@ -9,9 +10,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         button.classList.toggle("active",selected);button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1;
         document.getElementById(catalogId).hidden=!selected;
       }
-      document.getElementById("seedShopNote").hidden=shopTab!=="buy";
+      document.getElementById("seedShopNote").hidden=shopTab!=="buy"&&!shopBrowseOnly();
     }
     function sellSeeds(cropId,requested){
+      if(shopBrowseOnly())return;
       const crop=CROP_BY_ID[cropId],count=Math.min(requested,farmState.seeds[cropId]||0);
       if(!crop||!Number.isInteger(count)||count<=0)return;
       farmState.seeds[cropId]-=count;
@@ -33,6 +35,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       }
     }
     function buyHouseUpgrade(level){
+      if(shopBrowseOnly())return;
       if(level!==farmState.houseLevel||level>=FARM_HOUSE_MAX||farmState.coins<nextHouseCost())return;
       farmState.coins-=nextHouseCost();farmState.houseLevel++;
       saveFarmState();updateSeedShop();playTone(587.33,.14,.06,"triangle");
@@ -69,7 +72,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       for(const crop of available){const amount=farmState.harvestInventory[crop.id],card=document.createElement("article");card.className="sell-card";const art=document.createElement("span");art.className="sell-art";art.style.backgroundImage='url("'+cropRasterSprite(crop.id,"produce")+'")';const details=document.createElement("div");details.className="sell-details";const title=document.createElement("h3");title.textContent=cropName(crop.id);const info=document.createElement("p");info.textContent=copy.quantity+": "+amount+" · "+copy.unit.replace("{price}",crop.salePrice);const actions=document.createElement("div");actions.className="sell-actions";const one=document.createElement("button");one.type="button";one.textContent=copy.one;const all=document.createElement("button");all.type="button";all.textContent=copy.all;one.addEventListener("click",()=>sellProduce(crop.id,1));all.addEventListener("click",()=>sellProduce(crop.id,amount));actions.append(one,all);details.append(title,info,actions);card.append(art,details);catalog.appendChild(card);}
       renderSeedResale(catalog,copy);
     }
-    function sellProduce(cropId,requested){const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+earned+" 🪙");}
+    function sellProduce(cropId,requested){
+      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+earned+" 🪙");}
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
     function closeOtherMenus(exceptId){
@@ -109,6 +113,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       zh:"没有空地放置新菜床。请移动现有菜床或购买更多土地。"
     };
     function buyNextPlantingBed(){
+      if(shopBrowseOnly())return;
       if(farmState.phase<=CLEANUP_PHASES||farmState.coins<PLANTING_BED_PRICE)return;
       const gap=farmState.clearedPlots.findIndex((cleared,i)=>!cleared&&!farmState.plots[i]);
       const index=gap<0?farmState.plots.length:gap;
@@ -157,17 +162,26 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         buy.addEventListener("click",()=>buySeeds(crop.id));
         actions.append(buy);details.append(title,info,actions);card.append(art,details);catalog.appendChild(card);
       }
-      document.getElementById("seedShopNote").textContent=gameText("shopNote");renderSellCatalog();renderBuildCatalog();setShopTab(shopTab);
+      const readOnly=shopBrowseOnly();
+      document.getElementById("seedShopNote").textContent=readOnly?({
+        "pt-BR":"Termine a partida para comprar ou vender.",
+        en:"Finish the round to buy or sell.",
+        zh:"请在本局结束后购买或出售。"
+      })[language]:gameText("shopNote");
+      renderSellCatalog();renderBuildCatalog();setShopTab(shopTab);
+      if(readOnly)document.querySelectorAll("#seedCatalog button,#sellCatalog button,#buildCatalog button").forEach(button=>button.disabled=true);
     }
     function openSeedShop(tab="buy"){closeOtherMenus("seedShop");selectedSeedCrop=farmState.selectedCrop||"carrot";setShopTab(tab);updateSeedShop();document.getElementById("seedShop").classList.add("show");}
     function closeSeedShop(){document.getElementById("seedShop").classList.remove("show");}
     function buySeeds(cropId){
+      if(shopBrowseOnly())return;
       const crop=CROP_BY_ID[cropId];if(!crop||levelFromXp(farmState.xp)<crop.unlockLevel||farmState.coins<crop.price)return;
       if(inventoryFree()<SEED_PACKS[cropId]){showFarmToast(houseText("full"));return;}
       farmState.coins-=crop.price;farmState.seeds[cropId]=(farmState.seeds[cropId]||0)+SEED_PACKS[cropId];
       selectedSeedCrop=cropId;farmState.selectedCrop=cropId;saveFarmState();updateSeedShop();playTone(587.33,.14,.06,"triangle");
     }
     function selectSeedCrop(cropId){
+      if(shopBrowseOnly())return;
       const crop=CROP_BY_ID[cropId];if(!crop||levelFromXp(farmState.xp)<crop.unlockLevel||!farmState.seeds[cropId])return;
       selectedSeedCrop=cropId;farmState.selectedCrop=cropId;saveFarmState();closeSeedShop();showFarmToast(MOBILE_COPY[language].plant+" · "+cropName(cropId));
     }
@@ -179,8 +193,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const target=event.key==="Home"?0:event.key==="End"?2:event.key==="ArrowRight"?(index+1)%3:event.key==="ArrowLeft"?(index+2)%3:-1;
       if(target<0)return;event.preventDefault();setShopTab(keys[target]);document.getElementById(ids[target]).focus();
     });
-    document.getElementById("farmInventoryButton").addEventListener("click",openInventory);
-    document.getElementById("farmShopButton").addEventListener("click",openSeedShop);
+    document.getElementById("farmInventoryButton").addEventListener("click",()=>{if(document.getElementById("farmInventory").classList.contains("show"))closeInventory();else openInventory();});
+    document.getElementById("farmShopButton").addEventListener("click",()=>{if(document.getElementById("seedShop").classList.contains("show"))closeSeedShop();else openSeedShop();});
     document.getElementById("shopInventoryButton").addEventListener("click",openInventory);
     document.getElementById("closeInventory").addEventListener("click",closeInventory);
     document.getElementById("inventoryShopButton").addEventListener("click",()=>{closeInventory();openSeedShop();});
