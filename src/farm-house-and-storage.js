@@ -1,0 +1,48 @@
+/* Renovations and the shared storage budget (each seed/harvest unit uses one slot). */
+const FARM_HOUSE_MAX=10;
+const FARM_HOUSE_STAGE_NAMES={
+  "pt-BR":["Casinha em ruínas","Telhado remendado","Paredes firmes","Porta e janelas novas","Cabana restaurada","Varanda coberta","Casa de pedra e madeira","Casa ampliada","Casa com segundo piso","Casa da fazenda renovada","Solar da fazenda"],
+  en:["Ruined hut","Patched roof","Repaired walls","New door and windows","Restored cottage","Covered porch","Stone and timber house","Extended farmhouse","Two-story farmhouse","Renovated farmhouse","Farm manor"],
+  zh:["破旧小屋","加固屋顶","修好墙壁","新门新窗","翻新木屋","带顶门廊","石木农舍","扩建农舍","双层农舍","焕新农舍","农场庄园"]
+};
+const FARM_HOUSE_COPY={
+  "pt-BR":{tab:"Construções",shop:"Loja da fazenda",house:"Casa da fazenda",current:"Nível {level} de 10",next:"Próxima reforma",max:"Casa totalmente reformada",capacity:"Inventário: {used}/{capacity} itens",upgradeCapacity:"Capacidade: {current} → {next} itens",action:"Reformar por {price} moedas",insufficient:"Faltam {missing} moedas para a reforma.",reformed:"Casa reformada! Inventário: {capacity} espaços.",full:"Inventário cheio. Venda itens ou reforme a casa.",left:"{count} unidades ainda no canteiro.",seed:"Sementes",seedRate:"{price} moedas por semente",partial:"Recolher o restante"},
+  en:{tab:"Buildings",shop:"Farm shop",house:"Farmhouse",current:"Level {level} of 10",next:"Next renovation",max:"Farmhouse fully renovated",capacity:"Inventory: {used}/{capacity} items",upgradeCapacity:"Capacity: {current} → {next} items",action:"Renovate for {price} coins",insufficient:"You need {missing} more coins.",reformed:"Farmhouse renovated! {capacity} inventory slots.",full:"Inventory full. Sell items or renovate the house.",left:"{count} units are still on the plot.",seed:"Seeds",seedRate:"{price} coins per seed",partial:"Collect the rest"},
+  zh:{tab:"建筑",shop:"农场商店",house:"农舍",current:"等级 {level}/10",next:"下次翻新",max:"农舍已完成全部翻新",capacity:"背包：{used}/{capacity} 件",upgradeCapacity:"容量：{current} → {next} 件",action:"花费 {price} 金币翻新",insufficient:"翻新还需 {missing} 金币。",reformed:"农舍已翻新！背包容量：{capacity} 格。",full:"背包已满。请出售物品或翻新农舍。",left:"菜床上还剩 {count} 件。",seed:"种子",seedRate:"每颗种子 {price} 金币",partial:"收取剩余作物"}
+};
+function houseText(key,values={}){
+  const text=(FARM_HOUSE_COPY[language]||FARM_HOUSE_COPY["pt-BR"])[key];
+  return text.replace(/\{(\w+)\}/g,(_,name)=>farmQuantity(values[name]));
+}
+function farmQuantity(n){return Number(n).toLocaleString(language==="zh"?"zh-CN":language==="en"?"en":"pt-BR");}
+function houseStageName(level){return (FARM_HOUSE_STAGE_NAMES[language]||FARM_HOUSE_STAGE_NAMES["pt-BR"])[level];}
+function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(level).padStart(2,"0")+".webp";}
+function inventoryCapacity(level=farmState.houseLevel){return 10*2**level;}
+function inventoryQuantity(){
+  return [farmState.seeds,farmState.harvestInventory].reduce((total,items)=>total+Object.values(items||{}).reduce((sum,n)=>sum+n,0),0);
+}
+function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity());}
+function inventoryCapacityText(){return houseText("capacity",{used:inventoryQuantity(),capacity:inventoryCapacity()});}
+function nextHouseCost(){return 500*2**farmState.houseLevel;}
+function getHarvestTarget(ref,cropId){
+  if(!ref)return null;
+  if(ref.fieldId){
+    const index=farmState.fieldCrops.findIndex(p=>p.id===ref.fieldId&&p.crop===cropId);
+    return index>=0?{list:farmState.fieldCrops,index,field:true}:null;
+  }
+  if(!Number.isInteger(ref.plotIndex)||farmState.plots[ref.plotIndex]?.crop!==cropId)return null;
+  return {list:farmState.plots,index:ref.plotIndex,field:false};
+}
+function storeHarvest(target,crop,quantity){
+  const count=Math.min(quantity,inventoryFree());
+  if(count<=0)return {count:0,left:quantity};
+  const left=quantity-count,plant=target.list[target.index];
+  farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;
+  if(left>0)plant.pendingYield=left;
+  else if(crop.perennial){
+    const now=Date.now();
+    delete plant.pendingYield;plant.plantedAt=now-crop.growthMs;plant.fruitReadyAt=now+crop.growthMs;
+  }else if(target.field)target.list.splice(target.index,1);
+  else target.list[target.index]=null;
+  return {count,left};
+}

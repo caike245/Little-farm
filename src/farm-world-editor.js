@@ -288,6 +288,20 @@
   world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
+  const homeHouse=document.createElement('button'),homeHouseArt=document.createElement('img');
+  homeHouse.type='button';homeHouse.id='farmHouse';homeHouse.className='farm-house-building';
+  homeHouseArt.alt='';homeHouseArt.draggable=false;homeHouse.append(homeHouseArt);cameraWorld.append(homeHouse);
+  homeHouse.addEventListener('click',()=>{if(!screen.classList.contains('is-world-editing'))openSeedShop('build');});
+  function renderFarmHouse(){
+    const level=farmState.houseLevel,anchor=homePosition({x:57,y:36.5});
+    homeHouse.dataset.level=String(level);homeHouse.style.left=anchor.x+'%';homeHouse.style.top=anchor.y+'%';
+    homeHouse.style.width=(21+level*1.8)*BASE_COLS/COLS+'%';
+    homeHouse.setAttribute('aria-label',houseText('house')+' · '+houseStageName(level));homeHouse.title=homeHouse.getAttribute('aria-label');
+    const src=houseStageSprite(level);
+    if(homeHouseArt.getAttribute('src')!==src)homeHouseArt.src=src;
+  }
+  window.renderFarmHouse=renderFarmHouse;
+
   const LAND_COPY={
     "pt-BR":{north:"Norte",south:"Sul",east:"Leste",west:"Oeste",coins:"moedas",title:"Comprar terreno?",summary:"Liberar a área {side} por {price} moedas.",balance:"Saldo: {balance} moedas",short:"Faltam {missing} moedas.",cancel:"Cancelar",buy:"Comprar",done:"Terreno liberado"},
     en:{north:"North",south:"South",east:"East",west:"West",coins:"coins",title:"Buy land?",summary:"Unlock the {side} area for {price} coins.",balance:"Balance: {balance} coins",short:"You need {missing} more coins.",cancel:"Cancel",buy:"Buy",done:"Land unlocked"},
@@ -359,6 +373,7 @@
     cameraWorld.style.width=(COLS/BASE_COLS*112)+'%';cameraWorld.style.height=(ROWS/BASE_ROWS*100)+'%';
     cameraWorld.style.setProperty('--farm-world-cols',String(COLS));
     if(plantingGrid)plantingGrid.style.setProperty('--farm-world-cols',String(COLS));
+    renderFarmHouse();
   };
   syncWorkspaceDimensions();
   let category='terrain', selectedAsset='grass_a', selectedObjectId=null, dragging=null, painting=null, plotDragging=null;
@@ -599,7 +614,7 @@
   function setEditing(active) {
     if(active&&(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)){toggle.hidden=true;return;}
     screen.classList.toggle('is-world-editing',active);
-    offerLayer.inert=active;
+    offerLayer.inert=active;homeHouse.inert=active;
     panel.hidden=!active;
     toggle.hidden=active||!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
     if(active) panel.classList.remove('is-minimized');
@@ -790,7 +805,7 @@
     applyCamera();
   }
   screen.addEventListener('pointerdown',event=>{
-    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop');
+    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building');
     if(screen.classList.contains('is-world-editing')||event.button>0||(isMapUiTarget(event.target)&&!hasTap))return;
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -847,7 +862,7 @@
   screen.addEventListener('pointerup',finishFarmMapGesture,true);
   screen.addEventListener('pointercancel',finishFarmMapGesture,true);
   screen.addEventListener('wheel',event=>{
-    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop')))return;
+    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building')))return;
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
     const zoom=clamp(camera.zoom*ratio,minZoom(),3),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;

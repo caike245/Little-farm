@@ -1,0 +1,39 @@
+/* The starter house is attached to the farm world, not the phone viewport. */
+#farmScreen .farm-house-building {
+  position:absolute;z-index:11;aspect-ratio:1;translate:-50% -100%;display:block;
+  margin:0;padding:0;border:0;background:none;box-shadow:none;
+  pointer-events:auto;touch-action:none;cursor:pointer;
+}
+#farmScreen .farm-house-building img {
+  display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+  pointer-events:none;filter:drop-shadow(0 5px 3px #21331b75);
+}
+#farmScreen.is-night .farm-house-building img { filter:brightness(.72) saturate(.85) drop-shadow(0 4px 3px #18232470) }
+#farmScreen .farm-house-building:focus-visible { outline:2px solid #fff0b8;outline-offset:4px;border-radius:14px }
+#farmScreen.is-world-editing .farm-house-building { pointer-events:none }
+
+#seedShop .shop-tabs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px }
+#seedShop .shop-tab { min-height:44px;padding:4px;max-width:100%;white-space:normal;overflow-wrap:anywhere }
+#seedShop :is(#buildCatalog,#seedCatalog,#sellCatalog,#seedShopNote)[hidden] { display:none!important }
+#seedShop .build-catalog { min-height:0;overflow:auto;overscroll-behavior:contain }
+#seedShop .house-shop-card {
+  display:grid;gap:9px;padding:10px;border:2px solid #d7ae6b;border-radius:14px;
+  background:linear-gradient(#fff6d9,#efd4a2);color:#513819;text-align:center;
+}
+#seedShop .house-shop-card h3 { margin:0;font:900 20px/1.1 Georgia,serif }
+#seedShop .house-shop-gallery { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px }
+#seedShop .house-shop-gallery figure { min-width:0;margin:0;padding:6px;border-radius:10px;background:#fffdf06e }
+#seedShop .house-shop-gallery img { display:block;width:min(100%,144px);aspect-ratio:1;margin:auto;object-fit:contain;object-position:center bottom }
+#seedShop .house-shop-gallery figcaption { margin-top:4px;font:800 12px/1.25 system-ui,sans-serif;overflow-wrap:anywhere }
+#seedShop .house-upgrade-capacity {
+  margin:0;padding:7px;border:1px solid #8ba466;border-radius:9px;
+  background:#e3edc2;color:#365329;font:800 13px/1.25 system-ui,sans-serif;
+}
+#seedShop #buyHouseUpgrade { min-height:44px }
+#seedShop .house-shop-status { margin:0;font:700 12px/1.25 system-ui,sans-serif }
+#seedShop .house-shop-status:empty { display:none }
+#seedShop .seed-resale-title { margin:12px 0 3px;color:#58391f;font:900 16px/1.1 Georgia,serif }
+#seedShop .seed-resale-row .sell-details small { display:block }
+#farmScreen.app.farm-home #farmInventoryButton #farmInventoryCount {
+  min-width:22px;width:auto;padding-inline:4px;
+}

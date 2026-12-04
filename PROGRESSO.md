@@ -56,3 +56,7 @@ A fazenda usa folhagem pintada como moldura, a mesma família de sprites do Matc
 O canteiro inicial aparece em destaque no centro da área útil. Os canteiros têm cerca de 40% mais largura, mesmo após a expansão. Os IDs de plantio não mudam ao mover um canteiro. A cenoura usa os três estágios pintados com terra e moldura na mesma posição; as outras espécies usam o centro da terra como base. Novos plantios começam em um canteiro livre. Cultivos no chão que já existiam no arquivo salvo continuam colhíveis.
 
 A câmera aplica o deslocamento a cada movimento do dedo: ao chegar ao limite, o jogador pode inverter o arraste imediatamente. A folhagem decorativa agora pertence ao mapa; não há mato fixo nas bordas da tela.
+
+## Casa da fazenda e armazenamento
+
+A casa começa em ruínas e muda de sprite a cada uma das dez reformas, compradas na aba Construções da loja. A primeira custa 500 moedas e cada reforma dobra de preço. O inventário começa com 10 espaços e dobra em cada reforma; cada semente e cada unidade colhida usam um espaço. O que não couber numa colheita fica no canteiro até abrir espaço, sem repetir o Match‑3. Saves antigos preservam os itens existentes; a loja permite vender sementes para liberar espaço.

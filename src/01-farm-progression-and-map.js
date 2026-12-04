@@ -16,7 +16,7 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=12;
+    const FARM_SAVE_VERSION=13;
     const FARM_MAX_LAND_EXPANSIONS=12;
     const FARM_LAND_SIDES=["east","west","north","south"];
     function normalizeLandSides(saved){
@@ -44,6 +44,7 @@ function renderMissionDetails(){
     }
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
+    const normalizePendingYield=(plant,crop)=>Math.min(crop.maxHarvest,Math.max(0,Math.floor(Number(plant.pendingYield)||0)));
     function normalizeFarmSave(saved){
       const ids=farmRegions.map(r=>r.id),unlocked=Array.isArray(saved.unlockedRegions)?saved.unlockedRegions.filter(id=>ids.includes(id)):[];
       if(!unlocked.includes("home"))unlocked.unshift("home");
@@ -60,12 +61,19 @@ function renderMissionDetails(){
       const seeds=emptySeedInventory();
       for(const crop of CROP_CATALOG)seeds[crop.id]=Math.max(0,Math.floor(Number(storedSeeds[crop.id])||0));
       if(Number(saved.schemaVersion||2)<5&&seeds.carrot===0)seeds.carrot=5;
-      const safePlots=plots.map(plot=>{if(!plot||!CROP_BY_ID[plot.crop])return null;const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now());return crop.perennial?{crop:plot.crop,plantedAt,fruitReadyAt:Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs)}:{crop:plot.crop,plantedAt};});
+      const safePlots=plots.map(plot=>{
+        if(!plot||!CROP_BY_ID[plot.crop])return null;
+        const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now()),safe={crop:crop.id,plantedAt};
+        if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs);
+        const pending=normalizePendingYield(plot,crop);if(pending)safe.pendingYield=pending;
+        return safe;
+      });
       const fieldCrops=Array.isArray(saved.fieldCrops)?saved.fieldCrops.slice(0,200).flatMap((entry,index)=>{
         if(!entry||!CROP_BY_ID[entry.crop])return [];
         const crop=CROP_BY_ID[entry.crop],plantedAt=Math.max(0,Number(entry.plantedAt)||Date.now());
         const safe={id:String(entry.id||`field-crop-${index}`).slice(0,80),x:Math.max(0,Math.min(100,Number(entry.x)||0)),y:Math.max(0,Math.min(100,Number(entry.y)||0)),crop:crop.id,plantedAt};
         if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
+        const pending=normalizePendingYield(entry,crop);if(pending)safe.pendingYield=pending;
         return [safe];
       }):[];
       const hadLegacyAllBeds=previousSchema<9&&legacyPhase>10;
@@ -76,6 +84,7 @@ function renderMissionDetails(){
       return {
         schemaVersion:FARM_SAVE_VERSION,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
+        houseLevel:Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0))),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
         xp,level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),

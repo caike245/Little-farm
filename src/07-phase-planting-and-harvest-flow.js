@@ -47,7 +47,7 @@ function startCurrentPhase(){
         icon.style.backgroundImage='url("'+art+'")';
         const ready=crop.perennial?fruitReady:elapsed>=crop.growthMs;
         button.classList.toggle("ready",ready);button.classList.toggle("perennial",crop.perennial);
-        label.textContent=ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):status+" · "+formatGrowthTime(remaining);
+        label.textContent=plot.pendingYield?houseText("partial"):ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):status+" · "+formatGrowthTime(remaining);
         button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
         button.append(icon,label);button.addEventListener("click",()=>handleFieldCropTap(plot.id));freeCropLayer.append(button);
       }
@@ -113,7 +113,7 @@ function startCurrentPhase(){
         button.classList.toggle("ready",ready);
         button.classList.toggle("is-tree",crop.perennial&&!sproutStage);
         button.classList.toggle("is-sprout",sproutStage);
-        label.textContent=ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):(status+" · "+formatGrowthTime(remaining));
+        label.textContent=plot.pendingYield?houseText("partial"):ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):(status+" · "+formatGrowthTime(remaining));
         button.setAttribute("aria-label",cropName(crop.id)+" · "+(ready?(language==="en"?"Harvest":language==="zh"?"收获":"Colher"):status+" · "+formatGrowthTime(remaining)));
       });
     }
@@ -132,7 +132,17 @@ function startCurrentPhase(){
       if(!Number.isInteger(index)||!farmState.clearedPlots[index]||farmState.plots[index])return;
       beginFarmPuzzle("plant",cropId,index);
     }
-    function startHarvestRun(index,cropId){beginFarmPuzzle("harvest",cropId,index);}
+    function startHarvestRun(index,cropId){
+      const crop=CROP_BY_ID[cropId],target=getHarvestTarget(typeof index==="object"?index:{plotIndex:index},cropId);
+      if(!crop||!target)return;
+      if(inventoryFree()===0){showFarmToast(houseText("full"));openSeedShop("sell");return;}
+      const plant=target.list[target.index];
+      if(plant.pendingYield){
+        const harvest=storeHarvest(target,crop,plant.pendingYield);saveFarmState();
+        showFarmToast("+ "+harvest.count+" · "+(harvest.left?houseText("left",{count:harvest.left}):inventoryCapacityText()));return;
+      }
+      beginFarmPuzzle("harvest",cropId,index);
+    }
     function handleFieldCropTap(id){
       const plot=(farmState.fieldCrops||[]).find(entry=>entry.id===id);if(!plot)return;
       const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,now=Date.now(),elapsed=now-plot.plantedAt;

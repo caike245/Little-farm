@@ -22,6 +22,7 @@
 
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/06-farm-painted.css?v=land-fog-1">
+  <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
 </head>
 <body>
   <main class="app farm-home" id="farmScreen">
@@ -80,10 +81,11 @@
     <section class="seed-shop-card">
       <header class="seed-shop-head"><h2 id="seedShopTitle">Loja de sementes</h2><button class="seed-shop-close" id="closeSeedShop" type="button" aria-label="Fechar loja">×</button></header>
       <button class="shop-inventory-link" id="shopInventoryButton" type="button"><span class="shop-inventory-icon" aria-hidden="true"></span><span class="shop-inventory-label">Inventário</span></button>
-      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true">Comprar</button><button class="shop-tab" id="shopSellTab" type="button" role="tab" aria-selected="false">Vender</button></nav>
+      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true" aria-controls="seedCatalog">Comprar</button><button class="shop-tab" id="shopSellTab" type="button" role="tab" aria-selected="false" aria-controls="sellCatalog">Vender</button><button class="shop-tab" id="shopBuildTab" type="button" role="tab" aria-selected="false" aria-controls="buildCatalog">Construções</button></nav>
       <p class="seed-inventory" id="seedInventory"></p>
-      <div class="seed-catalog" id="seedCatalog"></div>
-      <div class="sell-catalog" id="sellCatalog" hidden></div>
+      <div class="seed-catalog" id="seedCatalog" role="tabpanel" aria-labelledby="shopBuyTab"></div>
+      <div class="sell-catalog" id="sellCatalog" role="tabpanel" aria-labelledby="shopSellTab" hidden></div>
+      <div class="build-catalog" id="buildCatalog" role="tabpanel" aria-labelledby="shopBuildTab" hidden></div>
       <p class="seed-shop-note" id="seedShopNote"></p>
     </section>
   </div>
@@ -156,14 +158,15 @@
     <section class="seed-shop-card inventory-card"><header class="seed-shop-head"><h2 id="inventoryTitle">Inventário</h2><button class="seed-shop-close" id="closeInventory" type="button" aria-label="Fechar">×</button></header><p class="inventory-summary" id="inventorySummary"></p><div class="inventory-seed-list" id="inventorySeedList"></div><button class="seed-picker-shop" id="inventoryShopButton" type="button">Loja de sementes</button></section>
   </div>
 <script src="src/00-config-and-sprite-data.js?v=bird-plant-1"></script>
-<script src="src/01-farm-progression-and-map.js?v=land-fog-1"></script>
+<script src="src/farm-house-and-storage.js?v=house-1"></script>
+<script src="src/01-farm-progression-and-map.js?v=house-1"></script>
 <script src="src/02-audio.js"></script>
 <script src="src/03-sprite-renderers.js?v=bird-plant-1"></script>
 <script src="src/04-language-and-ui-helpers.js"></script>
-<script src="src/05-farm-state-and-screen.js?v=cleanup-flow-1"></script>
-<script src="src/06-puzzle-board-input-and-combos.js?v=bed-art-2"></script>
-<script src="src/07-phase-planting-and-harvest-flow.js?v=bed-art-2"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=land-fog-1"></script>
+<script src="src/05-farm-state-and-screen.js?v=house-1"></script>
+<script src="src/06-puzzle-board-input-and-combos.js?v=house-1"></script>
+<script src="src/07-phase-planting-and-harvest-flow.js?v=house-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=house-1"></script>
 <script src="src/09-settings-and-guest-flow.js?v=land-fog-1"></script>
 
 
@@ -194,7 +197,7 @@
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js"></script>
-<script src="src/farm-world-editor.js?v=land-fog-1"></script>
+<script src="src/farm-world-editor.js?v=house-1"></script>
 
 
 

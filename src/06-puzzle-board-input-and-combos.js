@@ -498,29 +498,19 @@ function randomInitialBoard(){
         }
       }else if(gameMode==="harvest"){
         const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
-        if(won&&pendingHarvest&&crop){
-          if(pendingHarvest.fieldId){
-            const index=(farmState.fieldCrops||[]).findIndex(plot=>plot.id===pendingHarvest.fieldId&&plot.crop===crop.id);
-            if(index<0){won=false;resultWon=false;}
-            else if(crop.perennial){const harvestedAt=Date.now(),previous=farmState.fieldCrops[index];farmState.fieldCrops[index]={...previous,plantedAt:harvestedAt-crop.growthMs,fruitReadyAt:harvestedAt+crop.growthMs};}
-            else farmState.fieldCrops.splice(index,1);
-          }else{
-            const plotIndex=pendingHarvest.plotIndex;
-            if(!Number.isInteger(plotIndex)||plotIndex<0||plotIndex>=12){won=false;resultWon=false;}
-            else if(crop.perennial){const harvestedAt=Date.now();farmState.plots[plotIndex]={crop:crop.id,plantedAt:harvestedAt-crop.growthMs,fruitReadyAt:harvestedAt+crop.growthMs};}
-            else farmState.plots[plotIndex]=null;
-          }
-          if(won){
-          harvestedCount=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));farmState.harvestInventory||=Object.fromEntries(CROP_CATALOG.map(c=>[c.id,0]));farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+harvestedCount;rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+        const target=won&&crop?getHarvestTarget(pendingHarvest,crop.id):null;
+        if(target&&inventoryFree()>0){
+          const quantity=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+          const harvest=storeHarvest(target,crop,quantity);
+          harvestedCount=harvest.count;rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;
-          resultText=(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id))+" · +"+harvestedCount+" "+(language==="en"?"items in inventory":language==="zh"?"个已存入背包":"unidades no inventário");
-          }else{
-            resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;
-          }
+          const message=harvest.left?houseText("left",{count:harvest.left})
+            :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));
+          resultText=message+" · +"+harvestedCount+" "+(language==="en"?"items in inventory":language==="zh"?"个已存入背包":"unidades no inventário");
         }else{
           won=false;resultWon=false;
           resultTitle=reason==="bug"?GAME_COPY[language].bugLossTitle:GAME_COPY[language].movesLossTitle;
-          resultText=reason==="bug"?GAME_COPY[language].bugLossText:GAME_COPY[language].movesLossText;
+          resultText=target?houseText("full"):(reason==="bug"?GAME_COPY[language].bugLossText:GAME_COPY[language].movesLossText);
         }
       }
       farmReward=won?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
