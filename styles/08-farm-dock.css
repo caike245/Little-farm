@@ -14,16 +14,16 @@ body {
   box-shadow:inset 0 1px #fae7b326,0 3px #0b1814b0,0 6px 13px #10191362;
 }
 #farmScreen .farm-profile {
-  display:grid;grid-template-columns:minmax(41px,.8fr) 39px minmax(52px,1.3fr) max-content;
+  display:grid;grid-template-columns:40px minmax(41px,.8fr) minmax(52px,1.3fr) max-content;
   align-items:center;gap:7px;inset:var(--profile-top) 8px auto;
-  height:45px;padding:3px 8px;border-radius:13px;pointer-events:none;
+  height:47px;padding:2px 8px;border-radius:13px;pointer-events:none;
 }
 #farmScreen #farmPlayerName {
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font:800 clamp(11px,3.25cqw,15px)/1.05 system-ui,sans-serif;
 }
 #farmScreen .farm-level-badge {
-  position:relative;width:39px;height:39px;display:grid;place-items:center;
+  position:relative;width:40px;height:40px;display:grid;place-items:center;
 }
 #farmScreen .farm-level-badge svg {
   position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 2px #10221999);
@@ -95,7 +95,7 @@ body #farmDock #farmInventoryCount {
   font:800 9px/1 system-ui,sans-serif;box-shadow:0 1px 2px #291d18;pointer-events:none;
 }
 body #farmDock[inert] { pointer-events:none }
-body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmActionsButton::after {
+body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmSettingsButton::after {
   content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;
   background:#e8c17a;box-shadow:0 0 0 2px #324833;
 }
@@ -110,43 +110,34 @@ body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay .seed-shop-card,#se
 #farmLandDialog::backdrop {
   background:linear-gradient(#172a1eab 0 calc(100% - var(--dock-reserve)),#172a1e66 calc(100% - var(--dock-reserve)));
 }
-#farmScreen #farmActionPanel[hidden],#farmScreen #clearedFarmTitle { display:none!important }
-#farmScreen #farmActionPanel {
-  position:absolute;z-index:76;inset:auto 10px calc(var(--dock-h) + var(--dock-bottom) + 9px);
-  padding:12px;box-sizing:border-box;border:1px solid #a68854;border-radius:16px;
-  background:linear-gradient(#30483a,#1b3026);color:var(--nav-cream);
-  box-shadow:0 4px #0e1b14,0 10px 24px #1426199e;
+#farmScreen #clearedFarmTitle,#settingsOverlay [hidden] { display:none!important }
+#settingsOverlay .farm-settings-actions {
+  display:grid;gap:6px;margin:0 0 10px;padding:10px;
+  border:1px solid #ae8757;border-radius:13px;background:linear-gradient(#fff3ce,#efd19b);
 }
-#farmScreen #farmActionPanel header { display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px }
-#farmScreen #farmActionPanel h2 { margin:0;font:900 19px/1.12 Georgia,serif }
-#farmScreen #farmActionsClose { width:44px;height:44px;flex:none;font-size:23px;padding:0 }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel #farmBrand {
-  position:static!important;width:auto!important;max-width:none!important;transform:none!important;
-  display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px!important;
-  padding:0!important;border:0!important;box-shadow:none!important;background:none!important;pointer-events:auto;
+#settingsOverlay .farm-settings-actions h3 {
+  margin:0;color:#58381f;font:900 19px/1.1 Georgia,serif;
 }
-#farmScreen #farmActionPanel .farm-action-progress {
-  position:relative;width:100%;height:7px;border:1px solid #736c43;border-radius:99px;overflow:hidden;background:#19281d;
+#settingsOverlay #farmBrand {
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;color:#5a4027;
+  font:750 12px/1.18 system-ui,sans-serif;
 }
-#farmScreen #farmActionPanel .farm-action-progress i { display:block;height:100%;background:#aec968 }
-#farmScreen #farmActionPanel [hidden] { display:none!important }
-#farmScreen #farmActionButtons { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px }
-#farmScreen #farmActionPanel button {
-  min-height:44px;border-radius:10px;border:1px solid #ad985c;
-  background:linear-gradient(#485f45,#304534);color:#fff0c7;
-  font:800 12px/1.1 system-ui,sans-serif;padding:5px 7px;
+#settingsOverlay #farmBrand small { font-size:11px;color:#604a32 }
+#settingsOverlay .farm-action-progress {
+  width:100%;height:7px;overflow:hidden;background:#ac885a90;
+  border:1px solid #936b46;border-radius:9px;
 }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel :is(#startGameButton,#worldEditorToggle) {
-  position:static!important;inset:auto!important;transform:none!important;translate:none!important;min-width:0!important;max-width:none!important;width:100%!important;
-  height:auto!important;min-height:44px!important;max-height:none!important;margin:0!important;
-  display:block!important;padding:5px 7px!important;border-radius:10px!important;border:1px solid #ad985c!important;
-  background:linear-gradient(#485f45,#304534)!important;color:#fff0c7!important;box-shadow:none!important;
-  font:800 12px/1.1 system-ui,sans-serif!important;text-shadow:none!important;touch-action:manipulation;
+#settingsOverlay .farm-action-progress i { display:block;height:100%;background:linear-gradient(#a9c775,#678749) }
+#settingsOverlay #farmActionButtons { display:flex;flex-wrap:wrap;align-items:stretch;gap:6px }
+#settingsOverlay #farmActionButtons button {
+  flex:1 1 113px;position:static!important;z-index:auto!important;min-height:44px;height:auto!important;width:auto!important;
+  padding:5px!important;border:1px solid #ad985c!important;border-radius:10px!important;
+  color:#fff0c7!important;background:linear-gradient(#506849,#344f39)!important;
+  font:800 12px/1.13 system-ui,sans-serif!important;box-shadow:inset 0 1px #f3e4aa31,0 2px #253a2b!important;
 }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel :is(#startGameButton,#worldEditorToggle)[hidden] { display:none!important }
-body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel #startGameLabel { color:inherit!important;font:inherit!important;opacity:1!important }
-#farmScreen #farmActionPanel #startGameButton::before { content:none!important }
-#farmScreen #farmActionPanel #startGameLabel::after { content:none!important }
+#settingsOverlay #farmActionButtons button:focus-visible { outline:2px solid #925324;outline-offset:2px }
+#settingsOverlay #startGameButton::before,#settingsOverlay #startGameLabel::after { content:none!important }
+#settingsOverlay #startGameLabel { color:inherit!important;font:inherit!important;opacity:1!important }
 #farmScreen .world-editor-panel:not([style*="top:"]) { top:calc(var(--profile-top) + 50px) }
 #farmScreen.is-world-editing .farm-house-building { pointer-events:auto;cursor:grab }
 #farmScreen.is-world-editing .farm-house-building:active { cursor:grabbing }
@@ -167,3 +158,16 @@ body main#farmScreen.app.farm-home:is(.is-cleared,.is-wild) #farmActionPanel #st
 #puzzleScreen.app .painted-tools .painted-tool img {
   position:absolute;inset:0;width:100%;height:100%;object-fit:fill;
 }
+
+
+/* Keep the number in the star's center, not across its points. */
+#farmScreen.app.farm-home #homeFarmLevel,#puzzleScreen.app #gameFarmLevel {
+  position:absolute;z-index:1;left:50%;top:52%;transform:translate(-50%,-50%);
+  max-width:none;margin:0;color:#4e2c13;text-shadow:0 1px #fff2b5;
+  font:950 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+  white-space:nowrap;
+}
+#puzzleScreen.app #gameFarmLevel { font-size:clamp(11px,3.9cqw,16px) }
+#farmScreen.app.farm-home #homeFarmLevel[data-digits="2"],#puzzleScreen.app #gameFarmLevel[data-digits="2"] { font-size:11px }
+#farmScreen.app.farm-home #homeFarmLevel[data-digits="3"],#puzzleScreen.app #gameFarmLevel[data-digits="3"] { font-size:9px }
+#farmScreen.app.farm-home #homeFarmLevel:is([data-digits="4"],[data-digits="5"]),#puzzleScreen.app #gameFarmLevel:is([data-digits="4"],[data-digits="5"]) { font-size:7px }

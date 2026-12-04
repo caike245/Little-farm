@@ -151,8 +151,34 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
       zh: {shop:"种子商店",carrot:"胡萝卜种子",apple:"苹果种子",carrotInfo:"5粒种子。可种在空地里。",appleInfo:"果树，在6级解锁。",buy:"购买",locked:"6级解锁",seeds:"种子",plant:"种植",growing:"生长中",harvest:"收获",needSeeds:"请先在商店购买种子。",growthNote:"胡萝卜：1分钟 · 苹果：2分钟",notEnough:"金币不足。",soilTitle:"农场焕新",phase10Title:"土地已清理！",phase10Text:"十个关卡全部完成。现在可以种植胡萝卜了。",hint: "提示", restart: "重开", moves: "步数", level: "等级", nextPhase: "下一关", cleared: "土地已清理", pieces: ["石头", "树枝", "杂草", "空瓶子", "旧铁罐"]}
     };
     const LEVEL_REWARDS=[{level:2,id:"line",icon:"↔"},{level:4,id:"bomb",icon:"✹"},{level:6,id:"rainbow",icon:"✦"},{level:8,id:"combo",icon:"⚡"}];
-    const xpThreshold=level=>level<=1?0:100*(level-1)+10*(level-1)*(level-2);
-    const levelFromXp=xp=>{let level=1;while(level<99&&xp>=xpThreshold(level+1))level++;return level;};
+    // Keep ordinary saves numeric; use decimal strings when XP exceeds safe Number precision.
+    const MAX_SAFE_FARM_INTEGER=BigInt(Number.MAX_SAFE_INTEGER);
+    function farmInteger(value){
+      if(typeof value==="bigint")return value>0n?value:0n;
+      if(typeof value==="string"&&/^\d+$/.test(value))return BigInt(value);
+      const numeric=Number(value);
+      return Number.isFinite(numeric)&&numeric>0?BigInt(Math.floor(numeric)):0n;
+    }
+    const storedFarmInteger=value=>value<=MAX_SAFE_FARM_INTEGER?Number(value):value.toString();
+    function integerSquareRoot(value){
+      if(value<2n)return value;
+      // Start above the root, then use integer Newton iteration, not one step per level.
+      let root=1n<<BigInt(Math.ceil(value.toString(2).length/2));
+      for(;;){
+        const next=(root+value/root)>>1n;
+        if(next>=root)return root;
+        root=next;
+      }
+    }
+    function xpThreshold(level){
+      const n=farmInteger(level)-1n;
+      return n<=0n?0n:10n*n*(n+9n);
+    }
+    function exactLevelFromXp(xp){
+      // The existing curve is XP=10*(level-1)*(level+8), inverted exactly.
+      return (integerSquareRoot(81n+4n*(farmInteger(xp)/10n))-9n)/2n+1n;
+    }
+    const levelFromXp=xp=>storedFarmInteger(exactLevelFromXp(xp));
     const cleanupText=key=>cleanupCopy[language][key]||key;
     const phaseTargetFor=phase=>phase<=5?debrisKinds[phase-1]:null;
     const recipeTotal=()=>Object.values(PLANT_RECIPE).reduce((sum,value)=>sum+value,0);

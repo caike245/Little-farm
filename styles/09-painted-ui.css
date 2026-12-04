@@ -140,3 +140,32 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 }
 #puzzleScreen .mission-detail.is-harvest img { width:clamp(16px,5vw,24px);height:clamp(16px,5vw,24px);object-fit:contain }
 #puzzleScreen .mission-detail.is-plant .mission-check { width:3.6cqw;height:3.6cqw;object-fit:contain }
+
+/* Multi-select sales use the same physical inventory slots and touch targets. */
+.inventory-slot--selected {
+  border-color:#e3ec8d;background:radial-gradient(ellipse,#edf6b5,#9eb85b);
+  box-shadow:inset 0 0 0 2px #5e843c,0 1px #4b2c1b80
+}
+.inventory-slots--selling .inventory-slot button { padding:2px 3px 10px }
+.inventory-slot button .inventory-selection-mark {
+  position:absolute;right:0;top:0;width:19px;height:19px;object-fit:contain;
+  filter:drop-shadow(0 1px 2px #26432188)
+}
+.inventory-slot button .inventory-unit-price {
+  position:absolute;inset:auto 0 0;height:13px;display:flex;
+  align-items:center;justify-content:center;gap:1px;background:#fff5cebf;
+  color:#59351a;font:850 9px/1 system-ui,sans-serif;pointer-events:none
+}
+.inventory-slot button .inventory-unit-coin { width:11px;height:11px }
+.inventory-sell-panel {
+  margin-top:8px;padding:6px 7px 7px;border:1px solid #be975f;border-radius:11px;background:#fff1c7ad
+}
+#inventorySellSummary { margin:2px 0 6px;text-align:center;color:#5d4229;font:800 12px/1.2 system-ui,sans-serif }
+.inventory-sell-actions { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:6px }
+.inventory-sell-actions button {
+  min-height:44px;border:1px solid #a77948;border-radius:10px;
+  padding:3px 6px;background:linear-gradient(#fff0c4,#e7c187);color:#50331e;
+  font:850 12px/1.1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation
+}
+#inventorySellConfirm { background:linear-gradient(#739643,#4f7135);color:#fff5d1;border-color:#4b6b32 }
+#inventorySellConfirm:disabled { opacity:.45;cursor:default }

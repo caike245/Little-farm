@@ -36,7 +36,6 @@ function tileSpriteUri(item){
       for(const [id,key] of [["farmPlayerName","player"],["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButtonLabel","home"]]){
         document.getElementById(id).textContent=chrome[key];
       }
-      document.getElementById("farmActionsClose").setAttribute("aria-label",chrome.close);
       document.getElementById("farmRankingButton").title=chrome.later;
       const copy={".board-shell":"board","#board":"grid","#closeResult":"viewBoard","#comboWord":"combo","#settingsTitle":"settingsTitle","#languageLabel":"language","#musicLabel":"musicLabel","#effectsLabel":"effectsLabel"};
       for(const [selector,key] of Object.entries(copy)){const el=document.querySelector(selector);if(el){if(selector===".board-shell"||selector==="#board")el.setAttribute("aria-label",t(key));else el.textContent=t(key);}}
@@ -51,7 +50,7 @@ function tileSpriteUri(item){
       back.title = ft("goFarm");
       if(!finished)statusEl.textContent=t(statusKey);
       const select=document.getElementById("languageSelect");select.value=language;
-      document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButtonLabel").textContent=menuCopy.store;document.getElementById("inventoryShopButtonLabel").textContent=houseText("tab");if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
+      document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButtonLabel").textContent=menuCopy.store;if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
       document.getElementById("hintButton").setAttribute("aria-label",t("hint"));document.getElementById("hintButton").setAttribute("title",t("hint"));
       document.getElementById("restartButton").setAttribute("aria-label",t("restart"));document.getElementById("restartButton").setAttribute("title",t("restart"));
       document.getElementById("farmTitle").textContent=farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].soilTitle:cleanupText("farmTitle");

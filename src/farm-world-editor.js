@@ -253,7 +253,8 @@
   const toggleText=document.createElement('span');toggleText.textContent='Editar cenário';
   toggle.innerHTML=farmSprite('edit');toggle.append(toggleText); toggle.setAttribute('aria-expanded','false');
   toggle.hidden=!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
-  (screen.querySelector("#farmActionButtons")||screen).append(toggle);
+  document.getElementById("farmActionButtons").append(toggle);
+  toggle.setAttribute("aria-controls","worldEditorPanel");
   const panel = document.createElement('section');
   panel.className='world-editor-panel'; panel.id='worldEditorPanel'; panel.hidden=true;
   panel.setAttribute('aria-label','Editor do cenário');
@@ -827,7 +828,7 @@
     if(active&&(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)){toggle.hidden=true;return;}
     screen.classList.toggle('is-world-editing',active);
     offerLayer.inert=active;hidePlacement();
-    if(active)window.closeFarmActions?.();else{houseDrag=null;dragging=null;painting=null;plotDragging=null;}
+    if(active)document.getElementById('settingsOverlay').classList.remove('show');else{houseDrag=null;dragging=null;painting=null;plotDragging=null;}
     panel.hidden=!active;
     toggle.hidden=active||!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
     if(active) panel.classList.remove('is-minimized');
@@ -1136,8 +1137,9 @@
   toggle.addEventListener('click',() => {
     if(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES){window.updateFarmEditorAvailability();return;}
     setEditing(panel.hidden);
+    if(!panel.hidden)panel.querySelector("#worldEditorClose").focus({preventScroll:true});
   });
-  panel.querySelector('#worldEditorClose').addEventListener('click',() => setEditing(false));
+  panel.querySelector('#worldEditorClose').addEventListener('click',()=>{setEditing(false);farmSettingsButton.focus({preventScroll:true});});
   panel.querySelectorAll('.world-editor-tab').forEach(button => button.addEventListener('click',() => {
     hidePlacement();category=button.dataset.category;
     panel.querySelectorAll('.world-editor-tab').forEach(tab => tab.setAttribute('aria-selected',String(tab===button)));
@@ -1214,7 +1216,7 @@
   });
   document.addEventListener('keydown',event => {
     if(!screen.classList.contains('is-world-editing') || event.target.matches('input,textarea,select')) return;
-    if(event.key==='Escape') setEditing(false);
+    if(event.key==='Escape'){setEditing(false);farmSettingsButton.focus({preventScroll:true});}
     if((event.key==='Delete'||event.key==='Backspace') && selectedObjectId) {
       hidePlacement();state.objects=state.objects.filter(object=>object.id!==selectedObjectId);selectedObjectId=null;renderObjects();save();
     }

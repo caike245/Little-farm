@@ -49,7 +49,9 @@ function randomInitialBoard(){
       }
       return false;
     }
+    let boardRunId=0;
     function createBoard(){
+      boardRunId++;
       if(gameMode==="cleanup"){
         activePhase=pendingPlotClean===null?farmState.phase:1;
         activeTarget=pendingPlotClean===null?phaseTargetFor(farmState.phase):null;
@@ -244,13 +246,15 @@ function randomInitialBoard(){
     async function playSwap(a,b){
       if(busy||finished)return;
       busy=true;selected=-1;
+      const runId=boardRunId;
+      const cancelled=()=>quitRun||runId!==boardRunId||puzzleScreen.classList.contains("screen-hidden");
       try{
         playSwapSound();swapInGrid(a,b);
         await animateSwapVisual(a,b);
-        if(quitRun)return;
+        if(cancelled())return;
         const matches=findMatches();
         if(matches.size===0){
-          swapInGrid(a,b);await returnSwapVisual(a,b);render();
+          swapInGrid(a,b);await returnSwapVisual(a,b);if(cancelled())return;render();
           playTone(246.94,.1,.035,"sine");setStatus("invalid");
           return;
         }
@@ -258,11 +262,11 @@ function randomInitialBoard(){
         if(gameMode==="harvest"&&[...matches.keys()].some(i=>grid[i].type==="bug")){
           for(const i of matches.keys())if(grid[i].type==="bug")boardEl.children[i]?.classList.add("bug-hit");
           playTone(164.81,.35,.12,"sawtooth");await sleep(260);
-          if(!quitRun)finish(false,"bug");
+          if(!cancelled())finish(false,"bug");
           return;
         }
-        const resolved=await resolveBoard(matches,b);
-        if(quitRun)return;
+        const resolved=await resolveBoard(matches,b,cancelled);
+        if(cancelled())return;
         if(!resolved){finish(false,"bug");return;}
         if(missionComplete()){finish(true);return;}
         if(moves<=0){finish(false);return;}
@@ -270,13 +274,13 @@ function randomInitialBoard(){
         else setStatus("continue");
       }catch(error){
         console.error("Match-3 move failed",error);
-        if(!quitRun&&!finished){
+        if(!cancelled()&&!finished){
           grid=grid.map(item=>item||tile());
           if(findMatches().size||!hasAvailableMove())shuffleBoard();
           else{render();updateHud();setStatus("continue");}
         }
       }finally{
-        busy=false;
+        if(runId===boardRunId)busy=false;
       }
     }
     function showCombo(chain){
@@ -383,10 +387,11 @@ function randomInitialBoard(){
       }
       if(rewards){farmState.coins+=rewards*10;grantFarmXp(rewards*4);showGoldenCoinPopup();document.getElementById("gameCoinCount").textContent=farmState.coins;}
     }
-    async function resolveBoard(firstMatches,preferred){
+    async function resolveBoard(firstMatches,preferred,cancelled=()=>quitRun){
       let matchMap=firstMatches, preferredCell=preferred, loops=0;
-      while(matchMap.size && loops<20){
-        if(quitRun)return false;
+      // Let the chain finish naturally; each animated step yields and can be cancelled.
+      while(matchMap.size){
+        if(cancelled())return false;
         if(gameMode==="harvest"&&[...matchMap.keys()].some(i=>grid[i].type==="bug")){
           harvestBugHit=true;playTone(164.81,.35,.12,"sawtooth");await sleep(260);return false;
         }
@@ -417,6 +422,7 @@ function randomInitialBoard(){
         grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
         playClearSound(clearSet.size,loops);
         updateHud(); await sleep(340);
+        if(cancelled())return false;
         for(const i of clearSet)grid[i]=null;
         activeKinds=getUnlockedKinds();
         for(let c=0;c<SIZE;c++){
@@ -431,9 +437,9 @@ function randomInitialBoard(){
           if(distance>0)fallDistances.set(item,distance);
         });
         render(fallDistances);await sleep(410);
+        if(cancelled())return false;
         matchMap=findMatches();preferredCell=undefined;
       }
-      if(loops>=20){grid=randomInitialBoard();render();setStatus("reshuffled");}
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
       for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
       persistFarmState();

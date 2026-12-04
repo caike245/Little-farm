@@ -63,7 +63,7 @@ A casa começa em ruínas e muda de sprite a cada uma das dez reformas, comprada
 
 ## Interface da fazenda
 
-A barra do topo reúne nome do jogador convidado, nível, XP e moedas. O menu inferior tem Fazenda, Inventário, Loja, Ranking desativado e Configurações. O menu Fazenda dá acesso às ações da partida, edição do cenário e reenquadramento da casa. A câmera começa mais próxima da casa e mantém os limites do terreno adquirido; arrastar a casa no editor salva a nova posição e não altera o nível de reforma. Na fazenda, os cultivos usam sprites dedicados de plantação e a grama tem um tile pintado de tom mais natural; o Match‑3 conserva suas peças.
+A barra do topo reúne nome do jogador convidado, nível, XP e moedas. O menu inferior tem Fazenda, Inventário, Loja, Ranking desativado e Configurações. O botão Fazenda leva direto ao mapa. As ações da partida, a edição e o reenquadramento da casa estão em Configurações. A câmera começa mais próxima da casa e mantém os limites do terreno adquirido; arrastar a casa no editor salva a nova posição e não altera o nível de reforma. Na fazenda, os cultivos usam sprites dedicados de plantação e a grama tem um tile pintado de tom mais natural; o Match‑3 conserva suas peças.
 
 A estrela dourada identifica o nível no topo. O menu inferior aparece na fazenda e nos menus dela, destacando o atalho ativo. O Match‑3 usa apenas os próprios controles.
 
@@ -76,3 +76,9 @@ O inventário mostra um quadrado por unidade, com arte da semente ou colheita, e
 O editor marca a base de cada construção, decoração ou canteiro. Ao arrastar ou escolher onde colocar uma peça, mostra a prévia verde se couber e vermelha se o espaço estiver ocupado ou fora do terreno liberado. Movimento inválido mantém a posição anterior. Compra de canteiro, redimensionamento e duplicação também respeitam os espaços ocupados. O solo continua sendo uma camada independente para pintar grama, trilhas e água.
 
 Os detalhes de grama, trevo e flores têm sprites pintados transparentes. No Match‑3 e na loja, os indicadores de missão, peças especiais e moedas usam a mesma família de arte.
+
+### Menu pintado, progressão e venda em lote
+
+Os cinco atalhos da fazenda e a estrela de nível usam novas ilustrações pintadas. A estrela fica à esquerda do nome e ajusta a leitura para números longos. O nível não tem mais teto e mantém a mesma curva de XP. O Match‑3 não encerra uma cascata só por atingir um valor de combo.
+
+No inventário, **Vender itens** ativa a seleção por unidade. O jogador pode navegar entre páginas, cancelar sem perder itens ou tocar em **Vender selecionados** para receber o total mostrado, com os mesmos preços de revenda da loja.

@@ -5,6 +5,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     function openSettings(event){
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
       document.querySelector(".settings-card nav").hidden = inGame;
+      document.getElementById("farmSettingsActions").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
       document.getElementById("menuFarmLabel").textContent = ft("goFarm");
       settingsReturnFocus=event.currentTarget;
@@ -32,9 +33,10 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       shuffleBoard();
     });
     document.body.classList.add("farm-view");
-    document.getElementById("startGameButton").addEventListener("click",()=>{window.closeFarmActions?.();if(!puzzleScreen.classList.contains("screen-hidden"))document.body.classList.remove("farm-view");});
+    // Close the farm settings before the existing start handler switches scenes.
+    document.getElementById("startGameButton").addEventListener("click",()=>settingsOverlay.classList.remove("show"),true);
     document.getElementById("goFarmButton").addEventListener("click",()=>document.body.classList.add("farm-view"));
-    const dock=document.getElementById("farmDock"),dockFarm=document.getElementById("farmActionsButton"),farmActions=document.getElementById("farmActionPanel");
+    const dock=document.getElementById("farmDock"),dockFarm=document.getElementById("farmActionsButton");
     const inventoryPanel=document.getElementById("farmInventory"),shopPanel=document.getElementById("seedShop");
     const panels=[["settings",settingsOverlay,farmSettingsButton],["inventory",inventoryPanel,document.getElementById("farmInventoryButton")],["shop",shopPanel,document.getElementById("farmShopButton")]];
     let previousBrowse;
@@ -54,20 +56,13 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     for(const panel of [puzzleScreen,...panels.map(([,panel])=>panel)])
       dockObserver.observe(panel,{attributes:true,attributeFilter:["class"]});
     updateDockSelection();
-    window.closeFarmActions=()=>{farmActions.hidden=true;dockFarm.setAttribute("aria-expanded","false");};
     dockFarm.addEventListener("click",()=>{
-      if(!puzzleScreen.classList.contains("screen-hidden")){
-        if(busy)return;
-        closeOtherMenus();returnToFarm();return;
-      }
-      window.LittleFarmWorld?.exitEditing();
-      if(farmActions.hidden){closeOtherMenus();farmActions.hidden=false;dockFarm.setAttribute("aria-expanded","true");}
-      else window.closeFarmActions();
+      if(!puzzleScreen.classList.contains("screen-hidden"))return;
+      closeOtherMenus();dockFarm.focus();
     });
-    document.getElementById("farmActionsClose").addEventListener("click",()=>{window.closeFarmActions();dockFarm.focus();});
-    document.getElementById("focusFarmHouseButton").addEventListener("click",()=>{window.closeFarmActions();window.LittleFarmWorld?.focusHouse();dockFarm.focus();});
-    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!farmActions.hidden){window.closeFarmActions();dockFarm.focus();}});
-    farmScreen.addEventListener("pointerdown",event=>{if(!farmActions.hidden&&!event.target.closest("#farmActionPanel,#farmDock"))window.closeFarmActions();});
+    document.getElementById("focusFarmHouseButton").addEventListener("click",()=>{
+      closeSettingsMenu();window.LittleFarmWorld?.focusHouse();dockFarm.focus();
+    });
     applyLanguage();
     const guestHasSave=!!(localStorage.getItem(FARM_SAVE_KEY)||localStorage.getItem(FARM_BACKUP_KEY));
     if(!guestHasSave){farmState=normalizeFarmSave({});saveFarmState();}

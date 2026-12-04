@@ -23,8 +23,8 @@
 <link rel="stylesheet" href="styles/05-pixel-art.css?v=farm-painted-1">
   <link rel="stylesheet" href="styles/06-farm-painted.css?v=placement-1">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=house-1">
-  <link rel="stylesheet" href="styles/08-farm-dock.css?v=farm-only-1">
-  <link rel="stylesheet" href="styles/09-painted-ui.css?v=2">
+  <link rel="stylesheet" href="styles/08-farm-dock.css?v=nav-3">
+  <link rel="stylesheet" href="styles/09-painted-ui.css?v=nav-3">
 </head>
 <body>
   <main class="app farm-home" id="farmScreen">
@@ -34,8 +34,8 @@
 </div>
     <div class="farm-painted-light" aria-hidden="true"></div>
     <header class="farm-profile" aria-label="Progresso do jogador">
-      <span id="farmPlayerName">Jogador</span>
       <span class="farm-level-badge"><img class="farm-ui-sprite level-sprite" alt="" data-farm-sprite="star" ><span id="farmLevelCaption">Nv.</span><b id="homeFarmLevel">1</b></span>
+      <span id="farmPlayerName">Jogador</span>
       <div class="farm-profile-xp"><span id="homeXpReadout">0 / 100 XP</span><i id="homeXpFill" aria-hidden="true"></i></div>
       <div class="farm-profile-coins" id="farmCoinPill" aria-label="Moedas"><img class="farm-ui-sprite coin-sprite" alt="" data-farm-sprite="coin" ><b id="farmCoinCount">0</b></div>
     </header>
@@ -58,22 +58,11 @@
       <div class="farm-toast" id="farmToast" role="status" aria-live="polite"></div>
     </section>
     <div class="farm-animal-count" id="henCountPill" hidden aria-label="Animais"><span id="henCount">0/1</span></div>
-    <section id="farmActionPanel" class="farm-action-panel" aria-labelledby="farmPanelTitle" hidden>
-      <header><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="farm" ><h2 id="farmPanelTitle">Fazenda</h2><button type="button" id="farmActionsClose" aria-label="Fechar"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header>
-      <div id="farmBrand" class="farm-action-status">
-        <span id="farmTitle">Terreno por limpar</span><small id="farmZoneProgress"></small>
-        <div id="cleanupMissionProgress" class="farm-action-progress" role="progressbar" aria-label="Progresso da limpeza inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="cleanupMissionProgressFill"></i></div>
-      </div>
-      <div class="farm-action-buttons" id="farmActionButtons">
-        <button id="startGameButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="play" ><span id="startGameLabel">Limpar área</span></button>
-        <button id="focusFarmHouseButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="home" ><span id="focusFarmHouseButtonLabel">Ir para a casa</span></button>
-      </div>
-    </section>
     <div class="cleared-farm-title" id="clearedFarmTitle" hidden></div>
     <div class="planting-grid" id="plantingGrid" hidden aria-label="Canteiros para plantação"></div>
   </main>
   <nav id="farmDock" class="farm-dock" aria-label="Menu da fazenda">
-    <button id="farmActionsButton" class="dock-tab is-current" type="button" aria-controls="farmActionPanel" aria-expanded="false" aria-pressed="true">
+    <button id="farmActionsButton" class="dock-tab is-current" type="button" aria-controls="farmScreen" aria-pressed="true">
       <img class="farm-ui-sprite dock-icon" alt="" data-farm-sprite="farm" ><span id="farmNavLabel">Fazenda</span>
     </button>
     <button class="dock-tab" id="farmInventoryButton" type="button" aria-controls="farmInventory" aria-pressed="false">
@@ -151,6 +140,17 @@
   <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="false" aria-labelledby="settingsTitle">
     <section class="settings-card">
       <div class="settings-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="settings" ><h2 class="settings-title" id="settingsTitle">Configurações</h2><button class="settings-close" id="closeSettings" type="button" aria-label="Fechar configurações"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></div>
+    <section id="farmSettingsActions" class="farm-settings-actions" aria-labelledby="farmPanelTitle">
+      <h3 id="farmPanelTitle">Fazenda</h3>
+      <div id="farmBrand" class="farm-action-status">
+        <span id="farmTitle">Terreno por limpar</span><small id="farmZoneProgress"></small>
+        <div id="cleanupMissionProgress" class="farm-action-progress" role="progressbar" aria-label="Progresso da limpeza inicial" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="cleanupMissionProgressFill"></i></div>
+      </div>
+      <div class="farm-action-buttons" id="farmActionButtons">
+        <button id="startGameButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="play" ><span id="startGameLabel">Limpar área</span></button>
+        <button id="focusFarmHouseButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="home" ><span id="focusFarmHouseButtonLabel">Ir para a casa</span></button>
+      </div>
+    </section>
       <nav class="farm-region-nav" aria-label="Regiões do mapa">
       <button class="region-arrow" id="regionPrev" type="button" aria-label="Região anterior"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
       <div class="region-summary"><strong id="regionName">Fazenda Verde</strong><span id="regionState">Sua região inicial</span></div>
@@ -179,10 +179,17 @@
           <button id="inventoryNext" type="button" aria-label="Próxima página"><img class="farm-ui-sprite sprite-right" alt="" data-farm-sprite="back" ></button>
         </div>
         <p id="inventoryNote" class="inventory-note"></p>
-        <button class="seed-picker-shop" id="inventoryShopButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="construction" ><span id="inventoryShopButtonLabel">Construções</span></button>
+        <button class="seed-picker-shop" id="inventoryShopButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin"><span id="inventoryShopButtonLabel">Vender itens</span></button>
+        <section id="inventorySellPanel" class="inventory-sell-panel" hidden>
+          <p id="inventorySellSummary" role="status"></p>
+          <div class="inventory-sell-actions">
+            <button id="inventorySellCancel" type="button">Cancelar</button>
+            <button id="inventorySellConfirm" type="button" disabled>Vender selecionados</button>
+          </div>
+        </section>
       </div>
       <section id="inventoryDetail" class="inventory-detail" aria-labelledby="inventoryItemName" hidden>
-        <button id="inventoryItemBack" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ><span id="inventoryItemBackLabel">Voltar à grade</span></button>
+        <button id="inventoryItemBack" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ><span id="inventoryItemBackLabel">Voltar para o inventário</span></button>
         <div id="inventoryItemArt" class="inventory-item-art"></div>
         <p id="inventoryItemCategory" class="inventory-item-category"></p>
         <h3 id="inventoryItemName"></h3>
@@ -191,18 +198,18 @@
       </section>
     </section>
   </div>
-<script src="assets/ui-painted/sprites.js?v=2"></script>
-<script src="src/00-config-and-sprite-data.js?v=bird-plant-1"></script>
+<script src="assets/ui-painted/sprites.js?v=painted-raster-1"></script>
+<script src="src/00-config-and-sprite-data.js?v=unbounded-1"></script>
 <script src="src/farm-house-and-storage.js?v=house-1"></script>
-<script src="src/01-farm-progression-and-map.js?v=illustrated-1"></script>
+<script src="src/01-farm-progression-and-map.js?v=unbounded-1"></script>
 <script src="src/02-audio.js"></script>
 <script src="src/03-sprite-renderers.js?v=bird-plant-1"></script>
-<script src="src/04-language-and-ui-helpers.js?v=painted-ui-1"></script>
+<script src="src/04-language-and-ui-helpers.js?v=nav-3"></script>
 <script src="src/05-farm-state-and-screen.js?v=dock-1"></script>
-<script src="src/06-puzzle-board-input-and-combos.js?v=illustrated-1"></script>
+<script src="src/06-puzzle-board-input-and-combos.js?v=unbounded-1"></script>
 <script src="src/07-phase-planting-and-harvest-flow.js?v=dock-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=illustrated-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=painted-ui-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=inventory-sale-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=nav-3"></script>
 
 
 
@@ -232,7 +239,7 @@
 <script src="src/farm-day-night-and-bird.js?v=bird-plant-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
-<script src="src/farm-world-editor.js?v=placement-1"></script>
+<script src="src/farm-world-editor.js?v=nav-3"></script>
 
 
 

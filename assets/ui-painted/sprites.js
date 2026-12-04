@@ -158,8 +158,9 @@ const farmSpriteData = (() => {
     +path('sage','M6 34 24 24v22Z','#7d6894',1)+path('gold','M24 24 42 34 24 46Z','#7d6894',1)+sparkle(23,22,7);
   badges.combo = path('gold','M27 2 9 27h13l-4 19 21-27H25Z','#925b33',2.2)
     +shine('M25 7 15 23h9','#fff4b3',.96,2);
+  const raster={farm:'farm',home:'farm',inventory:'inventory',shop:'shop',ranking:'ranking',settings:'settings',star:'star'};
   return Object.freeze(Object.fromEntries(Object.entries(badges).map(([id,icon]) => [
-    id,'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs>'+defs+'</defs>'+icon+'</svg>')
+    id,raster[id]?'assets/ui-painted/'+raster[id]+'.webp':'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs>'+defs+'</defs>'+icon+'</svg>')
   ])));
 })();
 function farmSprite(name, className = 'farm-ui-sprite') {

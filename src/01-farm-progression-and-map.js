@@ -59,7 +59,7 @@ function renderMissionDetails(){
       // Earlier builds counted dozens of invisible debris pieces; migrate to the visible scene props.
       if(previousSchema<7)for(const kind of debrisKinds)debrisRemaining[kind]=1;
       for(const key of debrisKinds)debrisRemaining[key]=Math.max(0,Math.floor(Number(debrisRemaining[key])||0));
-      const xp=Math.max(0,Math.floor(Number(saved.xp)||0));
+      const xp=storedFarmInteger(farmInteger(saved.xp));
       const legacyPhase=Math.max(1,Math.floor(Number(saved.phase)||1));const phase=Math.min(CLEANUP_PHASES+1,legacyPhase);
       const sourcePlots=Array.isArray(saved.plots)?saved.plots:[],sourceBeds=Array.isArray(saved.clearedPlots)?saved.clearedPlots:[];
       const hadLegacyAllBeds=previousSchema<9&&legacyPhase>10;
@@ -121,20 +121,36 @@ function renderMissionDetails(){
       document.addEventListener("DOMContentLoaded",()=>persistFarmState(),{once:true});
     }
     let levelUpTimer=null;
+    function compactFarmCount(value){
+      const digits=value.toString();
+      if(digits.length<=3)return digits;
+      const group=Math.floor((digits.length-1)/3),leading=digits.length-group*3;
+      const suffix=["","k","M","B","T","Qa","Qi"][group];
+      if(!suffix)return digits[0]+"e"+(digits.length-1);
+      const decimal=leading===1&&digits[1]!=="0"?(language==="pt-BR"?",":".")+digits[1]:"";
+      return digits.slice(0,leading)+decimal+suffix;
+    }
     function updateProgressHud(){
-      const level=levelFromXp(farmState.xp||0),start=xpThreshold(level),end=xpThreshold(level+1),earned=(farmState.xp||0)-start,needed=end-start,copy=LEVEL_COPY[language];
-      farmState.level=level;
-      const progressText = Math.min(earned, needed) + " / " + needed + " " + copy.xp;
-      const progressWidth = Math.min(100, earned / needed * 100) + "%";
+      const xp=farmInteger(farmState.xp),level=exactLevelFromXp(xp),start=xpThreshold(level);
+      const earned=xp-start,needed=xpThreshold(level+1n)-start,copy=LEVEL_COPY[language];
+      farmState.level=storedFarmInteger(level);
+      const shown=compactFarmCount(level),formatted=new Intl.NumberFormat(language);
+      const xpLabelFor=value=>value<100000n?value.toString():compactFarmCount(value);
+      const progressShort=xpLabelFor(earned)+" / "+xpLabelFor(needed);
+      const progressFull=formatted.format(earned)+" / "+formatted.format(needed)+" "+copy.xp;
+      const progressWidth=(Number(earned*10000n/needed)/100)+"%";
       for (const ids of [
         ["homeFarmLevel", "homeXpReadout", "homeXpFill"],
         ["gameFarmLevel", "xpReadout", "xpFill"]
       ]) {
         const [levelLabel, xpLabel, xpFill] = ids.map(id => document.getElementById(id));
-        levelLabel.textContent = level;
-        xpLabel.textContent = ids[0]==="homeFarmLevel"?progressText:progressText.replace(/ XP$| 经验$/, "");
-        xpFill.style.width = progressWidth;
-        levelLabel.closest(".player-badge,.farm-profile")?.setAttribute("aria-label", MOBILE_COPY[language].level + " " + level + " · " + progressText);
+        levelLabel.textContent=shown;
+        levelLabel.dataset.digits=String(shown.length);
+        levelLabel.title=MOBILE_COPY[language].level+" "+formatted.format(level);
+        xpLabel.textContent=progressShort+(ids[0]==="homeFarmLevel"?" "+copy.xp:"");
+        xpLabel.title=progressFull;
+        xpFill.style.width=progressWidth;
+        levelLabel.closest(".player-badge,.farm-profile")?.setAttribute("aria-label",levelLabel.title+" · "+progressFull);
       }
       const next=LEVEL_REWARDS.find(reward=>reward.level>level),icon=document.getElementById("nextUnlockIcon"),label=document.getElementById("nextUnlockLabel");
       if(icon)icon.innerHTML=farmSprite(next?.id||"lock");
@@ -142,11 +158,16 @@ function renderMissionDetails(){
     }
     function showLevelUp(level,reward){
       const banner=document.getElementById("levelUpBanner"),title=document.getElementById("levelUpTitle"),rewardText=document.getElementById("levelUpReward");
-      if(!banner)return;const copy=LEVEL_COPY[language];title.textContent=copy.levelUp+"  "+level;rewardText.textContent=reward?copy.unlocked+": "+copy[reward.id]:"";
+      if(!banner)return;const copy=LEVEL_COPY[language];
+      title.textContent=copy.levelUp+"  "+compactFarmCount(level);
+      title.setAttribute("aria-label",copy.levelUp+" "+new Intl.NumberFormat(language).format(level));
+      rewardText.textContent=reward?copy.unlocked+": "+copy[reward.id]:"";
       banner.classList.remove("show");void banner.offsetWidth;banner.classList.add("show");clearTimeout(levelUpTimer);levelUpTimer=setTimeout(()=>banner.classList.remove("show"),1900);
     }
     function grantFarmXp(amount){
-      const previous=levelFromXp(farmState.xp||0);farmState.xp=Math.max(0,Math.floor(farmState.xp||0)+amount);const current=levelFromXp(farmState.xp);farmState.level=current;
+      const previous=exactLevelFromXp(farmState.xp);
+      farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+farmInteger(amount));
+      const current=exactLevelFromXp(farmState.xp);farmState.level=storedFarmInteger(current);
       const reward=LEVEL_REWARDS.find(item=>item.level>previous&&item.level<=current);updateProgressHud();
       persistFarmState();
       if(current>previous)showLevelUp(current,reward);
