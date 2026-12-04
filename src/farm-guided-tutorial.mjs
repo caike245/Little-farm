@@ -21,9 +21,10 @@ const words={
     settings:["Abra as Configurações","Toque na engrenagem ao lado das moedas."],
     name:["Saiba como mudar seu nome","Toque na opção destacada para conhecer a regra. O tutorial não exige nem faz a troca de nome."],
     closeSettings:["A troca de nome é opcional","A primeira troca é grátis. As próximas custam 10.000 moedas. Toque no X para sair das Configurações."],
-    paint:["Experimente decorar","Toque na área de grama do treino para ver uma trilha. Após concluir a limpeza, use Configurações → Editar cenário para pintar terreno e mover decorações."],
+    hold:["Toque e segure para editar","Depois de limpar a fazenda, toque e segure um objeto, como uma árvore, a casa ou um canteiro, até abrir o editor. Treine segurando a árvore abaixo."],
+    paint:["Experimente decorar","Você abriu o editor de treino! Toque na grama para pintar uma trilha. Configurações → Editar cenário também abre o editor."],
     done:["Tudo pronto!","Você pode refazer o tutorial em Missões. A partir daqui, jogue no seu ritmo."],
-    demos:{bed:"Canteiro vazio",seed:"Pacote de cenoura",harvest:"Cenoura pronta",paint:"Pintar uma trilha"}
+    demos:{bed:"Canteiro vazio",seed:"Pacote de cenoura",harvest:"Cenoura pronta",hold:"Segure a árvore",paint:"Pintar uma trilha"}
   },
   en:{
     tutorial:"Guided tutorial",skip:"Skip tutorial",finish:"Finish tutorial",practice:"Practice · does not change your farm",
@@ -47,9 +48,10 @@ const words={
     settings:["Open Settings","Tap the gear next to your coins."],
     name:["Learn how to change your name","Tap the highlighted option to learn the rule. The tutorial won’t change your name or require you to do so."],
     closeSettings:["Changing your name is optional","The first name change is free. Each later change costs 10,000 coins. Tap X to close Settings."],
-    paint:["Try decorating","Tap the practice grass to add a path. After clearing the farm, open Settings → Edit scene to paint the ground or move decorations."],
+    hold:["Press and hold to edit","After clearing the farm, press and hold an object such as a tree, the house or a garden bed until the editor opens. Practice by holding the tree below."],
+    paint:["Try decorating","You opened the practice editor! Tap the grass to paint a path. Settings → Edit scene also opens the editor."],
     done:["You’re ready!","You can replay the tutorial under Missions. From here, play at your own pace."],
-    demos:{bed:"Empty garden bed",seed:"Carrot seed pack",harvest:"Ripe carrot",paint:"Paint a path"}
+    demos:{bed:"Empty garden bed",seed:"Carrot seed pack",harvest:"Ripe carrot",hold:"Hold the tree",paint:"Paint a path"}
   },
   zh:{
     tutorial:"互动教程",skip:"跳过教程",finish:"完成教程",practice:"练习 · 不会更改你的农场",
@@ -73,9 +75,10 @@ const words={
     settings:["打开设置","点击金币旁的齿轮。"],
     name:["了解如何改名","点击高亮选项查看规则。教程不会更改你的名字，也不要求你改名。"],
     closeSettings:["改名是可选的","首次改名免费，之后每次需消耗 10,000 金币。点击关闭退出设置。"],
-    paint:["试试装饰","点击练习草地，铺上一条小路。农场清理后，打开 设置 → 编辑场景 来绘制地面或移动装饰。"],
+    hold:["长按物体开始编辑","清理农场后，长按树木、房屋或菜床等物体即可打开编辑器。请长按下方的树木练习。"],
+    paint:["试试装饰","你打开了练习编辑器！点击草地铺设小路。你也可以通过 设置 → 编辑场景 打开编辑器。"],
     done:["准备好了！","你可以在任务菜单重新观看教程。现在可以按自己的节奏游玩。"],
-    demos:{bed:"空菜床",seed:"胡萝卜种子包",harvest:"成熟胡萝卜",paint:"绘制小路"}
+    demos:{bed:"空菜床",seed:"胡萝卜种子包",harvest:"成熟胡萝卜",hold:"长按树木",paint:"绘制小路"}
   }
 };
 
@@ -199,6 +202,7 @@ export function startGuidedTutorial({onDone}={}){
     action.hidden=practice.hidden||(opts.demoBoard&&opts.demoBoard!=="done");
     action.classList.toggle("is-primary",!!opts.finish);
     action.classList.toggle("is-farm-paint",opts.demo==="paint");
+    action.classList.toggle("is-farm-hold",opts.demo==="hold");
     actionIcon.hidden=!opts.image;
     if(opts.image)actionIcon.src=opts.image;
     actionLabel.textContent=opts.finish?copy.finish:(opts.label||copy.demos[opts.demo]||copy[key][0]);
@@ -325,6 +329,9 @@ export function startGuidedTutorial({onDone}={}){
   }
   function paint(){
     if(ownsSettings){id("settingsOverlay")?.classList.remove("show");ownsSettings=false;}
+    step("hold",null,practicePaint,{group:6,demo:"hold",image:"assets/farm-painted/tree-pine.png"});
+  }
+  function practicePaint(){
     step("paint",null,()=>{
       step("painted",null,()=>{
         step("done",null,()=>stop("finish"),{group:6,finish:true});
@@ -334,7 +341,16 @@ export function startGuidedTutorial({onDone}={}){
 
   skip.addEventListener("click",()=>stop("skip"),{signal});
   proxy.addEventListener("click",()=>{if(shown(target)&&permitted())activate?.();},{signal});
-  action.addEventListener("click",()=>{if(permitted())activate?.();},{signal});
+  FarmLongPress.bind(action,{
+    pick:()=>state==="hold"&&permitted(),signal,
+    press:active=>action.classList.toggle("is-holding",active),
+    hold:()=>{if(state!=="hold"||!permitted())return false;activate?.();return true;}
+  });
+  action.style.setProperty("--farm-hold-time",FarmLongPress.duration+"ms");
+  action.addEventListener("click",event=>{
+    if(state==="hold"&&(event.detail>0||event.pointerType))return;
+    if(permitted())activate?.(); // Keyboard and assistive activation is the accessible alternative.
+  },{signal});
 
   function block(event){
     if(event.type==="click"&&event.target===forwarding)return;

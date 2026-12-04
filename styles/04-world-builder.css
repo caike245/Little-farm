@@ -603,3 +603,8 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
   padding:3px 0;font-size:10px;line-height:1.07
 }
 #worldEditorPanel .world-editor-tab .farm-ui-sprite { margin-inline:0 }
+
+/* Keep the native iOS image callout from taking over an in-game long press. */
+#farmScreen :is(.farm-house-building,.farm-house-building img,.farm-field-crop,.plant-plot,.farm-object-layer) {
+  -webkit-touch-callout:none;user-select:none;
+}

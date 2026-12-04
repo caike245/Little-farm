@@ -1190,6 +1190,47 @@
   const finishCameraPointer=event=>{cameraPointers.delete(event.pointerId);if(cameraPointers.size<2)pinchStart=null;if(cameraDrag?.pointerId===event.pointerId)cameraDrag=null;};
   cameraViewport.addEventListener('pointerup',finishCameraPointer,true);
   cameraViewport.addEventListener('pointercancel',finishCameraPointer,true);
+  const holdObjectSelector='.farm-house-building,.plant-plot,.farm-field-crop';
+  function mayOpenEditorByHold(){
+    return farmState.phase>CLEANUP_PHASES&&panel.hidden&&!screen.hidden&&!screen.inert&&
+      !screen.classList.contains('screen-hidden')&&window.LittleFarmCanPlay?.()&&
+      !document.querySelector('dialog[open],#overlay.show,#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show');
+  }
+  function holdsInSprite(sprite,x,y){
+    const rect=sprite.getBoundingClientRect(),ratio=sprite.naturalWidth/sprite.naturalHeight;
+    if(!rect.width||!rect.height||!ratio)return false;
+    // The img box may have empty bands because the sprite uses object-fit: contain.
+    const height=Math.min(rect.height,rect.width/ratio),width=height*ratio;
+    return Math.abs(x-rect.left-rect.width/2)<width*.44&&Math.abs(y-rect.top-rect.height/2)<height*.46;
+  }
+  FarmLongPress.bind(screen,{
+    press:active=>screen.classList.toggle("is-map-hold-pending",active),
+    pick(event){
+      if(!mayOpenEditorByHold()||event.target.closest('.farm-land-offer,.farm-debris-clean'))return null;
+      const control=event.target.closest(holdObjectSelector);
+      if(control&&cameraWorld.contains(control)&&!control.hidden)return {control,fieldId:control.dataset.fieldCropId};
+      if(isMapUiTarget(event.target))return null;
+      const point=positionFromEvent(event);
+      if(!isOwnedPercent(point.x,point.y))return null;
+      const topmost=[...objectLayer.querySelectorAll('img.farm-object-sprite')]
+        .filter(sprite=>holdsInSprite(sprite,event.clientX,event.clientY))
+        .sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
+      return topmost?{id:topmost.dataset.objectId}:null;
+    },
+    hold(target,event){
+      if(!mayOpenEditorByHold()||pinchStart)return false;
+      if(target.control&&!target.control.isConnected&&(!target.fieldId||
+         !freeCropLayer?.querySelector('[data-field-crop-id="'+CSS.escape(target.fieldId)+'"]')))return false;
+      if(target.id&&!state.objects.some(object=>object.id===target.id))return false;
+      cameraPointers.clear();pinchStart=null;cameraDrag=null;
+      screen.classList.remove('is-map-panning');
+      // Release cannot also open the shop, seed picker, or a harvest puzzle.
+      try{screen.setPointerCapture?.(event.pointerId);}catch(_){}
+      selectedObjectId=state.objects.some(object=>object.id===target.id&&!legacyBuildingIds.has(object.asset))?target.id:null;
+      setEditing(true);
+      return !panel.hidden;
+    }
+  });
   toggle.addEventListener('click',() => {
     if(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES){window.updateFarmEditorAvailability();return;}
     setEditing(panel.hidden);

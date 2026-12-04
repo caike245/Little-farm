@@ -160,3 +160,15 @@
 .farm-guided-demo-tile:disabled { cursor:default; }
 .farm-guided-demo-tile.is-selected { background:#e2ecaf;border-color:#8caa56; }
 .farm-guided-demo-tile img { width:36px;height:36px;max-width:100%;object-fit:contain;pointer-events:none; }
+
+.farm-guided-action.is-farm-hold { position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-touch-callout:none }
+.farm-guided-action.is-farm-hold::before {
+  content:"";position:absolute;inset:0;z-index:-1;background:#aad27285;
+  transform:scaleX(0);transform-origin:left;
+}
+.farm-guided-action.is-farm-hold.is-holding::before {
+  transform:scaleX(1);transition:transform var(--farm-hold-time,520ms) linear;
+}
+@media(prefers-reduced-motion:reduce){
+  .farm-guided-action.is-farm-hold.is-holding::before { transition:none }
+}

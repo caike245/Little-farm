@@ -1,4 +1,4 @@
-import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=1";
+import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=long-press-1";
 
 const text = {
   "pt-BR": {

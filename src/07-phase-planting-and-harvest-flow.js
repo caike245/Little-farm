@@ -68,6 +68,8 @@ function startCurrentPhase(){
     freeCropLayer.setAttribute("aria-label",language==="en"?"Field crops":language==="zh"?"田间作物":"Cultivos no terreno");
     farmScreen.appendChild(freeCropLayer);
     function updateFreeFieldCrops(){
+      // Keep legacy on-map crop targets mounted until a pending hold becomes a tap or an edit.
+      if(farmScreen.classList.contains("is-map-hold-pending"))return;
       freeCropLayer.replaceChildren();
       for(const plot of farmState.fieldCrops||[]){
         const crop=CROP_BY_ID[plot.crop];if(!crop)continue;

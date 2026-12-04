@@ -104,6 +104,9 @@ De dia, passarinhos chegam voando, pousam, bicam o chão e vão embora. Peixes s
 ### Clima e produção
 A cada três minutos há um sorteio estável por faixa de tempo UTC: neve 20% (velocidade e produção pela metade), ventania 15% (−80% da produção), calor intenso 15% (−20%), chuva 25% (+20% na velocidade) e sol 25% (normal). O crescimento soma as condições de cada faixa, mesmo com o jogo fechado; o rendimento usa o clima em que a planta amadureceu. Arredondamento probabilístico mantém as médias nas colheitas pequenas. Cultivos de saves anteriores mantêm seu prazo e rendimento atuais até o próximo plantio ou ciclo de frutos. Não há consultas extras ao Firebase. O clima também altera o cenário: neve se deposita nas onze versões do telhado e nas copas, as rajadas dobram as árvores, chuva escurece o solo e forma poças onduladas em áreas abertas, e o calor deixa o terreno mais seco. Essas alterações visuais desaparecem com a mudança de clima e não ficam no save.
 
+### Atalho para editar
+Depois da limpeza inicial, segurar por cerca de meio segundo uma árvore, decoração, casa ou canteiro abre o editor, sem executar o toque normal. Mover o dedo ou usar dois dedos cancela o atalho. O tutorial tem um treino com uma árvore que não altera o cenário real.
+
 ### Clima no Match‑3
 O tabuleiro indica o clima do início da partida. Na colheita, a neve deixa cubos de gelo (dois acertos), a chuva faz poças, a ventania espalha folhas e o calor cria placas de terra seca. Combinações e poderes atingem essas camadas sem bloquear a troca de peças; poças e folhas também saem com acertos vizinhos. O sol deixa o tabuleiro livre. Os efeitos não mudam a meta nem a regra de produção da fazenda.
 
