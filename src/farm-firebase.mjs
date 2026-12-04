@@ -48,13 +48,11 @@ export async function connectFarmFirebase(){
         const query=dbSdk.query(dbSdk.collection(db,"farmCasualRanks"),dbSdk.orderBy(field,"desc"),dbSdk.limit(50));
         return (await dbSdk.getDocsFromServer(query)).docs.map(doc=>({id:doc.id,name:doc.data().name,score:doc.data()[field]}));
       },
-      async publish(uid,{name,scene,rank}){
+      async publish(uid,{name,directory,scene,rank}){
         if(uid!==currentUid())throw new Error("Account changed");
         const batch=dbSdk.writeBatch(db),updatedAt=dbSdk.serverTimestamp();
-        if(scene){
-          batch.set(visitCard(uid),{name,updatedAt});
-          batch.set(visitMap(uid),{scene});
-        }
+        if(directory)batch.set(visitCard(uid),{name,updatedAt});
+        if(scene)batch.set(visitMap(uid),{scene});
         if(rank)batch.set(dbSdk.doc(db,"farmCasualRanks",uid),{name,...rank,updatedAt});
         await batch.commit();
       }

@@ -7,7 +7,6 @@ const copy={
 const t=k=>(copy[language]||copy["pt-BR"])[k];
 const add=(parent,tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el;};
 const btn=(parent,key,fn)=>{const el=add(parent,"button");el.type="button";el.textContent=t(key);el.addEventListener("click",fn);return el;};
-const nameOf=uid=>"Farm "+uid.slice(-8);
 const capped=(n)=>Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.trunc(Number(n)||0)));
 export function mountFarmVisits({access,enabled}){
   const entry=btn(document.getElementById("farmAccountSettings"),"title",()=>open("list"));
@@ -81,14 +80,15 @@ export function mountFarmVisits({access,enabled}){
     const bound=access();if(!enabled||!bound||denied.has(uid)||!navigator.onLine)return;
     if(inflight.has(uid)){again.add(uid);return;}
     let scene=null;try{scene=exportVisit();}catch(_){}
-    const rank={xp:capped(farmState.xp),coins:capped(farmState.coins)},name=nameOf(uid);
+    const rank={xp:capped(farmState.xp),coins:capped(farmState.coins)},name=farmPublicName(uid);
     if(farmState.bestCombo>=2)rank.bestCombo=farmState.bestCombo;
-    const previous=published.get(uid)||{},rankHash=JSON.stringify(rank);
-    const patch={name,scene:scene!==previous.scene?scene:null,rank:rankHash!==previous.rank?rank:null};
-    if(!patch.scene&&!patch.rank)return;
+    const previous=published.get(uid)||{},rankHash=JSON.stringify({name,...rank});
+    const map=scene!==previous.scene?scene:null;
+    const patch={name,directory:!!map||(name!==previous.name&&!!previous.scene),scene:map,rank:rankHash!==previous.rank?rank:null};
+    if(!patch.directory&&!patch.rank)return;
     const job=bound.publish(uid,patch);
     inflight.set(uid,job);
-    try{await job;published.set(uid,{scene:scene||previous.scene,rank:rankHash});}
+    try{await job;published.set(uid,{name,scene:scene||previous.scene,rank:rankHash});}
     catch(e){if(e?.code==="permission-denied")denied.add(uid);}
     finally{
       inflight.delete(uid);

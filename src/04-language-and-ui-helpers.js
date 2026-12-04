@@ -27,13 +27,17 @@ function tileSpriteUri(item){
       settingsButton.setAttribute("aria-label",t("settingsButton"));settingsButton.setAttribute("title",t("settingsButton"));closeSettings.setAttribute("aria-label",t("closeSettings"));
       farmSettingsButton.setAttribute("aria-label",t("settingsButton"));farmSettingsButton.setAttribute("title",t("settingsButton"));
     }
+    function updateFarmPlayerLabel(fallback=({"pt-BR":"Jogador",en:"Player",zh:"玩家"})[language]){
+      const label=document.getElementById("farmPlayerName");
+      label.textContent=farmPublicName(window.LittleFarmProfileUid)||fallback;label.title=label.textContent;
+    }
     function applyLanguage(){
       const chrome={
         "pt-BR":{player:"Jogador",level:"Nv.",farm:"Fazenda",store:"Loja",rank:"Ranking",settings:"Configurações",close:"Fechar",home:"Ir para a casa",later:"Ranking indisponível"},
         en:{player:"Player",level:"Lv.",farm:"Farm",store:"Shop",rank:"Rank",settings:"Settings",close:"Close",home:"Go to the house",later:"Ranking unavailable"},
         zh:{player:"玩家",level:"等级",farm:"农场",store:"商店",rank:"排行",settings:"设置",close:"关闭",home:"回到农舍",later:"排行榜暂未开放"}
       }[language];
-      document.getElementById("farmPlayerName").textContent=window.LittleFarmAccountName||chrome.player;
+      updateFarmPlayerLabel(chrome.player);
       for(const [id,key] of [["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButtonLabel","home"]]){
         document.getElementById(id).textContent=chrome[key];
       }

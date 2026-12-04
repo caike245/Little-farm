@@ -52,6 +52,25 @@ function renderMissionDetails(){
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
     const normalizePendingYield=(plant,crop)=>Math.min(crop.maxHarvest,Math.max(0,Math.floor(Number(plant.pendingYield)||0)));
     const normalizeBestCombo=value=>Number.isSafeInteger(value)&&value>=2?value:0;
+    const FARM_RENAME_COST=10000;
+    function normalizeFarmPlayerName(raw){
+      if(typeof raw!=="string"||raw.length>100)return "";
+      const name=raw.normalize("NFC").replace(/\p{Zs}+/gu," ").trim();
+      return name.length>=3&&name.length<=24&&/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'’-]*$/u.test(name)?name:"";
+    }
+    function farmPublicName(uid){return farmState.playerName||(uid?"Farm "+uid.slice(-8):"");}
+    function farmRenameCost(){return farmState.playerNameChanged?FARM_RENAME_COST:0;}
+    function renameFarmPlayer(raw){
+      const name=normalizeFarmPlayerName(raw);
+      if(!name)return "invalid";
+      if(name===farmPublicName(window.LittleFarmProfileUid))return "same";
+      const cost=farmRenameCost();
+      if(farmState.coins<cost)return "poor";
+      const before={playerName:farmState.playerName,playerNameChanged:farmState.playerNameChanged,coins:farmState.coins};
+      Object.assign(farmState,{playerName:name,playerNameChanged:true,coins:farmState.coins-cost});
+      if(!persistFarmState()){Object.assign(farmState,before);return "failed";}
+      return null;
+    }
     function normalizeFarmSave(saved){
       const ids=farmRegions.map(r=>r.id),unlocked=Array.isArray(saved.unlockedRegions)?saved.unlockedRegions.filter(id=>ids.includes(id)):[];
       if(!unlocked.includes("home"))unlocked.unshift("home");
@@ -94,6 +113,7 @@ function renderMissionDetails(){
       const landSides=normalizeLandSides(saved);
       return {
         schemaVersion:FARM_SAVE_VERSION,
+        playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
         houseLevel:Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0))),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
