@@ -92,3 +92,7 @@ As gramas curta, campestre, com trevos e com flores, a terra, a trilha e a água
 ### Névoa de exploração e acabamento do chão
 
 Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontilhada nas áreas à venda. A névoa avança suavemente pela borda e recua ao comprar o lote, sem mudar o limite da câmera, o preço ou os terrenos salvos. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
+
+### Curvas das trilhas e canteiros
+
+Trilhas aproveitam as peças salvas e conectam somente as direções vizinhas compatíveis. Curvas arredondadas, cruzamentos e junções são montados automaticamente; uma ligação não cria sobras em direção à grama. Os canteiros ganharam tons naturais de madeira e terra para harmonizar com o campo pintado, e as copas podem passar do topo do canteiro sem perder o ponto de plantio.

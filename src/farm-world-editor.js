@@ -777,36 +777,68 @@
   function pathAllows(asset,dx){
     return asset==='path_cross'||(dx!==0?asset==='path_horizontal':asset==='path_vertical');
   }
-  function terrainNetwork(radius,isWater){
-    const path=new Path2D(),directions=isWater?[[1,0],[0,1],[1,1],[-1,1]]:[[1,0],[-1,0],[0,1],[0,-1]];
+  function waterNetwork(radius){
+    const path=new Path2D();
     state.tiles.forEach((asset,index)=>{
-      if(!(isWater?waterTiles:pathTileIds).has(asset))return;
+      if(!waterTiles.has(asset))return;
       const col=index%COLS,row=Math.floor(index/COLS),x=col+.5,y=row+.5;
       terrainCircle(path,x,y,radius);
-      for(const [dx,dy] of directions){
+      for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){
+        if(waterTiles.has(terrainAt(col+dx,row+dy)))terrainSegment(path,x,y,x+dx,y+dy,radius);
+      }
+    });
+    return path;
+  }
+  function trailCenterlines(){
+    const path=new Path2D(),cardinals=[[1,0],[-1,0],[0,1],[0,-1]];
+    state.tiles.forEach((asset,index)=>{
+      if(!pathTileIds.has(asset))return;
+      const col=index%COLS,row=Math.floor(index/COLS),x=col+.5,y=row+.5;
+      // Orientations are hints. A connected tile only grows toward real neighbors.
+      // Two parallel trails stay separate unless one explicitly points at the other.
+      const links=cardinals.filter(([dx,dy])=>{
         const neighbor=terrainAt(col+dx,row+dy);
-        if(isWater){
-          if(waterTiles.has(neighbor))terrainSegment(path,x,y,x+dx,y+dy,radius);
-        }else{
-          const bridge=pathTileIds.has(neighbor)&&(pathAllows(asset,dx)||pathAllows(neighbor,dx));
-          if(!bridge&&!pathAllows(asset,dx))continue;
-          const reach=bridge ? .51 : .26;
-          terrainSegment(path,x,y,x+dx*reach,y+dy*reach,radius);
+        return pathTileIds.has(neighbor)&&(pathAllows(asset,dx)||pathAllows(neighbor,dx));
+      });
+      if(links.length===2){
+        const [[ax,ay],[bx,by]]=links;
+        const ox=x+bx*.5,oy=y+by*.5;
+        path.moveTo(x+ax*.5,y+ay*.5);
+        if(ax*bx+ay*by===0)path.arcTo(x,y,ox,oy,.34);
+        path.lineTo(ox,oy);
+      }else if(links.length){
+        for(const [dx,dy] of links){path.moveTo(x,y);path.lineTo(x+dx*.5,y+dy*.5);}
+      }else{
+        // Keep isolated brush marks recognizable, without adding unused arms to joins.
+        for(const [dx,dy] of cardinals.filter(([dx])=>pathAllows(asset,dx))){
+          path.moveTo(x,y);path.lineTo(x+dx*.26,y+dy*.26);
         }
       }
     });
     return path;
   }
-  function fillTerrainPattern(asset,path,{size=1,alpha=1}={}){
+  function terrainPaint(asset,size){
     const image=terrainTexture(asset);
     const pattern=image&&terrainContext.createPattern(image,'repeat');
     if(pattern&&pattern.setTransform){
       pattern.setTransform(new DOMMatrix().scale(size/image.naturalWidth,size/image.naturalHeight));
     }
+    return pattern||TERRAIN_COLORS[asset];
+  }
+  function fillTerrainPattern(asset,path,{size=1,alpha=1}={}){
     terrainContext.globalAlpha=alpha;
-    terrainContext.fillStyle=pattern||TERRAIN_COLORS[asset];
+    terrainContext.fillStyle=terrainPaint(asset,size);
     terrainContext.fill(path);
     terrainContext.globalAlpha=1;
+  }
+  function paintTrail(){
+    const ctx=terrainContext,path=trailCenterlines(),texture=terrainPaint('path_horizontal',.85);
+    ctx.save();
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(const [radius,paint,alpha] of [[.235,'#625239',.27],[.235,texture,.33],[.199,texture,.94],[.132,'#ffe5a7',.18]]){
+      ctx.lineWidth=radius*2;ctx.strokeStyle=paint;ctx.globalAlpha=alpha;ctx.stroke(path);
+    }
+    ctx.restore();
   }
   function fillTerrainColor(path,color){
     terrainContext.fillStyle=color;terrainContext.fill(path);
@@ -888,24 +920,18 @@
     paintMeadowDetails();
 
     if(state.tiles.includes('water_tile')){
-      const shore=terrainNetwork(.49,true),wetBank=terrainNetwork(.468,true);
-      const shallows=terrainNetwork(.451,true),water=terrainNetwork(.419,true);
+      const shore=waterNetwork(.49),wetBank=waterNetwork(.468);
+      const shallows=waterNetwork(.451),water=waterNetwork(.419);
       fillTerrainColor(shore,'#6652353b');
       fillTerrainPattern('path_horizontal',shore,{size:.85,alpha:.25});
       fillTerrainColor(wetBank,'#4a626949');
       fillTerrainPattern('water_tile',shallows,{size:1.45,alpha:.62});
       fillTerrainColor(water,'#316c7661');
       fillTerrainPattern('water_tile',water,{size:1.45,alpha:.95});
-      const deep=terrainNetwork(.35,true);
+      const deep=waterNetwork(.35);
       fillTerrainColor(deep,'#245a754c');
     }
-    if(state.tiles.some(asset=>pathTileIds.has(asset))){
-      const trackEdge=terrainNetwork(.235,false),track=terrainNetwork(.199,false);
-      fillTerrainColor(trackEdge,'#62523945');
-      fillTerrainPattern('path_horizontal',trackEdge,{size:.85,alpha:.33});
-      fillTerrainPattern('path_horizontal',track,{size:.85,alpha:.94});
-      fillTerrainColor(terrainNetwork(.132,false),'#ffe5a72e');
-    }
+    if(state.tiles.some(asset=>pathTileIds.has(asset)))paintTrail();
   }
   function renderObjects() {
     objectLayer.replaceChildren();

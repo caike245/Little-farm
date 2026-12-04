@@ -326,10 +326,10 @@
 
 
 
-/* Mantenha cada cultivo dentro do canteiro correspondente. */
+/* Mantenha cada cultivo ancorado no canteiro sem cortar a copa. */
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
   background-color:transparent!important;border:0!important;
-  box-shadow:none!important;overflow:hidden!important;z-index:2
+  box-shadow:none!important;z-index:2
 }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted:before{display:none!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted .crop-sprout{

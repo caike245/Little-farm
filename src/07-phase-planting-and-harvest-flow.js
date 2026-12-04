@@ -58,8 +58,8 @@ function startCurrentPhase(){
     window.updateFreeFieldCrops=updateFreeFieldCrops;
     // Existing field crops stay harvestable, but new planting starts from a garden bed.
     const GARDEN_BED_ART={
-      empty:"assets/crops/bed-empty.webp",
-      carrot:["assets/crops/carrot-seedling.webp","assets/crops/carrot-growing.webp","assets/crops/carrot-ready.webp"]
+      empty:"assets/crops/bed-empty.webp?v=meadow-1",
+      carrot:["assets/crops/carrot-seedling.webp?v=meadow-1","assets/crops/carrot-growing.webp?v=meadow-1","assets/crops/carrot-ready.webp?v=meadow-1"]
     };
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");
