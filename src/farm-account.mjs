@@ -1,0 +1,296 @@
+import {cloudConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=1";
+
+const text={
+  "pt-BR":{
+    account:"Conta da fazenda",login:"Entrar com Google",logout:"Sair da conta",sync:"Sincronizar agora",
+    guest:"Convidado: salvo neste aparelho.",disabled:"Salvamento na nuvem aguardando configuração. Seu jogo continua salvo neste aparelho.",
+    loading:"Conectando à nuvem…",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
+    failed:"Não foi possível acessar o save na nuvem. Seu jogo local está preservado.",popup:"Permita a janela de login do Google e tente de novo.",
+    tooLarge:"Este save excede o limite da nuvem. A cópia local foi preservada.",badSave:"O save da nuvem é incompatível. Nenhuma cópia foi substituída.",
+    conflict:"Há duas versões da sua fazenda.",conflictNote:"Escolha qual manter ativa. Se escolher a da nuvem, guardaremos uma cópia extra da versão deste aparelho.",
+    keep:"Manter a deste aparelho",cloud:"Carregar a da nuvem",cancel:"Agora não",
+    first:"Começar na sua conta",firstNote:"Você pode copiar sua fazenda de convidado ou começar uma nova. O save de convidado não será apagado.",
+    copy:"Copiar fazenda atual",fresh:"Criar fazenda nova",signout:"Sair mantendo as mudanças neste aparelho?",
+    signoutNote:"Ainda há mudanças que não chegaram à nuvem. Elas ficarão disponíveis neste aparelho quando entrar nesta mesma conta.",
+    local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
+  },
+  en:{
+    account:"Farm account",login:"Sign in with Google",logout:"Sign out",sync:"Sync now",
+    guest:"Guest: saved on this device.",disabled:"Cloud saving is awaiting setup. Your game is still saved on this device.",
+    loading:"Connecting to the cloud…",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
+    failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the Google sign-in window and try again.",
+    tooLarge:"This save is too large for the cloud. Your local copy is safe.",badSave:"The cloud save is incompatible. Neither copy was replaced.",
+    conflict:"There are two versions of your farm.",conflictNote:"Choose which version to play. Choosing the cloud version keeps an extra backup of the one on this device.",
+    keep:"Keep this device’s farm",cloud:"Load cloud farm",cancel:"Not now",
+    first:"Start with your account",firstNote:"You can copy your guest farm or start a new one. Your guest save will not be deleted.",
+    copy:"Copy my current farm",fresh:"Create a new farm",signout:"Sign out and keep changes on this device?",
+    signoutNote:"Some changes have not reached the cloud. They will be available on this device when you sign into the same account again.",
+    local:"Could not save on this device. Keep the game open and try again."
+  },
+  zh:{
+    account:"农场账号",login:"使用 Google 登录",logout:"退出账号",sync:"立即同步",
+    guest:"访客：进度保存在此设备。",disabled:"云存档尚未启用，游戏仍会保存在此设备上。",
+    loading:"正在连接云端…",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
+    failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出 Google 登录窗口，然后重试。",
+    tooLarge:"存档超出云端大小限制，本地副本已保留。",badSave:"云存档不兼容，未替换任何副本。",
+    conflict:"您的农场有两个版本。",conflictNote:"请选择要保留的版本。选择云端版本时，会额外备份此设备上的版本。",
+    keep:"保留此设备的农场",cloud:"加载云端农场",cancel:"暂不处理",
+    first:"开始使用账号",firstNote:"您可以复制访客农场或新建农场，访客存档不会被删除。",
+    copy:"复制当前农场",fresh:"新建农场",signout:"退出账号并在此设备保留更改？",
+    signoutNote:"部分更改尚未同步，下次在此设备登录同一账号时可以继续。",
+    local:"无法保存到此设备，请保持游戏打开并重试。"
+  }
+};
+const tr=key=>(text[language]||text["pt-BR"])[key];
+const worldKey="littleFarm.spriteWorld.v1",metaKey="cloud-revision",recoveryKey="cloud-recovery";
+const store=window.FarmSaveStore;
+const settings=document.getElementById("farmAccountSettings");
+const gate=document.querySelector(".guest-gate .guest-card");
+let api=null,active=null,epoch=0,attaching=false,writing=null,timer=0,paused=false;
+let preferGuest=false,hydrating=false;
+let status=cloudConfigured?"loading":"disabled",choice=null;
+
+const add=(tag,parent,cls)=>{
+  const node=document.createElement(tag);if(cls)node.className=cls;parent.append(node);return node;
+};
+const button=(parent,cls,fn)=>{
+  const node=add("button",parent,cls);node.type="button";node.addEventListener("click",fn);return node;
+};
+const heading=add("strong",settings);
+const settingsStatus=add("p",settings,"farm-account-status");settingsStatus.setAttribute("role","status");
+const buttons=add("div",settings,"farm-account-buttons");
+const settingsLogin=button(buttons,"farm-account-google",login);
+const syncButton=button(buttons,"farm-account-sync",()=>void flush(true));
+const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
+const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",login);
+const initialStatus=gate&&add("p",gate,"farm-account-status");initialStatus?.setAttribute("role","status");
+const dialog=add("dialog",document.body,"farm-account-dialog");
+dialog.setAttribute("aria-labelledby","farmAccountChoiceTitle");
+const title=add("h2",dialog);title.id="farmAccountChoiceTitle";
+const detail=add("p",dialog);
+const options=add("div",dialog,"farm-account-buttons");
+const memory=new Map();
+const parse=raw=>{try{return JSON.parse(raw);}catch(_){return null;}};
+const object=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
+const safeSnapshot=raw=>{
+  const value=typeof raw==="string"?parse(raw):raw;
+  if(!object(value)||!object(value.progress)||
+     !Number.isSafeInteger(value.progress.schemaVersion||1)||value.progress.schemaVersion>FARM_SAVE_VERSION||
+     (value.world!==null&&(!object(value.world)||!Array.isArray(value.world.tiles)||!Array.isArray(value.world.objects))))return null;
+  return value;
+};
+const remoteValue=remote=>{
+  if(remote===null)return null;
+  const value=remote?.version===1&&Number.isSafeInteger(remote.revision)&&remote.revision>0&&safeSnapshot(remote.snapshot);
+  if(!value)throw Object.assign(new Error("Bad remote save"),{code:"bad-save"});
+  return value;
+};
+const fallback=()=>({progress:{},world:null});
+const cached=uid=>{
+  const progress=parse(store.get(FARM_SAVE_KEY,uid))||parse(store.get(FARM_BACKUP_KEY,uid));
+  return progress?safeSnapshot({progress,world:parse(store.get(worldKey,uid))}):null;
+};
+const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
+function update(){
+  heading.textContent=tr("account");
+  settingsLogin.textContent=tr("login");settingsLogin.hidden=!!active;
+  settingsLogin.disabled=!api||attaching;
+  syncButton.textContent=tr("sync");syncButton.hidden=!active;syncButton.disabled=attaching||!!writing;
+  logoutButton.textContent=tr("logout");logoutButton.hidden=!active&&!api?.user();logoutButton.disabled=attaching;
+  if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||attaching;}
+  for(const el of [settingsStatus,initialStatus])if(el)el.textContent=tr(status);
+}
+const setStatus=value=>{status=value;update();};
+document.getElementById("languageSelect").addEventListener("change",update);
+function decide(titleKey,detailKey,buttons){
+  if(choice)choice("cancel");
+  title.textContent=tr(titleKey);detail.textContent=tr(detailKey);
+  options.replaceChildren();
+  return new Promise(resolve=>{
+    const finish=value=>{choice=null;dialog.close();resolve(value);};
+    choice=finish;
+    for(const [label,value] of buttons)button(options,"",()=>finish(value)).textContent=tr(label);
+    if(!dialog.open)dialog.showModal();
+  });
+}
+dialog.addEventListener("cancel",event=>{event.preventDefault();choice?.("cancel");});
+function login(){
+  if(!api||attaching)return;
+  preferGuest=false;
+  const user=api.user();
+  if(user){void attach(user);return;}
+  attaching=true;setStatus("loading");
+  // Start popup from this actual tap, not after a network await.
+  api.login().then(result=>{if(!preferGuest&&!active&&!attaching)void attach(result.user);}).catch(error=>{
+    attaching=false;
+    setStatus(error?.code==="auth/popup-blocked"?"popup":error?.code==="auth/popup-closed-by-user"?"guest":"failed");
+  });
+}
+function persistMeta(account){
+  const meta={revision:account.revision,dirty:account.dirty};
+  memory.set(account.uid,meta);
+  store.set(metaKey,JSON.stringify(meta),{uid:account.uid,quiet:true});
+}
+function stageLocal(account,snapshot=live()){
+  // Write the coherent pair before acknowledging offline progress.
+  store.set(FARM_SAVE_KEY,JSON.stringify(snapshot.progress),{uid:account.uid,quiet:true});
+  if(snapshot.world)store.set(worldKey,JSON.stringify(snapshot.world),{uid:account.uid,quiet:true});
+  else store.remove(worldKey,account.uid);
+  persistMeta(account);
+}
+function hydrate(user,snapshot){
+  const uid=user?.uid||null;store.use(uid);
+  window.LittleFarmAccountName=user?.displayName?.trim().slice(0,40)||"";
+  hydrating=true;
+  try{window.applyFarmAccountSave(snapshot);applyLanguage();}
+  finally{hydrating=false;}
+}
+function queue(){
+  if(!active||paused)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{timer=0;void flush(false);},1700);
+}
+async function attach(user){
+  if(active?.uid===user.uid)return;
+  if(active)signedOut();
+  const op=++epoch;attaching=true;setStatus("loading");
+  const uid=user.uid;
+  let local,meta;
+  try{local=cached(uid);meta=memory.get(uid)||parse(store.get(metaKey,uid));}
+  catch(_){attaching=false;setStatus("local");return;}
+  let remote=null,loaded=false;
+  try{remote=await sleepLimit(api.read(uid),8500);loaded=remote!==false;}
+  catch(_){}
+  if(op!==epoch)return;
+  try{
+    let snapshot,revision=0,dirty=false;
+    if(!loaded){
+      if(!local){setStatus("failed");return;}
+      snapshot=local;revision=meta?.revision||0;dirty=!!meta?.dirty;
+    }else if(remote){
+      const cloud=remoteValue(remote);revision=remote.revision;
+      if(local&&meta?.dirty&&JSON.stringify(local)!==remote.snapshot){
+        if(meta.revision===revision){snapshot=local;dirty=true;}
+        else {
+          const result=await decide("conflict","conflictNote",[["keep","local"],["cloud","cloud"],["cancel","cancel"]]);
+          if(op!==epoch)return;
+          if(result==="cancel"){setStatus("offline");return;}
+          if(result==="local"){snapshot=local;dirty=true;}
+          else{store.set(recoveryKey,JSON.stringify(local),{uid,quiet:true});snapshot=cloud;}
+        }
+      }else snapshot=cloud;
+    }else if(local&&meta?.dirty){snapshot=local;dirty=true;}
+    else{
+      const result=await decide("first","firstNote",[["copy","copy"],["fresh","fresh"],["cancel","cancel"]]);
+      if(op!==epoch)return;
+      if(result==="cancel"){setStatus("guest");return;}
+      snapshot=result==="copy"?(cached(null)||fallback()):fallback();
+      dirty=true;
+    }
+    const account={uid,user,revision,dirty};
+    // Persist before changing identity; JavaScript failures never delete the guest save.
+    stageLocal(account,snapshot);
+    hydrate(user,snapshot);
+    active=account;paused=false;
+    window.closeFarmGuestGate?.();
+    setStatus(!loaded?"offline":dirty?"saving":"saved");
+    if(dirty&&loaded)queue();
+  }catch(error){setStatus(error?.code==="bad-save"?"badSave":"local");}
+  finally{if(op===epoch){attaching=false;update();}}
+}
+async function resolveConflict(account,remote){
+  const fromCloud=remoteValue(remote),revision=remote?.revision||0;
+  const result=await decide("conflict","conflictNote",[
+    ["keep","local"],...(fromCloud?[["cloud","cloud"]]:[]),["cancel","cancel"]
+  ]);
+  if(active!==account)return false;
+  if(result==="cancel"){paused=true;setStatus("offline");return false;}
+  if(result==="cloud"){
+    store.set(recoveryKey,JSON.stringify(live()),{uid:account.uid,quiet:true});
+    account.revision=revision;account.dirty=false;
+    stageLocal(account,fromCloud);hydrate(account.user,fromCloud);
+    paused=false;setStatus("saved");return false;
+  }
+  account.revision=revision;persistMeta(account);return true;
+}
+function flush(interactive){
+  if(writing)return writing;
+  if(!active||!active.dirty||(!interactive&&paused))return Promise.resolve(!active?.dirty);
+  const account=active;
+  paused=false;clearTimeout(timer);timer=0;
+  writing=(async()=>{
+    try{
+      do{
+        if(active!==account)return false;
+        const snapshot=JSON.stringify(live());
+        if(new TextEncoder().encode(snapshot).length>900000){setStatus("tooLarge");return false;}
+        stageLocal(account,JSON.parse(snapshot));
+        setStatus("saving");
+        const result=await api.write(account.uid,account.revision,snapshot);
+        if(active!==account)return false;
+        if("conflict" in result){
+          if(!interactive){paused=true;setStatus("offline");return false;}
+          if(!await resolveConflict(account,result.conflict))return !account.dirty;
+          continue;
+        }
+        account.revision=result.revision;
+        account.dirty=JSON.stringify(live())!==snapshot;
+        persistMeta(account);
+        setStatus(account.dirty?"saving":"saved");
+        if(account.dirty)queue();
+        return !account.dirty;
+      }while(true);
+    }catch(error){
+      if(active===account)setStatus(error?.code==="bad-save"?"badSave":error?.name==="QuotaExceededError"?"local":"offline");
+      return false;
+    }
+  })().finally(()=>{writing=null;update();});
+  update();return writing;
+}
+function sleepLimit(promise,ms){
+  let timeout;return Promise.race([promise,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),ms);})]).finally(()=>clearTimeout(timeout));
+}
+async function leave(){
+  if(!api||attaching)return;
+  if(active?.dirty){
+    await sleepLimit(flush(false),4000);
+    if(active?.dirty){
+      const result=await decide("signout","signoutNote",[["logout","logout"],["cancel","cancel"]]);
+      if(result!=="logout")return;
+    }
+  }
+  try{await api.logout();}catch(_){setStatus("failed");}
+}
+function signedOut(){
+  ++epoch;clearTimeout(timer);timer=0;paused=false;attaching=false;choice?.("cancel");
+  if(active){
+    active=null;
+    let guest;try{guest=cached(null);}catch(_){}
+    hydrate(null,guest||fallback());
+  }
+  setStatus("guest");
+}
+store.onWrite(()=>{
+  if(!active||attaching||hydrating)return;
+  active.dirty=true;
+  try{persistMeta(active);}
+  catch(_){setStatus("local");return;}
+  if(paused){setStatus("offline");return;}
+  setStatus("saving");queue();
+});
+window.addEventListener("littlefarm-local-save-failed",()=>{if(active){active.dirty=true;setStatus("local");}});
+window.addEventListener("online",()=>{if(active?.dirty&&!paused)queue();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&active?.dirty)void flush(false);});
+for(const dismiss of gate?.querySelectorAll(".guest-continue,.guest-new")||[]){
+  dismiss.addEventListener("click",()=>{
+    preferGuest=true;
+    if(!active&&attaching){++epoch;attaching=false;choice?.("cancel");setStatus("guest");}
+  },{capture:true});
+}
+update();
+if(cloudConfigured){
+  try{
+    api=await connectFarmFirebase();update();
+    api.watch(user=>{if(user){if(!preferGuest)void attach(user);}else signedOut();},()=>setStatus("failed"));
+  }catch(_){setStatus("failed");}
+}

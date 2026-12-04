@@ -107,7 +107,7 @@ function renderMissionDetails(){
     function loadFarmState(){
       for(const key of [FARM_SAVE_KEY,FARM_BACKUP_KEY]){
         try{
-          const raw=localStorage.getItem(key);if(!raw)continue;
+          const raw=FarmSaveStore.get(key);if(!raw)continue;
           const saved=JSON.parse(raw);if(!saved||typeof saved!=="object"||Array.isArray(saved))continue;
           if(Number(saved.schemaVersion||2)>FARM_SAVE_VERSION)continue;
           return normalizeFarmSave(saved);
@@ -117,7 +117,7 @@ function renderMissionDetails(){
     }
     let farmState=loadFarmState();
     farmState.level=levelFromXp(farmState.xp||0);
-    if(localStorage.getItem(FARM_SAVE_KEY)){
+    if(FarmSaveStore.get(FARM_SAVE_KEY)){
       document.addEventListener("DOMContentLoaded",()=>persistFarmState(),{once:true});
     }
     let levelUpTimer=null;

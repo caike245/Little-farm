@@ -1,0 +1,6 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "farmSaves", "fieldPath": "snapshot", "indexes": []}
+  ]
+}

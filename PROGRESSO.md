@@ -100,3 +100,7 @@ Trilhas aproveitam as peças salvas e conectam somente as direções vizinhas co
 ### Vida ambiente na fazenda
 
 Passarinhos visitam áreas abertas: chegam voando, pousam, dão alguns passos, bicam o chão e vão embora. Peixes saltam de vez em quando nos trechos de água visíveis e deixam pequenas ondas. Os animais não interceptam toques, não alteram o terreno ou o progresso e pausam no editor, no Match‑3 e com a redução de movimento ativada.
+
+### Conta Google e save de fazenda
+
+A integração com Firebase separa convidados de contas Google, guarda progresso e cenário numa revisão por jogador e pede uma escolha quando duas versões do save divergem. A configuração de produção fica desligada até o domínio e as regras do Firestore serem confirmados. Veja [FIREBASE.md](FIREBASE.md).

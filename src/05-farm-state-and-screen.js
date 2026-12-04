@@ -42,8 +42,8 @@ function renderCleanupScene(){
     }
     function persistFarmState(){
       farmState.schemaVersion=FARM_SAVE_VERSION;farmState.level=levelFromXp(farmState.xp||0);
-      try{const previous=localStorage.getItem(FARM_SAVE_KEY);if(previous){JSON.parse(previous);localStorage.setItem(FARM_BACKUP_KEY,previous);}}catch(_){/* Never copy corrupt bytes into the backup. */}
-      try{localStorage.setItem(FARM_SAVE_KEY,JSON.stringify(farmState));}
+      try{const previous=FarmSaveStore.get(FARM_SAVE_KEY);if(previous){JSON.parse(previous);FarmSaveStore.set(FARM_BACKUP_KEY,previous,{quiet:true});}}catch(_){/* Never copy corrupt bytes into the backup. */}
+      try{FarmSaveStore.set(FARM_SAVE_KEY,JSON.stringify(farmState));}
       catch(error){console.warn("Little Farm could not save progress",error);}
     }
     function saveFarmState(){persistFarmState();updateFarmScreen();}

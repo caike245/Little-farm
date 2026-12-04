@@ -33,7 +33,8 @@ function tileSpriteUri(item){
         en:{player:"Player",level:"Lv.",farm:"Farm",store:"Shop",rank:"Rank",settings:"Settings",close:"Close",home:"Go to the house",later:"Ranking unavailable"},
         zh:{player:"玩家",level:"等级",farm:"农场",store:"商店",rank:"排行",settings:"设置",close:"关闭",home:"回到农舍",later:"排行榜暂未开放"}
       }[language];
-      for(const [id,key] of [["farmPlayerName","player"],["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButtonLabel","home"]]){
+      document.getElementById("farmPlayerName").textContent=window.LittleFarmAccountName||chrome.player;
+      for(const [id,key] of [["farmLevelCaption","level"],["farmNavLabel","farm"],["farmPanelTitle","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"],["farmSettingsLabel","settings"],["focusFarmHouseButtonLabel","home"]]){
         document.getElementById(id).textContent=chrome[key];
       }
       document.getElementById("farmRankingButton").title=chrome.later;

@@ -5,6 +5,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     function openSettings(event){
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
       document.querySelector(".settings-card nav").hidden = inGame;
+      document.getElementById("farmAccountSettings").hidden=inGame;
       document.getElementById("farmSettingsActions").hidden = inGame;
       document.getElementById("menuFarm").hidden = !inGame;
       document.getElementById("menuFarmLabel").textContent = ft("goFarm");
@@ -64,7 +65,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       closeSettingsMenu();window.LittleFarmWorld?.focusHouse();dockFarm.focus();
     });
     applyLanguage();
-    const guestHasSave=!!(localStorage.getItem(FARM_SAVE_KEY)||localStorage.getItem(FARM_BACKUP_KEY));
+    const guestHasSave=!!(FarmSaveStore.get(FARM_SAVE_KEY)||FarmSaveStore.get(FARM_BACKUP_KEY));
     if(!guestHasSave){farmState=normalizeFarmSave({});saveFarmState();}
     createBoard();updateFarmScreen();
     function showGuestGate(){
@@ -73,9 +74,18 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       gate.querySelector("h2").textContent=copy.title;gate.querySelector("p").textContent=copy.text;gate.querySelector(".guest-continue").textContent=copy.continue;gate.querySelector(".guest-new").textContent=copy.fresh;
       dock.inert=true;
       const closeGate=()=>{gate.remove();dock.inert=false;};
+      window.closeFarmGuestGate=closeGate;
       gate.querySelector(".guest-continue").addEventListener("click",closeGate);
-      gate.querySelector(".guest-new").addEventListener("click",()=>{localStorage.removeItem(FARM_SAVE_KEY);localStorage.removeItem(FARM_BACKUP_KEY);farmState=normalizeFarmSave({});selectedSeedCrop="carrot";window.LittleFarmWorld?.resetNewGame();saveFarmState();closeGate();});
+      gate.querySelector(".guest-new").addEventListener("click",()=>{FarmSaveStore.remove(FARM_SAVE_KEY);FarmSaveStore.remove(FARM_BACKUP_KEY);farmState=normalizeFarmSave({});selectedSeedCrop="carrot";window.LittleFarmWorld?.resetNewGame();saveFarmState();closeGate();});
       document.body.appendChild(gate);
     }
+    window.applyFarmAccountSave=(snapshot)=>{
+      farmState=normalizeFarmSave(snapshot.progress);
+      selectedSeedCrop=farmState.selectedCrop;
+      gameMode="cleanup";pendingPlant=null;pendingHarvest=null;pendingPlotClean=null;farmReward=null;
+      window.LittleFarmWorld.loadAccountWorld(snapshot.world?JSON.stringify(snapshot.world):null);
+      returnToFarm();
+      createBoard();updateFarmScreen();
+    };
     showGuestGate();
   

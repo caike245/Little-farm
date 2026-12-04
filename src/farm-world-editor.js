@@ -221,14 +221,14 @@
   const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
   let state = defaultState();
   try {
-    const rawWorld=localStorage.getItem(STORAGE_KEY);
+    const rawWorld=FarmSaveStore.get(STORAGE_KEY);
     if(rawWorld){
       const savedWorld=JSON.parse(rawWorld),normalized=validState(savedWorld,state.plantingPlots);
       if(normalized){
         state=normalized;
         // Persist normalized world data and migrate old debris positions to the Match-3 sprites.
         if(normalized.worldVersion!==savedWorld.worldVersion||normalized.cols!==savedWorld.cols||normalized.rows!==savedWorld.rows||JSON.stringify(normalized.tiles)!==JSON.stringify(savedWorld.tiles)||JSON.stringify(normalized.plantingPlots)!==JSON.stringify(savedWorld.plantingPlots)||JSON.stringify(normalized.objects)!==JSON.stringify(savedWorld.objects))
-          localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+          FarmSaveStore.set(STORAGE_KEY,JSON.stringify(state));
       }
     }
   } catch (_) {}
@@ -664,7 +664,7 @@
     statusTimer=setTimeout(() => { status.textContent='Alterações salvas neste aparelho'; },2200);
   }
   function save() {
-    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); say(editorText('saved')); }
+    try { FarmSaveStore.set(STORAGE_KEY,JSON.stringify(state)); say(editorText('saved')); }
     catch (_) { say('Não foi possível salvar no navegador'); }
   }
   function savePlantingPlotPositions() {
@@ -1451,5 +1451,17 @@
     screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
   });
-  window.LittleFarmWorld={reserveBed,focusHouse:resetCamera,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  function loadAccountWorld(raw){
+    if(!panel.hidden)setEditing(false);
+    land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);
+    ({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);
+    const defaultWorld=defaultState();
+    state=defaultWorld;
+    if(raw){
+      try{state=validState(JSON.parse(raw),defaultWorld.plantingPlots)||defaultWorld;}catch(_){}
+    }
+    selectedObjectId=null;hidePlacement();
+    syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();
+  }
+  window.LittleFarmWorld={loadAccountWorld,reserveBed,focusHouse:resetCamera,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

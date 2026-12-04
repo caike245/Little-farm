@@ -1,0 +1,13 @@
+.farm-account-settings { display:grid;gap:5px;padding:9px 10px;border:1px solid #d5b57a;border-radius:12px;background:#fff1ce;color:#5a3920 }
+.farm-account-settings[hidden], .farm-account-buttons [hidden] { display:none!important }
+.farm-account-status { margin:0;color:#634628;font-size:13px;line-height:1.3 }
+.farm-account-buttons { display:flex;gap:6px;flex-wrap:wrap }
+.farm-account-buttons button,.guest-card button.farm-account-google {
+  min-height:44px;padding:7px 10px;border:1px solid #5b7443;border-radius:9px;background:#ecf3d9;color:#344c24;
+  font:800 13px/1.2 system-ui,sans-serif;cursor:pointer
+}
+.farm-account-buttons button:disabled,.guest-card button.farm-account-google:disabled { opacity:.55;cursor:default }
+.farm-account-dialog { max-width:min(370px,calc(100% - 32px));max-height:90dvh;overflow:auto;padding:18px;border:2px solid #b99152;border-radius:15px;background:#fff0cc;color:#563720;box-shadow:0 8px 35px #14271699 }
+.farm-account-dialog::backdrop { background:#14271699 }
+.farm-account-dialog h2 { margin:0;font-size:22px;line-height:1.15 }
+.farm-account-dialog p { font-size:14px;line-height:1.4 }

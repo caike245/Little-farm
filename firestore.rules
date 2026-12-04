@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isGoogleOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function validSnapshot(data) {
+      let fields = ['version', 'revision', 'snapshot', 'updatedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.version is int && data.version == 1
+        && data.revision is int && data.revision > 0
+        && data.snapshot is string && data.snapshot.size() > 0
+        && data.snapshot.toUtf8().size() <= 900000
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+    match /farmSaves/{uid} {
+      allow get: if isGoogleOwner(uid);
+      allow create: if isGoogleOwner(uid) && validSnapshot(request.resource.data)
+        && request.resource.data.revision == 1;
+      allow update: if isGoogleOwner(uid) && validSnapshot(request.resource.data)
+        && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}
