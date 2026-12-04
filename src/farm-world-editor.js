@@ -502,45 +502,62 @@
   const landCopy=()=>LAND_COPY[language]||LAND_COPY["pt-BR"];
   const money=n=>new Intl.NumberFormat(language==="zh"?"zh-CN":language==="en"?"en":"pt-BR").format(n);
   const svgNS='http://www.w3.org/2000/svg';
-  const svgElement=(tag,attrs={})=>{
-    const element=document.createElementNS(svgNS,tag);
-    for(const [key,value] of Object.entries(attrs))element.setAttribute(key,value);
-    return element;
-  };
-  // A single opaque fog bank covers both purchasable land and the spaces between it.
-  const fog=svgElement('svg',{'aria-hidden':'true',preserveAspectRatio:'none'});
-  const fogPath=svgElement('path',{'fill-rule':'evenodd',class:'farm-fog-cover'});
-  const fogClouds=svgElement('path',{'fill-rule':'evenodd',fill:'url(#farmMistTexture)'});
-  const fogDefs=svgElement('defs');
-  const mist=svgElement('pattern',{id:'farmMistTexture',patternUnits:'userSpaceOnUse',width:8,height:6});
-  mist.append(svgElement('image',{href:'assets/farm-painted/exploration-mist.webp',width:8,height:6,preserveAspectRatio:'none'}));
-  const fringeGradient=svgElement('radialGradient',{id:'farmMistFringe'});
-  fringeGradient.append(svgElement('stop',{'stop-color':'#829b9c','stop-opacity':'.43'}),
-    svgElement('stop',{offset:'.55','stop-color':'#829b9c','stop-opacity':'.2'}),
-    svgElement('stop',{offset:'1','stop-color':'#829b9c','stop-opacity':'0'}));
-  const fogFringe=svgElement('g',{fill:'url(#farmMistFringe)'});
-  fogDefs.append(mist,fringeGradient);
-  fog.classList.add('farm-land-fog');fog.append(fogDefs,fogPath,fogClouds,fogFringe);cameraWorld.append(fog);
-  function paintFogFringe(){
+  // Rasterize the cover, texture and fringe together. Separately sampled SVG paths
+  // can shimmer against each other at the fractional scales used by the camera.
+  const fog=document.createElement('canvas');
+  fog.className='farm-land-fog';fog.setAttribute('aria-hidden','true');cameraWorld.append(fog);
+  const fogContext=fog.getContext('2d');
+  const mist=new Image();
+  mist.addEventListener('load',()=>{if(renderedLand===land)paintLandFog();});
+  mist.src='assets/farm-painted/exploration-mist.webp';
+  function paintLandFog(){
+    const {minX,maxX,minY,maxY}=land.view;
+    // Extend past the plotted offers so screen margins never reveal a hard fog edge.
+    const x=minX+originX-6,y=minY+originY-6,w=maxX-minX+12,h=maxY-minY+12;
+    Object.assign(fog.style,{left:x*100/COLS+'%',top:y*100/ROWS+'%',width:w*100/COLS+'%',height:h*100/ROWS+'%'});
+    if(!fogContext)return;
+    // A fixed, bounded resolution keeps pinch and pan out of the painting path.
+    const resolution=Math.min(64,2048/Math.max(w,h));
+    fog.width=Math.round(w*resolution);fog.height=Math.round(h*resolution);
+    const ctx=fogContext,sx=fog.width/w,sy=fog.height/h;
+    ctx.setTransform(sx,0,0,sy,0,0);
+    ctx.fillStyle='#263d47';ctx.fillRect(0,0,w,h);
+    if(mist.complete&&mist.naturalWidth){
+      const pattern=ctx.createPattern(mist,'repeat');
+      if(pattern){
+        pattern.setTransform(new DOMMatrix([8/mist.naturalWidth,0,0,6/mist.naturalHeight,originX-x,originY-y]));
+        ctx.fillStyle=pattern;ctx.fillRect(0,0,w,h);
+      }
+    }
     const frontier=new Map();
-    // Each shared edge occurs twice, so only the actual explored perimeter gets mist.
+    ctx.beginPath();
     for(const polygon of land.owned){
       polygon.forEach((a,i)=>{
         const b=polygon[(i+1)%polygon.length],key=[a.join(','),b.join(',')].sort().join(':');
         if(frontier.has(key))frontier.delete(key);else frontier.set(key,[a,b]);
+        if(i===0)ctx.moveTo(a[0]+originX-x,a[1]+originY-y);
+        else ctx.lineTo(a[0]+originX-x,a[1]+originY-y);
       });
+      ctx.closePath();
     }
-    const fringe=document.createDocumentFragment();
+    // Remove all explored land in one pass so adjacent purchased parcels leave no seams.
+    ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    const fringeGradient=ctx.createRadialGradient(0,0,0,0,0,1);
+    fringeGradient.addColorStop(0,'rgba(130,155,156,.43)');
+    fringeGradient.addColorStop(.55,'rgba(130,155,156,.2)');
+    fringeGradient.addColorStop(1,'rgba(130,155,156,0)');
+    // Create the gradient in the local unit-circle space for every rotated fringe ellipse.
     for(const [[ax,ay],[bx,by]] of frontier.values()){
       const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(len/.68));
-      const angle=Math.atan2(dy,dx)*180/Math.PI;
+      const angle=Math.atan2(dy,dx);
       for(let i=0;i<steps;i++){
-        const t=(i+.5)/steps,x=ax+dx*t+originX,y=ay+dy*t+originY;
-        const r=.23+FarmTerrainPainter.random(Math.round((x-originX)*8),Math.round((y-originY)*8),21)*.23;
-        fringe.append(svgElement('ellipse',{cx:x,cy:y,rx:Math.max(.29,len/steps*.77),ry:r,transform:`rotate(${angle} ${x} ${y})`}));
+        const t=(i+.5)/steps,px=ax+dx*t,py=ay+dy*t;
+        const r=.23+FarmTerrainPainter.random(Math.round(px*8),Math.round(py*8),21)*.23;
+        ctx.save();ctx.translate(px+originX-x,py+originY-y);ctx.rotate(angle);ctx.scale(Math.max(.29,len/steps*.77),r);
+        ctx.fillStyle=fringeGradient;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
       }
     }
-    fogFringe.replaceChildren(fringe);
   }
   const offerLayer=document.createElement('div');offerLayer.className='farm-land-offers';offerLayer.hidden=true;cameraWorld.append(offerLayer);
   const offerShapes=document.createElementNS(svgNS,'svg');
@@ -551,13 +568,7 @@
   function renderLandGeometry(){
     renderedLand=land;
     const view=land.view,viewWidth=view.maxX-view.minX,viewHeight=view.maxY-view.minY;
-    // Extend past the plotted offers so screen margins never reveal a hard fog edge.
-    const x=view.minX+originX-6,y=view.minY+originY-6,w=viewWidth+12,h=viewHeight+12;
-    fog.setAttribute('viewBox',[x,y,w,h].join(' '));
-    Object.assign(fog.style,{left:x*100/COLS+'%',top:y*100/ROWS+'%',width:w*100/COLS+'%',height:h*100/ROWS+'%'});
-    mist.setAttribute('x',originX);mist.setAttribute('y',originY);
-    const covered=`M${x} ${y}h${w}v${h}h-${w}Z`+land.owned.map(polyPath).join('');
-    fogPath.setAttribute('d',covered);fogClouds.setAttribute('d',covered);paintFogFringe();
+    paintLandFog();
     offerShapes.setAttribute('viewBox',[view.minX+originX,view.minY+originY,viewWidth,viewHeight].join(' '));
     Object.assign(offerShapes.style,{left:(view.minX+originX)*100/COLS+'%',top:(view.minY+originY)*100/ROWS+'%',
       width:viewWidth*100/COLS+'%',height:viewHeight*100/ROWS+'%'});

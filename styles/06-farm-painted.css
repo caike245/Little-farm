@@ -203,7 +203,6 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
 #farmScreen .farm-land-fog {
   position:absolute;z-index:58;pointer-events:none;
 }
-#farmScreen .farm-fog-cover { fill:#263d47 }
 #farmScreen .farm-land-offers {
   position:absolute;inset:0;z-index:59;pointer-events:none;
 }

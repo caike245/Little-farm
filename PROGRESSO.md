@@ -91,7 +91,7 @@ As gramas curta, campestre, com trevos e com flores, a terra, a trilha e a água
 
 ### Névoa de exploração e acabamento do chão
 
-Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontilhada nas áreas à venda. A névoa avança suavemente pela borda e recua ao comprar o lote, sem mudar o limite da câmera, o preço ou os terrenos salvos. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
+Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontilhada nas áreas à venda. A névoa é desenhada em uma camada única, estável no zoom e no arrasto, e recua ao comprar o lote sem mudar limites ou preços. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
 
 ### Curvas das trilhas e canteiros
 
@@ -111,7 +111,7 @@ Depois da limpeza inicial, segurar por cerca de meio segundo uma árvore, decora
 O tabuleiro mostra o clima no início da partida. Durante a colheita, gelo, poças, folhas ou terra seca entram como um tipo adicional de peça, conforme o clima, na geração e nas quedas. Ocupam uma casa própria, podem ser trocadas e somem em combinações de três iguais ou com poderes. Elas não contam para o objetivo de colheita. Moedas e pragas mantêm suas chances, e o sol mantém o tabuleiro original.
 
 ### Colher e vender em lote
-Com ao menos dois cultivos prontos, Colher tudo abre uma única partida. Cada espécie do lote aparece no mesmo tabuleiro e tem sua própria meta menor; o lote só é colhido após completar todas. Se o inventário lotar, sobras ficam para recolher sem repetir a partida. As colheitas começam com pelo menos três pragas e combinar três delas causa derrota. Vender tudo, no inventário, confirma os valores antes de vender sementes e produtos. A água congela com neve, baixa até secar no calor intenso, ganha correnteza no vento e gotas com ondulações na chuva. Não há saltos de peixe no gelo nem no leito seco.
+Com ao menos dois cultivos prontos, Colher tudo abre uma única partida. Cada espécie do lote aparece no mesmo tabuleiro e tem sua própria meta de cinco peças; cada variedade acrescenta cinco ao total, e o lote só é colhido após completar todas. Se o inventário lotar, sobras ficam para recolher sem repetir a partida. As colheitas começam com pelo menos três pragas e combinar três delas causa derrota. Vender tudo, no inventário, confirma os valores antes de vender sementes e produtos. A água congela com neve, baixa até secar no calor intenso, ganha correnteza no vento e gotas com ondulações na chuva. Não há saltos de peixe no gelo nem no leito seco.
 
 ### Ranking e visita
 No ranking, a aba Nível exibe o nível do jogador e o olho ao lado do nome abre a fazenda sincronizada em tela cheia. A câmera da visita tem arrasto e zoom; as plantações e os terrenos são exclusivamente visuais. O menu de Configurações mantém o editor sem o antigo bloco Fazenda ou o seletor regional.

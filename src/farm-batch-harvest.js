@@ -6,14 +6,19 @@ const FarmBatchHarvest=(()=>{
     zh:{title:"批量收获",goal:"所有作物的目标",done:"批量收获完成！",stored:"已将 {n} 件存入背包",left:"还有 {n} 件留在农场",zero:"天气毁掉了本次所有收成。",changed:"作物已变化，请返回农场重新开始。"}
   };
   const text=(key,language,values={})=>(copy[language]||copy["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>String(values[k]));
+  const PER_CROP_GOAL=5;
   function goals(entries){
     const unique=[...new Set(entries.filter(entry=>!entry.remaining).map(entry=>entry.crop))];
-    const amount=unique.length===1?6:unique.length<=4?4:3;
-    return Object.fromEntries(unique.map(id=>[id,amount]));
+    return Object.fromEntries(unique.map(id=>[id,PER_CROP_GOAL]));
   }
   const blank=targets=>Object.fromEntries(Object.keys(targets).map(id=>[id,0]));
   const remaining=(targets,progress,id)=>Math.max(0,(targets[id]||0)-(progress[id]||0));
-  const addMoves=targets=>Math.floor(Math.max(0,Object.keys(targets).length-5)*.7);
+  function addMoves(targets){
+    const kinds=Object.keys(targets).length;
+    // The largest boards need breathing room for the second match of each crop.
+    // Each extra variety still adds five required pieces and less than two moves.
+    return Math.floor(Math.max(0,kinds-5)*.7)+Math.max(0,kinds-10);
+  }
   function record(batch,id){
     if(!Object.hasOwn(batch.goals,id)||!remaining(batch.goals,batch.progress,id))return false;
     batch.progress[id]=(batch.progress[id]||0)+1;
