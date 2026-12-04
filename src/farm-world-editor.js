@@ -116,7 +116,7 @@
     };
   }
 
-  function validState(value) {
+  function validState(value,fallbackPositions=[]) {
     if(!value||!Array.isArray(value.tiles)||!Array.isArray(value.objects))return null;
     const sourceVersion=Number(value.worldVersion||1);
     const sourceCols=clamp(Math.floor(Number(value.cols)||(sourceVersion>=4?COLS:BASE_COLS)),BASE_COLS,BASE_COLS*47);
@@ -138,12 +138,14 @@
         const old=value.plantingPlots[i];return old&&Math.abs(old.x-x*BASE_COLS/sourceCols)<.01&&Math.abs(old.y-y)<.01;
       });
     const coordinateVersion=Number(value.plantingCoordinateVersion)===2?2:1;
-    const safePlantingPlots=Array.from({length:12},(_,index)=>{
-      if(isUntouchedGrid)return homePosition(defaultPlots[index]);
-      const storedPosition=value.plantingPlots?.[index],position=storedPosition||defaultPlots[index];
-      const rawX=Number.isFinite(Number(position.x))?Number(position.x):defaultPlots[index].x;
-      if(!storedPosition)return homePosition(defaultPlots[index]);
-      const rawY=Number.isFinite(Number(position.y))?Number(position.y):defaultPlots[index].y;
+    const positionCount=Math.max(defaultPlots.length,farmState.plots.length);
+    const safePlantingPlots=Array.from({length:positionCount},(_,index)=>{
+      const template=defaultPlots[index];
+      if(isUntouchedGrid&&template)return homePosition(template);
+      const stored=value.plantingPlots?.[index];
+      if(!stored||!Number.isFinite(Number(stored.x))||!Number.isFinite(Number(stored.y)))
+        return fallbackPositions[index]||(template?homePosition(template):null);
+      const rawX=Number(stored.x),rawY=Number(stored.y);
       if(coordinateVersion!==2)return homePosition({x:clamp(2+rawX*.96,0,100),y:clamp(32+rawY*.51,0,72)});
       return {x:clamp(rawX*widthScale+offsetX,0,100),y:clamp(rawY*heightScale+offsetY,0,100)};
     });
@@ -191,7 +193,7 @@
   try {
     const rawWorld=localStorage.getItem(STORAGE_KEY);
     if(rawWorld){
-      const savedWorld=JSON.parse(rawWorld),normalized=validState(savedWorld);
+      const savedWorld=JSON.parse(rawWorld),normalized=validState(savedWorld,state.plantingPlots);
       if(normalized){
         state=normalized;
         // Persist normalized world data and migrate old debris positions to the Match-3 sprites.
@@ -295,7 +297,7 @@
   function renderFarmHouse(){
     const level=farmState.houseLevel,anchor=homePosition({x:57,y:36.5});
     homeHouse.dataset.level=String(level);homeHouse.style.left=anchor.x+'%';homeHouse.style.top=anchor.y+'%';
-    homeHouse.style.width=(21+level*1.8)*BASE_COLS/COLS+'%';
+    homeHouse.style.width=(32+level*.7)*BASE_COLS/COLS+'%';
     homeHouse.setAttribute('aria-label',houseText('house')+' · '+houseStageName(level));homeHouse.title=homeHouse.getAttribute('aria-label');
     const src=houseStageSprite(level);
     if(homeHouseArt.getAttribute('src')!==src)homeHouseArt.src=src;
@@ -389,27 +391,42 @@
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
   const viewportSize=()=>({width:cameraViewport.clientWidth||screen.clientWidth||1,height:cameraViewport.clientHeight||screen.clientHeight||1});
-  const previewBounds=()=>previewAvailable()?land.view:{minX:-originX,minY:-originY,maxX:COLS-originX,maxY:ROWS-originY};
+  // The camera may peek a small fixed margin past the owned border for labels, never a whole locked parcel.
+  function borderPeek(width,height){
+    return previewAvailable()?{x:clamp(width*.10,28,44),y:clamp(height*.12,62,105)}:{x:0,y:0};
+  }
   const minZoom=()=>{
-    const {width,height}=viewportSize(),view=previewBounds();
-    const totalWidth=cameraWorld.offsetWidth*(view.maxX-view.minX)/COLS||width;
-    const totalHeight=cameraWorld.offsetHeight*(view.maxY-view.minY)/ROWS||height;
-    return Math.min(.45,width/totalWidth,height/totalHeight);
+    const {width,height}=viewportSize(),peek=borderPeek(width,height);
+    return Math.min(1,Math.max(.04,Math.min((width-2*peek.x)/(cameraWorld.offsetWidth||width),(height-2*peek.y)/(cameraWorld.offsetHeight||height))));
   };
   const cameraLimit=(position,viewport,start,end)=>{
     return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
   };
   const applyCamera=()=>{
-    const {width,height}=viewportSize(),view=previewBounds();
+    camera.zoom=clamp(camera.zoom,minZoom(),3);
+    const {width,height}=viewportSize(),peek=borderPeek(width,height);
     const unitX=cameraWorld.offsetWidth*camera.zoom/COLS,unitY=cameraWorld.offsetHeight*camera.zoom/ROWS;
-    camera.x=cameraLimit(camera.x,width,(view.minX+originX)*unitX,(view.maxX+originX)*unitX);
-    camera.y=cameraLimit(camera.y,height,(view.minY+originY)*unitY,(view.maxY+originY)*unitY);
+    if(!unitX||!unitY)return;
+    const restrict=()=>{
+      camera.x=cameraLimit(camera.x,width,-peek.x,COLS*unitX+peek.x);
+      camera.y=cameraLimit(camera.y,height,-peek.y,ROWS*unitY+peek.y);
+    };
+    restrict();
+    const focusX=(width/2-camera.x)/unitX-originX,focusY=(height/2-camera.y)/unitY-originY;
+    const [ownedX,ownedY]=FarmLandZones.closestOwned(land.owned,focusX,focusY);
+    if(Math.abs(ownedX-focusX)>.001||Math.abs(ownedY-focusY)>.001){
+      camera.x=width/2-(ownedX+originX)*unitX;
+      camera.y=height/2-(ownedY+originY)*unitY;
+      // A concave farm may leave black inside its enclosing rectangle. Keep the focus on a real parcel.
+      camera.x=clamp(camera.x,-COLS*unitX+width/2,width/2);
+      camera.y=clamp(camera.y,-ROWS*unitY+height/2,height/2);
+    }
     cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';
-    offerLabels.style.setProperty('--land-label-scale',String(Math.min(6,1/camera.zoom)));
+    offerLabels.style.setProperty('--land-label-scale',String(1/camera.zoom));
   };
   const resetCamera=()=>{
     const {width,height}=viewportSize(), showEdges=previewAvailable()&&landCount()===0;
-    const zoom=showEdges ? .72 : 1;
+    const zoom=showEdges ? minZoom() : 1;
     camera={zoom,
       x:width/2-(originX+BASE_COLS/2)*cameraWorld.offsetWidth/COLS*zoom,
       y:height/2-(originY+BASE_ROWS/2)*cameraWorld.offsetHeight/ROWS*zoom,panMode:false};
@@ -447,6 +464,41 @@
       else{plot.style.removeProperty('left');plot.style.removeProperty('top');}
     });
   }
+  function reserveBed(index){
+    if(!Number.isInteger(index)||index<0||farmState.clearedPlots[index])return false;
+    const unitX=world.offsetWidth/COLS,unitY=world.offsetHeight/ROWS;
+    if(!unitX||!unitY)return false;
+    const widthPx=Math.max(44,1.68*unitX),w=widthPx/unitX,h=Math.max(44,widthPx/1.12)/unitY;
+    const occupied=state.plantingPlots.flatMap((p,i)=>p&&farmState.clearedPlots[i]?[{x:p.x*COLS/100,y:p.y*ROWS/100,w,h}]:[]);
+    // The visible base of the house takes priority; don't put a new bed beneath it.
+    const home=homePosition({x:57,y:36.5}),cx=home.x*COLS/100,cy=home.y*ROWS/100;
+    const houseW=(32+farmState.houseLevel*.7)*BASE_COLS/100;
+    occupied.push({x:cx-houseW*.45,y:cy-.55,w:houseW*.9,h:.65});
+    const overlaps=(x,y,b)=>x<b.x+b.w-.045&&x+w>b.x+.045&&y<b.y+b.h-.045&&y+h>b.y+.045;
+    const allowed=(x,y)=>{
+      if(x<0||y<0||x+w>COLS||y+h>ROWS||occupied.some(b=>overlaps(x,y,b)))return false;
+      const samples=[[.05,.12],[.95,.12],[.05,.88],[.95,.88],[.5,.5]];
+      if(!samples.every(([dx,dy])=>isOwnedPoint(x+w*dx-originX,y+h*dy-originY)))return false;
+      const tile=state.tiles[Math.floor(y+h/2)*COLS+Math.floor(x+w/2)];
+      return tile==='soil'||tile?.startsWith('grass_');
+    };
+    const slot=state.plantingPlots[index];
+    let pick=null,best=Infinity;
+    if(slot){
+      const x=slot.x*COLS/100,y=slot.y*ROWS/100;if(allowed(x,y))pick={x,y};
+    }
+    if(!pick){
+      const anchor=state.plantingPlots.find((p,i)=>p&&farmState.clearedPlots[i])||homePosition({x:32,y:40});
+      const ax=anchor.x*COLS/100,ay=anchor.y*ROWS/100;
+      for(let y=.13;y+h<ROWS;y+=.32)for(let x=.13;x+w<COLS;x+=.26){
+        const distance=(x-ax)**2+(y-ay)**2;
+        if(distance>=best||!allowed(x,y))continue;
+        best=distance;pick={x,y};
+      }
+    }
+    if(!pick)return false;
+    state.plantingPlots[index]={x:pick.x*100/COLS,y:pick.y*100/ROWS};save();return true;
+  }
   function buyLand(id){
     if(!land.offers.has(id)||!previewAvailable()||farmState.coins<landPrice())return false;
     const price=landPrice(),plots=[...farmState.landPlots,id],newLand=FarmLandZones.layout(farmState.landSides,plots);
@@ -459,7 +511,7 @@
     }
     camera.x-=dx*cameraWorld.offsetWidth/oldCols*camera.zoom;
     camera.y-=dy*cameraWorld.offsetHeight/oldRows*camera.zoom;
-    state={...state,...target,tiles:expanded,plantingPlots:state.plantingPlots.map(remap),
+    state={...state,...target,tiles:expanded,plantingPlots:state.plantingPlots.map(p=>p?remap(p):null),
       objects:state.objects.map(o=>({...remap(o),w:o.w*oldCols/target.cols,h:o.h*oldRows/target.rows}))};
     ({cols:COLS,rows:ROWS,originX,originY}=target);
     farmState.fieldCrops=(farmState.fieldCrops||[]).map(remap);
@@ -936,7 +988,7 @@
   panel.querySelector('.world-editor-file-tools').addEventListener('click',event => {
     const action=event.target.closest('[data-action]')?.dataset.action; if(!action) return;
     if(action==='save') save();
-    if(action==='reset') { state=defaultState();selectedObjectId=null;redraw();savePlantingPlotPositions();save(); }
+    if(action==='reset') resetScenery();
     if(action==='export') {
       const blob=new Blob([JSON.stringify({format:'little-farm-world-v1',cols:COLS,rows:ROWS,...state},null,2)],{type:'application/json'});
       const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='little-farm-cenario.json';link.click();
@@ -949,7 +1001,7 @@
     const file=fileInput.files?.[0]; if(!file) return;
     try {
       const parsed=JSON.parse(await file.text());
-      const imported=validState(parsed);
+      const imported=validState(parsed,state.plantingPlots);
       if(!imported) throw new Error('invalid');
       state=imported;selectedObjectId=null;redraw();save();say('Cenário importado');
     } catch (_) { say('Arquivo de cenário inválido'); }
@@ -997,5 +1049,6 @@
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();refreshLandOffers();});
-  window.LittleFarmWorld={getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:()=>{state=defaultState();syncWorkspaceDimensions();redraw();savePlantingPlotPositions();save();},save};
+  function resetScenery(){const beds=state.plantingPlots;state=defaultState();state.plantingPlots=beds;selectedObjectId=null;redraw();savePlantingPlotPositions();save();}
+  window.LittleFarmWorld={reserveBed,getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

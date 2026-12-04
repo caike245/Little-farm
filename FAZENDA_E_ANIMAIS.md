@@ -5,7 +5,7 @@ A fazenda começa sem construções, cultivos ou animais. Galinheiro, curral, po
 
 ## Evolução e cultivo
 1. Limpar os materiais nas 10 fases iniciais. As fases 2, 5, 8 e 10 limpam os lotes reservados correspondentes.
-2. Após vencer a fase 10, liberar gratuitamente um canteiro limpo. A loja permite comprar em sequência até 11 canteiros adicionais por 100 moedas cada; cada canteiro comprado já fica limpo e pronto para plantio.
+2. Após vencer a fase 10, liberar gratuitamente um canteiro limpo. A loja permite comprar canteiros adicionais por 100 moedas cada, sem limite fixo e enquanto houver espaço em área comprada; cada canteiro comprado já fica limpo e pronto para plantio.
 3. Comprar sementes na loja e tocar em um canteiro vazio. Isso inicia uma missão Match-3 de plantio: combinar a semente da cultura escolhida, terra, água e esterco; enxada, minhocas e pedrinhas completam o conjunto de peças. A semente só é consumida quando a missão vence.
 4. Quando a planta amadurecer, tocar no canteiro inicia a missão de colheita com o produto-alvo, tesouras e bichos da fruta. Três bichos combinados encerram a partida, sem apagar o cultivo; um trio dourado da cultura dá 10 moedas.
 5. Frutas ficam no mesmo canteiro e voltam a crescer depois de colhidas. Legumes liberam o canteiro para outro plantio.

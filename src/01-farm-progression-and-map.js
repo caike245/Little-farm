@@ -16,7 +16,7 @@ function renderMissionDetails(){
         :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
       for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
     }
-    const FARM_SAVE_VERSION=13;
+    const FARM_SAVE_VERSION=14;
     const FARM_MAX_LAND_EXPANSIONS=12;
     const FARM_LAND_SIDES=["east","west","north","south"];
     function normalizeLandSides(saved){
@@ -55,8 +55,12 @@ function renderMissionDetails(){
       for(const key of debrisKinds)debrisRemaining[key]=Math.max(0,Math.floor(Number(debrisRemaining[key])||0));
       const xp=Math.max(0,Math.floor(Number(saved.xp)||0));
       const legacyPhase=Math.max(1,Math.floor(Number(saved.phase)||1));const phase=Math.min(CLEANUP_PHASES+1,legacyPhase);
-      const plots=Array.isArray(saved.plots)?saved.plots.slice(0,12):[];
-      while(plots.length<12)plots.push(null);
+      const sourcePlots=Array.isArray(saved.plots)?saved.plots:[],sourceBeds=Array.isArray(saved.clearedPlots)?saved.clearedPlots:[];
+      const hadLegacyAllBeds=previousSchema<9&&legacyPhase>10;
+      let last=Math.max(sourcePlots.length,sourceBeds.length)-1;
+      while(last>=0&&!sourceBeds[last]&&!CROP_BY_ID[sourcePlots[last]?.crop])last--;
+      const bedCount=Math.max(hadLegacyAllBeds?12:1,last+1);
+      const plots=Array.from({length:bedCount},(_,i)=>sourcePlots[i]||null);
       const storedSeeds=saved.seeds&&typeof saved.seeds==="object"?saved.seeds:{};
       const seeds=emptySeedInventory();
       for(const crop of CROP_CATALOG)seeds[crop.id]=Math.max(0,Math.floor(Number(storedSeeds[crop.id])||0));
@@ -76,8 +80,7 @@ function renderMissionDetails(){
         const pending=normalizePendingYield(entry,crop);if(pending)safe.pendingYield=pending;
         return [safe];
       }):[];
-      const hadLegacyAllBeds=previousSchema<9&&legacyPhase>10;
-      const clearedPlots=hadLegacyAllBeds?Array(12).fill(true):Array.isArray(saved.clearedPlots)?Array.from({length:12},(_,i)=>!!saved.clearedPlots[i]||!!safePlots[i]):Array.from({length:12},(_,i)=>(legacyPhase>10&&i===0)||!!safePlots[i]);
+      const clearedPlots=Array.from({length:bedCount},(_,i)=>(hadLegacyAllBeds&&i<12)||!!sourceBeds[i]||!!safePlots[i]);
       if(legacyPhase>10&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
       const selectedCrop=CROP_BY_ID[saved.selectedCrop]&&CROP_BY_ID[saved.selectedCrop].unlockLevel<=levelFromXp(xp)?saved.selectedCrop:"carrot";
       const landSides=normalizeLandSides(saved);

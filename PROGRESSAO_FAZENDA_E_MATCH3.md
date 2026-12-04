@@ -1,6 +1,6 @@
 # Progressão da fazenda e do Match-3 — especificação principal
 
-**Status:** o HTML implementa as 10 fases de limpeza, quatro lotes reservados, loja, missões Match-3 de plantio e colheita e um catálogo de 20 culturas. Após a fase 10, libera um canteiro gratuitamente; até 11 canteiros adicionais são comprados em sequência por 100 moedas cada e já ficam limpos. Plantio usa sementes, terra, água e esterco; enxada, minhocas e pedras também aparecem. Colheita usa a cultura-alvo e tesouras, com bichos que encerram a partida e peças douradas que recompensam com 10 moedas. Frutas voltam a crescer no mesmo canteiro. Construções e animais seguem como etapas futuras.
+**Status:** o HTML implementa as 10 fases de limpeza, quatro lotes reservados, loja, missões Match-3 de plantio e colheita e um catálogo de 20 culturas. Após a fase 10, libera um canteiro gratuitamente; canteiros adicionais são comprados enquanto houver espaço por 100 moedas cada e já ficam limpos. Plantio usa sementes, terra, água e esterco; enxada, minhocas e pedras também aparecem. Colheita usa a cultura-alvo e tesouras, com bichos que encerram a partida e peças douradas que recompensam com 10 moedas. Frutas voltam a crescer no mesmo canteiro. Construções e animais seguem como etapas futuras.
 
 ## Experiência desejada
 
@@ -23,8 +23,8 @@ O tabuleiro acompanha exatamente o que existe na fazenda. Ele começa com peças
 | Marco | Fazenda | Peças e objetivos no Match-3 | Ação/desbloqueio |
 |---|---|---|---|
 | A — Terreno tomado | Grama irregular coberta por pedra, galho, grama alta, garrafa vazia e lata velha; quatro lotes futuros sujos e identificados; nenhuma construção, plantio ou vida doméstica | Cinco peças de entulho raster. O objetivo de cada fase indica o material prioritário; nas fases mistas, qualquer entulho restante conta | Limpar o primeiro setor em 10 fases; as fases 2, 5, 8 e 10 limpam os lotes reservados |
-| B — Solo e ferramentas | Campo limpo após as 10 fases; um canteiro gratuito liberado, com até 11 adicionais compráveis | Terra, enxada, minhoca, pedrinha, água, esterco e semente formam a missão Match-3 de plantio | Liberar o primeiro canteiro ao vencer a fase 10; compras sequenciais na loja custam 100 moedas cada e já liberam canteiros limpos |
-| C — Mercado e plantio | Um canteiro limpo após a fase 10; até 11 adicionais ficam limpos ao serem comprados; nenhuma construção automática | Missão de plantio combina 6 sementes, 8 terras, 4 águas e 3 estercos; enxada, minhoca e pedrinha completam as peças | Comprar canteiros em ordem por 100 moedas cada; comprar a cultura desejada e vencer para consumir a semente e iniciar o crescimento |
+| B — Solo e ferramentas | Campo limpo após as 10 fases; um canteiro gratuito liberado, com adicionais compráveis enquanto houver espaço | Terra, enxada, minhoca, pedrinha, água, esterco e semente formam a missão Match-3 de plantio | Liberar o primeiro canteiro ao vencer a fase 10; compras sequenciais na loja custam 100 moedas cada e já liberam canteiros limpos |
+| C — Mercado e plantio | Um canteiro limpo após a fase 10; os adicionais são colocados em área liberada e ficam limpos ao serem comprados | Missão de plantio combina 6 sementes, 8 terras, 4 águas e 3 estercos; enxada, minhoca e pedrinha completam as peças | Comprar canteiros em ordem por 100 moedas cada; comprar a cultura desejada e vencer para consumir a semente e iniciar o crescimento |
 | D — Primeira colheita | Cultivos mostram broto, crescimento, planta pronta e contagem para nova produção nas frutas | Missão de colheita combina 12 peças do produto e tesouras; três bichos da fruta causam derrota; trio dourado concede 10 moedas | Colher frutas perenes sem remover a árvore; legumes liberam o canteiro |
 | E — Diversificação | 10 frutas e 10 legumes disponíveis por progressão de nível | O plantio e a colheita usam apenas a cultura escolhida para cada missão | Cenoura começa no nível 1; maçã é liberada no nível 6; demais sementes avançam do nível 2 ao 10 |
 | F — Animais | Primeiro abrigo é construído com moedas e materiais; animal só aparece depois de alojado | Ovos/leite/outros produtos entram como peças apenas enquanto o animal correspondente estiver na fazenda e houver produção disponível | Construir abrigo, adquirir/resgatar animal e iniciar produção |
@@ -46,7 +46,7 @@ Durante a limpeza, as famílias de entulho entram gradualmente no conjunto de pe
 ### Mercado, plantio e colheita
 
 - O saldo inicial é 0; cada fase de limpeza vencida concede 15 moedas.
-- Vencer a fase 10 libera o primeiro canteiro sem custo. A loja vende até 11 canteiros adicionais em ordem por 100 moedas cada; compras deixam o novo canteiro limpo. Canteiros legados que já estavam liberados permanecem sem custo.
+- Vencer a fase 10 libera o primeiro canteiro sem custo. A loja vende canteiros adicionais por 100 moedas cada, sem limite fixo; compras deixam o novo canteiro limpo. Canteiros legados que já estavam liberados permanecem sem custo.
 - O catálogo tem 10 frutas e 10 legumes. Cenoura é a única semente liberada no nível 1; maçã desbloqueia no nível 6. As demais culturas são liberadas entre os níveis 2 e 10.
 - Pacotes contêm 5 sementes de cenoura e 3 das demais culturas. Preços, tempo de crescimento e recompensa ficam no catálogo do HTML.
 - Plantar inicia missão específica para a cultura selecionada. A semente só é consumida ao vencer.

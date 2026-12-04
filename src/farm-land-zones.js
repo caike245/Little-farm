@@ -49,12 +49,23 @@ const FarmLandZones=(()=>{
         const nx=x+dx,ny=y+dy,next=key(nx,ny);
         if(ownedIds.has(next)||offers.has(next))continue;
         const seam=dx?edge(Math.max(nx,x),y,false,legacy)[2]:edge(x,Math.max(ny,y),true,legacy)[2];
-        offers.set(next,{id:next,side,polygon:outline(nx,ny,legacy),label:[seam[0]+dx*.31+(dy ? .45 : 0),seam[1]+dy*.43]});
+        offers.set(next,{id:next,side,polygon:outline(nx,ny,legacy),label:[seam[0]+(dy ? .45 : 0),seam[1]]});
       }
     }
     const {minX,maxX,minY,maxY}=bounds(owned);
     return {owned,offers,dimensions:{cols:maxX-minX,rows:maxY-minY,originX:-minX,originY:-minY},
       view:bounds([...owned,...Array.from(offers.values(),o=>o.polygon)])};
   }
-  return {layout,inside};
+  function closestOwned(polygons,x,y){
+    for(const poly of polygons)if(inside(poly,x,y))return [x,y];
+    let closest=[x,y],best=Infinity;
+    for(const poly of polygons)for(let i=0;i<poly.length;i++){
+      const [ax,ay]=poly[i],[bx,by]=poly[(i+1)%poly.length],dx=bx-ax,dy=by-ay;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+      const px=ax+t*dx,py=ay+t*dy,dist=(px-x)**2+(py-y)**2;
+      if(dist<best){best=dist;closest=[px,py];}
+    }
+    return closest;
+  }
+  return {layout,inside,closestOwned};
 })();

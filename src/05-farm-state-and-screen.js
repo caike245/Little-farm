@@ -18,7 +18,7 @@ function renderCleanupScene(){
       const readySites=FARM_FUTURE_SITES.filter(site=>farmState.phase>site.cleanAt).length;
       document.getElementById("farmZoneProgress").textContent=cleanup
         ?screenCopy.summary.replace("{clean}",readySites).replace("{phase}",Math.min(farmState.phase,CLEANUP_PHASES))
-        :(language==="en"?cleared+"/12 garden beds ready":language==="zh"?cleared+"/12 个菜床已准备":cleared+"/12 canteiros prontos");
+        :(language==="en"?cleared+(cleared===1?" garden bed ready":" garden beds ready"):language==="zh"?cleared+" 个菜床已准备":cleared+(cleared===1?" canteiro pronto":" canteiros prontos"));
       const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=cleanup;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;
       const startButton=document.getElementById("startGameButton");startButton.disabled=false;startButton.classList.remove("is-disabled");
       const invCount=document.getElementById("farmInventoryCount");

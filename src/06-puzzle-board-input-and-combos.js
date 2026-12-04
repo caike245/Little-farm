@@ -486,7 +486,7 @@ function randomInitialBoard(){
             const fieldCrop={id:pendingPlant.fieldId,x:pendingPlant.x,y:pendingPlant.y,crop:crop.id,plantedAt};
             if(crop.perennial)fieldCrop.fruitReadyAt=plantedAt+crop.growthMs*2;
             farmState.fieldCrops.push(fieldCrop);
-          }else if(Number.isInteger(pendingPlant.plotIndex)&&pendingPlant.plotIndex>=0&&pendingPlant.plotIndex<12){
+          }else if(Number.isInteger(pendingPlant.plotIndex)&&pendingPlant.plotIndex>=0&&pendingPlant.plotIndex<farmState.plots.length&&farmState.clearedPlots[pendingPlant.plotIndex]&&!farmState.plots[pendingPlant.plotIndex]){
             farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt};
           }else{farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
           if(won){

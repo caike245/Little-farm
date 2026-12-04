@@ -60,16 +60,15 @@ function startCurrentPhase(){
     };
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");
-      if(grid.children.length===12&&grid.querySelector(".plot-bed-art")){updatePlantingPlots();return;}
-      grid.replaceChildren();
-      farmState.plots.forEach((plot,index)=>{
+      while(grid.children.length>farmState.plots.length)grid.lastElementChild.remove();
+      for(let index=grid.children.length;index<farmState.plots.length;index++){
         const button=document.createElement("button");button.type="button";button.className="plant-plot";button.dataset.index=index;
         const bed=document.createElement("span"),icon=document.createElement("span");
         bed.className="plot-bed-art";bed.setAttribute("aria-hidden","true");
         icon.className="plot-crop-art";icon.setAttribute("aria-hidden","true");button.append(bed,icon);
         const label=document.createElement("span");label.className="plot-action";button.appendChild(label);
         button.addEventListener("click",()=>handlePlotTap(index));grid.appendChild(button);
-      });
+      }
       updatePlantingPlots();
       updateFreeFieldCrops();
     }

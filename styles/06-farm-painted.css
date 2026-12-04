@@ -245,3 +245,16 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
 }
 #farmLandDialog button[value="buy"] { border-color:#3a6632;background:#4c8036;color:#fff3d4 }
 #farmLandDialog button:disabled { opacity:.5;cursor:not-allowed }
+
+/* Land prices stay immediately outside the seam at any zoom. */
+#farmScreen .farm-land-price {
+  --offer-x:0px;--offer-y:0px;
+  transform:scale(var(--land-label-scale,1)) translate(var(--offer-x),var(--offer-y));
+}
+#farmScreen .farm-land-price[data-side="east"] { --offer-x:18px }
+#farmScreen .farm-land-price[data-side="west"] { --offer-x:-18px }
+#farmScreen .farm-land-price[data-side="north"] { --offer-y:-22px }
+#farmScreen .farm-land-price[data-side="south"] { --offer-y:22px }
+#seedShop .planting-bed-card .bed-space-message {
+  margin:5px 0 0;color:#813a24;font-weight:800;
+}
