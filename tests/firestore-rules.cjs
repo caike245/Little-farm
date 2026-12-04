@@ -1,6 +1,6 @@
 const fs=require('node:fs'),a=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,collection,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,Timestamp}=require('firebase/firestore');
+const {doc,collection,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,Timestamp,query,limit}=require('firebase/firestore');
 (async()=>{
 if(!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run this test against the Firestore emulator.');
 const env=await initializeTestEnvironment({projectId:'demo-little-farm',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -44,6 +44,30 @@ try{
    await assertFails(setDoc(doc(db,collection,id),{coins:100,xp:100,items:[]}));
   }
  }
+ const visit=(db,uid='alice')=>doc(db,'farmVisitDirectory',uid);
+ const scene=(db,uid='alice')=>doc(db,'farmVisitScenes',uid);
+ const ranking=(db,uid='alice')=>doc(db,'farmCasualRanks',uid);
+ const card={name:"Farm 0001",updatedAt:serverTimestamp()};
+ const map={scene:'{"v":1,"objects":[]}'};
+ const score={...card,coins:17,xp:50};
+ await assertSucceeds(setDoc(scene(own),map));
+ await assertFails(getDoc(scene(other)));
+ await assertSucceeds(setDoc(visit(own),card));
+ await assertSucceeds(setDoc(ranking(own),score));
+ await assertSucceeds(getDoc(scene(other)));
+ await assertSucceeds(getDocs(query(collection(other,'farmVisitDirectory'),limit(12))));
+ await assertSucceeds(getDocs(query(collection(other,'farmCasualRanks'),limit(50))));
+ await assertFails(getDocs(collection(other,'farmVisitDirectory')));
+ await assertFails(getDocs(query(collection(other,'farmCasualRanks'),limit(51))));
+ for(const target of [visit,scene,ranking]){
+  await assertFails(getDoc(target(guest)));
+  await assertFails(setDoc(target(other),target===visit?card:target===scene?map:score));
+ }
+ await assertFails(setDoc(visit(own),{...card,email:'private@example.invalid'}));
+ await assertFails(setDoc(scene(own),{...map,coins:2}));
+ await assertFails(setDoc(ranking(own),{...score,items:[]}));
+ await assertFails(setDoc(ranking(own),{...score,xp:-1}));
+ await assertFails(getDoc(ref(other)));
  console.log('Firestore emulator: Google and Facebook same-UID access, isolation, timestamps, revisions, UTF-8 size, no list/delete OK');
 }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exit(1)});

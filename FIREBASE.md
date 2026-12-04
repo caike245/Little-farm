@@ -30,3 +30,9 @@ A gravação usa transação e revisão crescente. As regras isolam dados por us
 ## Teste local das regras
 
 Com Java, `firebase-tools`, `firebase` e `@firebase/rules-unit-testing` disponíveis, execute `firebase emulators:exec --only firestore --project demo-little-farm "node tests/firestore-rules.cjs"`. O teste usa o emulador e não grava no projeto real.
+
+## Visitas e rankings casuais
+
+As visitas mostram uma cópia visual da última fazenda sincronizada e não entram no editor ou no save de quem visita. Contas em modo online participam do catálogo, sem opção de ocultar o cenário; antes do primeiro uso, o jogo avisa o que fica visível e permite continuar só como convidado. O catálogo usa apelidos automáticos, sem e-mail ou nome Google. O inventário e o save de jogo permanecem na coleção privada `farmSaves`. As listas de XP e moedas só carregam quando a aba Ranking é aberta, e o ranking é casual, sem premiação ou antitrapaça de servidor.
+
+Para ativar, primeiro publique as regras atualizadas de `farmVisitDirectory`, `farmVisitScenes` e `farmCasualRanks` no Firestore. As regras das coleções privadas continuam isolando por conta. Depois altere `visitsConfigured` em `src/farm-firebase.mjs` e incremente as duas versões de cache, como ao ativar um provedor. Não abra as regras existentes de `farmSaves` para permitir visitas.

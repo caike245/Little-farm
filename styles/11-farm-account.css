@@ -11,3 +11,17 @@
 .farm-account-dialog::backdrop { background:#14271699 }
 .farm-account-dialog h2 { margin:0;font-size:22px;line-height:1.15 }
 .farm-account-dialog p { font-size:14px;line-height:1.4 }
+.farm-visits-dialog { max-width:min(480px,calc(100% - 22px));width:100%;box-sizing:border-box }
+.farm-visits-dialog .farm-account-buttons { margin:8px 0 }
+.farm-visits-dialog .farm-visits-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px }
+.farm-visits-dialog .farm-visits-grid button,.farm-visits-button {
+  min-height:44px;border:1px solid #607849;border-radius:9px;padding:7px;background:#edf2d4;color:#344823;
+  font:800 13px/1.2 system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer
+}
+.farm-visits-label { display:grid;gap:4px;font-weight:800 }
+.farm-visits-label input { width:100%;min-height:44px;box-sizing:border-box;padding:7px;border:1px solid #a68054;border-radius:8px;font:inherit;color:inherit;background:#fff8e1 }
+.farm-visit-preview { width:100%;max-height:66dvh;object-fit:contain;border-radius:10px;background:#263d47;display:block }
+.farm-rank-rows { display:grid;gap:6px;padding-left:2.3em }
+.farm-rank-rows li { padding:7px 10px;background:#f9e5b8;border-radius:7px;min-height:1.4em }
+.farm-rank-rows li b { float:right;margin-left:6px }
+.farm-visits-dialog [aria-pressed="true"] { background:#557740;color:#fff }
