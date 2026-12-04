@@ -80,9 +80,7 @@ function pauseAudioForBackground(){
         if(chance<.22)return "soil";if(chance<.40)return "seed";if(chance<.55)return "water";if(chance<.68)return "manure";if(chance<.80)return "hoe";if(chance<.92)return "worm";return "pebble";
       }
       if(gameMode==="harvest"){
-        // Menos frutas no tabuleiro e mais itens utilitários para desacelerar combos fáceis.
-        // Fruta 44%, tesoura 20%, luvas 17%, embalagem 17%, moeda 1,5%, praga 0,5%.
-        if(chance<.44)return activeCropId;if(chance<.64)return "scissors";if(chance<.81)return "gloves";if(chance<.98)return "package";if(chance<.995)return "coin";return "bug";
+        return FarmMatchWeather.rollHarvest(chance,activeCropId,matchWeatherKind);
       }
       const pool=activeKinds.length?activeKinds:debrisKinds;return pool[Math.floor(Math.random()*pool.length)];
     };

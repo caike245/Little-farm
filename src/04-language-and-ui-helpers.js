@@ -1,6 +1,7 @@
 function tileSpriteUri(item){
       if(gameMode==="cleanup")return DEBRIS_SPRITES[item.type]||GAME_RASTER_SPRITES.cleanup.stone;
       if(gameMode==="plant")return item.type==="seed"?seedPacketSprite(activeCropId):farmRasterSprite(item.type);
+      const weatherArt=FarmMatchWeather.sprite(item.type);if(weatherArt)return weatherArt;
       if(EXTRA_SPRITES[item.type])return EXTRA_SPRITES[item.type];
       if(item.type==="goldenCrop")return cropRasterSprite(item.cropId||activeCropId,"produce",true);
       if(item.type===activeCropId)return cropRasterSprite(activeCropId,"produce",item.golden);
@@ -10,6 +11,7 @@ function tileSpriteUri(item){
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
       if(gameMode==="cleanup")return cleanupText("pieces")[type]||type;
       if(gameMode==="plant")return type==="seed"?gameText("seed")+" de "+cropName(activeCropId):GAME_COPY[language].typeNames[type]||type;
+      const weatherLabel=FarmMatchWeather.label(type,language);if(weatherLabel)return weatherLabel;
       if(type==="goldenCrop")return cropName(item.cropId||activeCropId)+" · "+gameText("goldReward");
       if(type==="gloves")return language==="en"?"Gardening gloves":language==="zh"?"园艺手套":"Luvas";
       if(type==="package")return language==="en"?"Clear produce bag":language==="zh"?"透明包装袋":"Embalagem";

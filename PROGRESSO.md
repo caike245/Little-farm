@@ -108,7 +108,7 @@ A cada três minutos há um sorteio estável por faixa de tempo UTC: neve 20% (v
 Depois da limpeza inicial, segurar por cerca de meio segundo uma árvore, decoração, casa ou canteiro abre o editor, sem executar o toque normal. Mover o dedo ou usar dois dedos cancela o atalho. O tutorial tem um treino com uma árvore que não altera o cenário real.
 
 ### Clima no Match‑3
-O tabuleiro indica o clima do início da partida. Na colheita, a neve deixa cubos de gelo (dois acertos), a chuva faz poças, a ventania espalha folhas e o calor cria placas de terra seca. Combinações e poderes atingem essas camadas sem bloquear a troca de peças; poças e folhas também saem com acertos vizinhos. O sol deixa o tabuleiro livre. Os efeitos não mudam a meta nem a regra de produção da fazenda.
+O tabuleiro mostra o clima no início da partida. Durante a colheita, gelo, poças, folhas ou terra seca entram como um tipo adicional de peça, conforme o clima, na geração e nas quedas. Ocupam uma casa própria, podem ser trocadas e somem em combinações de três iguais ou com poderes. Elas não contam para o objetivo de colheita. Moedas e pragas mantêm suas chances, e o sol mantém o tabuleiro original.
 
 ### Ranking e visita
 No ranking, a aba Nível exibe o nível do jogador e o olho ao lado do nome abre a fazenda sincronizada em tela cheia. A câmera da visita tem arrasto e zoom; as plantações e os terrenos são exclusivamente visuais. O menu de Configurações mantém o editor sem o antigo bloco Fazenda ou o seletor regional.

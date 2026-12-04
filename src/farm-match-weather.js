@@ -1,46 +1,31 @@
-/* Weather lives on cells underneath the matching engine. It cannot block moves or alter the goal. */
+/* Extra, independently matched types in the harvest draw. Sunshine leaves the normal draw intact. */
 const FarmMatchWeather=(()=>{
-  const rules=Object.freeze({
-    snow:Object.freeze({count:5,layers:2,near:false}),
-    rain:Object.freeze({count:6,layers:1,near:true}),
-    wind:Object.freeze({count:6,layers:1,near:true}),
-    heat:Object.freeze({count:5,layers:1,near:false})
-  });
+  const kinds=Object.freeze({snow:"weather-ice",rain:"weather-puddle",wind:"weather-leaves",heat:"weather-dry-soil"});
+  const sprites=Object.freeze(Object.fromEntries(Object.values(kinds).map(key=>[key,"assets/farm-weather/piece-"+key.slice(8)+".webp"])));
   const labels={
-    "pt-BR":{snow:["Neve","Gelo","Quebre o gelo com duas combinações ou poderes na própria célula."],rain:["Chuva","Poça","Seque as poças com combinações ou poderes sobre elas ou ao lado."],wind:["Ventania","Folhas","Espalhe as folhas combinando peças sobre elas ou ao lado."],heat:["Calor intenso","Terra seca","Quebre a terra seca com uma combinação ou poder na própria célula."],sun:["Sol","",""]},
-    en:{snow:["Snow","Ice","Break ice with two matches or powers on its cell."],rain:["Rain","Puddle","Dry puddles with a match or power on or next to them."],wind:["Gale","Leaves","Scatter leaves with a match or power on or next to them."],heat:["Extreme heat","Dry soil","Break dry soil with a match or power on its cell."],sun:["Clear","",""]},
-    zh:{snow:["下雪","冰块","在冰块所在格消除或使用道具两次即可破冰。"],rain:["下雨","水洼","在水洼格或相邻格消除，即可清除水洼。"],wind:["大风","树叶","在树叶格或相邻格消除，即可吹散树叶。"],heat:["酷热","干土","在干土所在格消除或使用道具，即可打碎干土。"],sun:["晴朗","",""]}
+    "pt-BR":{snow:["Neve","Gelo"],rain:["Chuva","Poça"],wind:["Ventania","Folhas"],heat:["Calor intenso","Terra seca"],sun:["Sol",""],tip:"Combine três peças iguais para removê-las. Peças do clima não contam como colheita."},
+    en:{snow:["Snow","Ice"],rain:["Rain","Puddle"],wind:["Gale","Leaves"],heat:["Extreme heat","Dry soil"],sun:["Clear",""],tip:"Match three identical pieces to remove them. Weather pieces do not count toward the harvest."},
+    zh:{snow:["下雪","冰块"],rain:["下雨","水洼"],wind:["大风","落叶"],heat:["酷热","干土"],sun:["晴朗",""],tip:"消除三个相同棋子即可移除。天气棋子不计入收获。" }
   };
-  const copy=(kind,lang)=> (labels[lang]||labels["pt-BR"])[kind]||(labels[lang]||labels["pt-BR"]).sun;
-  function create(kind,size,enabled,rng=Math.random){
-    const state={kind,cells:new Map()};
-    const rule=rules[kind];
-    if(!enabled||!rule)return state;
-    const spots=Array.from({length:size*size},(_,i)=>i);
-    for(let i=0;i<rule.count&&spots.length;i++){
-      const [cell]=spots.splice(Math.floor(rng()*spots.length),1);
-      state.cells.set(cell,rule.layers);
-    }
-    return state;
+  const lang=language=>labels[language]||labels["pt-BR"];
+  const info=(kind,language)=>lang(language)[kind]||lang(language).sun;
+  const piece=kind=>Object.hasOwn(kinds,kind)?kinds[kind]:null;
+  const sprite=type=>Object.hasOwn(sprites,type)?sprites[type]:null;
+  function label(type,language){
+    const kind=Object.keys(kinds).find(key=>kinds[key]===type);
+    return kind?info(kind,language)[1]:null;
   }
-  function hit(state,size,clear){
-    const rule=rules[state.kind],changed=[];
-    if(!rule||!state.cells.size)return changed;
-    const affected=new Set(clear);
-    if(rule.near)for(const i of clear){
-      const col=i%size,row=Math.floor(i/size);
-      if(col>0)affected.add(i-1);
-      if(col<size-1)affected.add(i+1);
-      if(row>0)affected.add(i-size);
-      if(row<size-1)affected.add(i+size);
-    }
-    for(const i of affected){
-      const old=state.cells.get(i);
-      if(!old)continue;
-      if(old===1)state.cells.delete(i);else state.cells.set(i,old-1);
-      changed.push(i);
-    }
-    return changed;
+  const weatherShare=.14,rareFrom=.98;
+  function rollHarvest(roll,crop,kind){
+    // Rare coins and pests retain their existing odds. Weather takes space from ordinary pieces.
+    if(roll>=rareFrom)return roll<.995?"coin":"bug";
+    const extra=piece(kind);
+    if(extra&&roll<weatherShare)return extra;
+    const ordinary=extra?(roll-weatherShare)*rareFrom/(rareFrom-weatherShare):roll;
+    if(ordinary<.44)return crop;
+    if(ordinary<.64)return "scissors";
+    if(ordinary<.81)return "gloves";
+    return "package";
   }
-  return Object.freeze({copy,create,hit});
+  return Object.freeze({piece,sprite,info,label,tip:language=>lang(language).tip,rollHarvest});
 })();

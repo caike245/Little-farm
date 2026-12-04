@@ -23,7 +23,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       for(let i=0;i<grid.length;i++){
         for(const j of [i+1,i+SIZE]){
           if(j>=grid.length||!adjacent(i,j))continue;
-          swapInGrid(i,j);const valid=findMatches().size>0;swapInGrid(i,j);
+          swapInGrid(i,j);const valid=playableMatch(findMatches());swapInGrid(i,j);
           if(valid){
             const cells=[boardEl.children[i],boardEl.children[j]];cells.forEach(cell=>{cell.classList.add("hint");setTimeout(()=>cell.classList.remove("hint"),1600);});
             setStatus("hintTry");return;

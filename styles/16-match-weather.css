@@ -18,7 +18,7 @@
 /* The right half of the harvest mission strip is free; never cover the quit button. */
 #puzzleScreen.mode-harvest .match-weather-badge { top:24.52%;right:7%;max-width:44% }
 #puzzleScreen .match-weather-badge b { overflow:hidden;text-overflow:ellipsis }
-#puzzleScreen :is(.match-weather-badge i,.match-weather-marker) {
+#puzzleScreen .match-weather-badge i {
   background:url("../assets/farm-weather/match-weather.webp") var(--match-frame,0%) 0 / 400% 100% no-repeat;
 }
 #puzzleScreen .match-weather-badge i { width:clamp(12px,4cqw,19px);aspect-ratio:1;flex:none }
@@ -26,17 +26,7 @@
   width:clamp(9px,3.5cqw,14px);border-radius:50%;
   background:radial-gradient(circle,#ffefb6 38%,#eaaa4b 68%,transparent 73%);
 }
-#puzzleScreen .match-weather-marker {
-  position:absolute;right:0;bottom:0;width:56%;aspect-ratio:1;z-index:2;pointer-events:none;
-  border-radius:23%;filter:drop-shadow(0 1px 1px #1c231972);
+/* These are ordinary moving tile faces, with enough room for the painted silhouette. */
+#puzzleScreen #board .tile[data-kind^="weather-"] .produce-icon {
+  width:84%!important;height:84%!important;filter:drop-shadow(0 1px 1px #302d2459);
 }
-#puzzleScreen .match-weather-marker[hidden] { display:none!important }
-#puzzleScreen .tile[data-weather-layers="1"] .match-weather-marker { opacity:.88 }
-#puzzleScreen[data-match-weather="snow"] .tile[data-weather-layers="2"] .match-weather-marker { width:65%;filter:drop-shadow(0 0 1px #d6f9ffc4) }
-#puzzleScreen[data-match-weather="snow"] .tile[data-weather-layers="1"] .match-weather-marker { width:51%;rotate:-11deg;opacity:.78 }
-#puzzleScreen .tile.weather-hit .match-weather-marker { animation:match-weather-break .32s ease-out both }
-@keyframes match-weather-break {
-  35% { transform:translate(-10%,-17%) scale(1.21);opacity:.9 }
-  100% { transform:translate(8%,-7%) scale(.66);opacity:0 }
-}
-@media(prefers-reduced-motion:reduce){ #puzzleScreen .tile.weather-hit .match-weather-marker { animation:none } }
