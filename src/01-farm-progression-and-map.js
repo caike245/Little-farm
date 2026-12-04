@@ -113,6 +113,7 @@ function renderMissionDetails(){
       const landSides=normalizeLandSides(saved);
       return {
         schemaVersion:FARM_SAVE_VERSION,
+        missions:FarmMissionState.normalize(saved.missions,saved),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
         houseLevel:Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0))),

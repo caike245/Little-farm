@@ -664,7 +664,13 @@
     statusTimer=setTimeout(() => { status.textContent='Alterações salvas neste aparelho'; },2200);
   }
   function save() {
-    try { FarmSaveStore.set(STORAGE_KEY,JSON.stringify(state)); say(editorText('saved')); }
+    try {
+      const raw=JSON.stringify(state);
+      const newEdit=screen.classList.contains('is-world-editing')&&!farmState.missions.totals.decorate&&FarmSaveStore.get(STORAGE_KEY)!==raw;
+      FarmSaveStore.set(STORAGE_KEY,raw);
+      if(newEdit){FarmMissionState.record("decorate");persistFarmState();}
+      say(editorText('saved'));
+    }
     catch (_) { say('Não foi possível salvar no navegador'); }
   }
   function savePlantingPlotPositions() {

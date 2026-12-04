@@ -385,7 +385,7 @@ function randomInitialBoard(){
       for(const group of groups){
          if(grid[group[0]].type==="goldenCrop"&&group.length>=3)rewards++;
       }
-      if(rewards){farmState.coins+=rewards*10;grantFarmXp(rewards*4);showGoldenCoinPopup();document.getElementById("gameCoinCount").textContent=farmState.coins;}
+      if(rewards){addFarmMissionCoins(rewards*10);grantFarmXp(rewards*4);showGoldenCoinPopup();document.getElementById("gameCoinCount").textContent=farmState.coins;}
     }
     async function resolveBoard(firstMatches,preferred,cancelled=()=>quitRun){
       let matchMap=firstMatches, preferredCell=preferred, loops=0;
@@ -409,7 +409,7 @@ function randomInitialBoard(){
         const boardButtons=[...boardEl.children];
         for(const i of clearSet){
           const item=grid[i],before=collected;
-          if(gameMode==="harvest"&&item.type==="coin"){farmState.coins+=1;document.getElementById("gameCoinCount").textContent=farmState.coins;}
+          if(gameMode==="harvest"&&item.type==="coin"){addFarmMissionCoins(1);document.getElementById("gameCoinCount").textContent=farmState.coins;}
           if(gameMode==="cleanup"){
             const relevant=pendingPlotClean!==null?true:(activePhase<=5?item.type===activeTarget:true);
             if(relevant){collected++;if(pendingPlotClean===null){farmState.debrisRemaining[item.type]=Math.max(0,(farmState.debrisRemaining[item.type]||0)-1);farmState.phaseProgress=Math.min(farmState.phaseGoal,(Number(farmState.phaseProgress)||0)+1);}}
@@ -475,9 +475,10 @@ function randomInitialBoard(){
       finished=true;resultWon=won;resultFirstWin=false;const completedPhase=activePhase;overlay.classList.add("show");
       let rewardCoins=0,rewardXp=0,harvestedCount=0,resultTitle="",resultText="";
       if(won&&gameMode==="cleanup"){
-        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;farmState.coins+=rewardCoins;grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
+        FarmMissionState.record("match");
+        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
         else{
-          rewardCoins=8;rewardXp=35;farmState.coins+=rewardCoins;grantFarmXp(rewardXp);
+          rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);
           farmState.phase=Math.min(CLEANUP_PHASES+1,farmState.phase+1);
           farmState.phaseProgress=0;
           if(farmState.phase>CLEANUP_PHASES&&!farmState.clearedPlots.some(Boolean))farmState.clearedPlots[0]=true;
@@ -498,6 +499,7 @@ function randomInitialBoard(){
             farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt};
           }else{farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
           if(won){
+          FarmMissionState.record("match");FarmMissionState.record("plant");
           rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].plantWinTitle;resultText=GAME_COPY[language].plantWinText.replace("{crop}",cropName(crop.id));
           }
@@ -510,7 +512,7 @@ function randomInitialBoard(){
         if(target&&inventoryFree()>0){
           const quantity=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
           const harvest=storeHarvest(target,crop,quantity);
-          harvestedCount=harvest.count;rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+          harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;
           const message=harvest.left?houseText("left",{count:harvest.left})
             :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));

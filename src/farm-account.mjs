@@ -124,6 +124,13 @@ const cached=uid=>{
 };
 const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
 function canPlay(){return !!active&&online()&&!reconnect&&api?.user()?.uid===active.uid;}
+window.LittleFarmCanPlay=canPlay;
+function maybeStartFarmTutorial(){
+  if(canPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
+    initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}
+  });
+}
+window.addEventListener("littlefarm-missions-ready",maybeStartFarmTutorial);
 function updateGate(){
   if(canPlay()){if(loginGate.open)loginGate.close();return;}
   if(!loginGate.open)loginGate.showModal();
@@ -315,6 +322,10 @@ async function attach(user){
       }else snapshot=fallback();
       dirty=true;
     }
+    if(!remote&&!local?.progress?.missions?.tutorial){
+      const progress=snapshot.progress;
+      snapshot={...snapshot,progress:{...progress,missions:{...FarmMissionState.normalize(progress.missions,progress),tutorial:"pending"}}};
+    }
     const now=Date.now(),account={uid,user,revision,dirty,syncedSnapshot:null,
       firstDirtyAt:dirty?now:null,lastDirtyAt:dirty?now:null,retryAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
@@ -324,6 +335,7 @@ async function attach(user){
     active=account;paused=false;reconnect=false;visitUi.refresh();
     if(!dirty)void visitUi.publish(uid);
     setStatus(dirty?"pending":"saved");
+    maybeStartFarmTutorial();
     if(dirty)queue();
   }catch(error){setStatus(error?.code==="bad-save"?"badSave":"local");}
   finally{if(op===epoch){attaching=false;update();}}
@@ -420,6 +432,7 @@ async function leave(){
 }
 function signedOut(){
   ++epoch;clearSyncTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
+  window.closeFarmMissions?.();
   if(active){
     active=null;visitUi.refresh();
     hydrate(null,fallback());
@@ -454,13 +467,14 @@ async function retryGate(){
     if(result===false||!online()){setStatus(online()?"failed":"offline");return;}
     reconnect=false;account.retryAt=0;
     setStatus(account.dirty?(paused?"conflictPending":"pending"):"saved");
+    maybeStartFarmTutorial();
     if(account.dirty&&!paused)queue();
   }catch(_){if(active===account&&op===epoch)setStatus(online()?"failed":"offline");}
   finally{if(active===account&&op===epoch){resuming=false;update();}}
 }
 window.addEventListener("offline",()=>{
   clearSyncTimer();++epoch;attaching=false;resuming=false;reconnect=!!active;
-  choice?.("cancel");visitUi.refresh();setStatus("offline");
+  choice?.("cancel");window.closeFarmMissions?.();visitUi.refresh();setStatus("offline");
 });
 window.addEventListener("online",()=>{
   update();

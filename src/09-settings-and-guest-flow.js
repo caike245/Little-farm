@@ -43,7 +43,8 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     let previousBrowse;
     function updateDockSelection(){
       const selected=panels.find(([,panel])=>panel.classList.contains("show"));
-      const active=selected?.[2]||dockFarm;
+      const active=document.querySelector("#farmMissionsDialog[open]")?document.getElementById("farmMissionsButton"):selected?.[2]||dockFarm;
+      farmSettingsButton.setAttribute("aria-pressed",String(active===farmSettingsButton));
       for(const item of dock.querySelectorAll("button")){
         item.classList.toggle("is-current",item===active);
         item.setAttribute("aria-pressed",String(item===active));
@@ -56,6 +57,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     const dockObserver=new MutationObserver(updateDockSelection);
     for(const panel of [puzzleScreen,...panels.map(([,panel])=>panel)])
       dockObserver.observe(panel,{attributes:true,attributeFilter:["class"]});
+    window.addEventListener("littlefarm-missions-visibility",updateDockSelection);
     updateDockSelection();
     dockFarm.addEventListener("click",()=>{
       if(!puzzleScreen.classList.contains("screen-hidden"))return;

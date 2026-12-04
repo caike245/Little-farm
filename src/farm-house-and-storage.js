@@ -38,6 +38,7 @@ function storeHarvest(target,crop,quantity){
   if(count<=0)return {count:0,left:quantity};
   const left=quantity-count,plant=target.list[target.index];
   farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;
+  FarmMissionState.record("harvest",count,crop.id);
   if(left>0)plant.pendingYield=left;
   else if(crop.perennial){
     const now=Date.now();

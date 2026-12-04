@@ -1,0 +1,58 @@
+/* Same painted frame as the ranking and shop; no independent theme. */
+.farm-missions-dialog { width:min(410px,calc(100% - 26px)) }
+.farm-missions-panel { padding:13px }
+.farm-missions-panel [hidden] { display:none!important }
+.farm-missions-panel .seed-shop-head { margin-bottom:9px }
+.farm-missions-panel .seed-shop-head h2 { font-size:clamp(21px,6.7vw,27px) }
+.farm-missions-panel .farm-missions-tabs { margin-bottom:9px }
+.farm-missions-notice { padding:7px 9px;margin:0 0 8px;border:1px solid #8d9c57;border-radius:8px;background:#f1f2cb;color:#45552f;font-size:12px;font-weight:750 }
+.farm-missions-notice:empty { display:none }
+.farm-missions-summary { display:grid;gap:3px;margin-bottom:8px;font-size:12px;line-height:1.35 }
+.farm-missions-summary span { font-weight:700 }
+.farm-missions-summary strong { font-weight:850;color:#80532c }
+.farm-missions-empty { padding:8px 2px;font-size:14px }
+.farm-mission-list { display:grid;gap:8px;margin:0;padding:0;list-style:none }
+.farm-mission-card { display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px 9px;border:1px solid #cb9c60;border-radius:12px;padding:8px 9px;background:linear-gradient(#fff8df,#efd39d);box-shadow:0 1px 1px #78462340 }
+.farm-mission-card[data-state="ready"] { border-color:#7d9a51;background:linear-gradient(#fff7db,#e7e4a9) }
+.farm-mission-card[data-state="claimed"] { border-color:#b7a582;background:linear-gradient(#f4e9cc,#e0c99d) }
+.farm-mission-art { display:grid;place-items:center;align-self:start;inline-size:38px;block-size:38px;border:1px solid #dcba80;border-radius:10px;background:#fff1c9 }
+.farm-mission-art .farm-ui-sprite { inline-size:28px;block-size:28px }
+.farm-mission-summary { min-width:0;align-self:center }
+.farm-mission-summary h3 { margin:0;font-size:14px;font-weight:900;line-height:1.16;overflow-wrap:anywhere }
+.farm-mission-description { margin:3px 0 0;color:#614524;font-size:11px;line-height:1.3 }
+.farm-mission-progress { grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;color:#604321;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums }
+.farm-mission-progress progress { appearance:none;width:100%;height:8px;overflow:hidden;border:1px solid #aa7e4d;border-radius:9px;background:#e3c793;accent-color:#6c983c }
+.farm-mission-progress progress::-webkit-progress-bar { background:#e3c793 }
+.farm-mission-progress progress::-webkit-progress-value { background:linear-gradient(#9cc45b,#5d8f3d) }
+.farm-mission-progress progress::-moz-progress-bar { background:linear-gradient(#9cc45b,#5d8f3d) }
+.farm-mission-footer { grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px }
+.farm-mission-reward { display:flex;flex-wrap:wrap;gap:5px;font-size:11px;font-variant-numeric:tabular-nums;font-weight:850 }
+.farm-mission-reward span,.farm-mission-claimed { display:inline-flex;align-items:center;gap:2px }
+.farm-mission-reward span { padding:2px 4px;border:1px solid #cfa865;border-radius:7px;background:#fff3cb }
+.farm-mission-reward img,.farm-mission-claimed img { inline-size:15px;block-size:15px }
+.farm-mission-claimed { color:#39572a;font-size:11px;font-weight:850 }
+.farm-mission-waiting { color:#624729;font-size:11px;font-weight:800 }
+.farm-mission-claim.seed-buy { min-height:44px;min-width:79px;padding:4px 9px;cursor:pointer }
+.farm-missions-panel button:focus-visible { outline:2px solid #125044;outline-offset:2px }
+
+.farm-tutorial { display:grid;gap:9px;font-size:13px;line-height:1.36 }
+.farm-tutorial-intro { margin:0;color:#624729 }
+.farm-tutorial-progress { margin:0;color:#76532d;font-size:12px;font-weight:850 }
+.farm-tutorial-step { display:grid;gap:8px;padding:10px;border:1px solid #cb9c60;border-radius:12px;background:linear-gradient(#fff8df,#efd39d);box-shadow:0 1px 1px #78462340 }
+.farm-tutorial-step-head { display:flex;align-items:center;gap:8px }
+.farm-tutorial-step-head h3 { margin:0;font-size:16px;line-height:1.2 }
+.farm-tutorial-icon { width:34px;height:34px;flex:none;object-fit:contain }
+.farm-tutorial-lines { display:grid;gap:5px;margin:0;padding-inline-start:20px }
+.farm-tutorial-lines li::marker { font-weight:800;color:#75542a }
+.farm-tutorial-tip { margin:0;padding:6px 8px;border:1px solid #d1ac6d;border-radius:8px;background:#fff3cc;color:#654920;font-size:12px }
+.farm-tutorial-actions { display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;padding-bottom:3px }
+.farm-tutorial-actions button { min-height:44px;padding:6px 9px;border:1px solid #c08c4b;border-radius:10px;background:linear-gradient(#fff4d4,#e2c17e);color:#654522;font:850 13px system-ui;box-shadow:0 2px #9e7040;cursor:pointer }
+.farm-tutorial-actions button:disabled { opacity:.63;cursor:default }
+.farm-tutorial-actions .farm-tutorial-next { flex:1;border-color:#e7f5a2;background:linear-gradient(#82a944,#4a7434);color:#fff8d9;box-shadow:inset 0 0 0 1px #d2f58e,0 2px #315d2b }
+.farm-tutorial-actions .farm-tutorial-skip { flex:0 0 100%;border-color:#bb955e;background:#f6e3b7;color:#654522;box-shadow:none;text-decoration:underline;text-underline-offset:2px }
+@media(max-width:355px){
+  .farm-missions-panel { padding:10px }
+  .farm-mission-card { grid-template-columns:32px minmax(0,1fr);padding:7px;gap:6px 7px }
+  .farm-mission-art { inline-size:32px;block-size:32px }
+  .farm-mission-art .farm-ui-sprite { inline-size:24px;block-size:24px }
+}

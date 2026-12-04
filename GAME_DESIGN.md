@@ -37,3 +37,11 @@ Manter três músicas ambiente originais, escolhidas aleatoriamente sem repetir 
 
 ## Entrada e fluidez
 Arrastar peças vizinhas ou tocar em duas peças. Durante o arraste, destacar apenas os quatro destinos ortogonais válidos; ao soltar para uma direção, tentar a troca naquela direção. Troca inválida volta com animação clara. Resolução usa gravidade por coluna, reaproveita elementos e não aceita nova entrada até terminar a cascata.
+
+## Missões e tutorial
+
+A engrenagem da fazenda fica no topo, à direita das moedas. O menu inferior abre Missões com três abas: Diárias, Da conta e Tutorial. Novas contas veem o tutorial de seis passos, podem pulá-lo (ou voltar a ele depois) e não precisam mudar o nome.
+
+As diárias viram à meia-noite UTC. Sorteio por conta e data: durante a limpeza, ganhar moedas e vencer partidas; depois, ganhar moedas, colher e entregar produtos adequados ao nível do jogador. As entregas usam a quantidade indicada de produtos, não sementes. O progresso de colheita conta itens efetivamente guardados, e o de moedas conta ganhos do jogo e vendas, não recompensas de outras missões. Marcos permanentes recompensam a limpeza, partidas, sementes, plantio, colheita, nível, edição, expansão e reformas.
+
+Moedas, XP, entregas e resgates ficam no mesmo save privado das outras ações. Não há coleção, consulta nem cron extra no Firebase, e as telas só consultam o estado carregado.

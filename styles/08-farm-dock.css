@@ -14,9 +14,9 @@ body {
   box-shadow:inset 0 1px #fae7b326,0 3px #0b1814b0,0 6px 13px #10191362;
 }
 #farmScreen .farm-profile {
-  display:grid;grid-template-columns:40px minmax(41px,.8fr) minmax(52px,1.3fr) max-content;
+  display:grid;grid-template-columns:40px minmax(30px,.8fr) minmax(52px,1.3fr) minmax(24px,max-content) 44px;
   align-items:center;gap:7px;inset:var(--profile-top) 8px auto;
-  height:47px;padding:2px 8px;border-radius:13px;pointer-events:none;
+  height:49px;padding:2px 5px 2px 8px;border-radius:13px;pointer-events:none;
 }
 #farmScreen #farmPlayerName {
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -87,7 +87,14 @@ body #farmDock .dock-tab .dock-icon {
   filter:drop-shadow(0 1px 2px #101c13a0);pointer-events:none;
 }
 body #farmDock .dock-tab span { align-self:center;max-width:100%;text-align:center }
-body #farmDock #farmSettingsLabel { font-size:clamp(7.5px,2.36cqw,10px) }
+#farmScreen .farm-profile #farmProfileSettingsButton {
+  width:44px;height:44px;display:grid;place-items:center;pointer-events:auto;position:relative;
+  padding:0;border:1px solid #b39a63;border-radius:11px;color:#fff0c7;
+  background:linear-gradient(#4f6141,#2f4735);box-shadow:inset 0 1px #ffedba32;cursor:pointer;
+}
+#farmScreen #farmProfileSettingsButton .farm-ui-sprite { width:26px;height:26px;pointer-events:none }
+#farmScreen #farmProfileSettingsButton:focus-visible { outline:2px solid var(--nav-gold);outline-offset:1px }
+#farmScreen #farmProfileSettingsButton[aria-pressed="true"] { background:linear-gradient(#697e48,#476343);border-color:#f0cf8c }
 body #farmDock #farmInventoryCount {
   position:absolute;top:4px;right:max(2px,calc(50% - 23px));
   display:grid;place-items:center;padding:0 3px;min-width:17px;height:17px;
@@ -95,7 +102,7 @@ body #farmDock #farmInventoryCount {
   font:800 9px/1 system-ui,sans-serif;box-shadow:0 1px 2px #291d18;pointer-events:none;
 }
 body #farmDock[inert] { pointer-events:none }
-body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmSettingsButton::after {
+body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmProfileSettingsButton::after {
   content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;
   background:#e8c17a;box-shadow:0 0 0 2px #324833;
 }

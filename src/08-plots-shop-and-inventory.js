@@ -17,7 +17,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const crop=CROP_BY_ID[cropId],count=Math.min(requested,farmState.seeds[cropId]||0);
       if(!crop||!Number.isInteger(count)||count<=0)return;
       farmState.seeds[cropId]-=count;
-      farmState.coins+=count*seedResalePrice(crop);saveFarmState();updateSeedShop();
+      addFarmMissionCoins(count*seedResalePrice(crop));saveFarmState();updateSeedShop();
     }
     function seedResalePrice(crop){return Math.max(1,Math.floor(crop.price/(SEED_PACKS[crop.id]*2)));}
     function renderSeedResale(catalog,copy){
@@ -73,7 +73,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       renderSeedResale(catalog,copy);
     }
     function sellProduce(cropId,requested){
-      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+farmQuantity(earned)+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());}
+      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;addFarmMissionCoins(earned);saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+farmQuantity(earned)+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());}
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
     function closeOtherMenus(exceptId){
@@ -177,7 +177,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(!totals){selectedInventoryUnits.clear();renderInventory();return;}
       if(!totals.count)return;
       for(const {inventory,id,count} of totals.quantities.values())inventory[id]-=count;
-      farmState.coins+=totals.coins;
+      addFarmMissionCoins(totals.coins);
       saveFarmState();
       finishInventorySelection(inventoryText("sellDone",{count:farmQuantity(totals.count),coins:farmQuantity(totals.coins)}));
     }
@@ -359,7 +359,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(shopBrowseOnly())return;
       const crop=CROP_BY_ID[cropId];if(!crop||levelFromXp(farmState.xp)<crop.unlockLevel||farmState.coins<crop.price)return;
       if(inventoryFree()<SEED_PACKS[cropId]){showFarmToast(houseText("full"));return;}
-      farmState.coins-=crop.price;farmState.seeds[cropId]=(farmState.seeds[cropId]||0)+SEED_PACKS[cropId];
+      farmState.coins-=crop.price;farmState.seeds[cropId]=(farmState.seeds[cropId]||0)+SEED_PACKS[cropId];FarmMissionState.record("seed");
       selectedSeedCrop=cropId;farmState.selectedCrop=cropId;saveFarmState();updateSeedShop();playTone(587.33,.14,.06,"triangle");
     }
     function selectSeedCrop(cropId){
@@ -436,7 +436,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("closeResult").addEventListener("click",()=>overlay.classList.remove("show"));
     const musicToggle=document.getElementById("musicToggle"),soundToggle=document.getElementById("soundToggle");
     const volumeDown=document.getElementById("volumeDown"),volumeUp=document.getElementById("volumeUp"),volumeValue=document.getElementById("volumeValue"),languageSelect=document.getElementById("languageSelect");
-    const settingsButton=document.getElementById("settingsButton"),farmSettingsButton=document.getElementById("farmSettingsButton"),settingsOverlay=document.getElementById("settingsOverlay"),closeSettings=document.getElementById("closeSettings");
+    const settingsButton=document.getElementById("settingsButton"),farmSettingsButton=document.getElementById("farmProfileSettingsButton"),settingsOverlay=document.getElementById("settingsOverlay"),closeSettings=document.getElementById("closeSettings");
     musicToggle.addEventListener("click",()=>{
       musicEnabled=!musicEnabled;
       musicToggle.setAttribute("aria-pressed",String(musicEnabled));
