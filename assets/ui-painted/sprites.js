@@ -147,6 +147,17 @@ const farmSpriteData = (() => {
     shine('M24 15v24','#713f3b',1,2)+shine('M13 25q2-6 6-7','#ffd2ab',.8,1.5)+
     ellipse(17.5,28,2.7,2.8,'#753f3c')+ellipse(31,23,2.5,2.5,'#753f3c')+
     ellipse(31,33,3.6,3.2,'#753f3c');
+  badges.line = path('blue','M2 24 14 13v5h20v-5l12 11-12 11v-5H14v5Z','#3e5662',2.4)
+    +shine('M9 23l5-5v3h21','#d4f4ef',.85,2);
+  badges.bomb = ellipse(25,28,15,15,'wood','#533734',1,2)
+    +path('gold','M22 14v-3h9v4Z','#5d4333',1.2)
+    +shine('M28 11q2-6 7-6','#d39a60',1,2)+sparkle(37,7,5)
+    +shine('M16 26q2-7 7-8','#ffe5a3',.65,2.5);
+  badges.rainbow = path('violet','M24 3 42 13v21L24 46 6 34V13Z','#5c4e69',2)
+    +path('blue','M24 3v21L6 13Z','#7d6894',1)+path('berry','M42 13 24 24V3Z','#7d6894',1)
+    +path('sage','M6 34 24 24v22Z','#7d6894',1)+path('gold','M24 24 42 34 24 46Z','#7d6894',1)+sparkle(23,22,7);
+  badges.combo = path('gold','M27 2 9 27h13l-4 19 21-27H25Z','#925b33',2.2)
+    +shine('M25 7 15 23h9','#fff4b3',.96,2);
   return Object.freeze(Object.fromEntries(Object.entries(badges).map(([id,icon]) => [
     id,'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs>'+defs+'</defs>'+icon+'</svg>')
   ])));

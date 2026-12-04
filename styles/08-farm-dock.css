@@ -99,14 +99,12 @@ body:has(#farmScreen.is-wild:not(.screen-hidden)) #farmActionsButton::after {
   content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;
   background:#e8c17a;box-shadow:0 0 0 2px #324833;
 }
-/* Reserve the dock area for both Match-3 controls and all menu sheets. */
-body #puzzleScreen.app.puzzle-screen { height:calc(100dvh - var(--dock-reserve))!important }
-body :is(.seed-shop-overlay,#settingsOverlay,#overlay) {
+/* Match-3 uses its own controls; reserve room for the dock only on the farm. */
+body:has(#puzzleScreen:not(.screen-hidden)) #farmDock { display:none }
+body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay,#settingsOverlay) {
   padding-bottom:calc(var(--dock-reserve) + 8px);
 }
-body .seed-shop-overlay .seed-shop-card,
-body #settingsOverlay .settings-card,
-body #overlay .result-card {
+body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay .seed-shop-card,#settingsOverlay .settings-card) {
   max-height:calc(100dvh - var(--dock-reserve) - 21px);
 }
 #farmLandDialog::backdrop {

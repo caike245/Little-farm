@@ -65,8 +65,14 @@ A casa começa em ruínas e muda de sprite a cada uma das dez reformas, comprada
 
 A barra do topo reúne nome do jogador convidado, nível, XP e moedas. O menu inferior tem Fazenda, Inventário, Loja, Ranking desativado e Configurações. O menu Fazenda dá acesso às ações da partida, edição do cenário e reenquadramento da casa. A câmera começa mais próxima da casa e mantém os limites do terreno adquirido; arrastar a casa no editor salva a nova posição e não altera o nível de reforma. Na fazenda, os cultivos usam sprites dedicados de plantação e a grama tem um tile pintado de tom mais natural; o Match‑3 conserva suas peças.
 
-A estrela dourada identifica o nível no topo. O menu inferior continua visível na fazenda, nas janelas e no Match‑3, e destaca o atalho da janela aberta. Durante uma partida, a loja fica em modo de consulta para não alterar os itens usados pelo desafio.
+A estrela dourada identifica o nível no topo. O menu inferior aparece na fazenda e nos menus dela, destacando o atalho ativo. O Match‑3 usa apenas os próprios controles.
 
 ### Inventário em grade e iconografia da interface
 
 O inventário mostra um quadrado por unidade, com arte da semente ou colheita, espaços livres e uma prévia dos bloqueados até a próxima reforma da casa. Tocar num item abre sua ficha com uso, estoque e, conforme o tipo, tempo de cultivo ou preço de venda. A grade usa páginas de até 20 espaços, sem mudar a economia, o salvamento ou a capacidade. Os menus, estados e o nível usam uma família de sprites de interface dedicada.
+
+### Áreas ocupadas no editor
+
+O editor marca a base de cada construção, decoração ou canteiro. Ao arrastar ou escolher onde colocar uma peça, mostra a prévia verde se couber e vermelha se o espaço estiver ocupado ou fora do terreno liberado. Movimento inválido mantém a posição anterior. Compra de canteiro, redimensionamento e duplicação também respeitam os espaços ocupados. O solo continua sendo uma camada independente para pintar grama, trilhas e água.
+
+Os detalhes de grama, trevo e flores têm sprites pintados transparentes. No Match‑3 e na loja, os indicadores de missão, peças especiais e moedas usam a mesma família de arte.

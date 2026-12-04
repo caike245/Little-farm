@@ -129,3 +129,14 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 #farmScreen .farm-land-price .farm-ui-sprite { width:16px;height:16px }
 #worldEditorPanel .farm-ui-sprite { width:15px;height:15px }
 #worldEditorPanel :is(.world-editor-tab,.world-editor-action) .farm-ui-sprite { margin-inline-end:3px }
+
+/* Illustrated indicators replace device-dependent glyph sprites. */
+.inline-ui-sprite { width:1.22em;height:1.22em;margin-inline:2px }
+#puzzleScreen .special-badge img { width:13px;height:13px }
+#puzzleScreen .tile.line-v .special-badge img { transform:rotate(90deg) }
+#puzzleScreen #nextUnlockIcon img { width:18px;height:18px }
+#puzzleScreen .mission-detail.is-harvest:not([hidden]) span {
+  display:flex;align-items:center;justify-content:center;gap:2px;min-width:0
+}
+#puzzleScreen .mission-detail.is-harvest img { width:clamp(16px,5vw,24px);height:clamp(16px,5vw,24px);object-fit:contain }
+#puzzleScreen .mission-detail.is-plant .mission-check { width:3.6cqw;height:3.6cqw;object-fit:contain }

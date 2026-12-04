@@ -7,14 +7,20 @@ function renderMissionDetails(){
           const chip=document.createElement("span"), image=document.createElement("img");
           chip.dataset.kind=kind; image.src=tileSpriteUri({type:kind}); image.alt=tileLabel(kind);
           const count=missionProgress[kind]||0;
-          chip.append(image,count>=need?"✓":count+"/"+need); detail.append(chip);
+          chip.append(image);if(count>=need)chip.insertAdjacentHTML("beforeend",farmSprite("check","mission-check"));else chip.append(count+"/"+need);detail.append(chip);
         }
         return;
       }
-      const items=gameMode==="plant"
-        ?[[GAME_COPY[language].seedDetail,missionProgress.seed||0,PLANT_RECIPE.seed],[GAME_COPY[language].soilDetail,missionProgress.soil||0,PLANT_RECIPE.soil],[GAME_COPY[language].waterDetail,missionProgress.water||0,PLANT_RECIPE.water],[GAME_COPY[language].manureDetail,missionProgress.manure||0,PLANT_RECIPE.manure]]
-        :[[cropName(activeCropId),Math.min(collected,HARVEST_GOAL),HARVEST_GOAL],[GAME_COPY[language].scissors,"✂",""],[GAME_COPY[language].dangerDetail,"🐞",""],["★ +10", "", ""]];
-      for(const [label,value,total] of items){const chip=document.createElement("span");chip.textContent=total===""?label+(value?" "+value:""):label+" "+value+"/"+total;detail.appendChild(chip);}
+      const chips=[
+        {text:Math.min(collected,HARVEST_GOAL)+"/"+HARVEST_GOAL,label:cropName(activeCropId),src:cropRasterSprite(activeCropId)},
+        {label:GAME_COPY[language].scissors,src:farmRasterSprite("scissors")},
+        {label:GAME_COPY[language].dangerDetail,src:farmRasterSprite("bug")},
+        {text:"+10",label:gameText("goldReward"),src:farmSpriteData.star}
+      ];
+      for(const {text,label,src} of chips){
+        const chip=document.createElement("span"),image=document.createElement("img");
+        image.src=src;image.alt=label;chip.title=label;chip.append(image,text||"");detail.append(chip);
+      }
     }
     const FARM_SAVE_VERSION=14;
     const FARM_MAX_LAND_EXPANSIONS=12;
@@ -131,7 +137,7 @@ function renderMissionDetails(){
         levelLabel.closest(".player-badge,.farm-profile")?.setAttribute("aria-label", MOBILE_COPY[language].level + " " + level + " · " + progressText);
       }
       const next=LEVEL_REWARDS.find(reward=>reward.level>level),icon=document.getElementById("nextUnlockIcon"),label=document.getElementById("nextUnlockLabel");
-      if(icon)icon.textContent=next?next.icon:"🔒";
+      if(icon)icon.innerHTML=farmSprite(next?.id||"lock");
       if(label)label.textContent=next?copy.next+" · "+copy[next.id]:copy.chapter;
     }
     function showLevelUp(level,reward){

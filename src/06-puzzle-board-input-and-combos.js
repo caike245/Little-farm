@@ -98,7 +98,7 @@ function randomInitialBoard(){
         let badge=face.querySelector(".special-badge");
         if(item.special&&!badge){badge=document.createElement("span");badge.className="special-badge";badge.setAttribute("aria-hidden","true");face.appendChild(badge);}
         if(!item.special&&badge)badge.remove();
-        if(badge)badge.textContent=item.special==="rainbow"?"✦":item.special==="bomb"?"✹":"↔";
+        if(item.special&&badge&&badge.dataset.mark!==item.special){badge.dataset.mark=item.special;badge.innerHTML=farmSprite(item.special.startsWith("line")?"line":item.special);}
         const arrow=cell.querySelector(".drag-arrow");if(arrow)arrow.textContent="";
         cell.style.transition="";cell.style.transform="";cell.style.opacity="";
         face.style.transition="";face.style.transform="";face.style.opacity="";
@@ -515,7 +515,14 @@ function randomInitialBoard(){
       }
       farmReward=won?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
       const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won;
-      rewardEl.textContent=won?(rewardCoins?"+ "+rewardCoins+" 🪙 · + "+rewardXp+" XP":"+ "+rewardXp+" XP"):"";
+      rewardEl.replaceChildren();
+      if(won){
+        if(rewardCoins){
+          const coins=document.createElement("span");coins.innerHTML=farmSprite("coin","farm-ui-sprite inline-ui-sprite");
+          coins.append(" + "+farmQuantity(rewardCoins));coins.setAttribute("aria-label",(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins+": "+rewardCoins);rewardEl.append(coins);
+        }
+        const xp=document.createElement("span");xp.textContent="+ "+farmQuantity(rewardXp)+" XP";rewardEl.append(xp);
+      }
       document.getElementById("resultArt").innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
       document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
       document.getElementById("resultText").textContent=resultText||cleanupText(won?"winText":"loseText");

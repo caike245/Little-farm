@@ -73,7 +73,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       renderSeedResale(catalog,copy);
     }
     function sellProduce(cropId,requested){
-      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+earned+" 🪙");}
+      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!crop||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;farmState.coins+=earned;saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+farmQuantity(earned)+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());}
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
     function closeOtherMenus(exceptId){
@@ -257,13 +257,16 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         const details=document.createElement("div"),title=document.createElement("h3"),info=document.createElement("p"),actions=document.createElement("div");
         title.textContent=cropName(crop.id);
         const yieldLabel=language==="en"?"per harvest":language==="zh"?"每次收获":"por colheita",unitLabel=language==="en"?"each":language==="zh"?"每个":"cada unidade";
-        info.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):(crop.category==="fruit"?gameText("perennial"):gameText("vegetable"))+" · "+crop.minHarvest+"–"+crop.maxHarvest+" "+yieldLabel+" · "+crop.salePrice+" 🪙/"+unitLabel+(owned?" · "+owned+" "+MOBILE_COPY[language].seeds.toLowerCase():"");
+        info.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):(crop.category==="fruit"?gameText("perennial"):gameText("vegetable"))+" · "+crop.minHarvest+"–"+crop.maxHarvest+" "+yieldLabel+" · "+crop.salePrice+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase()+"/"+unitLabel+(owned?" · "+owned+" "+MOBILE_COPY[language].seeds.toLowerCase():"");
         actions.className="seed-card-actions";
-        const select=document.createElement("button");select.type="button";select.className="seed-select";select.textContent=selected?gameText("selected")+" ✓":gameText("select");select.disabled=locked||owned<1;
+        const select=document.createElement("button");select.type="button";select.className="seed-select";select.textContent=selected?gameText("selected"):gameText("select");if(selected)select.insertAdjacentHTML("beforeend",farmSprite("check","farm-ui-sprite inline-ui-sprite"));select.disabled=locked||owned<1;
         select.addEventListener("click",()=>selectSeedCrop(crop.id));
-        const buy=document.createElement("button");buy.type="button";buy.className="seed-buy";const packLabel=language==="en"?"Buy "+SEED_PACKS[crop.id]+" seed"+(SEED_PACKS[crop.id]===1?"":"s"):language==="zh"?"购买 "+SEED_PACKS[crop.id]+" 颗种子":"Comprar "+SEED_PACKS[crop.id]+" semente"+(SEED_PACKS[crop.id]===1?"":"s");buy.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):packLabel+" · "+crop.price+" 🪙";buy.disabled=locked||farmState.coins<crop.price;
+        const buy=document.createElement("button");buy.type="button";buy.className="seed-buy";const packLabel=language==="en"?"Buy "+SEED_PACKS[crop.id]+" seed"+(SEED_PACKS[crop.id]===1?"":"s"):language==="zh"?"购买 "+SEED_PACKS[crop.id]+" 颗种子":"Comprar "+SEED_PACKS[crop.id]+" semente"+(SEED_PACKS[crop.id]===1?"":"s");buy.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):packLabel+" · "+farmQuantity(crop.price);buy.disabled=locked||farmState.coins<crop.price;
         if(!locked&&inventoryFree()<SEED_PACKS[crop.id]){
           buy.disabled=true;buy.textContent=houseText("full");buy.title=houseText("full");
+        }else if(!locked){
+          buy.insertAdjacentHTML("beforeend",farmSprite("coin","farm-ui-sprite inline-ui-sprite"));
+          buy.setAttribute("aria-label",buy.textContent+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());
         }
         buy.addEventListener("click",()=>buySeeds(crop.id));
         actions.append(buy);details.append(title,info,actions);card.append(art,details);catalog.appendChild(card);

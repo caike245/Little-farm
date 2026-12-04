@@ -258,3 +258,33 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
 #seedShop .planting-bed-card .bed-space-message {
   margin:5px 0 0;color:#813a24;font-weight:800;
 }
+
+/* The marked footprint is the playable ground a sprite takes, not its transparent canvas. */
+#farmScreen .farm-footprints,#farmScreen .farm-placement {
+  position:absolute;inset:0;pointer-events:none;z-index:66;
+}
+#farmScreen .farm-placement { z-index:67;--fit-ink:#bdef9a;--fit-shadow:#184b32;--fit-wash:#47ae6673 }
+#farmScreen .farm-placement.is-blocked { --fit-ink:#ffe0af;--fit-shadow:#742f27;--fit-wash:#c8414788 }
+#farmScreen :is(.farm-footprints,.farm-placement,.farm-placement-ghost)[hidden] { display:none!important }
+#farmScreen .farm-footprints i,#farmScreen .farm-placement-marker,#farmScreen .farm-placement-ghost {
+  position:absolute;display:block;box-sizing:border-box;
+}
+#farmScreen .farm-footprints i {
+  border:1px dashed #fff0b7cc;border-radius:4px;background:#37291921;
+}
+#farmScreen .farm-placement-ghost {
+  object-fit:contain;opacity:.73;
+  filter:drop-shadow(0 1px 2px var(--fit-shadow));
+}
+#farmScreen .farm-placement-marker {
+  z-index:1;border:2px solid var(--fit-ink);border-radius:5px;background:var(--fit-wash);
+  box-shadow:0 0 0 1px var(--fit-shadow),inset 0 0 0 1px var(--fit-shadow);
+}
+#farmScreen .farm-placement.is-blocked .farm-placement-marker {
+  background:repeating-linear-gradient(135deg,#c8414795 0 4px,#732c2b75 4px 8px);
+}
+#farmScreen .farm-placement-marker::after {
+  content:attr(data-label);position:absolute;left:50%;bottom:calc(100% + 4px);translate:-50% 0;
+  min-width:max-content;padding:4px 6px;border:1px solid var(--fit-ink);border-radius:6px;
+  color:#fff8df;background:var(--fit-shadow);font:800 10px/1 system-ui,sans-serif;
+}

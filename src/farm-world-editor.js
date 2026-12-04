@@ -57,6 +57,10 @@
     const painted=paintedSources[item.id];
     if(painted)item.src=`assets/farm-painted/${painted}`;
   });
+  const detailGroundArt={grass_a:'grass-a',grass_b:'grass-b',grass_clover:'clover',grass_flower:'flower'};
+  for(const item of details){
+    if(detailGroundArt[item.id])item.src=`assets/farm-painted/detail-${detailGroundArt[item.id]}.svg`;
+  }
   const pathTileIds=new Set(['path_vertical','path_horizontal','path_cross']);
   const terrainTileIds=new Set(terrain.map(item=>item.id));
   const cropAssetIds=new Set([
@@ -100,8 +104,8 @@
       {id:'forest-shrub-n',asset:'flower_bush',x:22,y:1,w:15,h:12,z:3},
       {id:'forest-shrub-s',asset:'flower_bush',x:63,y:85,w:14,h:11,z:3},
       {id:'forest-stump',asset:'stump',x:16,y:56,w:10,h:8,z:4},
-      {id:'wild-bush-right',asset:'flower_bush',x:79,y:20,w:18,h:15,z:5},
-      {id:'wild-bush-left',asset:'flower_bush',x:1,y:77,w:18,h:14,z:5},
+      {id:'wild-bush-right',asset:'flower_bush',x:79,y:26,w:18,h:15,z:5},
+      {id:'wild-bush-left',asset:'flower_bush',x:25,y:80,w:18,h:14,z:5},
       {id:'debris-stone',asset:'stone',debris:'stone',cleanupAt:14,x:18,y:24,w:9,h:8,z:7},
       {id:'debris-branch',asset:'branch',debris:'branch',cleanupAt:28,x:45,y:18,w:15,h:8,z:7},
       {id:'debris-grass',asset:'grass',debris:'grass',cleanupAt:42,x:76,y:31,w:11,h:10,z:7},
@@ -150,7 +154,7 @@
       if(coordinateVersion!==2)return homePosition({x:clamp(2+rawX*.96,0,100),y:clamp(32+rawY*.51,0,72)});
       return {x:clamp(rawX*widthScale+offsetX,0,100),y:clamp(rawY*heightScale+offsetY,0,100)};
     });
-    const safeObjects=[];
+    const safeObjects=[],seenIds=new Set();
     value.objects.forEach((o,i)=>{
       if(!o)return;
       const debris=cleanupKinds.has(o.debris)?o.debris:null;
@@ -159,16 +163,20 @@
       const rawX=Number.isFinite(Number(o.x))?Number(o.x):0,rawY=Number.isFinite(Number(o.y))?Number(o.y):0;
       const rawW=Number.isFinite(Number(o.w))?Number(o.w):3,rawH=Number.isFinite(Number(o.h))?Number(o.h):3;
       const x=rawX*widthScale+offsetX,y=rawY*heightScale+offsetY,w=clamp(rawW*widthScale,3*BASE_COLS/COLS,55*BASE_COLS/COLS),h=clamp(rawH*heightScale,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS);
-      if(terrainTileIds.has(asset)){
+      if(terrainTileIds.has(asset)&&!(o.groundProp&&detailGroundArt[asset])){
         const col=Math.min(COLS-1,Math.floor(clamp(x+w/2,0,99)*COLS/100)),row=Math.min(ROWS-1,Math.floor(clamp(y+h/2,0,99)*ROWS/100));
         safeTiles[row*COLS+col]=asset;return;
       }
       if(!catalog.has(asset))return;
       if(asset==='farmhouse'&&(o.id==='world-house'||o.stage==='cleared'))return;
+      let id=String(o.id||('world-'+i));
+      while(seenIds.has(id))id+='-'+i;
+      seenIds.add(id);
       safeObjects.push({
-        id:String(o.id||('world-'+i)),asset,
+        id,asset,
         x:clamp(x,0,Math.max(0,100-w)),y:clamp(y,0,Math.max(0,100-h)),
         w,h,z:clamp(Number(o.z)||1,1,99),
+        ...(detailGroundArt[asset]&&o.groundProp?{groundProp:true}:{}),
         stage:o.stage==='cleared'?'cleared':'always',debris,
         cleanupAt:debris?clamp(Number.isFinite(Number(o.cleanupAt))?Number(o.cleanupAt):DEBRIS_CLEANUP_AT[debris],10,100):null
       });
@@ -315,27 +323,141 @@
     if(homeHouseArt.getAttribute('src')!==src)homeHouseArt.src=src;
   }
   window.renderFarmHouse=renderFarmHouse;
-  function moveHouse(point){
-    const half=houseWidth()*BASE_COLS/COLS*.32;
-    const x=clamp(point.x,half,100-half),y=clamp(point.y,4,100);
-    const groundY=y-.6;
-    if(![-half,0,half].every(dx=>isOwnedPercent(x+dx,groundY)))return false;
-    state.houseAnchor={x,y};renderFarmHouse();return true;
+  const placementLayer=document.createElement('div');
+  placementLayer.className='farm-placement';placementLayer.setAttribute('aria-hidden','true');placementLayer.hidden=true;
+  const footprintLayer=document.createElement('div');
+  footprintLayer.className='farm-footprints';footprintLayer.setAttribute('aria-hidden','true');footprintLayer.hidden=true;
+  const ghost=document.createElement('img');ghost.alt='';ghost.className='farm-placement-ghost';
+  const marker=document.createElement('span');marker.className='farm-placement-marker';
+  placementLayer.append(ghost,marker);cameraWorld.append(footprintLayer,placementLayer);
+  const FIT_COPY={
+    'pt-BR':{guide:'A área verde indica que cabe. A vermelha está bloqueada.',fits:'Cabe aqui',busy:'Espaço ocupado',land:'Fora do terreno liberado',water:'Canteiro precisa de terra ou grama'},
+    en:{guide:'Green means it fits. Red means the spot is blocked.',fits:'Fits here',busy:'Space occupied',land:'Outside unlocked land',water:'Garden beds need soil or grass'},
+    zh:{guide:'绿色表示可放置，红色表示不可放置。',fits:'可放在这里',busy:'空间已占用',land:'超出已解锁土地',water:'菜床需要泥土或草地'}
+  };
+  const fitText=key=>(FIT_COPY[language]||FIT_COPY['pt-BR'])[key];
+  const mapBox=(x,y,w,h)=>({x,y,w,h});
+  const overlaps=(a,b)=>a.x<b.x+b.w-.001&&a.x+a.w>b.x+.001&&a.y<b.y+b.h-.001&&a.y+a.h>b.y+.001;
+  const objectBox=o=>{
+    const flat=!buildings.some(item=>item.id===o.asset)||['bridge','pond','well'].includes(o.asset);
+    const inset=flat?.04:.09,top=flat?.09:.35;
+    return mapBox(o.x+o.w*inset,o.y+o.h*top,o.w*(1-2*inset),o.h*(.98-top));
+  };
+  function houseBox(anchor){
+    // Reserve the future home's base so upgrades cannot create a collision.
+    const w=(48+FARM_HOUSE_MAX)*BASE_COLS/COLS*.76,h=6.1*BASE_ROWS/ROWS;
+    return mapBox(anchor.x-w/2,anchor.y-h,w,h);
   }
+  function bedDimensions(){
+    const width=world.offsetWidth,height=world.offsetHeight;
+    const widthPx=Math.max(44,1.68*width/COLS);
+    return {w:width?widthPx/width*100:28*BASE_COLS/COLS,h:height?Math.max(44,widthPx/1.12)/height*100:15*BASE_ROWS/ROWS};
+  }
+  const bedBox=(p,size=bedDimensions())=>mapBox(p.x,p.y,size.w,size.h);
+  function occupiesGround(object) {
+    return !object.debris||farmState.phase<=CLEANUP_PHASES&&cleanupMissionProgressPercent()<Number(object.cleanupAt||DEBRIS_CLEANUP_AT[object.debris]||100);
+  }
+  function occupiedBoxes(scene=state){
+    const size=bedDimensions();
+    return [
+      {id:'house',box:houseBox(scene.houseAnchor)},
+      ...scene.plantingPlots.flatMap((p,i)=>p&&farmState.clearedPlots[i]?[{id:'bed:'+i,box:bedBox(p,size)}]:[]),
+      ...scene.objects.filter(occupiesGround).map(o=>({id:'object:'+o.id,box:objectBox(o)})),
+      ...(farmState.fieldCrops||[]).map(c=>{
+        const w=4.8*BASE_COLS/COLS,h=4.8*BASE_ROWS/ROWS;
+        return {id:'crop:'+c.id,box:mapBox(c.x-w/2,c.y-h/2,w,h)};
+      })
+    ];
+  }
+  let borderLayout,outerEdges;
+  function boundaries(){
+    if(borderLayout===land)return outerEdges;
+    const edges=new Map();
+    for(const poly of land.owned)for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],id=[String(a),String(b)].sort().join('|');
+      if(edges.has(id))edges.delete(id);else edges.set(id,[a,b]);
+    }
+    borderLayout=land;outerEdges=[...edges.values()];return outerEdges;
+  }
+  function edgeEntersRect(a,b,left,top,right,bottom){
+    let low=0,high=1;
+    for(const [from,to,min,max] of [[a[0],b[0],left,right],[a[1],b[1],top,bottom]]){
+      const delta=to-from;
+      if(!delta){if(from<=min||from>=max)return false;continue;}
+      const t1=(min-from)/delta,t2=(max-from)/delta;
+      low=Math.max(low,Math.min(t1,t2));high=Math.min(high,Math.max(t1,t2));
+      if(low>=high)return false;
+    }
+    return true;
+  }
+  function placementRule(box,except,kind,occupied=occupiedBoxes()){
+    if(box.x<-.001||box.y<-.001||box.x+box.w>100.001||box.y+box.h>100.001)return 'land';
+    const left=box.x*COLS/100-originX+.0001,right=(box.x+box.w)*COLS/100-originX-.0001;
+    const top=box.y*ROWS/100-originY+.0001,bottom=(box.y+box.h)*ROWS/100-originY-.0001;
+    if(![[left,top],[right,top],[left,bottom],[right,bottom]].every(([x,y])=>isOwnedPoint(x,y))||
+       boundaries().some(([a,b])=>edgeEntersRect(a,b,left,top,right,bottom)))return 'land';
+    if(occupied.some(entry=>entry.id!==except&&overlaps(box,entry.box)))return 'busy';
+    if(kind==='bed'){
+      const tile=state.tiles[Math.floor((box.y+box.h/2)*ROWS/100)*COLS+Math.floor((box.x+box.w/2)*COLS/100)];
+      if(tile!=='soil'&&!tile?.startsWith('grass_'))return 'water';
+    }
+    return 'fits';
+  }
+  function setBox(element,box){
+    for(const [style,key] of [['left','x'],['top','y'],['width','w'],['height','h']])element.style[style]=box[key]+'%';
+  }
+  function renderFootprints(){
+    if(!screen.classList.contains('is-world-editing')){footprintLayer.hidden=true;return;}
+    const fragment=document.createDocumentFragment();
+    for(const {box} of occupiedBoxes()){
+      const outline=document.createElement('i');setBox(outline,box);fragment.append(outline);
+    }
+    footprintLayer.replaceChildren(fragment);footprintLayer.hidden=false;
+  }
+  function hidePlacement(){placementLayer.hidden=true;}
+  function showPlacement(box,result,visual,src){
+    setBox(marker,box);
+    placementLayer.classList.toggle('is-blocked',result!=='fits');
+    marker.dataset.result=result;marker.dataset.label=fitText(result);
+    ghost.hidden=!src;
+    if(src){if(ghost.getAttribute('src')!==src)ghost.src=src;setBox(ghost,visual||box);}
+    placementLayer.hidden=false;
+  }
+  function finishPlacement(result){
+    if(result==='fits'){hidePlacement();renderFootprints();save();}
+    else say(fitText(result));
+  }
+  const houseVisual=anchor=>{
+    const w=houseWidth()*BASE_COLS/COLS,h=w*world.offsetWidth/(world.offsetHeight||1);
+    return mapBox(anchor.x-w/2,anchor.y-h,w,h);
+  };
   homeHouse.addEventListener('pointerdown',event=>{
-    if(!screen.classList.contains('is-world-editing')||event.button>0)return;
+    if(!screen.classList.contains('is-world-editing')||camera.panMode||event.button>0||dragging||plotDragging||painting||houseDrag)return;
     const point=positionFromEvent(event);
     houseDrag={id:event.pointerId,dx:state.houseAnchor.x-point.x,dy:state.houseAnchor.y-point.y};
-    homeHouse.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
+    homeHouse.setPointerCapture?.(event.pointerId);previewHouseDrag(event);event.preventDefault();event.stopPropagation();
   });
   homeHouse.addEventListener('pointermove',event=>{
     if(houseDrag?.id!==event.pointerId)return;
-    const point=positionFromEvent(event);moveHouse({x:point.x+houseDrag.dx,y:point.y+houseDrag.dy});
+    previewHouseDrag(event);
     event.preventDefault();event.stopPropagation();
   });
+  function previewHouseDrag(event){
+    const point=positionFromEvent(event);
+    const anchor={x:point.x+houseDrag.dx,y:point.y+houseDrag.dy};
+    const box=houseBox(anchor),result=placementRule(box,'house');
+    showPlacement(box,result,houseVisual(anchor),houseStageSprite(farmState.houseLevel));
+    return {anchor,result};
+  }
   function finishHouseDrag(event){
     if(houseDrag?.id!==event.pointerId)return;
-    houseDrag=null;save();event.stopPropagation();
+    if(event.type==='pointercancel')hidePlacement();
+    else{
+      const {anchor,result}=previewHouseDrag(event);
+      if(result==='fits'){state.houseAnchor=anchor;renderFarmHouse();}
+      finishPlacement(result);
+    }
+    houseDrag=null;event.stopPropagation();
   }
   homeHouse.addEventListener('pointerup',finishHouseDrag);
   homeHouse.addEventListener('pointercancel',finishHouseDrag);
@@ -510,22 +632,9 @@
   }
   function reserveBed(index){
     if(!Number.isInteger(index)||index<0||farmState.clearedPlots[index])return false;
-    const unitX=world.offsetWidth/COLS,unitY=world.offsetHeight/ROWS;
-    if(!unitX||!unitY)return false;
-    const widthPx=Math.max(44,1.68*unitX),w=widthPx/unitX,h=Math.max(44,widthPx/1.12)/unitY;
-    const occupied=state.plantingPlots.flatMap((p,i)=>p&&farmState.clearedPlots[i]?[{x:p.x*COLS/100,y:p.y*ROWS/100,w,h}]:[]);
-    // The visible base of the house takes priority; don't put a new bed beneath it.
-    const home=state.houseAnchor,cx=home.x*COLS/100,cy=home.y*ROWS/100;
-    const houseW=houseWidth()*BASE_COLS/100;
-    occupied.push({x:cx-houseW*.45,y:cy-.55,w:houseW*.9,h:.65});
-    const overlaps=(x,y,b)=>x<b.x+b.w-.045&&x+w>b.x+.045&&y<b.y+b.h-.045&&y+h>b.y+.045;
-    const allowed=(x,y)=>{
-      if(x<0||y<0||x+w>COLS||y+h>ROWS||occupied.some(b=>overlaps(x,y,b)))return false;
-      const samples=[[.05,.12],[.95,.12],[.05,.88],[.95,.88],[.5,.5]];
-      if(!samples.every(([dx,dy])=>isOwnedPoint(x+w*dx-originX,y+h*dy-originY)))return false;
-      const tile=state.tiles[Math.floor(y+h/2)*COLS+Math.floor(x+w/2)];
-      return tile==='soil'||tile?.startsWith('grass_');
-    };
+    if(!world.offsetWidth||!world.offsetHeight)return false;
+    const size=bedDimensions(),w=size.w*COLS/100,h=size.h*ROWS/100,occupied=occupiedBoxes();
+    const allowed=(x,y)=>placementRule(bedBox({x:x*100/COLS,y:y*100/ROWS},size),null,'bed',occupied)==='fits';
     const slot=state.plantingPlots[index];
     let pick=null,best=Infinity;
     if(slot){
@@ -581,7 +690,7 @@
     const getTexture=asset=>{
       let image=terrainTextureCache.get(asset);
       if(!image){
-        const item=catalog.get(asset);if(!item)return null;
+        const item=terrain.find(entry=>entry.id===asset)||catalog.get(asset);if(!item)return null;
         image=new Image();image.onload=()=>renderTiles();image.src=item.src;terrainTextureCache.set(asset,image);
       }
       return image.complete&&image.naturalWidth?image:null;
@@ -654,7 +763,7 @@
       const phase=typeof farmState==='undefined'?1:farmState.phase;
       if(!editing && isCropAsset(object.asset)) return;
       if(!editing && object.stage==='cleared' && phase<=10) return;
-      if(object.debris&&(phase>CLEANUP_PHASES||cleanupMissionProgressPercent()>=Number(object.cleanupAt||DEBRIS_CLEANUP_AT[object.debris]||100)))return;
+      if(!occupiesGround(object))return;
       const sprite=document.createElement('img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
@@ -671,7 +780,7 @@
         lantern.style.zIndex=String(object.z+2); objectLayer.append(lantern);
       }
     });
-    world.append(nightOverlay);
+    world.append(nightOverlay);renderFootprints();
   }
   function renderPalette() {
     palette.replaceChildren();
@@ -690,7 +799,7 @@
     toggle.querySelector('img').src=farmSpriteData[editing?'check':'edit'];
     toggleText.textContent=editorText(editing?'done':'toggle');
     panel.querySelector('.world-editor-head strong').textContent=editorText('title');
-    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp');
+    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp')+' '+fitText('guide');
     const editorIcons={terrain:'farm',nature:'seed',buildings:'construction',details:'star',cleanup:'trash',
       smaller:'minus',larger:'plus',duplicate:'plus',back:'back',front:'play',delete:'trash',save:'check',
       export:'back',import:'inventory',reset:'restart'};
@@ -717,7 +826,8 @@
   function setEditing(active) {
     if(active&&(typeof farmState==='undefined'||farmState.phase<=CLEANUP_PHASES)){toggle.hidden=true;return;}
     screen.classList.toggle('is-world-editing',active);
-    offerLayer.inert=active;if(active)window.closeFarmActions?.();else houseDrag=null;
+    offerLayer.inert=active;hidePlacement();
+    if(active)window.closeFarmActions?.();else{houseDrag=null;dragging=null;painting=null;plotDragging=null;}
     panel.hidden=!active;
     toggle.hidden=active||!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
     if(active) panel.classList.remove('is-minimized');
@@ -782,100 +892,119 @@
     if(changed) renderTiles();
     return changed;
   }
-  function updateObjectElement(object) {
-    const el=objectLayer.querySelector(`[data-object-id="${CSS.escape(object.id)}"]`);
-    if(!el) return;
-    el.style.left=`${object.x}%`; el.style.top=`${object.y}%`;
-    const lantern=objectLayer.querySelector(`[data-object-lantern-for="${CSS.escape(object.id)}"]`);
-    if(lantern){lantern.style.left=`${object.x+object.w*.66}%`;lantern.style.top=`${object.y+object.h*.28}%`;}
+  const newObjectId=()=>`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  function newPieceAt(point){
+    const w=16*BASE_COLS/COLS,h=14*BASE_ROWS/ROWS;
+    return {asset:selectedAsset,x:point.x-w/2,y:point.y-h/2,w,h,z:10+state.objects.length,stage:'always',debris:null,
+      ...(category==='details'&&detailGroundArt[selectedAsset]?{groundProp:true}:{})};
+  }
+  function previewObject(object,except){
+    const box=objectBox(object),result=placementRule(box,except);
+    showPlacement(box,result,object,catalog.get(object.asset)?.src);
+    return result;
   }
   function onPointerDown(event) {
-    if(!screen.classList.contains('is-world-editing') || event.button>0) return;
-    if(camera.panMode&&!event.target.closest('.farm-object-sprite,.plant-plot'))return;
+    if(!screen.classList.contains('is-world-editing')||camera.panMode||event.button>0||dragging||painting||houseDrag||plotDragging)return;
     const point=positionFromEvent(event);
-    if(!isOwnedPercent(point.x,point.y))return;
     const sprite=event.target.closest('.farm-object-sprite');
-    const hitObject=sprite&&state.objects.find(value=>value.id===sprite.dataset.objectId);
-    const object=hitObject||state.objects.slice().sort((a,b)=>b.z-a.z).find(value=>
-      point.x>=value.x&&point.x<=value.x+value.w&&point.y>=value.y&&point.y<=value.y+value.h
-    );
+    const object=sprite&&state.objects.find(value=>value.id===sprite.dataset.objectId);
     if(object) {
-      event.preventDefault(); event.stopPropagation();
-      selectedObjectId=object.id; renderObjects();
+      event.preventDefault();event.stopPropagation();
+      selectedObjectId=object.id;renderObjects();
       dragging={id:object.id,pointerId:event.pointerId,offsetX:point.x-object.x,offsetY:point.y-object.y};
+      previewObject(object,'object:'+object.id);
       cameraViewport.setPointerCapture?.(event.pointerId);
       return;
     }
     event.preventDefault();
     if(category==='terrain') {
+      if(!isOwnedPercent(point.x,point.y))return;
       paintTerrainAt(point);
       painting={pointerId:event.pointerId,lastIndex:tileIndexAt(point),lastPoint:point};
       cameraViewport.setPointerCapture?.(event.pointerId);
       save();
-    } else {
-      const item=catalog.get(selectedAsset);
-      const objectScale=BASE_COLS/COLS,baseSize=selectedAsset==='path_horizontal'?{w:21,h:11}
-        :selectedAsset==='path_vertical'?{w:12,h:20}
-        :selectedAsset==='path_cross'?{w:16,h:16}
-        :selectedAsset==='water_tile'?{w:19,h:17}:{w:16,h:14};
-      const size={w:baseSize.w*objectScale,h:baseSize.h*BASE_ROWS/ROWS};
-      const object={id:`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,asset:selectedAsset,
-        x:clamp(point.x-size.w/2,0,100-size.w),y:clamp(point.y-size.h/2,0,100-size.h),...size,z:10+state.objects.length,
-        stage:'always',debris:null};
-      state.objects.push(object); selectedObjectId=object.id; renderObjects(); save();
-      help.textContent=editorText('placed');
+    }else{
+      dragging={pointerId:event.pointerId,placing:true};
+      previewObject(newPieceAt(point));
+      cameraViewport.setPointerCapture?.(event.pointerId);
     }
   }
+  function pendingObject(point){
+    if(dragging.placing)return newPieceAt(point);
+    const original=state.objects.find(value=>value.id===dragging.id);
+    return original&&{...original,x:point.x-dragging.offsetX,y:point.y-dragging.offsetY};
+  }
   function onPointerMove(event) {
+    if(!screen.classList.contains('is-world-editing')||camera.panMode||pinchStart||houseDrag||plotDragging)return;
     if(painting&&painting.pointerId===event.pointerId) {
       event.preventDefault();
       const point=positionFromEvent(event),index=tileIndexAt(point);
       if(index!==painting.lastIndex){if(paintTerrainSegment(painting.lastPoint,point))save();painting.lastIndex=index;painting.lastPoint=point;}
       return;
     }
-    if(!dragging || dragging.pointerId!==event.pointerId) return;
-    event.preventDefault();
-    const object=state.objects.find(value => value.id===dragging.id); if(!object) return;
     const point=positionFromEvent(event);
-    const x=clamp(point.x-dragging.offsetX,0,100-object.w),y=clamp(point.y-dragging.offsetY,0,100-object.h);
-    if(!isOwnedPercent(x+object.w/2,y+object.h*.75))return;
-    object.x=x;object.y=y;
-    updateObjectElement(object);
+    if(dragging?.pointerId===event.pointerId){
+      event.preventDefault();
+      const candidate=pendingObject(point);
+      if(candidate)previewObject(candidate,dragging.placing?undefined:'object:'+candidate.id);
+    }else if(!dragging&&category!=='terrain'&&event.pointerType==='mouse'&&!event.buttons){
+      if(event.target.closest('.farm-object-sprite,.plant-plot,.farm-house-building'))hidePlacement();
+      else previewObject(newPieceAt(point));
+    }
   }
   function onPointerUp(event) {
     if(painting&&painting.pointerId===event.pointerId){painting=null;save();return;}
-    if(!dragging || dragging.pointerId!==event.pointerId) return;
-    dragging=null; save();
+    if(!dragging||dragging.pointerId!==event.pointerId)return;
+    if(event.type==='pointercancel'){dragging=null;hidePlacement();return;}
+    const candidate=pendingObject(positionFromEvent(event)),placing=dragging.placing;
+    dragging=null;
+    if(!candidate){hidePlacement();return;}
+    const result=previewObject(candidate,placing?undefined:'object:'+candidate.id);
+    if(result==='fits'){
+      if(placing){
+        if(state.objects.length>=250){hidePlacement();say(fitText('busy'));return;}
+        candidate.id=newObjectId();state.objects.push(candidate);selectedObjectId=candidate.id;
+      }else{
+        const original=state.objects.find(value=>value.id===candidate.id);
+        Object.assign(original,candidate);
+      }
+      renderObjects();
+    }
+    finishPlacement(result);
+  }
+  function previewBedDrag(event){
+    const point=positionFromEvent(event),index=plotDragging.index;
+    const position={x:point.x-plotDragging.offsetX,y:point.y-plotDragging.offsetY};
+    const box=bedBox(position),result=placementRule(box,'bed:'+index,'bed');
+    showPlacement(box,result,box,GARDEN_BED_ART.empty);
+    return {index,position,result};
   }
   function onPlantPlotPointerDown(event){
-    if(!screen.classList.contains('is-world-editing')||event.button>0)return;
+    if(!screen.classList.contains('is-world-editing')||camera.panMode||event.button>0||dragging||painting||houseDrag||plotDragging)return;
     const plot=event.target.closest('.plant-plot');
     if(!plot||!plantingGrid?.contains(plot))return;
     const index=Number(plot.dataset.index),position=state.plantingPlots[index];
     if(!position)return;
     event.preventDefault();event.stopPropagation();
-    const plotRect=plot.getBoundingClientRect();
-    const worldRect=world.getBoundingClientRect();
-    plotDragging={index,pointerId:event.pointerId,offsetX:(event.clientX-plotRect.left)/worldRect.width*100,offsetY:(event.clientY-plotRect.top)/worldRect.height*100};
+    const point=positionFromEvent(event);
+    plotDragging={index,pointerId:event.pointerId,offsetX:point.x-position.x,offsetY:point.y-position.y};
     plot.setPointerCapture?.(event.pointerId);
+    previewBedDrag(event);
   }
   function onPlantPlotPointerMove(event){
-    if(!plotDragging||plotDragging.pointerId!==event.pointerId||!plantingGrid)return;
-    event.preventDefault();
-    const rect=world.getBoundingClientRect(),position=state.plantingPlots[plotDragging.index];
-    if(!rect.width||!rect.height||!position)return;
-    const plot=plantingGrid.querySelector('.plant-plot[data-index="'+plotDragging.index+'"]');
-    const maxX=plot?100-plot.getBoundingClientRect().width/rect.width*100:80;
-    const maxY=plot?100-plot.getBoundingClientRect().height/rect.height*100:92;
-    const x=clamp((event.clientX-rect.left)/rect.width*100-plotDragging.offsetX,0,maxX);
-    const y=clamp((event.clientY-rect.top)/rect.height*100-plotDragging.offsetY,0,maxY);
-    if(!isOwnedPercent(x+(100-maxX)/2,y+(100-maxY)/2))return;
-    position.x=x;position.y=y;
-    if(plot){plot.style.left=position.x+'%';plot.style.top=position.y+'%';}
+    if(plotDragging?.pointerId!==event.pointerId)return;
+    event.preventDefault();event.stopPropagation();previewBedDrag(event);
   }
   function onPlantPlotPointerUp(event){
-    if(!plotDragging||plotDragging.pointerId!==event.pointerId)return;
-    plotDragging=null;save();
+    if(plotDragging?.pointerId!==event.pointerId)return;
+    event.stopPropagation();
+    if(event.type==='pointercancel')hidePlacement();
+    else{
+      const {index,position,result}=previewBedDrag(event);
+      if(result==='fits'){state.plantingPlots[index]=position;savePlantingPlotPositions();}
+      finishPlacement(result);
+    }
+    plotDragging=null;
   }
   if(plantingGrid){
     plantingGrid.addEventListener('pointerdown',onPlantPlotPointerDown);
@@ -886,18 +1015,19 @@
       if(!screen.classList.contains('is-world-editing')||!event.target.closest('.plant-plot'))return;
       event.preventDefault();event.stopImmediatePropagation();
     },true);
-    new MutationObserver(savePlantingPlotPositions).observe(plantingGrid,{childList:true});
+    new MutationObserver(()=>{savePlantingPlotPositions();renderFootprints();}).observe(plantingGrid,{childList:true});
     savePlantingPlotPositions();
   }
   cameraWorld.addEventListener('pointerdown',onPointerDown);
-  cameraWorld.addEventListener('pointermove',onPointerMove);
-  cameraWorld.addEventListener('pointerup',onPointerUp);
-  cameraWorld.addEventListener('pointercancel',onPointerUp);
+  cameraViewport.addEventListener('pointermove',onPointerMove);
+  cameraViewport.addEventListener('pointerup',onPointerUp);
+  cameraViewport.addEventListener('pointercancel',onPointerUp);
+  cameraViewport.addEventListener('pointerleave',()=>{if(!dragging&&!houseDrag&&!plotDragging)hidePlacement();});
   panel.querySelector('.world-editor-camera-tools').addEventListener('click',event=>{
     const button=event.target.closest('[data-camera]');if(!button)return;
     const action=button.dataset.camera;
     if(action==='reset'){resetCamera();return;}
-    if(action==='pan'){camera.panMode=!camera.panMode;button.setAttribute('aria-pressed',String(camera.panMode));button.setAttribute('aria-label',editorText(camera.panMode?'panActive':'pan'));button.title=editorText(camera.panMode?'panActive':'pan');cameraViewport.classList.toggle('is-camera-panning',camera.panMode);return;}
+    if(action==='pan'){hidePlacement();camera.panMode=!camera.panMode;button.setAttribute('aria-pressed',String(camera.panMode));button.setAttribute('aria-label',editorText(camera.panMode?'panActive':'pan'));button.title=editorText(camera.panMode?'panActive':'pan');cameraViewport.classList.toggle('is-camera-panning',camera.panMode);return;}
     zoomCamera(action);
   });
   const mapUiSelector='button,input,select,textarea,.farm-header,.farm-brand,.farm-tools,.farm-footer,.player-badge,.farm-coins,.world-editor-panel,.world-editor-toggle,#farmActionPanel,#farmDock,.plant-plot,.farm-free-crop-layer,.farm-field-crop,.farm-site-layer,.region-lock-shade,.farm-toast,.cleared-farm-title';
@@ -977,12 +1107,12 @@
       if(cameraPointers.size===2){
         const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
         pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
-        dragging=null;painting=null;plotDragging=null;if(houseDrag){houseDrag=null;save();}cameraDrag=null;cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
-      }else if(camera.panMode&&!event.target.closest('.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-object-sprite,.farm-house-building')){
+        dragging=null;painting=null;plotDragging=null;houseDrag=null;hidePlacement();cameraDrag=null;cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
+      }else if(camera.panMode){
         cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
         cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
       }
-    }else if(event.button===0&&camera.panMode&&!event.target.closest('.world-editor-panel,.world-editor-toggle,.plant-plot,.farm-object-sprite,.farm-house-building')){
+    }else if(event.button===0&&camera.panMode){
       cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
       cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
     }
@@ -1009,31 +1139,44 @@
   });
   panel.querySelector('#worldEditorClose').addEventListener('click',() => setEditing(false));
   panel.querySelectorAll('.world-editor-tab').forEach(button => button.addEventListener('click',() => {
-    category=button.dataset.category;
+    hidePlacement();category=button.dataset.category;
     panel.querySelectorAll('.world-editor-tab').forEach(tab => tab.setAttribute('aria-selected',String(tab===button)));
-    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp');
+    help.textContent=editorText(category==='terrain'?'paintHelp':'placeHelp')+' '+fitText('guide');
     if(category==='terrain' && !catalogs.terrain.some(item => item.id===selectedAsset)) selectedAsset='grass_a';
     if(category!=='terrain' && !catalogs[category].some(item => item.id===selectedAsset)) selectedAsset=catalogs[category][0].id;
     renderPalette();
   }));
   palette.addEventListener('click',event => {
     const button=event.target.closest('.world-editor-asset'); if(!button) return;
-    selectedAsset=button.dataset.asset;
+    hidePlacement();selectedAsset=button.dataset.asset;
     palette.querySelectorAll('.world-editor-asset').forEach(item => item.setAttribute('aria-pressed',String(item===button)));
   });
   panel.querySelector('.world-editor-tools').addEventListener('click',event => {
     const action=event.target.closest('[data-action]')?.dataset.action;
     const object=state.objects.find(value => value.id===selectedObjectId);
     if(!object || !action) return;
-    if(action==='smaller'){object.w=clamp(object.w*.88,3*BASE_COLS/COLS,55*BASE_COLS/COLS);object.h=clamp(object.h*.88,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS);}
-    if(action==='larger'){object.w=clamp(object.w*1.12,3*BASE_COLS/COLS,55*BASE_COLS/COLS);object.h=clamp(object.h*1.12,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS);}
+    if(action==='smaller'||action==='larger'){
+      const scale=action==='smaller'?.88:1.12;
+      const next={...object,w:clamp(object.w*scale,3*BASE_COLS/COLS,55*BASE_COLS/COLS),h:clamp(object.h*scale,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS)};
+      const oldBase=objectBox(object),newBase=objectBox(next);
+      next.x+=(oldBase.w-newBase.w)/2+oldBase.x-newBase.x;
+      next.y+=oldBase.y+oldBase.h-newBase.y-newBase.h;
+      const result=previewObject(next,'object:'+object.id);
+      if(result!=='fits'){finishPlacement(result);return;}
+      Object.assign(object,next);hidePlacement();
+    }
     if(action==='front') object.z=Math.max(...state.objects.map(value=>value.z))+1;
     if(action==='back') object.z=Math.min(...state.objects.map(value=>value.z))-1;
     if(action==='duplicate') {
-      const copy={...object,id:`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,x:clamp(object.x+3*BASE_COLS/COLS,0,100-object.w),y:clamp(object.y+3*BASE_ROWS/ROWS,0,100-object.h),z:object.z+1};
-      state.objects.push(copy);selectedObjectId=copy.id;
+      if(state.objects.length>=250){say(fitText('busy'));return;}
+      const distanceX=object.w*.91,distanceY=object.h*.91,occupied=occupiedBoxes();
+      const candidates=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].map(([dx,dy])=>({...object,x:object.x+dx*distanceX,y:object.y+dy*distanceY}));
+      const copy=candidates.find(candidate=>placementRule(objectBox(candidate),null,null,occupied)==='fits');
+      if(!copy){const result=previewObject(candidates[0]);finishPlacement(result);return;}
+      Object.assign(copy,{id:newObjectId(),z:object.z+1});
+      state.objects.push(copy);selectedObjectId=copy.id;hidePlacement();
     }
-    if(action==='delete'){state.objects=state.objects.filter(value=>value.id!==object.id);selectedObjectId=null;}
+    if(action==='delete'){hidePlacement();state.objects=state.objects.filter(value=>value.id!==object.id);selectedObjectId=null;}
     renderObjects();save();
   });
   panel.querySelector('.world-editor-file-tools').addEventListener('click',event => {
@@ -1054,15 +1197,26 @@
       const parsed=JSON.parse(await file.text());
       const imported=validState(parsed,state.plantingPlots);
       if(!imported) throw new Error('invalid');
+      const occupied=occupiedBoxes(imported);
+      const previous=new Map(occupiedBoxes().map(entry=>[entry.id,entry.box]));
+      const same=(a,b)=>a&&b&&['x','y','w','h'].every(key=>Math.abs(a[key]-b[key])<.00001);
+      const result=occupied.map(entry=>{
+        const issue=placementRule(entry.box,entry.id,null,occupied);
+        if(issue==='fits'||!same(entry.box,previous.get(entry.id)))return issue;
+        // Old saves remain intact. Import may retain existing conflicts, but may not add any.
+        if(issue==='land')return 'fits';
+        return occupied.some(other=>other.id!==entry.id&&overlaps(entry.box,other.box)&&!same(other.box,previous.get(other.id)))?issue:'fits';
+      }).find(value=>value!=='fits');
+      if(result){say(fitText(result));return;}
       state=imported;selectedObjectId=null;redraw();save();say('Cenário importado');
     } catch (_) { say('Arquivo de cenário inválido'); }
-    fileInput.value='';
+    finally{fileInput.value='';}
   });
   document.addEventListener('keydown',event => {
     if(!screen.classList.contains('is-world-editing') || event.target.matches('input,textarea,select')) return;
     if(event.key==='Escape') setEditing(false);
     if((event.key==='Delete'||event.key==='Backspace') && selectedObjectId) {
-      state.objects=state.objects.filter(object=>object.id!==selectedObjectId);selectedObjectId=null;renderObjects();save();
+      hidePlacement();state.objects=state.objects.filter(object=>object.id!==selectedObjectId);selectedObjectId=null;renderObjects();save();
     }
   });
   dragHandle.addEventListener('pointerdown',event=>{
@@ -1093,13 +1247,19 @@
     const width=screen.clientWidth||screen.getBoundingClientRect().width,height=screen.clientHeight||screen.getBoundingClientRect().height;
     if(cameraViewportSize.width&&cameraViewportSize.height){camera.x*=width/cameraViewportSize.width;camera.y*=height/cameraViewportSize.height;}
     cameraViewportSize={width,height};applyCamera();
-    savePlantingPlotPositions();
+    savePlantingPlotPositions();renderFootprints();
     if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();
   });
   resetCamera();localizeControls();redraw();window.updateFarmEditorAvailability();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();refreshLandOffers();});
-  function resetScenery(){const beds=state.plantingPlots,house=state.houseAnchor;state=defaultState();state.plantingPlots=beds;state.houseAnchor=house;selectedObjectId=null;redraw();savePlantingPlotPositions();save();}
+  function resetScenery(){
+    const beds=state.plantingPlots,house=state.houseAnchor;
+    state=defaultState();state.plantingPlots=beds;state.houseAnchor=house;
+    const defaults=state.objects;state.objects=[];
+    for(const object of defaults)if(!occupiesGround(object)||placementRule(objectBox(object))==='fits')state.objects.push(object);
+    selectedObjectId=null;hidePlacement();redraw();savePlantingPlotPositions();save();
+  }
   window.LittleFarmWorld={reserveBed,focusHouse:resetCamera,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();
