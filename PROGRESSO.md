@@ -82,3 +82,9 @@ Os detalhes de grama, trevo e flores têm sprites pintados transparentes. No Mat
 Os cinco atalhos da fazenda e a estrela de nível usam novas ilustrações pintadas. A estrela fica à esquerda do nome e ajusta a leitura para números longos. O nível não tem mais teto e mantém a mesma curva de XP. O Match‑3 não encerra uma cascata só por atingir um valor de combo.
 
 No inventário, **Vender itens** ativa a seleção por unidade. O jogador pode navegar entre páginas, cancelar sem perder itens ou tocar em **Vender selecionados** para receber o total mostrado, com os mesmos preços de revenda da loja.
+
+### Terreno pintado e construções reservadas para a loja
+
+O editor não oferece mais prédios, cercas ou portões: os itens de construção ficam reservados para o sistema pago. A casa inicial ainda pode ser movida e reformada normalmente. Decorações de construção já gravadas em cenários antigos são preservadas, mas não podem ser criadas, duplicadas ou alteradas pelo editor ou por importação.
+
+As gramas curta, campestre, com trevos e com flores, a terra, a trilha e a água usam texturas pintadas próprias. Variações de grama e terra se mesclam nas bordas, as trilhas indicam a direção e a água mantém as margens conectadas. O mesmo terreno aparece nas expansões compradas, sem mudar a área bloqueada nem os preços.

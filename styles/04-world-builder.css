@@ -216,7 +216,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid{top:25%!important;he
 
 /* Farm HUD and painted meadow palette */
 #farmScreen .farm-terrain-layer {
-  background: #809b4a url("../assets/farm-painted/meadow-grass.webp") repeat;
+  background: #809b4a url("../assets/farm-painted/terrain-grass-varied.webp") repeat;
   background-size: 256px;
   image-rendering: auto;
 }
@@ -410,7 +410,7 @@ body main#farmScreen.app.farm-home #startGameButton {
 
 
 /* Shared editor camera: terrain, movable objects, planting beds, and field crops */
-#farmScreen .farm-edit-viewport{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none;background-color:#79b849;background-image:url("../assets/farm-painted/meadow-grass.webp");background-repeat:repeat;background-size:25% 16.6667%;background-position:0 0}
+#farmScreen .farm-edit-viewport{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none;background-color:#79b849;background-image:url("../assets/farm-painted/terrain-grass-varied.webp");background-repeat:repeat;background-size:25% 16.6667%;background-position:0 0}
 #farmScreen .farm-edit-workspace{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0;will-change:transform}
 #farmScreen.is-world-editing .farm-edit-viewport{z-index:18;overflow:hidden;pointer-events:auto;touch-action:none}
 #farmScreen.is-world-editing .farm-edit-workspace{touch-action:none}
@@ -586,3 +586,20 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted 
   #settingsOverlay .settings-card{padding:13px}
   #settingsOverlay .settings-title{font-size:23px}
 }
+
+/* Main-house movement is separate; archived building art is not a decoration tool. */
+#farmScreen.is-world-editing .farm-object-sprite.is-legacy-building { pointer-events:none;cursor:default }
+.world-editor-palette[data-category="terrain"] [data-asset^="path_"] {
+  background-image:url("../assets/farm-painted/terrain-grass-varied.webp");background-size:cover
+}
+.world-editor-palette[data-category="terrain"] [data-asset="path_horizontal"] img { clip-path:inset(33% 0 round 4px) }
+.world-editor-palette[data-category="terrain"] [data-asset="path_vertical"] img { clip-path:inset(0 33% round 4px) }
+.world-editor-palette[data-category="terrain"] [data-asset="path_cross"] img {
+  clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)
+}
+#worldEditorPanel .world-editor-tabs { grid-template-columns:repeat(4,minmax(0,1fr));gap:4px }
+#worldEditorPanel .world-editor-tab {
+  min-height:44px;min-width:0;display:grid;place-content:center;justify-items:center;gap:2px;
+  padding:3px 0;font-size:10px;line-height:1.07
+}
+#worldEditorPanel .world-editor-tab .farm-ui-sprite { margin-inline:0 }
