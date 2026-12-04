@@ -1,0 +1,42 @@
+#puzzleScreen[data-match-weather="snow"] { --match-accent:#d7f4ff;--match-wash:#94b9cf;--match-frame:0% }
+#puzzleScreen[data-match-weather="rain"] { --match-accent:#c2eff1;--match-wash:#7297a7;--match-frame:33.3333% }
+#puzzleScreen[data-match-weather="wind"] { --match-accent:#f4e3a8;--match-wash:#b5ab79;--match-frame:66.6667% }
+#puzzleScreen[data-match-weather="heat"] { --match-accent:#ffd096;--match-wash:#d89a6a;--match-frame:100% }
+#puzzleScreen[data-match-weather="sun"] { --match-accent:#ffdc8e }
+#puzzleScreen #board {
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--match-wash,#bc9864) 64%,#493925 36%),
+    inset 0 2px 5px #4c392571!important;
+}
+#puzzleScreen .match-weather-badge {
+  position:absolute;z-index:17;right:7%;top:76.2%;margin:0;
+  height:clamp(16px,5cqw,23px);max-width:32%;padding:1px 7px 1px 4px;
+  display:flex;align-items:center;gap:4px;box-sizing:border-box;
+  border:1px solid #c2a368;border-radius:999px;background:linear-gradient(#384135,#263328);
+  color:var(--match-accent,#ffdc8e);box-shadow:0 1px #291c1480;white-space:nowrap;
+  font:780 clamp(8.5px,2.8cqw,13px)/1.05 system-ui,sans-serif;
+}
+/* The right half of the harvest mission strip is free; never cover the quit button. */
+#puzzleScreen.mode-harvest .match-weather-badge { top:24.52%;right:7%;max-width:44% }
+#puzzleScreen .match-weather-badge b { overflow:hidden;text-overflow:ellipsis }
+#puzzleScreen :is(.match-weather-badge i,.match-weather-marker) {
+  background:url("../assets/farm-weather/match-weather.webp") var(--match-frame,0%) 0 / 400% 100% no-repeat;
+}
+#puzzleScreen .match-weather-badge i { width:clamp(12px,4cqw,19px);aspect-ratio:1;flex:none }
+#puzzleScreen[data-match-weather="sun"] .match-weather-badge i {
+  width:clamp(9px,3.5cqw,14px);border-radius:50%;
+  background:radial-gradient(circle,#ffefb6 38%,#eaaa4b 68%,transparent 73%);
+}
+#puzzleScreen .match-weather-marker {
+  position:absolute;right:0;bottom:0;width:56%;aspect-ratio:1;z-index:2;pointer-events:none;
+  border-radius:23%;filter:drop-shadow(0 1px 1px #1c231972);
+}
+#puzzleScreen .match-weather-marker[hidden] { display:none!important }
+#puzzleScreen .tile[data-weather-layers="1"] .match-weather-marker { opacity:.88 }
+#puzzleScreen[data-match-weather="snow"] .tile[data-weather-layers="2"] .match-weather-marker { width:65%;filter:drop-shadow(0 0 1px #d6f9ffc4) }
+#puzzleScreen[data-match-weather="snow"] .tile[data-weather-layers="1"] .match-weather-marker { width:51%;rotate:-11deg;opacity:.78 }
+#puzzleScreen .tile.weather-hit .match-weather-marker { animation:match-weather-break .32s ease-out both }
+@keyframes match-weather-break {
+  35% { transform:translate(-10%,-17%) scale(1.21);opacity:.9 }
+  100% { transform:translate(8%,-7%) scale(.66);opacity:0 }
+}
+@media(prefers-reduced-motion:reduce){ #puzzleScreen .tile.weather-hit .match-weather-marker { animation:none } }

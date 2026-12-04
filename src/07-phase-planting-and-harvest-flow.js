@@ -164,6 +164,7 @@ function startCurrentPhase(){
       pendingCleanupDebris=null;gameMode=mode;activeCropId=cropId;
       pendingPlant=mode==="plant"?(typeof plotIndex==="object"?{field:true,x:plotIndex.x,y:plotIndex.y,crop:cropId}:{plotIndex,crop:cropId}):null;
       pendingHarvest=mode==="harvest"?(typeof plotIndex==="object"?{fieldId:plotIndex.fieldId,crop:cropId}:{plotIndex,crop:cropId}):null;
+      if(pendingHarvest)pendingHarvest.weather=FarmWeather.kindAt(Date.now());
       missionProgress={seed:0,soil:0,water:0,manure:0};harvestBugHit=false;
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();
