@@ -258,7 +258,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     const inventoryQuantityDialog=document.createElement("dialog");
     inventoryQuantityDialog.className="farm-account-dialog inventory-quantity-dialog";
     inventoryQuantityDialog.setAttribute("aria-labelledby","inventorySaleQuantityTitle");
-    inventoryQuantityDialog.innerHTML='<h2 id="inventorySaleQuantityTitle"></h2><label for="inventorySaleQuantityValue" id="inventorySaleQuantityLabel"></label><select id="inventorySaleQuantityValue"></select><p id="inventorySaleQuantityTotal" role="status"></p><div class="farm-account-buttons"><button type="button" id="inventorySaleQuantityCancel"></button><button type="button" id="inventorySaleQuantityApply"></button></div>';
+    inventoryQuantityDialog.innerHTML='<h2 id="inventorySaleQuantityTitle"></h2><label for="inventorySaleQuantityValue" id="inventorySaleQuantityLabel"></label><input id="inventorySaleQuantityValue" type="range" min="0" max="1" step="1" value="1"><div class="inventory-quantity-limits" aria-hidden="true"><span>0</span><span id="inventorySaleQuantityMax"></span></div><p id="inventorySaleQuantityTotal" role="status"></p><div class="farm-account-buttons"><button type="button" id="inventorySaleQuantityCancel"></button><button type="button" id="inventorySaleQuantityApply"></button></div>';
     document.body.append(inventoryQuantityDialog);
     let pendingInventoryQuantity=null;
     function closeInventoryQuantity(){
@@ -267,29 +267,27 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     }
     function updateInventoryQuantityTotal(){
       if(!pendingInventoryQuantity)return;
-      const count=Number(inventoryNode("inventorySaleQuantityValue").value);
-      inventoryNode("inventorySaleQuantityTotal").textContent=inventoryText("quantityTotal",{
+      const range=inventoryNode("inventorySaleQuantityValue"),count=Number(range.value);
+      const total=inventoryText("quantityTotal",{
         count:farmQuantity(count),coins:farmQuantity(count*pendingInventoryQuantity.unit.price)
       });
+      range.setAttribute("aria-valuetext",count?total:inventoryText("zero"));
+      inventoryNode("inventorySaleQuantityTotal").textContent=total;
     }
     function openInventoryQuantity(button,unit){
       if(!inventorySaleAllowed()||inventoryQuantityDialog.open||inventoryBulkDialog.open)return;
       const {crop,kind,offset}=unit,key=kind+":"+crop.id+":"+offset;
-      const select=inventoryNode("inventorySaleQuantityValue");
-      select.replaceChildren();
-      for(let n=0;n<=unit.count;n++){
-        const option=document.createElement("option");
-        option.value=String(n);option.textContent=n?farmQuantity(n):inventoryText("zero");
-        select.append(option);
-      }
-      select.value=String(Math.min(unit.count,selectedInventoryUnits.get(key)?.count||1));
+      const range=inventoryNode("inventorySaleQuantityValue");
+      range.max=String(unit.count);
+      range.value=String(Math.min(unit.count,selectedInventoryUnits.get(key)?.count||1));
+      inventoryNode("inventorySaleQuantityMax").textContent=farmQuantity(unit.count);
       pendingInventoryQuantity={state:farmState,unit,key,button};
       inventoryNode("inventorySaleQuantityTitle").textContent=inventoryItemName(unit)+" · "+inventoryItemCategory(unit);
       inventoryNode("inventorySaleQuantityLabel").textContent=inventoryText("quantity");
       inventoryNode("inventorySaleQuantityCancel").textContent=inventoryText("sellCancel");
       inventoryNode("inventorySaleQuantityApply").textContent=inventoryText("include");
       updateInventoryQuantityTotal();
-      inventoryQuantityDialog.showModal();select.focus();
+      inventoryQuantityDialog.showModal();range.focus();
     }
     function applyInventoryQuantity(){
       const pending=pendingInventoryQuantity,count=Number(inventoryNode("inventorySaleQuantityValue").value);
@@ -304,7 +302,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(count)selectedInventoryUnits.set(key,{...unit,count});else selectedInventoryUnits.delete(key);
       markInventoryUnit(button,count>0);updateInventorySaleControls();button.focus({preventScroll:true});
     }
-    inventoryNode("inventorySaleQuantityValue").addEventListener("change",updateInventoryQuantityTotal);
+    inventoryNode("inventorySaleQuantityValue").addEventListener("input",updateInventoryQuantityTotal);
     inventoryNode("inventorySaleQuantityCancel").addEventListener("click",closeInventoryQuantity);
     inventoryNode("inventorySaleQuantityApply").addEventListener("click",applyInventoryQuantity);
     inventoryQuantityDialog.addEventListener("cancel",event=>{event.preventDefault();closeInventoryQuantity();});
