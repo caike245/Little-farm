@@ -122,12 +122,14 @@ function renderMissionDetails(){
       const skills=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeLevels(saved.skills);
       const skillCarry=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeCarry(saved.skillCarry,skills);
       const skillTrail=typeof FarmSkillTree==="undefined"?null:FarmSkillTree.normalizeTrail(saved.skillTrail);
+      const skillNodeLevels=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeNodeLevels(saved.skillNodeLevels);
       const houseLevel=Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0)));
       return {
         schemaVersion:FARM_SAVE_VERSION,
         ...(Object.keys(skills).length?{skills}:{}),
         ...(Object.keys(skillCarry).length?{skillCarry}:{}),
         ...(skillTrail?{skillTrail}:{}),
+        ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,

@@ -24,7 +24,7 @@ const FarmWeather=(()=>{
   }
   const nextBoundary=time=>(Math.floor(time/windowMs)+1)*windowMs;
   const penalty=(value,mitigation)=>value<1?value+(1-value)*mitigation:value;
-  const discount=level=>Math.min(20,Math.max(0,Number(level)||0))/100;
+  const discount=level=>Math.min(29,Math.max(0,Number(level)||0))/100;
   function currentSkills(){
     return typeof farmSkillLevel==='function'?{climate:farmSkillLevel('climate'),itemTime:farmSkillLevel('itemTime')}:{};
   }

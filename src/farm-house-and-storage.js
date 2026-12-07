@@ -18,7 +18,7 @@ function farmQuantity(n){return Number(n).toLocaleString(language==="zh"?"zh-CN"
 function houseStageName(level){return (FARM_HOUSE_STAGE_NAMES[language]||FARM_HOUSE_STAGE_NAMES["pt-BR"])[level];}
 function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(level).padStart(2,"0")+".webp";}
 function inventoryCapacity(level=farmState.houseLevel){
-  return 10*2**level+(typeof farmSkillLevel==="function"?farmSkillLevel("bag"):0);
+  return 10*2**level+(typeof farmSkillLevel==="function"?Math.floor(farmSkillLevel("bag")):0);
 }
 const FARM_STACK_SIZE=10;
 function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}

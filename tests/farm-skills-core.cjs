@@ -14,7 +14,7 @@ assert.equal(core.defs.length,14);
 assert.deepEqual(json(core.normalizeLevels({bag:60,sale:2,xp:2,gold:3,directPlant:99,extraEgg:-1,extraMilk:2,unknown:2})),
   {bag:20,directPlant:1,sale:2,xp:2,gold:3,extraMilk:2});
 assert.deepEqual(json(core.normalizeLevels({directFeed:1,xp:3,extraDish:2})),{xp:3,extraDish:2});
-assert.deepEqual(json(core.normalizeCarry({xp:67,sale:100,junk:5},{xp:5,sale:1})),{xp:67});
+assert.deepEqual(json(core.normalizeCarry({xp:67,sale:100,junk:5},{xp:5,sale:1})),{v:2,xp:1340});
 assert.deepEqual(map().map(n=>n.id),["bag","directPlant"]);
 assert.equal(buy("directFeed",20000),false);
 assert.equal(buy("m1",350),false);
@@ -36,7 +36,22 @@ assert.deepEqual(json(farmState.skills),{bag:1});
 assert.deepEqual(json(farmState.skillTrail.steps),[0]);
 assert.equal(evalIn("farmSkillPrice('bag')"),400);
 assert.equal(evalIn("inventoryCapacity(2)"),41);
-assert.equal(buy("m0",400),false,"the old root is already purchased");
+const startingMap=map(),startingBalance=farmState.coins;
+assert.equal(startingMap[0].nodeLevel,1);
+assert.equal(startingMap[0].upgradePrice,400);
+canSave=false;
+assert.equal(buy("m0",400),false);
+assert.equal(farmState.coins,startingBalance);
+assert.equal(farmState.skillNodeLevels,undefined);
+canSave=true;
+assert.equal(buy("m0",400),true);
+assert.equal(evalIn("farmSkillLevel('bag')"),1.05);
+assert.equal(evalIn("farmSkillRankCount('bag')"),1);
+assert.equal(evalIn("inventoryCapacity(2)"),41);
+assert.equal(map()[0].upgradePrice,800);
+assert.ok(buy("m0",800));
+assert.equal(evalIn("farmSkillLevel('bag')"),1.10);
+assert.deepEqual(map().slice(1),startingMap.slice(1),"upgrading a node does not reveal or reroll the path");
 const visible=map().filter(n=>!n.bought&&n.parent==="m0");
 assert.equal(visible.length,3);
 assert.ok(visible.every(n=>n.id!=="bag"));
@@ -46,7 +61,9 @@ puzzleHidden=false;assert.equal(buy(next.key,cost),false);puzzleHidden=true;
 visiting=true;assert.equal(buy(next.key,cost),false);visiting=false;
 assert.ok(buy(next.key,cost));
 const reload=json(farmState);
-assert.deepEqual(map(),json(core.map(reload.skills,reload.skillTrail,window.LittleFarmProfileUid).nodes));
+const beforeReload=map();
+Object.assign(farmState,reload);
+assert.deepEqual(map(),beforeReload);
 assert.ok(buy("directPlant",10000));
 assert.equal(map().find(n=>n.key==="directFeed").parent,"directPlant");
 assert.equal(core.price("directFeed",farmState.skills),20000);
@@ -54,7 +71,7 @@ assert.ok(buy("directFeed",20000));
 assert.equal(buy("directFeed",20000),false);
 assert.equal(buy("directPlant",10000),false);
 // Verify actual skill effects even if these types have not appeared in the test account's first rolls.
-farmState.skills={bag:1,sale:1,xp:1,gold:1};
+farmState.skills={bag:1,sale:1,xp:1,gold:1};delete farmState.skillTrail;delete farmState.skillNodeLevels;
 assert.equal(evalIn("rollFarmGold(1,.01,()=>.0105)"),1);
 assert.equal(evalIn("rollFarmGold(1,.50,()=>.5005,false)"),0);
 assert.equal(evalIn("farmSkillRoll('extraMilk',()=>{throw Error('no roll at zero')})"),false);
@@ -63,7 +80,7 @@ assert.equal(evalIn("farmSkillRoll('gold',()=>.01)"),false);
 assert.equal(evalIn("let total=0n;for(let i=0;i<100;i++){const quote=farmSkillReward('xp',1n);total+=quote.amount;applyFarmSkillCarry('xp',quote.carry);}total"),101n);
 assert.equal(farmState.skillCarry,undefined);
 assert.equal(evalIn("const sale=farmSkillReward('sale',199n);applyFarmSkillCarry('sale',sale.carry);sale.amount"),200n);
-assert.equal(farmState.skillCarry.sale,99);
+assert.equal(farmState.skillCarry.sale,1980);
 assert.equal(evalIn("farmSkillReward('sale',1n).amount"),2n);
 farmState.skills.bag=20;assert.equal(core.price("bag",farmState.skills),null);
 
@@ -98,4 +115,26 @@ for(const [uid,start] of [["full-new",{}],["full-legacy",legacyLevels],["full-ne
   assert.ok(JSON.stringify(trail).length<1100,"the entire private route fits in about 1 KB");
 }
 assert.equal(core.normalizeTrail({v:1,base:[0],steps:[0]}),null);
+farmState.coins=10000000;farmState.skills={bag:1,xp:1,sale:1,gold:1};delete farmState.skillTrail;delete farmState.skillNodeLevels;delete farmState.skillCarry;
+const legacyXp=map().find(n=>n.id==="xp"&&n.bought);
+assert.ok(buy(legacyXp.key,legacyXp.upgradePrice));
+assert.equal(evalIn("farmSkillLevel('xp')"),1.05);
+assert.equal(evalIn("farmSkillReward('xp',2000n).amount"),2021n);
+farmState.skillCarry={xp:99};
+assert.equal(evalIn("farmSkillReward('xp',1n).amount"),2n,"old carry converts without dropping a fraction");
+const legacyGold=map().find(n=>n.id==="gold"&&n.bought);
+assert.ok(buy(legacyGold.key,legacyGold.upgradePrice));
+assert.equal(evalIn("rollFarmGold(1,.01,()=>.01104)"),1);
+assert.equal(evalIn("rollFarmGold(1,.01,()=>.01106)"),0);
+const nodeBefore=map().find(n=>n.key===legacyXp.key);
+assert.equal(nodeBefore.nodeLevel,2);
+for(let i=3;i<=10;i++){
+ const node=map().find(n=>n.key===legacyXp.key);
+ assert.ok(buy(node.key,node.upgradePrice));
+}
+assert.equal(evalIn("farmSkillLevel('xp')"),1.45);
+assert.equal(map().find(n=>n.key===legacyXp.key).upgradePrice,null);
+assert.equal(buy(legacyXp.key,1),false);
+assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m240:18,m2:"18",m3:{toString:null}})),{m0:18});
+
 console.log("Skill map: per-account variation, no adjacent repeats, full 240-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");

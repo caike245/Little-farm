@@ -56,7 +56,7 @@ const FarmSkillTree=(()=>{
     const roll=(label)=>hash(seed+":"+label);
     const directions=[[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]];
     function add(id,parent,x,y,buy=false){
-      const index=nodes.length,node={key:"m"+index,parent:parent?.key??null,id,x,y,bought:buy};
+      const index=nodes.length,node={key:"m"+index,parent:parent?.key??null,id,x,y,bought:buy,...(buy?{rank:1}:{})};
       nodes.push(node);occupied.add(tile(x,y));
       if(buy)bought.push(node);
       else{open.add(index);reserve.set(id,(reserve.get(id)||0)+1);}
@@ -114,7 +114,7 @@ const FarmSkillTree=(()=>{
       const node=nodes[index];
       if(!node||!open.has(index)||levels[node.id]>=target[node.id])return null;
       open.delete(index);reserve.set(node.id,reserve.get(node.id)-1);
-      node.bought=true;levels[node.id]++;bought.push(node);
+      node.bought=true;node.rank=++levels[node.id];bought.push(node);
       if(index===0)revealFirst(node);
       else{
         reveal(node,0);
@@ -141,47 +141,93 @@ const FarmSkillTree=(()=>{
     const def=byId.get(id),n=level(id,levels);
     return def&&n<def.max?def.base*2**n:null;
   }
-  function carryValue(value){return Number.isSafeInteger(value)&&value>0&&value<100?value:0;}
+  const maxNodeLevel=10,bonusUnits=20,rewardDenominator=bonusUnits*100;
+  const codeFor=id=>ids.indexOf(id)+1;
+  // Pack each node's ability ID + level into one integer. The type tag
+  // prevents attaching an upgrade to the wrong perk if a route is restored.
+  function normalizeNodeLevels(raw){
+    const out={};
+    if(record(raw))for(const [key,value] of Object.entries(raw)){
+      if(!Number.isSafeInteger(value)||!/^m(0|[1-9][0-9]{0,2})$/.test(key)||Number(key.slice(1))>=rankLimit)continue;
+      const n=value%16,code=Math.floor(value/16);
+      if(code>=1&&code<=ids.length&&n>=2&&n<=maxNodeLevel)out[key]=value;
+    }
+    return out;
+  }
+  function nodeLevel(node,raw){
+    if(!node.bought)return 0;
+    const value=raw?.[node.key];
+    return codeFor(node.id)>0&&Number.isSafeInteger(value)&&Math.floor(value/16)===codeFor(node.id)&&
+      value%16>=2&&value%16<=maxNodeLevel?value%16:1;
+  }
+  function levelCode(id,n){return codeFor(id)*16+n;}
+  function upgradePrice(node,n){
+    const def=byId.get(node.id);
+    return node.bought&&def?.max>1&&n>=1&&n<maxNodeLevel?def.base*2**(node.rank+n-1):null;
+  }
+  const carryValue=(value,limit)=>Number.isSafeInteger(value)&&value>0&&value<limit?value:0;
+  // v1 saved hundredths. Convert old values exactly, not by rounding, and
+  // keep twentieths of a hundredth so a 1.05% reward works on small amounts.
+  const carryUnits=(raw,id)=>raw?.v===2?carryValue(raw[id],rewardDenominator):carryValue(raw?.[id],100)*bonusUnits;
   function normalizeCarry(raw,levels){
     const result={};
     if(record(raw))for(const id of ["xp","sale"]){
-      const n=Object.hasOwn(raw,id)?carryValue(raw[id]):0;
+      const n=Object.hasOwn(raw,id)?carryUnits(raw,id):0;
       if(n&&level(id,levels))result[id]=n;
     }
-    return result;
+    return Object.keys(result).length?{v:2,...result}:{};
   }
-  // Fractions never create new database requests: the carry changes with the existing sale/XP save.
-  function reward(base,percent,carry){
-    const extra=base*BigInt(percent)+BigInt(carryValue(carry)),bonus=extra/100n;
-    return {amount:base+bonus,bonus,carry:Number(extra%100n)};
+  function reward(base,units,carry){
+    const denominator=BigInt(rewardDenominator);
+    const extra=base*BigInt(units)+BigInt(carryValue(carry,rewardDenominator)),bonus=extra/denominator;
+    return {amount:base+bonus,bonus,carry:Number(extra%denominator)};
   }
-  return Object.freeze({defs,level,normalizeLevels,normalizeCarry,normalizeTrail,map,price,reward});
+  return Object.freeze({defs,level,normalizeLevels,normalizeCarry,normalizeTrail,normalizeNodeLevels,map,price,
+    reward,carryUnits,nodeLevel,levelCode,upgradePrice,maxNodeLevel,bonusUnits});
 })();
 function farmSkillState(){
   // The startup normalizer can run before the lexical farmState is initialized.
   try{return farmState;}catch(_){return null;}
 }
-function farmSkillLevel(id){return FarmSkillTree.level(id,farmSkillState()?.skills);}
+function farmSkillRankCount(id){return FarmSkillTree.level(id,farmSkillState()?.skills);}
+let farmSkillBoardCache;
 function currentFarmSkillMap(){
-  const state=farmSkillState();
-  return FarmSkillTree.map(state?.skills,state?.skillTrail,window.LittleFarmProfileUid||"");
+  const state=farmSkillState(),uid=window.LittleFarmProfileUid||"";
+  const skills=state?.skills,trail=state?.skillTrail,ranks=state?.skillNodeLevels;
+  const last=farmSkillBoardCache;
+  if(last?.uid===uid&&last.skills===skills&&last.trail===trail&&last.ranks===ranks)return last.view;
+  const view=FarmSkillTree.map(skills,trail,uid);
+  view.extra={};
+  for(const node of view.nodes){
+    node.nodeLevel=FarmSkillTree.nodeLevel(node,ranks);
+    node.upgradePrice=FarmSkillTree.upgradePrice(node,node.nodeLevel);
+    if(node.nodeLevel>1)view.extra[node.id]=(view.extra[node.id]||0)+node.nodeLevel-1;
+  }
+  farmSkillBoardCache={uid,skills,trail,ranks,view};
+  return view;
 }
 function farmSkillMap(){return currentFarmSkillMap().nodes;}
 function farmSkillPrice(id){return FarmSkillTree.price(id,farmSkillState()?.skills);}
+function farmSkillPowerUnits(id){
+  const tracks=farmSkillState()?.skillNodeLevels;
+  return farmSkillRankCount(id)*FarmSkillTree.bonusUnits+(tracks?currentFarmSkillMap().extra[id]||0:0);
+}
+// Effects consume the power, not the count of bought nodes.
+function farmSkillLevel(id){return farmSkillPowerUnits(id)/FarmSkillTree.bonusUnits;}
 function farmSkillRoll(id,rng=Math.random){
-  const n=farmSkillLevel(id);
-  return n>0&&rng()<n/100;
+  const units=farmSkillPowerUnits(id);
+  return units>0&&rng()<units/(100*FarmSkillTree.bonusUnits);
 }
 function farmSkillReward(id,base){
-  const n=farmSkillLevel(id);
-  return FarmSkillTree.reward(base,n,n?farmSkillState()?.skillCarry?.[id]:0);
+  const units=farmSkillPowerUnits(id);
+  return FarmSkillTree.reward(base,units,units?FarmSkillTree.carryUnits(farmSkillState()?.skillCarry,id):0);
 }
 function applyFarmSkillCarry(id,carry){
-  if(!farmSkillLevel(id))return;
-  const next={...farmState.skillCarry};
+  if(!farmSkillRankCount(id))return;
+  const next=FarmSkillTree.normalizeCarry(farmState.skillCarry,farmState.skills);
   if(carry)next[id]=carry;
   else delete next[id];
-  if(Object.keys(next).length)farmState.skillCarry=next;
+  if(next.xp||next.sale)farmState.skillCarry={...next,v:2};
   else delete farmState.skillCarry;
 }
 function buyFarmSkillNode(key,expectedPrice){
@@ -189,18 +235,27 @@ function buyFarmSkillNode(key,expectedPrice){
     !puzzleScreen.classList.contains("screen-hidden")||
     document.querySelector("#farmVisitsDialog[open],.farm-interior-view"))return false;
   const plan=currentFarmSkillMap(),node=plan.nodes.find(node=>node.key===key);
-  if(!node||node.bought)return false;
-  const {id}=node,cost=farmSkillPrice(id),before=farmState.skills,priorTrail=farmState.skillTrail,balance=farmState.coins;
+  if(!node)return false;
+  const {id}=node,cost=node.bought?node.upgradePrice:farmSkillPrice(id),balance=farmState.coins;
   if(cost===null||expectedPrice!==cost||!Number.isSafeInteger(balance)||balance<cost)return false;
+  const before=farmState.skills,priorTrail=farmState.skillTrail,priorRanks=farmState.skillNodeLevels;
   farmState.coins=balance-cost;
-  farmState.skills={...before,[id]:farmSkillLevel(id)+1};
-  if(/^m[0-9]+$/.test(node.key))farmState.skillTrail={...plan.trail,steps:[...plan.trail.steps,Number(node.key.slice(1))]};
+  if(node.bought){
+    farmState.skillNodeLevels={...priorRanks,[node.key]:FarmSkillTree.levelCode(id,node.nodeLevel+1)};
+    // Freeze a legacy route at the moment its first upgrade is applied.
+    farmState.skillTrail=plan.trail;
+  }else{
+    farmState.skills={...before,[id]:farmSkillRankCount(id)+1};
+    if(/^m[0-9]+$/.test(node.key))farmState.skillTrail={...plan.trail,steps:[...plan.trail.steps,Number(node.key.slice(1))]};
+  }
   if(!persistFarmState()){
     farmState.coins=balance;
     if(before===undefined)delete farmState.skills;
     else farmState.skills=before;
     if(priorTrail===undefined)delete farmState.skillTrail;
     else farmState.skillTrail=priorTrail;
+    if(priorRanks===undefined)delete farmState.skillNodeLevels;
+    else farmState.skillNodeLevels=priorRanks;
     return false;
   }
   updateFarmScreen();

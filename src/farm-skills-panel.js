@@ -8,9 +8,9 @@
   const words={
     "pt-BR":{
       title:"Habilidades",close:"Fechar habilidades",intro:"Arraste o mapa e toque em um quadrado. Só o próximo passo de cada caminho aparece.",
-      board:"Árvore de habilidades",center:"Voltar ao início",bonuses:"Bônus ativos",empty:"Você ainda não comprou habilidades.",available:"Nó disponível",purchased:"Nó adquirido",nodeStatus:"Este nó",balance:"Suas moedas",current:"Atual",next:"Próximo",level:"Nv.",owned:"Ativo",unowned:"Não adquirido",limit:"Nível máximo",buy:"Comprar por",confirm:"Confirmar compra",cancel:"Cancelar",missing:"Faltam {n} moedas.",success:"Habilidade comprada.",changed:"A compra não foi concluída. Confira seu saldo e tente novamente.",
+      board:"Árvore de habilidades",center:"Voltar ao início",bonuses:"Bônus ativos",empty:"Você ainda não comprou habilidades.",available:"Nó disponível",purchased:"Nó adquirido",nodeStatus:"Este nó",balance:"Suas moedas",current:"Atual",next:"Próximo",level:"Nv.",owned:"Ativo",unowned:"Não adquirido",limit:"Nível máximo",buy:"Comprar por",confirm:"Confirmar compra",cancel:"Cancelar",missing:"Faltam {n} moedas.",success:"Habilidade comprada.",upgrade:"Melhorar por",confirmUpgrade:"Confirmar melhoria",upgraded:"Nó melhorado.",changed:"A compra não foi concluída. Confira seu saldo e tente novamente.",
       stats:["{n} espaço(s) a mais","{n}% de redução","{n}% mais curto","+{n}% em moedas","+{n}% de XP","+{n} p.p. de chance","+{n}% de chance","Sem Match-3"],
-      bag:["Inventário","Espaço no inventário","Ganha um espaço adicional por nível, além dos espaços das reformas."],
+      bag:["Inventário","Espaço no inventário","Começa com 1 espaço extra por nó. Os bônus fracionários se somam; só o total inteiro vira espaço disponível."],
       directPlant:["Plantio","Plantio sem Match-3","Planta direto as culturas de colheita única, como cenoura e árvore para madeira. O plantio consome sementes normalmente."],
       directFeed:["Alimentar","Alimentação direta","Alimenta o galinheiro ou o curral sem Match-3. Continua gastando uma ração ou um feno por ciclo. O minijogo de coleta não muda."],
       climate:["Clima","Proteção climática","Reduz as perdas e os atrasos causados pelo clima ruim. O efeito positivo da chuva continua igual."],
@@ -27,9 +27,9 @@
     },
     en:{
       title:"Skills",close:"Close skills",intro:"Drag the map and tap a square. Only the next step on each path is shown.",
-      board:"Skill tree",center:"Back to the start",bonuses:"Active bonuses",empty:"You haven’t purchased any skills yet.",available:"Available node",purchased:"Purchased node",nodeStatus:"This node",balance:"Your coins",current:"Current",next:"Next",level:"Lv.",owned:"Active",unowned:"Not purchased",limit:"Maximum level",buy:"Buy for",confirm:"Confirm purchase",cancel:"Cancel",missing:"You need {n} more coins.",success:"Skill purchased.",changed:"The purchase did not go through. Check your balance and try again.",
+      board:"Skill tree",center:"Back to the start",bonuses:"Active bonuses",empty:"You haven’t purchased any skills yet.",available:"Available node",purchased:"Purchased node",nodeStatus:"This node",balance:"Your coins",current:"Current",next:"Next",level:"Lv.",owned:"Active",unowned:"Not purchased",limit:"Maximum level",buy:"Buy for",confirm:"Confirm purchase",cancel:"Cancel",missing:"You need {n} more coins.",success:"Skill purchased.",upgrade:"Upgrade for",confirmUpgrade:"Confirm upgrade",upgraded:"Node upgraded.",changed:"The purchase did not go through. Check your balance and try again.",
       stats:["{n} extra slot(s)","{n}% reduction","{n}% less time","+{n}% coins","+{n}% XP","+{n} pp chance","+{n}% chance","No Match-3"],
-      bag:["Inventory","Inventory space","Gain one extra slot per level, on top of slots from house upgrades."],
+      bag:["Inventory","Inventory space","Each node starts at one extra slot. Fractional bonuses add up; only whole slots become usable."],
       directPlant:["Sowing","Plant without Match-3","Sow single-harvest crops like carrots and lumber trees directly. Planting still uses seeds."],
       directFeed:["Feeding","Direct feeding","Feed the coop or barn without Match-3. Each cycle still costs one feed or hay. Collection still uses Match-3."],
       climate:["Weather","Weather protection","Reduces losses and slowdowns caused by bad weather. The rain bonus is unchanged."],
@@ -46,9 +46,9 @@
     },
     zh:{
       title:"技能",close:"关闭技能",intro:"拖动地图并点按方格。每条路径只显示下一步。",
-      board:"技能树",center:"返回起点",bonuses:"已激活加成",empty:"你还没有购买技能。",available:"可购买节点",purchased:"已购买节点",nodeStatus:"此节点",balance:"你的金币",current:"当前",next:"下一级",level:"等级",owned:"已激活",unowned:"未购买",limit:"最高等级",buy:"购买：",confirm:"确认购买",cancel:"取消",missing:"还差 {n} 金币。",success:"技能已购买。",changed:"购买未完成。请检查余额后重试。",
+      board:"技能树",center:"返回起点",bonuses:"已激活加成",empty:"你还没有购买技能。",available:"可购买节点",purchased:"已购买节点",nodeStatus:"此节点",balance:"你的金币",current:"当前",next:"下一级",level:"等级",owned:"已激活",unowned:"未购买",limit:"最高等级",buy:"购买：",confirm:"确认购买",cancel:"取消",missing:"还差 {n} 金币。",success:"技能已购买。",upgrade:"升级：",confirmUpgrade:"确认升级",upgraded:"节点已升级。",changed:"购买未完成。请检查余额后重试。",
       stats:["额外 {n} 格","减少 {n}%","缩短 {n}%","+{n}% 金币","+{n}% 经验","+{n} 个百分点","+{n}% 概率","无需三消"],
-      bag:["背包","背包空间","每级增加一格背包空间，不影响房屋翻修提供的空间。"],
+      bag:["背包","背包空间","每个节点初始增加一格。小数加成可累计，凑满一格后才可使用。"],
       directPlant:["直接播种","无需三消即可种植","胡萝卜、木材树等单次收获作物可以直接播种，仍然消耗种子。"],
       directFeed:["直接喂养","直接喂养","喂养鸡舍或牛棚无需三消。每个周期仍消耗一份饲料或干草，收集方式不变。"],
       climate:["天气","天气防护","减少恶劣天气造成的损失和减速，不改变雨天带来的增益。"],
@@ -112,12 +112,14 @@
   const bonusesLabel=add(bonuses,"summary"),bonusesList=add(bonuses,"ul");
   const CELL=70,SVG="http://www.w3.org/2000/svg";
   let selected=null,rootKey=null,quote=null,pan=null,suppressClickUntil=0;
+  let panFrame=0,coastFrame=0;
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let nodes=new Map(),positions=new Map(),layoutOrigin=null;
 
   function stat(id,level){
     const t=defaults(),i=art[id][1];
     if(i===7)return level?t.stats[i]:t.unowned;
-    if(i===5)level=Math.round(level)*.1;
+    if(i===5)level*=.1;
     return t.stats[i].replace("{n}",format(level));
   }
   function select(key){
@@ -164,9 +166,9 @@
       element.style.left=p.x+"px";element.style.top=p.y+"px";
       element.setAttribute("aria-pressed",String(selected===key));
       element.classList.toggle("unlocked",node.bought);element.classList.toggle("map-origin",key===rootKey);
-      element.setAttribute("aria-label",t[def.id][1]+" · "+(node.bought?t.purchased:t.available));
+      element.setAttribute("aria-label",t[def.id][1]+" · "+(node.bought?(def.max>1?t.level+" "+node.nodeLevel:t.purchased):t.available));
       image(element,art[def.id][0]);add(element,"span","farm-skill-label",label);
-      if(node.bought)add(element,"b","farm-skill-level","✓");
+      if(node.bought)add(element,"b","farm-skill-level",def.max>1?String(node.nodeLevel):"✓");
     }
     if(preserve&&currentOrigin){
       viewport.scrollLeft=oldLeft+layoutOrigin.x-currentOrigin.x;
@@ -180,13 +182,14 @@
     if(!bonusesList.children.length)add(bonusesList,"li","farm-skill-bonuses-empty",defaults().empty);
   }
   function centerBoard(){
+    stopMapMotion();
     const point=positions.get(rootKey);if(!point)return;
     viewport.scrollLeft=point.x-viewport.clientWidth/2;viewport.scrollTop=point.y-viewport.clientHeight/2;
   }
   function drawDetail(message=""){
     const picked=nodes.get(selected),def=FarmSkillTree.defs.find(d=>d.id===picked?.id);
     if(!def)return;
-    const t=defaults(),level=farmSkillLevel(def.id),cost=picked.bought?null:farmSkillPrice(def.id);
+    const t=defaults(),n=picked.nodeLevel,updating=picked.bought,cost=updating?picked.upgradePrice:farmSkillPrice(def.id);
     title.textContent=t[def.id][1];description.textContent=t[def.id][2];
     coins.textContent=format(farmState.coins);hint.textContent=message;
     stats.replaceChildren();controls.replaceChildren();
@@ -195,9 +198,11 @@
       add(cell,"span",null,label);add(cell,"b",null,value);
     };
     const binary=def.max===1;
-    field(t.current,binary?(level?t.owned:t.unowned):t.level+" "+level+" · "+stat(def.id,level));
-    if(cost===null){field(t.nodeStatus,picked.bought?t.purchased:t.limit);return;}
-    field(t.next,binary?stat(def.id,1):t.level+" "+(level+1)+" · "+stat(def.id,level+1));
+    const contribution=level=>(FarmSkillTree.bonusUnits+level-1)/FarmSkillTree.bonusUnits;
+    const line=level=>t.level+" "+level+" · "+stat(def.id,contribution(level));
+    field(t.current,binary?(updating?t.owned:t.unowned):n?line(n):t.unowned);
+    if(cost===null){field(t.nodeStatus,binary?t.purchased:t.limit);return;}
+    field(t.next,binary?stat(def.id,1):line(n+1));
     function costButton(cls,caption,onClick){
       const b=button(controls,cls,onClick);
       add(b,"span",null,caption);image(b,"coin");add(b,"b",null,format(cost));return b;
@@ -206,15 +211,15 @@
     if(quote&&quote.key===selected&&quote.price===cost&&!short){
       const cancel=button(controls,"farm-skill-cancel",()=>{quote=null;drawDetail();controls.querySelector("button")?.focus();});
       cancel.textContent=t.cancel;
-      const confirm=costButton("farm-skill-buy",t.confirm,()=>{
+      const confirm=costButton("farm-skill-buy",updating?t.confirmUpgrade:t.confirm,()=>{
         const pending=quote;quote=null;
         const ok=!!pending&&window.LittleFarmCanPlay?.()===true&&buyFarmSkillNode(pending.key,pending.price);
-        drawBoard({preserve:true});drawDetail(ok?t.success:t.changed);title.focus({preventScroll:true});
+        drawBoard({preserve:true});drawDetail(ok?(updating?t.upgraded:t.success):t.changed);title.focus({preventScroll:true});
       });
       confirm.focus({preventScroll:true});
     }else{
       quote=null;
-      const buy=costButton("farm-skill-buy",t.buy,()=>{quote={key:selected,price:cost};drawDetail();});
+      const buy=costButton("farm-skill-buy",updating?t.upgrade:t.buy,()=>{quote={key:selected,price:cost};drawDetail();});
       buy.disabled=short>0||window.LittleFarmCanPlay?.()!==true;
       if(short&&!message)hint.textContent=t.missing.replace("{n}",format(short));
     }
@@ -233,30 +238,93 @@
     closeOtherMenus();closeFarmMore();selected=null;quote=null;bonuses.open=false;localize();drawBoard();drawDetail();
     dialog.showModal();centerBoard();paint();
   }
+  function stopCoast(){
+    if(coastFrame)cancelAnimationFrame(coastFrame);
+    coastFrame=0;
+  }
+  function stopMapMotion(){
+    stopCoast();
+    if(panFrame)cancelAnimationFrame(panFrame);
+    panFrame=0;
+    const drag=pan;pan=null;viewport.classList.remove("is-panning");
+    if(drag?.capture?.hasPointerCapture(drag.id))drag.capture.releasePointerCapture(drag.id);
+  }
+  function flushPan(){
+    panFrame=0;
+    if(!pan||(!pan.dx&&!pan.dy))return;
+    // Move by frame deltas, not the original drag anchor. At an edge, turning
+    // back immediately moves the map instead of consuming earlier overshoot.
+    viewport.scrollBy(pan.dx,pan.dy);pan.dx=0;pan.dy=0;
+  }
+  function recordMove(event,drag){
+    drag.dx+=drag.x-event.clientX;drag.dy+=drag.y-event.clientY;
+    drag.x=event.clientX;drag.y=event.clientY;
+    const stamp=event.timeStamp,last=drag.samples.at(-1);
+    if(stamp===last.t)drag.samples[drag.samples.length-1]={x:drag.x,y:drag.y,t:stamp};
+    else drag.samples.push({x:drag.x,y:drag.y,t:stamp});
+    while(drag.samples.length>2&&stamp-drag.samples[0].t>100)drag.samples.shift();
+  }
+  function startCoast(drag,stamp){
+    if(reducedMotion.matches)return;
+    const tail=drag.samples.at(-1);
+    const head=drag.samples.find(s=>stamp-s.t<=120&&tail.t-s.t>=8);
+    if(!head||stamp-tail.t>65)return;
+    const cap=n=>Math.max(-1.45,Math.min(1.45,n));
+    let vx=cap((head.x-tail.x)/(tail.t-head.t)),vy=cap((head.y-tail.y)/(tail.t-head.t));
+    if(Math.hypot(vx,vy)<.13)return;
+    let x=viewport.scrollLeft,y=viewport.scrollTop,prev=performance.now(),elapsed=0;
+    const drift=now=>{
+      coastFrame=0;
+      if(!dialog.open||pan||reducedMotion.matches)return;
+      const dt=Math.min(32,Math.max(0,now-prev));prev=now;elapsed+=dt;
+      const retention=Math.exp(-dt/124),distance=124*(1-retention);
+      const xmax=viewport.scrollWidth-viewport.clientWidth,ymax=viewport.scrollHeight-viewport.clientHeight;
+      x+=vx*distance;y+=vy*distance;vx*=retention;vy*=retention;
+      if(x<=0||x>=xmax){x=Math.max(0,Math.min(xmax,x));vx=0;}
+      if(y<=0||y>=ymax){y=Math.max(0,Math.min(ymax,y));vy=0;}
+      viewport.scrollTo(x,y);
+      if(elapsed<420&&Math.hypot(vx,vy)>.028)coastFrame=requestAnimationFrame(drift);
+    };
+    coastFrame=requestAnimationFrame(drift);
+  }
+  dialog.addEventListener("pointerdown",stopCoast,{capture:true});
   viewport.addEventListener("pointerdown",event=>{
     if(!event.isPrimary||event.button!==0||pan)return;
-    const rect=viewport.getBoundingClientRect();
-    if(event.clientX-rect.left>=viewport.clientWidth||event.clientY-rect.top>=viewport.clientHeight)return;
     suppressClickUntil=0;
-    pan={id:event.pointerId,x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop,moved:false};
+    const rect=viewport.getBoundingClientRect();
+    const x=event.clientX-rect.left-viewport.clientLeft,y=event.clientY-rect.top-viewport.clientTop;
+    if(x<0||y<0||x>=viewport.clientWidth||y>=viewport.clientHeight)return;
+    // Capture on the pressed button when there is one: a simple tap retains
+    // that target. A real drag suppresses its resulting click.
+    const capture=event.target.closest("button")||viewport;
+    pan={id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,dy:0,moved:false,capture,
+      samples:[{x:event.clientX,y:event.clientY,t:event.timeStamp}]};
+    try{capture.setPointerCapture(event.pointerId);}catch(_){pan.capture=null;}
   });
   viewport.addEventListener("pointermove",event=>{
     if(pan?.id!==event.pointerId)return;
-    const dx=event.clientX-pan.x,dy=event.clientY-pan.y;
     if(!pan.moved){
-      if(Math.hypot(dx,dy)<5)return;
-      pan.moved=true;viewport.setPointerCapture(event.pointerId);viewport.classList.add("is-panning");
+      if(Math.hypot(event.clientX-pan.x,event.clientY-pan.y)<5)return;
+      pan.moved=true;viewport.classList.add("is-panning");
     }
-    event.preventDefault();
-    viewport.scrollLeft=pan.left-dx;viewport.scrollTop=pan.top-dy;
+    event.preventDefault();recordMove(event,pan);
+    if(!panFrame)panFrame=requestAnimationFrame(flushPan);
   });
   function releasePan(event){
     if(pan?.id!==event.pointerId)return;
-    if(pan.moved)suppressClickUntil=performance.now()+220;
+    const drag=pan;
+    if(drag.moved){
+      suppressClickUntil=performance.now()+300;
+      if(event.type==="pointerup"&&(drag.x!==event.clientX||drag.y!==event.clientY))recordMove(event,drag);
+      if(panFrame)cancelAnimationFrame(panFrame);
+      flushPan();
+    }
     pan=null;viewport.classList.remove("is-panning");
+    if(drag.moved&&event.type==="pointerup")startCoast(drag,event.timeStamp);
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])viewport.addEventListener(event,releasePan);
-  viewport.addEventListener("pointerleave",event=>{if(!pan?.moved)releasePan(event);});
+  viewport.addEventListener("pointerleave",event=>{if(!pan?.capture)releasePan(event);});
+  viewport.addEventListener("wheel",stopCoast,{passive:true});
   viewport.addEventListener("click",event=>{
     if(event.detail&&performance.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();}
   },true);
@@ -264,12 +332,12 @@
     if(event.target!==viewport)return;
     if(event.key==="Home"){centerBoard();event.preventDefault();return;}
     const step=({ArrowLeft:[-CELL,0],ArrowRight:[CELL,0],ArrowUp:[0,-CELL],ArrowDown:[0,CELL]})[event.key];
-    if(step){viewport.scrollBy(...step);event.preventDefault();}
+    if(step){stopMapMotion();viewport.scrollBy(...step);event.preventDefault();}
   });
   launch.addEventListener("click",open);
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
   dialog.addEventListener("close",()=>{
-    board.replaceChildren();quote=null;pan=null;viewport.classList.remove("is-panning");paint();more?.focus({preventScroll:true});
+    stopMapMotion();board.replaceChildren();quote=null;paint();more?.focus({preventScroll:true});
   });
   document.getElementById("languageSelect").addEventListener("change",()=>{
     if(dialog.open)dialog.close();

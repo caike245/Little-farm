@@ -65,7 +65,7 @@ body #farmDock #farmMoreButton .farm-more-ellipsis{
 .farm-skill-center:focus-visible{outline:2px solid #ffe5a0;outline-offset:1px}
 .farm-skill-board-viewport{
   overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a88e5a #254034;
-  touch-action:none;cursor:grab;background:#1c3028;
+  touch-action:none;scroll-behavior:auto;cursor:grab;background:#1c3028;
 }
 .farm-skill-board-viewport.is-panning,.farm-skill-board-viewport.is-panning *{cursor:grabbing}
 .farm-skill-board-viewport:focus-visible{outline:2px solid #ffe6ac;outline-offset:-2px}

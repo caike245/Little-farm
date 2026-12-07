@@ -13,6 +13,14 @@ assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:5,...goldWire}).s
 const noWorld=packFarmSnapshot(stringify({progress:{schemaVersion:1,xp:5},world:null}));
 assert.deepEqual(farmSavePatch(base,noWorld,4),{revision:4,updatedAt:{".sv":"timestamp"},"progress/coins":null,"progress/plots":null,"progress/missions":null,"progress/wood":null,world:null});
 assert.throws(()=>unpackFarmSave({version:1,revision:2,progress:{plots:"not-json"}}),{code:"bad-save"});
+const skillSave={...original,progress:{...original.progress,skills:{bag:1},skillTrail:{v:1,base:Array(12).fill(0),steps:[0]}}};
+const upgradedSave={...skillSave,progress:{...skillSave.progress,coins:100,skillNodeLevels:{m0:18}}};
+const upgradedWire=packFarmSnapshot(stringify(upgradedSave));
+assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:8,...upgradedWire}).snapshot),upgradedSave);
+assert.deepEqual(farmSavePatch(packFarmSnapshot(stringify(skillSave)),upgradedWire,8),{
+  revision:8,updatedAt:{".sv":"timestamp"},"progress/coins":100,"progress/skillNodeLevels":'{"m0":18}'
+});
+
 
 const wire=new Map(), calls=[];
 let offline=false, loseResponse=false, legacyReads=0;

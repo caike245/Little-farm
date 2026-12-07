@@ -64,3 +64,5 @@ Após comprar Plantio Direto, o nó vizinho de Alimentação Direta é revelado.
 ### Ranking de missões
 
 Em **Mais → Ranking → Missões**, cada recompensa de uma missão diária ou permanente (inclusive receitas e dourados) resgatada vale um ponto. Só o total é publicado, junto com os outros rankings às 21h de Brasília. A troca de diária não zera o total. Saves antigos reaproveitam os resgates ainda registrados; diárias antigas cujos registros já foram descartados não podem ser reconstruídas.
+
+Cada nó de bônus (não os atalhos de compra única) começa no nível 1 e vai até 10. Cada melhoria acrescenta 5% do efeito base daquele nó de forma linear: 1%, 1,05%, 1,10% até 1,45%. A primeira melhoria custa o dobro do preço de aquisição daquele nó, e as seguintes também dobram. Melhorar não revela novos ramos. Bônus do mesmo tipo se somam; o inventário libera espaços inteiros quando a soma cruza um inteiro. O nível individual, a árvore e o saldo fazem parte do mesmo salvamento da conta no Realtime Database, sem consulta ou gravação separada.
