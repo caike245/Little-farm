@@ -24,6 +24,37 @@ const FarmMissionState=(()=>{
   const safeRecipeId=id=>typeof id==="string"&&/^[a-z][a-z0-9_-]{0,79}$/.test(id);
   const cookingOwned=()=>farmState.stove?.purchased===true||(typeof hasFarmCampfire==="function"&&hasFarmCampfire());
   const recipes=()=>typeof farmCookingRecipes==="function"?farmCookingRecipes():[];
+  // Store one number per started recipe: four times cooked quantity, plus the
+  // two low claim bits. Do not expand the permanent mission catalogue into the save.
+  const dishTarget=recipe=>recipe.prepSeconds>=180?5:8;
+  const dishQty=value=>Math.floor(value/4);
+  const dishFlags=value=>value%4;
+  const dishValue=(state,id)=>Object.hasOwn(state?.dishes||{},id)?state.dishes[id]:0;
+  const dishVisible=(recipe,actualLevel,kitchen,state)=>
+    dishValue(state,recipe.id)>0||(kitchen&&recipe.level<=actualLevel);
+  function normalizeDishes(raw){
+    return Object.fromEntries(recipes().flatMap(recipe=>{
+      if(!safeRecipeId(recipe?.id)||!Object.hasOwn(raw||{},recipe.id))return [];
+      const current=count(raw[recipe.id]),target=dishTarget(recipe);
+      const cooked=Math.min(target,dishQty(current));
+      const flags=dishFlags(current)&((cooked>=1?1:0)|(cooked>=target?2:0));
+      return cooked?[[recipe.id,cooked*4+flags]]:[];
+    }));
+  }
+  function recordDish(state,recipe,n){
+    const previous=dishValue(state,recipe.id);
+    const cooked=Math.min(dishTarget(recipe),dishQty(previous)+n);
+    if(cooked>dishQty(previous))(state.dishes??={})[recipe.id]=cooked*4+dishFlags(previous);
+  }
+  function dishGoal(recipe,tier,state){
+    const previous=dishValue(state,recipe.id),goal=tier===1?1:dishTarget(recipe);
+    const scale=Math.floor(Math.min(100,count(recipe.level))/5),slow=recipe.prepSeconds>=180;
+    return formatGoal({
+      id:"a:dish:"+recipe.id+":"+tier,kind:"cookDish",recipe:recipe.id,level:recipe.level,
+      target:goal,coins:tier===1?15+scale+(slow?8:0):35+2*scale+(slow?15:0),
+      xp:tier===1?12+scale+(slow?5:0):28+2*scale+(slow?8:0)
+    },dishQty(previous),!!(dishFlags(previous)&tier));
+  }
   const boundedLevel=level=>Math.max(1,Math.min(100,count(level)));
   const seedFor=(uid,day)=>{
     let hash=2166136261;
@@ -51,18 +82,32 @@ const FarmMissionState=(()=>{
       cooking:safeRecipeId(rawDay.cooking?.recipe)?{recipe:rawDay.cooking.recipe,cooked:count(rawDay.cooking.cooked)}:null,
       claimed:ids(rawDay.claimed,kinds)
     }:null;
+    const dishes=normalizeDishes(old.dishes);
     return {totals:history,claimed:ids(old.claimed,milestones.map(([id])=>id)),daily,
+      ...(Object.keys(dishes).length?{dishes}:{}),
       tutorial:old.tutorial==="pending"||old.tutorial==="done"?old.tutorial:null};
+  }
+  function drawDailyDish(day,level,startedCleaning){
+    if(startedCleaning||level<10||!cookingOwned())return null;
+    // The full recipe catalog is the pool, including new recipes, as soon as
+    // they unlock. Sort so catalog display order doesn't affect the draw.
+    const pool=recipes().filter(row=>safeRecipeId(row?.id)&&row.level<=level)
+      .sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+    if(!pool.length)return null;
+    let roll=seedFor((window.LittleFarmProfileUid||"")+":daily-dish",day);
+    // Mix nearby dates before mapping to an index so consecutive days don't
+    // favor adjacent recipes in the sorted list.
+    roll=Math.imul(roll^(roll>>>16),0x85ebca6b);
+    roll=Math.imul(roll^(roll>>>13),0xc2b2ae35);
+    roll=(roll^(roll>>>16))>>>0;
+    return pool[Math.floor(roll/4294967296*pool.length)];
   }
   function today(now=Date.now()){
     const missions=farmState.missions,day=dayNumber(now);
     if(!missions.daily||missions.daily.day<day){
       const level=boundedLevel(farmState.level),startedCleaning=farmState.phase<=CLEANUP_PHASES;
-      const candidates=!startedCleaning&&level>=10&&cookingOwned()?
-        recipes().filter(row=>safeRecipeId(row?.id)&&row.level<=level).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0):[];
-      // Snapshot the chosen dish. New levels, catalog changes or reloads must not replace today's assignment.
-      const draw=random(seedFor((window.LittleFarmProfileUid||"")+":cooking",day));
-      const recipe=candidates[Math.floor(draw()*candidates.length)];
+      // Keep the assigned dish through reloads and level/catalog changes.
+      const recipe=drawDailyDish(day,level,startedCleaning);
       missions.daily={day,level,startedCleaning,earn:0,match:0,harvest:{},claimed:[],cooking:recipe?{recipe:recipe.id,cooked:0}:null};
     }
     return missions.daily;
@@ -104,7 +149,7 @@ const FarmMissionState=(()=>{
     const rng=random(seedFor(window.LittleFarmProfileUid||"",day));rng();
     return 1+Math.floor(rng()*3);
   }
-  function account(){
+  function accountMilestones(){
     const {totals,claimed}=farmState.missions;
     const actual={
       ...totals,clear:Math.min(CLEANUP_PHASES,Math.max(0,count(farmState.phase)-1)),level:count(farmState.level),
@@ -118,6 +163,23 @@ const FarmMissionState=(()=>{
       return formatGoal({id,kind,target,coins,xp},actual[kind]||0,claimed.includes(step));
     });
   }
+  function account(){
+    const state=farmState.missions,level=count(farmState.level),kitchen=cookingOwned();
+    return accountMilestones().concat(recipes().flatMap(recipe=>
+      safeRecipeId(recipe?.id)&&dishVisible(recipe,level,kitchen,state)?
+        [dishGoal(recipe,1,state),dishGoal(recipe,2,state)]:[]));
+  }
+  function accountReadyCount(){
+    const state=farmState.missions,base=accountMilestones().filter(goal=>goal.ready).length;
+    const dishIds=Object.keys(state.dishes||{});
+    if(!dishIds.length)return base;
+    const catalogue=new Map(recipes().map(recipe=>[recipe.id,recipe]));
+    return dishIds.reduce((total,id)=>{
+      const recipe=catalogue.get(id);if(!recipe)return total;
+      const value=dishValue(state,id),qty=dishQty(value),flags=dishFlags(value);
+      return total+Number(qty>=1&&!(flags&1))+Number(qty>=dishTarget(recipe)&&!(flags&2));
+    },base);
+  }
   function record(kind,amount=1,crop){
     if(!window.LittleFarmProfileUid||!farmState?.missions)return;
     const n=count(amount);if(!n)return;
@@ -128,7 +190,10 @@ const FarmMissionState=(()=>{
     }else if(kind==="harvest"&&isProduce(crop)){
       const entry=today();entry.harvest[crop]=count((entry.harvest[crop]||0)+n);
       totals.harvestAny=count(totals.harvestAny+n);
-    }else if(kind==="cook"&&safeRecipeId(crop)&&recipes().some(recipe=>recipe.id===crop)){
+    }else if(kind==="cook"&&safeRecipeId(crop)){
+      const recipe=recipes().find(row=>row.id===crop);
+      if(!recipe)return;
+      recordDish(farmState.missions,recipe,n);
       const entry=today();
       if(entry.cooking?.recipe===crop)entry.cooking.cooked=count(entry.cooking.cooked+n);
       totals.cookAny=count(totals.cookAny+n);
@@ -137,12 +202,16 @@ const FarmMissionState=(()=>{
   function claim(id){
     if(!window.LittleFarmCanPlay?.())return {ok:false,reason:"unavailable"};
     if(typeof id!=="string")return {ok:false,reason:"notReady"};
-    const isDaily=id.startsWith("d:"),mission=(isDaily?daily().goals:account()).find(row=>row.id===id);
+    const state=farmState.missions;
+    const isDaily=id.startsWith("d:"),dish=!isDaily&&/^a:dish:([a-z][a-z0-9_-]{0,79}):([12])$/.exec(id);
+    const recipe=dish?recipes().find(row=>row.id===dish[1]):null;
+    const mission=dish?(recipe&&dishVisible(recipe,count(farmState.level),cookingOwned(),state)?dishGoal(recipe,Number(dish[2]),state):null):
+      (isDaily?daily().goals:accountMilestones()).find(row=>row.id===id);
     if(!mission)return {ok:false,reason:isDaily?"expired":"notReady"};
     if(mission.claimed)return {ok:false,reason:"claimed"};
     if(!mission.ready)return {ok:false,reason:"notReady"};
     if(!Number.isSafeInteger(farmState.coins+mission.coins))return {ok:false,reason:"wallet"};
-    const state=farmState.missions,claims=isDaily?state.daily.claimed:state.claimed;
+    const claims=isDaily?state.daily.claimed:state.claimed;
     const before={coins:farmState.coins,xp:farmState.xp,level:farmState.level};
     const isFood=mission.kind==="deliverFood";
     const item=mission.kind==="deliver"?mission.crop:isFood?mission.recipe:null;
@@ -150,13 +219,17 @@ const FarmMissionState=(()=>{
     const stock=item?count(inventory?.[item]):0;
     if(item&&stock<mission.target)return {ok:false,reason:"notReady"};
     const beforeFood=state.totals.deliverFoodAny;
-    claims.push(isDaily?mission.kind:id.slice(2));
+    const beforeDish=dish?dishValue(state,mission.recipe):0;
+    if(dish)state.dishes[mission.recipe]=beforeDish|Number(dish[2]);
+    else claims.push(isDaily?mission.kind:id.slice(2));
     if(item)inventory[item]-=mission.target;
     if(isFood)state.totals.deliverFoodAny=count(beforeFood+mission.target);
     farmState.coins+=mission.coins;
     farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+BigInt(mission.xp));
     if(!persistFarmState()){
-      claims.pop();if(item)inventory[item]=stock;
+      if(dish)state.dishes[mission.recipe]=beforeDish;
+      else claims.pop();
+      if(item)inventory[item]=stock;
       if(isFood)state.totals.deliverFoodAny=beforeFood;
       Object.assign(farmState,before);
       return {ok:false,reason:"save"};
@@ -173,7 +246,7 @@ const FarmMissionState=(()=>{
     state.tutorial="done";
     if(!persistFarmState())state.tutorial="pending";
   }
-  return Object.freeze({normalize,record,daily,account,claim,finishTutorial});
+  return Object.freeze({normalize,record,daily,account,accountReadyCount,claim,finishTutorial});
 })();
 window.LittleFarmMissions=FarmMissionState;
 function addFarmMissionCoins(amount){farmState.coins+=amount;FarmMissionState.record("earn",amount);}

@@ -3,6 +3,7 @@ import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs
 const text = {
   "pt-BR": {
     missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
+    generalGoals:"Gerais",dishGoals:"Pratos",dishSearch:"Buscar prato",dishMore:"Mostrar mais missões",dishNoResults:"Nenhum prato corresponde à busca.",dishEmpty:"As missões de pratos aparecem conforme você desbloqueia as receitas e monta uma fogueira ou fogão.",dishShown:"{shown} de {total} missões",cookDish:"Prepare {n} unid. de {recipe}",cookDishOne:"Prepare 1 unid. de {recipe}",accountCookInfo:"Contam as porções recolhidas na fogueira ou no fogão. Resgatar não gasta o prato.",
     sections:"Seções das missões",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
@@ -20,6 +21,7 @@ const text = {
   },
   en: {
     missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
+    generalGoals:"General",dishGoals:"Dishes",dishSearch:"Search dishes",dishMore:"Show more missions",dishNoResults:"No dishes match your search.",dishEmpty:"Dish missions appear as you unlock recipes and build a campfire or stove.",dishShown:"{shown} of {total} missions",cookDish:"Cook {n}: {recipe}",cookDishOne:"Cook 1: {recipe}",accountCookInfo:"Portions collected from the campfire or stove count. Claiming does not spend a dish.",
     sections:"Mission sections",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
@@ -37,6 +39,7 @@ const text = {
   },
   zh: {
     missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
+    generalGoals:"通用",dishGoals:"菜肴",dishSearch:"搜索菜肴",dishMore:"显示更多任务",dishNoResults:"没有符合搜索的菜肴。",dishEmpty:"解锁食谱并建造篝火或炉灶后，即可查看菜肴任务。",dishShown:"已显示 {shown} / {total} 个任务",cookDish:"烹制 {n} 份{recipe}",cookDishOne:"烹制 1 份{recipe}",accountCookInfo:"统计从篝火或炉灶领取的份数。领取奖励不会消耗菜肴。",
     sections:"任务分类",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
@@ -56,6 +59,9 @@ const text = {
 
 const kinds={deliver:"inventory",harvest:"crop",earn:"coin",match:"play",clear:"trash",seed:"seed",plant:"seed",harvestAny:"crop",level:"star",expand:"plus",house:"home",decorate:"edit"};
 const sections={daily:"dice",account:"star",tutorial:"play"};
+const dishPageSize=12;
+const inProgressFirst=(a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.ready)-Number(a.ready);
+const searchForm=value=>value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase(lang()).trim();
 const lang=()=>typeof language!=="undefined"&&text[language]?language:"pt-BR";
 const t=(key,values={})=>(text[lang()][key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
 const format=n=>new Intl.NumberFormat(lang()).format(n);
@@ -101,13 +107,15 @@ export function mountFarmMissions(){
   const buttons=new Map();
   const pending=new Set();
   let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0,badgeTimer=0,badgeQueued=false;
+  let accountSection="general",dishQuery="",dishLimit=dishPageSize;
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
   function refreshBadge(){
     clearTimeout(badgeTimer);badgeTimer=0;
     const api=window.LittleFarmMissions;
     const daily=api&&canOpen()&&window.LittleFarmCanPlay?.()===true?api.daily():null;
-    const count=daily?[...daily.goals,...api.account()].filter(goal=>goal.ready&&!goal.claimed).length:0;
+    const count=daily?daily.goals.filter(goal=>goal.ready&&!goal.claimed).length+
+      (typeof api.accountReadyCount==="function"?api.accountReadyCount():api.account().filter(goal=>goal.ready&&!goal.claimed).length):0;
     if(badge){
       badge.textContent=count?format(count):"";
       badge.hidden=count===0;
@@ -228,7 +236,7 @@ export function mountFarmMissions(){
     if(goal.claimed)card.dataset.state="claimed";
     else if(goal.ready)card.dataset.state="ready";
     const art=add(card,"div","farm-mission-art");
-    const isFood=["cook","cookAny","deliverFood","deliverFoodAny"].includes(goal.kind);
+    const isFood=["cook","cookDish","cookAny","deliverFood","deliverFoodAny"].includes(goal.kind);
     const dishArt=isFood?((goal.recipe&&typeof farmCookingArt==="function"?farmCookingArt(goal.recipe):null)||"assets/farm-painted/cooking-dish.webp"):null;
     if(dishArt){
       const img=add(art,"img","farm-ui-sprite");img.src=dishArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
@@ -236,7 +244,7 @@ export function mountFarmMissions(){
     const summary=add(card,"div","farm-mission-summary");
     add(summary,"h3",null,title);
     const delivery=goal.kind==="deliver"||goal.kind==="deliverFood";
-    const info=delivery?"deliverInfo":goal.kind==="harvest"?"harvestInfo":goal.kind==="cook"?"cookInfo":null;
+    const info=delivery?"deliverInfo":goal.kind==="harvest"?"harvestInfo":goal.kind==="cook"?"cookInfo":goal.kind==="cookDish"?"accountCookInfo":null;
     if(info)add(summary,"p","farm-mission-description",t(info,{n}));
     const progressRow=add(card,"div","farm-mission-progress");
     const progress=add(progressRow,"progress");progress.max=target;progress.value=goal.claimed?target:count;
@@ -253,6 +261,56 @@ export function mountFarmMissions(){
       const take=button(actions,"seed-buy farm-mission-claim",busy?t("working"):delivery?t("deliverAction",{n}):t("claim"),()=>void claim(goal));
       take.disabled=busy;
     } else add(actions,"span","farm-mission-waiting",t("waiting"));
+  }
+
+  function missionList(parent,goals){
+    const list=add(parent,"ul","farm-mission-list");list.setAttribute("role","list");
+    goals.forEach(goal=>missionCard(list,goal));
+  }
+  function drawAccount(goals){
+    const dishes=goals.filter(goal=>!!goal.recipe),general=goals.filter(goal=>!goal.recipe);
+    const filters=add(body,"div","farm-account-mission-filters");
+    [
+      ["general",t("generalGoals")],["dishes",t("dishGoals")+(dishes.some(g=>g.ready)?" · "+format(dishes.filter(g=>g.ready).length):"")]
+    ].forEach(([key,label])=>{
+      const filter=button(filters,"seed-buy",label,()=>{
+        if(accountSection===key)return;
+        accountSection=key;draw();
+        body.querySelector('[data-mission-filter="'+key+'"]')?.focus({preventScroll:true});
+      });
+      filter.dataset.missionFilter=key;
+      filter.setAttribute("aria-pressed",String(accountSection===key));
+    });
+    if(accountSection==="general"){
+      if(general.length)missionList(body,general.sort(inProgressFirst));
+      else add(body,"p","farm-missions-empty",t("empty"));
+      return;
+    }
+    if(!dishes.length){add(body,"p","farm-missions-empty",t("dishEmpty"));return;}
+    const input=add(body,"input","farm-mission-dish-search");
+    input.type="search";input.placeholder=t("dishSearch");input.setAttribute("aria-label",t("dishSearch"));
+    input.value=dishQuery;
+    const results=add(body,"div","farm-mission-dish-results");
+    const nameOf=goal=>typeof farmCookingName==="function"?farmCookingName(goal.recipe,lang()):goal.recipe;
+    const collator=new Intl.Collator(lang());
+    dishes.sort((a,b)=>inProgressFirst(a,b)||((a.level||0)-(b.level||0))||collator.compare(nameOf(a),nameOf(b))||a.target-b.target);
+    function drawDishes(){
+      results.replaceChildren();
+      const q=searchForm(dishQuery),matching=q?dishes.filter(goal=>searchForm(nameOf(goal)).includes(q)):dishes;
+      if(!matching.length){add(results,"p","farm-missions-empty",t("dishNoResults"));return;}
+      const page=matching.slice(0,dishLimit);
+      const counter=add(results,"p","farm-mission-dish-count",t("dishShown",{shown:format(page.length),total:format(matching.length)}));
+      counter.setAttribute("role","status");counter.tabIndex=-1;
+      missionList(results,page);
+      if(page.length<matching.length){
+        button(results,"seed-buy farm-mission-dish-more",t("dishMore"),()=>{
+          dishLimit+=dishPageSize;drawDishes();
+          (results.querySelector(".farm-mission-dish-more")||results.querySelector(".farm-mission-dish-count"))?.focus({preventScroll:true});
+        });
+      }
+    }
+    input.addEventListener("input",()=>{dishQuery=input.value;dishLimit=dishPageSize;drawDishes();});
+    drawDishes();
   }
 
   function draw(){
@@ -278,8 +336,8 @@ export function mountFarmMissions(){
       }
     }
     if(!Array.isArray(goals)||!goals.length){add(body,"p","farm-missions-empty",t("empty"));return;}
-    const list=add(body,"ul","farm-mission-list");list.setAttribute("role","list");
-    goals.slice().sort((a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.ready)-Number(a.ready)).forEach(goal=>missionCard(list,goal));
+    if(daily)missionList(body,goals.slice().sort(inProgressFirst));
+    else drawAccount(goals);
   }
 
   trigger.addEventListener("click",()=>show("daily"));
