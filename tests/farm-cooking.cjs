@@ -24,13 +24,13 @@ run(catalog+"\nconst CROP_BY_ID=Object.fromEntries(CROP_CATALOG.map(c=>[c.id,c])
 assert.equal(run("CROP_BY_ID.watermelon.unlockLevel"),95);
 assert.equal(run("CROP_BY_ID['wood-tree'].unlockLevel"),10);
 assert.equal(run("CROP_BY_ID['wood-tree'].growthMs"),600000);
-assert.equal(run("farmCookingRecipes().length"),68);
-assert.ok(run("FARM_RECIPES.every(recipe=>recipe.salePrice===3+2*Object.entries(recipe.ingredients).reduce((total,[id,n])=>total+CROP_BY_ID[id].salePrice*n,0))"));
+assert.equal(run("farmCookingRecipes().length"),80);
+assert.ok(run("FARM_RECIPES.every(recipe=>recipe.salePrice===Math.max(recipe.ingredients.egg||recipe.ingredients.milk?110:0,(recipe.ingredients.egg||recipe.ingredients.milk?23:3)+2*Object.entries(recipe.ingredients).reduce((total,[id,n])=>total+farmRecipeIngredientPrice(id)*n,0)))"));
 assert.equal(run("FARM_RECIPE_MAP.get('strawberry-syrup').salePrice"),21);
 assert.deepEqual(Array.from(run("['banana-grilled','banana-caramel','banana-spread'].map(id=>FARM_RECIPE_MAP.get(id).salePrice)")),[7,9,11]);
-assert.equal(run("new Set(farmCookingRecipes().map(r=>r.id)).size"),68);
+assert.equal(run("new Set(farmCookingRecipes().map(r=>r.id)).size"),80);
 assert.equal(run("CROP_CATALOG.filter(c=>c.category!=='wood'&&!c.forage&&!c.milling).every(c=>farmCookingRecipes().filter(r=>r.kind==='single'&&r.ingredients[c.id]>0).length>=3)"),true);
-assert.equal(run("farmCookingRecipes().every(r=>Object.keys(r.ingredients).every(c=>r.level>=CROP_BY_ID[c].unlockLevel))"),true);
+assert.equal(run("farmCookingRecipes().every(r=>Object.keys(r.ingredients).every(c=>r.level>=farmRecipeIngredientLevel(c)))"),true);
 assert.equal(run("FARM_RECIPE_MAP.get('watermelon-grill').level"),95);
 assert.equal(run("FARM_RECIPE_MAP.get('summer-preserve').level"),95);
 assert.equal(run("farmCookingName('carrot-soup','zh')"),"胡萝卜汤");
@@ -121,4 +121,22 @@ assert.equal(run("normalizeFarmCookingJob({id:'fake',readyAt:20},100)"),null);
 assert.equal(run("normalizeFarmCookingJob({id:'carrot-soup',readyAt:20},100).readyAt"),20);
 assert.equal(run("normalizeFarmCookingJob({id:'carrot-soup',readyAt:1e10},100).readyAt"),100+run("FARM_RECIPE_MAP.get('carrot-soup').prepSeconds")*1000);
 assert.ok(new Set(Array.from(run("FARM_RECIPES.map(x=>x.prepSeconds)"))).size>20);
-console.log("Timed cooking: 68 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");
+console.log("Timed cooking: 80 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");
+
+for(const [ingredient,level] of [["egg",20],["milk",20],["wheat",25],["flour",25]]){
+  const recipes=Array.from(run(`FARM_RECIPES.filter(r=>r.kind==="pantry"&&r.ingredients[${JSON.stringify(ingredient)}])`));
+  assert.ok(recipes.length>=3);assert.ok(recipes.some(r=>r.level===level));
+  for(const recipe of recipes){
+    assert.ok(recipe.level>=level);
+    if(recipe.ingredients.egg||recipe.ingredients.milk)assert.ok(recipe.prepSeconds>=300&&recipe.salePrice>100);
+    assert.ok(fs.existsSync(recipe.art));
+  }
+}
+run('farmState.xp=25;farmState.wood=2;farmState.harvestInventory.banana=2;farmState.poultry={items:{egg:1,flour:2,milk:0}};farmState.cookingJob=null');
+ctx.canSave=false;
+assert.equal(run("commitFarmCookPuzzleWin('farm-banana-cake',1000)"),"save");
+assert.deepEqual(Array.from(run('[farmState.wood,farmState.poultry.items.egg,farmState.poultry.items.flour,farmState.harvestInventory.banana]')),[2,1,2,2]);
+ctx.canSave=true;
+assert.equal(run("commitFarmCookPuzzleWin('farm-banana-cake',1000)"),"ok");
+assert.deepEqual(Array.from(run('[farmState.wood,farmState.poultry.items.egg,farmState.poultry.items.flour,farmState.harvestInventory.banana]')),[1,0,0,0]);
+assert.ok(run('farmState.cookingJob.readyAt>=301000'));

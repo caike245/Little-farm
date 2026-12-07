@@ -40,17 +40,57 @@ const FARM_MIXED_DISHES = [
   ["tropical-roast",{banana:2,pineapple:2},"Frutas tropicais na brasa","Grilled tropical fruit","炭烤热带水果"],
   ["summer-preserve",{watermelon:2,peach:2},"Compota de verão","Summer fruit compote","夏日水果糖煮"]
 ];
-function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0){
-  const level=Math.max(FARM_COOKING_START,...Object.keys(ingredients).map(crop=>CROP_BY_ID[crop].unlockLevel))+levelOffset;
-  const prepSeconds=25+level+8*Object.values(ingredients).reduce((total,count)=>total+count,0)+(kind==="mixed"?14:0);
+// These mill and livestock products are kept in the same private save as the harvest.
+const FARM_RECIPE_PANTRY=Object.freeze({
+  egg:Object.freeze({level:CROP_BY_ID.corn.unlockLevel,salePrice:33}),
+  milk:Object.freeze({level:20,salePrice:100}),
+  flour:Object.freeze({level:25,salePrice:8})
+});
+const FARM_PANTRY_DISHES=[
+  ["farm-boiled-eggs",{egg:2},"Ovos cozidos","Boiled eggs","水煮蛋"],
+  ["farm-garden-omelet",{egg:2,tomato:1},"Omelete da horta","Garden omelet","田园煎蛋卷"],
+  ["farm-carrot-scramble",{egg:1,carrot:2},"Ovos mexidos com cenoura","Carrot scrambled eggs","胡萝卜炒蛋"],
+  ["farm-milk-jam",{milk:2},"Doce de leite","Milk caramel","牛奶焦糖酱"],
+  ["farm-strawberry-milk",{milk:1,strawberry:2},"Leite com morango","Strawberry milk","草莓牛奶"],
+  ["farm-corn-cream",{milk:1,corn:2},"Creme de milho com leite","Milky corn chowder","牛奶玉米浓汤"],
+  ["farm-golden-wheat",{wheat:3},"Trigo tostado","Toasted wheat","烤小麦"],
+  ["farm-wheat-porridge",{wheat:2,milk:1},"Mingau de trigo","Wheat porridge","小麦粥"],
+  ["farm-wheat-salad",{wheat:2,tomato:2},"Salada de trigo e tomate","Wheat and tomato salad","小麦番茄沙拉"],
+  ["farm-country-bread",{flour:3},"Pão rústico","Country bread","乡村面包"],
+  ["farm-milk-pancakes",{flour:2,egg:1,milk:1},"Panquecas da fazenda","Farm pancakes","农场煎饼"],
+  ["farm-banana-cake",{flour:2,egg:1,banana:2},"Bolo de banana","Banana cake","香蕉蛋糕"]
+];
+const farmRecipeIngredient=(id)=>Object.hasOwn(FARM_RECIPE_PANTRY,id)?FARM_RECIPE_PANTRY[id]:null;
+const farmRecipeIngredientLevel=id=>farmRecipeIngredient(id)?.level??CROP_BY_ID[id].unlockLevel;
+const farmRecipeIngredientPrice=id=>farmRecipeIngredient(id)?.salePrice??CROP_BY_ID[id].salePrice;
+const farmRecipeIngredientName=id=>id==="egg"?poultryText("egg"):farmRecipeIngredient(id)?livestockText(id):cropName(id);
+const farmRecipeIngredientArt=id=>id==="egg"?poultryArt("egg"):farmRecipeIngredient(id)?livestockArt(id):cropRasterSprite(id,"produce");
+const farmRecipeIngredientBucket=(state,id)=>farmRecipeIngredient(id)?state.poultry?.items:state.harvestInventory;
+const farmRecipeIngredientStock=(id,state=farmState)=>farmRecipeIngredientBucket(state,id)?.[id]||0;
+const farmRecipeHasIngredients=(recipe,portions=1)=>Object.entries(recipe.ingredients)
+  .every(([id,count])=>farmRecipeIngredientStock(id)>=count*portions);
+// A failed save rolls back both kinds of stock without creating a second save event.
+function farmRecipeDebit(state,recipe,portions=1){
+  const entries=Object.entries(recipe.ingredients).map(([id,count])=>{
+    const stock=farmRecipeIngredientBucket(state,id);return [stock,id,stock[id],count*portions];
+  });
+  for(const [stock,id,held,used] of entries)stock[id]=held-used;
+  return ()=>{for(const [stock,id,held] of entries)stock[id]=held;};
+}
+function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0,art=null){
+  const level=Math.max(FARM_COOKING_START,...Object.keys(ingredients).map(farmRecipeIngredientLevel))+levelOffset;
+  const units=Object.values(ingredients).reduce((total,count)=>total+count,0);
+  const animal=!!(ingredients.egg||ingredients.milk);
+  const prepSeconds=animal?300+15*Math.max(0,units-2):25+level+8*units+(kind==="mixed"?14:0);
   // Double the raw ingredients plus a small fixed premium for firewood and prep.
-  const salePrice=3+2*Object.entries(ingredients).reduce((total,[crop,amount])=>total+CROP_BY_ID[crop].salePrice*amount,0);
-  return Object.freeze({id,level,prepSeconds,salePrice,kind,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
+  const salePrice=Math.max(animal?110:0,(animal?23:3)+2*Object.entries(ingredients).reduce((total,[id,amount])=>total+farmRecipeIngredientPrice(id)*amount,0));
+  return Object.freeze({id,level,prepSeconds,salePrice,kind,art,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
 }
 const FARM_RECIPES=Object.freeze([
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
     defineFarmRecipe(crop+"-"+id,{[crop]:i+2},"single",pt,en,zh,i*2))),
-  ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh))
+  ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh)),
+  ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".svg"))
 ].sort((a,b)=>a.level-b.level));
 const FARM_RECIPE_MAP=new Map(FARM_RECIPES.map(recipe=>[recipe.id,recipe]));
 function farmCookingRecipes(){return FARM_RECIPES;}
@@ -59,7 +99,8 @@ function farmCookingName(id,lang=language){
   return name?.[lang]||name?.["pt-BR"]||id;
 }
 function farmCookingArt(id){
-  return FARM_RECIPE_MAP.has(id)?"assets/farm-dishes/"+id+".webp":FARM_COOKING_ASSETS.dish;
+  const recipe=FARM_RECIPE_MAP.get(id);
+  return recipe?recipe.art||"assets/farm-dishes/"+id+".webp":FARM_COOKING_ASSETS.dish;
 }
 function farmCookingCount(value){
   const n=Number(value);

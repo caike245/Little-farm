@@ -1,5 +1,5 @@
 /* Outdoor livestock limits and normalization of private account state. */
-const POULTRY_BUILDINGS=Object.freeze({coop:{level:15,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150}});
+const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150}});
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
 const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_SALE_PRICE=3;

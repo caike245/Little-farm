@@ -107,7 +107,7 @@ function timedCookText(key,values={}){
 }
 function farmRecipeBlock(recipe){
   if(!recipe||levelFromXp(farmState.xp)<recipe.level)return "locked";
-  if(farmState.wood<1||Object.entries(recipe.ingredients).some(([crop,count])=>(farmState.harvestInventory[crop]||0)<count))return "notEnough";
+  if(farmState.wood<1||!farmRecipeHasIngredients(recipe))return "notEnough";
   return null;
 }
 function farmCookingMenuRecipes(level,showLocks=false){
@@ -121,12 +121,12 @@ function commitFarmCookPuzzleWin(id,now=Date.now()){
   if(farmState.cookingJob)return "busy";
   const recipe=FARM_RECIPE_MAP.get(id),block=farmRecipeBlock(recipe);
   if(block)return block;
-  const state=farmState,wood=state.wood,previous=state.cookingJob,oldStock={...state.harvestInventory};
+  const state=farmState,wood=state.wood,previous=state.cookingJob;
   state.wood--;
-  for(const [crop,count] of Object.entries(recipe.ingredients))state.harvestInventory[crop]-=count;
+  const restoreIngredients=farmRecipeDebit(state,recipe);
   state.cookingJob={id,readyAt:now+recipe.prepSeconds*1000};
   if(!persistFarmState()){
-    state.wood=wood;state.harvestInventory=oldStock;state.cookingJob=previous;return "save";
+    restoreIngredients();state.wood=wood;state.cookingJob=previous;return "save";
   }
   updateFarmScreen();syncFarmCookingTimer();return "ok";
 }
@@ -264,9 +264,9 @@ function renderFarmCooking(restoreRecipe=""){
     farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(recipe.prepSeconds*1000)}));
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,count] of Object.entries(recipe.ingredients)){
-      const held=farmState.harvestInventory[crop]||0,entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");
-      farmCookArt(entry,cropRasterSprite(crop));
-      entry.append(cropName(crop)+" "+farmQuantity(held)+"/"+farmQuantity(count));
+      const held=farmRecipeIngredientStock(crop),entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");
+      farmCookArt(entry,farmRecipeIngredientArt(crop));
+      entry.append(farmRecipeIngredientName(crop)+" "+farmQuantity(held)+"/"+farmQuantity(count));
     }
     const fuelChip=farmCookNode(ingredients,"li",farmState.wood<1?"is-missing":"");
     farmCookArt(fuelChip,FARM_COOKING_ASSETS.wood);

@@ -382,8 +382,8 @@ function renderStoveDialog(){
     farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(recipe.prepSeconds*1000)}));
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,units] of Object.entries(recipe.ingredients)){
-      const chip=farmCookNode(ingredients,"li",inventoryStock("produce",crop)<units*4?"is-missing":"");
-      farmCookArt(chip,cropRasterSprite(crop,"produce"));chip.append(cropName(crop)+" ×"+farmQuantity(units*4));
+      const chip=farmCookNode(ingredients,"li",farmRecipeIngredientStock(crop)<units*HOUSE_STOVE_BATCH?"is-missing":"");
+      farmCookArt(chip,farmRecipeIngredientArt(crop));chip.append(farmRecipeIngredientName(crop)+" ×"+farmQuantity(units*HOUSE_STOVE_BATCH));
     }
     const go=roomButton(row,interiorText("start"),()=>{
       if(!startFarmStovePuzzle(recipe.id)){stoveMessage=interiorText("unavailable");renderStoveDialog();}
