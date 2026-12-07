@@ -102,6 +102,11 @@ function farmRecipeBlock(recipe){
   if(!inventoryCanApply([...costs.map(([crop,count])=>["produce",crop,-count]),["wood",null,-1],["dish",recipe.id,1]]))return "noRoom";
   return null;
 }
+function farmCookingMenuRecipes(level,showLocks=false){
+  return FARM_RECIPES.filter(recipe=>(recipe.level>level)===showLocks)
+    .map(recipe=>({recipe,block:showLocks?"locked":farmRecipeBlock(recipe)}))
+    .sort((a,b)=>Number(!!a.block)-Number(!!b.block)||a.recipe.level-b.recipe.level);
+}
 function cookFarmRecipe(id){
   if(!farmCookingCanPlay()||!hasFarmCampfire())return "unavailable";
   const recipe=FARM_RECIPE_MAP.get(id),block=farmRecipeBlock(recipe);
@@ -196,10 +201,10 @@ function renderFarmCooking(restoreRecipe=""){
   status.setAttribute("role","status");
   const list=farmCookNode(dialog,"section","farm-cooking-list");
   list.setAttribute("aria-label",farmCookingText(farmCookingShowLocks?"locked":"recipes"));
-  const visible=FARM_RECIPES.filter(recipe=>(recipe.level>level)===farmCookingShowLocks);
+  const visible=farmCookingMenuRecipes(level,farmCookingShowLocks);
   if(!visible.length)farmCookNode(list,"p","farm-cooking-empty",farmCookingText(farmCookingShowLocks?"allUnlocked":"noRecipes"));
   let restoreButton=null;
-  for(const recipe of visible){
+  for(const {recipe,block} of visible){
     const row=farmCookNode(list,"article","farm-cooking-recipe");
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
@@ -222,7 +227,6 @@ function renderFarmCooking(restoreRecipe=""){
         renderFarmCooking(recipe.id);
         if(result==="ok")animateFarmCooking();
       });
-      const block=farmRecipeBlock(recipe);
       button.disabled=!!block;
       button.setAttribute("aria-label",farmCookingText("cook")+" · "+farmCookingName(recipe.id));
       if(block){const reason=farmCookNode(info,"p","farm-cooking-reason",farmCookingText(block));button.title=reason.textContent;}

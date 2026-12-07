@@ -84,4 +84,21 @@ assert.equal(run("inventoryQuantity()"),10);
 ctx.farmState.harvestInventory={carrot:9,tomato:9,apple:70};ctx.farmState.wood=0;ctx.farmState.cookedInventory={};
 assert.equal(run("inventoryFree()"),1);
 assert.deepEqual(Array.from(run("inventoryBatchAllowance([{crop:CROP_BY_ID.carrot,quantity:8},{crop:CROP_BY_ID.tomato,quantity:8}])")),[8,1]);
+ctx.farmState.houseLevel=2;
+ctx.farmState.xp=20;
+ctx.farmState.harvestInventory={carrot:0,tomato:2,blueberry:4};
+ctx.farmState.wood=3;
+const order=run("farmCookingMenuRecipes(20)");
+assert.equal(order[0].recipe.id,"tomato-broth");
+assert.ok(order.some(x=>x.recipe.id==="blueberry-compote"&&!x.block));
+let blocked=false,lastReady=0,lastBlocked=0;
+for(const {recipe,block} of order){
+  if(block){blocked=true;assert.ok(recipe.level>=lastBlocked);lastBlocked=recipe.level;}
+  else {assert.equal(blocked,false);assert.ok(recipe.level>=lastReady);lastReady=recipe.level;}
+}
+assert.equal(run("cookFarmRecipe('tomato-broth')"),"ok");
+assert.equal(run("farmCookingMenuRecipes(20)[0].recipe.id"),"blueberry-compote");
+const locked=run("farmCookingMenuRecipes(20,true)");
+assert.ok(locked.every(({recipe,block},i)=>block==="locked"&&recipe.level>20&&(!i||recipe.level>=locked[i-1].recipe.level)));
+assert.equal(run("farmCookingArt('carrot-soup')"),"assets/farm-dishes/carrot-soup.webp");
 console.log("Cooking: 68 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");

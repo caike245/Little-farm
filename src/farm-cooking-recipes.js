@@ -55,7 +55,9 @@ function farmCookingName(id,lang=language){
   const name=FARM_RECIPE_MAP.get(id)?.name;
   return name?.[lang]||name?.["pt-BR"]||id;
 }
-function farmCookingArt(){return FARM_COOKING_ASSETS.dish;}
+function farmCookingArt(id){
+  return FARM_RECIPE_MAP.has(id)?"assets/farm-dishes/"+id+".webp":FARM_COOKING_ASSETS.dish;
+}
 function farmCookingCount(value){
   const n=Number(value);
   return Number.isFinite(n)?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(n))):0;
