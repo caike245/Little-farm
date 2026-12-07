@@ -54,5 +54,47 @@ dialog.farm-poultry-dialog{
 @media(prefers-reduced-motion:reduce){.farm-poultry-map-flock img{animation:none}}
 .farm-livestock-controls{display:grid;gap:.3rem;border-top:1px solid #8c754463;padding-top:.38rem}
 .farm-livestock-block:empty,.farm-livestock-action-error:empty{display:none}
-.farm-livestock-map-herd img{width:29%;bottom:1%}
-.farm-livestock-map-herd img:nth-child(2){bottom:8%}
+/* The animation follows the barn in map coordinates, not the viewport.
+   The foot-point goes behind the building on the far side and above its art in front. */
+#farmScreen .farm-livestock-button[data-livestock-kind="barn"]>img{position:relative;z-index:1}
+.farm-livestock-button .farm-poultry-ready{z-index:3}
+.farm-livestock-map-herd,.farm-cow-walk{position:absolute;inset:0;pointer-events:none}
+.farm-cow-walk{
+  z-index:2;translate:32% 108%;--cow-lap:29s;
+  animation:cow-orbit var(--cow-lap) linear var(--cow-delay) infinite,
+            cow-depth var(--cow-lap) steps(1,end) var(--cow-delay) infinite
+}
+.farm-cow-shadow{
+  position:absolute;left:0;top:0;width:20%;height:7%;translate:-50% -55%;
+  border-radius:50%;background:radial-gradient(ellipse,#2d311257,transparent 72%)
+}
+.farm-cow-body{
+  position:absolute;left:0;top:0;width:26%;translate:-50% -91%;
+  transform-origin:50% 88%;
+  animation:cow-facing var(--cow-lap) steps(1,end) var(--cow-delay) infinite
+}
+.farm-cow-body img{
+  display:block;width:100%;height:auto;transform-origin:50% 90%;
+  animation:cow-gait .92s linear var(--cow-step-delay) infinite
+}
+#farmScreen.is-night .farm-cow-body img{filter:brightness(.74) saturate(.86)}
+@keyframes cow-orbit{
+  0%,100%{translate:32% 108%}
+  6.6%{translate:11% 107%} 11%{translate:-2% 100%} 15.2%{translate:-9% 87%}
+  20.2%{translate:-12% 69%} 24.4%{translate:-8% 54%} 28.5%{translate:1% 43%}
+  34.5%{translate:19% 36%} 42.3%{translate:44% 33%} 50.4%{translate:70% 34%}
+  57.2%{translate:91% 40%} 62.5%{translate:105% 51%} 67.5%{translate:111% 68%}
+  71.9%{translate:113% 84%} 76.1%{translate:107% 98%} 80.9%{translate:93% 105%}
+  88.8%{translate:68% 109%} 95.6%{translate:46% 109%}
+}
+@keyframes cow-depth{0%,71.9%,100%{z-index:2} 22%{z-index:0}}
+@keyframes cow-facing{0%,71.9%,100%{transform:scaleX(-1)} 20.2%{transform:scaleX(1)}}
+@keyframes cow-gait{
+  0%,50%,100%{transform:translateY(0) rotate(0)}
+  25%{transform:translateY(-2.7%) rotate(-2deg)}
+  75%{transform:translateY(-1.9%) rotate(1.7deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .farm-cow-walk{animation:none;translate:var(--cow-rest-x) var(--cow-rest-y)}
+  .farm-cow-body,.farm-cow-body img{animation:none}
+}

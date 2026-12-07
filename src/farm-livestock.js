@@ -238,13 +238,23 @@ function syncLivestockDialog(now,rendering=false){
 function syncLivestockMap(now=Date.now()){
   const count=livestockReadyMilk(now);
   for(const building of document.querySelectorAll('.farm-livestock-button[data-livestock-kind="barn"]')){
-    let herd=building.querySelector(".farm-poultry-map-flock");
-    const wanted=Math.min(3,livestockCowCount());
+    let herd=building.querySelector(".farm-livestock-map-herd");
+    const wanted=livestockCowCount();
     if(!herd&&wanted){
-      herd=farmCookNode(building,"span","farm-poultry-map-flock farm-livestock-map-herd");herd.setAttribute("aria-hidden","true");
+      herd=farmCookNode(building,"span","farm-livestock-map-herd");herd.setAttribute("aria-hidden","true");
     }
     if(herd&&herd.childElementCount!==wanted){
-      herd.replaceChildren();for(let i=0;i<wanted;i++)farmCookArt(herd,livestockArt("cow"));
+      while(herd.childElementCount>wanted)herd.lastElementChild.remove();
+      for(let i=herd.childElementCount;i<wanted;i++){
+        const cow=farmCookNode(herd,"span","farm-cow-walk");
+        cow.style.setProperty("--cow-delay",(-i*5.8)+"s");
+        cow.style.setProperty("--cow-step-delay",(-i*.17)+"s");
+        cow.style.setProperty("--cow-rest-x",(8+i*21)+"%");
+        cow.style.setProperty("--cow-rest-y",(i%2?106:99)+"%");
+        farmCookNode(cow,"span","farm-cow-shadow");
+        const body=farmCookNode(cow,"span","farm-cow-body");
+        farmCookArt(body,livestockArt("cow")).draggable=false;
+      }
     }
     let badge=building.querySelector(".farm-poultry-ready");
     if(!badge){
