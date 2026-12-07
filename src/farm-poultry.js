@@ -101,8 +101,14 @@ function poultryHenBlock(){
 }
 function poultryTransaction(change){
   const before=structuredClone(farmState.poultry),coins=farmState.coins,harvestInventory={...farmState.harvestInventory},goldenInventory=farmState.goldenInventory?{...farmState.goldenInventory}:undefined;
+  const carry=farmState.skillCarry;
   change(farmState.poultry);
-  if(!persistFarmState()){farmState.poultry=before;farmState.coins=coins;farmState.harvestInventory=harvestInventory;if(goldenInventory)farmState.goldenInventory=goldenInventory;else delete farmState.goldenInventory;return "save";}
+  if(!persistFarmState()){
+    farmState.poultry=before;farmState.coins=coins;farmState.harvestInventory=harvestInventory;
+    if(goldenInventory)farmState.goldenInventory=goldenInventory;else delete farmState.goldenInventory;
+    if(carry===undefined)delete farmState.skillCarry;else farmState.skillCarry=carry;
+    return "save";
+  }
   updateFarmScreen();return "ok";
 }
 function buyPoultryHen(){

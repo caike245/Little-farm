@@ -10,7 +10,7 @@ const evalIn=s=>vm.runInContext(s,ctx),json=v=>JSON.parse(JSON.stringify(v));
 evalIn(read("farm-skills-core")+"\n"+read("farm-gold")+"\n"+read("farm-house-and-storage"));
 const core=evalIn("FarmSkillTree"),map=()=>json(evalIn("farmSkillMap()"));
 const buy=(key,cost)=>evalIn("buyFarmSkillNode("+JSON.stringify(key)+","+cost+")");
-assert.equal(core.defs.length,14);
+assert.equal(core.defs.length,15);
 assert.deepEqual(json(core.normalizeLevels({bag:60,sale:2,xp:2,gold:3,directPlant:99,extraEgg:-1,extraMilk:2,unknown:2})),
   {bag:20,directPlant:1,sale:2,xp:2,gold:3,extraMilk:2});
 assert.deepEqual(json(core.normalizeLevels({directFeed:1,xp:3,extraDish:2})),{xp:3,extraDish:2});
@@ -110,7 +110,7 @@ for(const [uid,start] of [["full-new",{}],["full-legacy",legacyLevels],["full-ne
     const offers=nodes.filter(n=>!n.bought);
     if(!offers.length)break;
     const chosen=offers[(step*7)%offers.length];
-    assert.ok(++step<=240,"growth must terminate");
+    assert.ok(++step<=260,"growth must terminate");
     const before=offers.filter(n=>n!==chosen);
     levels[chosen.id]=(levels[chosen.id]||0)+1;
     trail=json({...world.trail,steps:[...world.trail.steps,Number(chosen.key.slice(1))]});
@@ -141,6 +141,38 @@ for(let i=3;i<=10;i++){
 assert.equal(evalIn("farmSkillLevel('xp')"),1.45);
 assert.equal(map().find(n=>n.key===legacyXp.key).upgradePrice,null);
 assert.equal(buy(legacyXp.key,1),false);
-assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m240:18,m2:"18",m3:{toString:null}})),{m0:18});
+assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m260:18,m2:"18",m3:{toString:null}})),{m0:18});
 
-console.log("Skill map: per-account variation, no adjacent repeats, full 240-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
+console.log("Skill map: per-account variation, no adjacent repeats, full 260-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
+
+const oldTrail={v:1,base:Array(12).fill(0),steps:[0,1,3,5,7,9,2]};
+const oldRanks={bag:2,xp:1,gold:1,climate:2,extraDish:1};
+const oldRoute=core.map(oldRanks,oldTrail,"mill-legacy");
+const compact=n=>[n.key,n.id,n.x,n.y,n.bought,n.parent];
+assert.deepEqual(json(regular(oldRoute.nodes).map(compact)),[
+ ["m0","bag",0,0,true,null],["m1","xp",-1,-2,true,"m0"],["m2","climate",2,-1,true,"m0"],
+ ["m3","gold",1,2,true,"m0"],["m4","cookTime",-2,-2,false,"m1"],["m5","bag",-1,-3,true,"m1"],
+ ["m6","extraDish",2,2,false,"m3"],["m7","climate",0,-4,true,"m5"],["m8","spareIngredient",-1,-4,false,"m5"],
+ ["m9","extraDish",1,-5,true,"m7"],["m10","bag",1,-6,false,"m9"],["m11","extraDish",3,-1,false,"m2"]
+],"the previous release's whole map and offers stay in place");
+assert.equal(core.nodeLevel(oldRoute.nodes[1],{m1:core.levelCode("xp",7)}),7,"saved upgrades stay attached");
+assert.equal(oldRoute.trail.legacySteps,7);
+assert.deepEqual(json(core.map(oldRanks,json(oldRoute.trail),"mill-legacy")),json(oldRoute));
+const allOld=core.defs.filter(d=>d.max===20&&d.id!=="millYield");
+const completed=core.map(Object.fromEntries(allOld.map(d=>[d.id,20])),{v:1,base:Array(12).fill(20),steps:[]},"complete-old");
+assert.deepEqual(json(completed.nodes.filter(n=>!n.bought).map(n=>n.id)),["millYield","directPlant"]);
+farmState.skills={bag:1,millYield:1};delete farmState.skillTrail;delete farmState.skillNodeLevels;delete farmState.skillCarry;
+const mill=map().find(n=>n.id==="millYield"&&n.bought);
+assert.equal(evalIn("farmSkillLevel('millYield')"),10);
+assert.equal(mill.upgradePrice,990);
+assert.equal(core.price("millYield",farmState.skills),1800);
+assert.ok(buy(mill.key,mill.upgradePrice));
+assert.equal(evalIn("farmSkillLevel('millYield')"),10.5);
+while(map().find(n=>n.key===mill.key).nodeLevel<10){
+ const node=map().find(n=>n.key===mill.key);
+ assert.ok(buy(node.key,node.upgradePrice));
+}
+assert.equal(evalIn("farmSkillLevel('millYield')"),14.5);
+assert.equal(core.price("millYield",farmState.skills),1800);
+assert.equal(evalIn("farmSkillReward('millYield',200n).amount"),229n);
+console.log("Mill skill: original route and upgrades survive migration; 10%, 10.5%, 14.5%; previous full tree grows.");

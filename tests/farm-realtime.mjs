@@ -74,3 +74,12 @@ assert.equal(await first.read("bob"),null);
 assert.deepEqual(await first.write("bob",0,stringify(original)),{revision:1});
 assert.equal(wire.get("alice").revision,5);
 console.log("Realtime save: partial writes, round trip, legacy migration, no double copy, conflicts, network failure and account isolation OK");
+
+const millSave={...upgradedSave,progress:{...upgradedSave.progress,
+  skills:{bag:1,millYield:1},skillTrail:{v:2,base:Array(13).fill(0),steps:[0,3],legacySteps:1},
+  skillCarry:{v:2,millYield:600}}};
+const millWire=packFarmSnapshot(stringify(millSave));
+assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:9,...millWire}).snapshot),millSave);
+assert.deepEqual(Object.keys(farmSavePatch(upgradedWire,millWire,9)).sort(),[
+  "progress/skillCarry","progress/skillTrail","progress/skills","revision","updatedAt"
+]);

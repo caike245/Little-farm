@@ -9,7 +9,7 @@
     "pt-BR":{
       title:"Habilidades",close:"Fechar habilidades",intro:"Arraste o mapa e toque em um quadrado. Só o próximo passo de cada caminho aparece.",
       board:"Árvore de habilidades",center:"Voltar ao início",bonuses:"Bônus ativos",empty:"Você ainda não comprou habilidades.",available:"Nó disponível",purchased:"Nó adquirido",nodeStatus:"Este nó",balance:"Suas moedas",current:"Atual",next:"Próximo",level:"Nv.",owned:"Ativo",unowned:"Não adquirido",limit:"Nível máximo",buy:"Comprar por",confirm:"Confirmar compra",cancel:"Cancelar",missing:"Faltam {n} moedas.",success:"Habilidade comprada.",upgrade:"Melhorar por",confirmUpgrade:"Confirmar melhoria",upgraded:"Nó melhorado.",changed:"A compra não foi concluída. Confira seu saldo e tente novamente.",
-      stats:["{n} espaço(s) a mais","{n}% de redução","{n}% mais curto","+{n}% em moedas","+{n}% de XP","+{n} p.p. de chance","+{n}% de chance","Sem Match-3"],
+      stats:["{n} espaço(s) a mais","{n}% de redução","{n}% mais curto","+{n}% em moedas","+{n}% de XP","+{n} p.p. de chance","+{n}% de chance","Sem Match-3","+{n}% de produção"],
       bag:["Inventário","Espaço no inventário","Começa com 1 espaço extra por nó. Os bônus fracionários se somam; só o total inteiro vira espaço disponível."],
       directPlant:["Plantio","Plantio sem Match-3","Planta direto as culturas de colheita única, como cenoura e árvore para madeira. O plantio consome sementes normalmente."],
       directFeed:["Alimentar","Alimentação direta","Alimenta o galinheiro ou o curral sem Match-3. Continua gastando uma ração ou um feno por ciclo. O minijogo de coleta não muda."],
@@ -23,12 +23,13 @@
       extraCrop:["Colheita","Colheita extra","Chance de obter uma unidade a mais em cada plantação colhida."],
       extraDish:["Pratos","Porção extra","Chance de preparar uma porção a mais de um prato, sem gastar outros ingredientes."],
       extraEgg:["Ovos","Ovo extra","Chance de cada galinha produzir um ovo a mais quando completa um ciclo."],
-      extraMilk:["Leite","Leite extra","Chance de cada vaca render um balde a mais na coleta de leite."]
+      extraMilk:["Leite","Leite extra","Chance de cada vaca render um balde a mais na coleta de leite."],
+      millYield:["Moinho","Maior rendimento do moinho","Produz mais ração, farinha e açúcar sem gastar ingredientes extras. As frações do bônus se acumulam até render outro saco."]
     },
     en:{
       title:"Skills",close:"Close skills",intro:"Drag the map and tap a square. Only the next step on each path is shown.",
       board:"Skill tree",center:"Back to the start",bonuses:"Active bonuses",empty:"You haven’t purchased any skills yet.",available:"Available node",purchased:"Purchased node",nodeStatus:"This node",balance:"Your coins",current:"Current",next:"Next",level:"Lv.",owned:"Active",unowned:"Not purchased",limit:"Maximum level",buy:"Buy for",confirm:"Confirm purchase",cancel:"Cancel",missing:"You need {n} more coins.",success:"Skill purchased.",upgrade:"Upgrade for",confirmUpgrade:"Confirm upgrade",upgraded:"Node upgraded.",changed:"The purchase did not go through. Check your balance and try again.",
-      stats:["{n} extra slot(s)","{n}% reduction","{n}% less time","+{n}% coins","+{n}% XP","+{n} pp chance","+{n}% chance","No Match-3"],
+      stats:["{n} extra slot(s)","{n}% reduction","{n}% less time","+{n}% coins","+{n}% XP","+{n} pp chance","+{n}% chance","No Match-3","+{n}% output"],
       bag:["Inventory","Inventory space","Each node starts at one extra slot. Fractional bonuses add up; only whole slots become usable."],
       directPlant:["Sowing","Plant without Match-3","Sow single-harvest crops like carrots and lumber trees directly. Planting still uses seeds."],
       directFeed:["Feeding","Direct feeding","Feed the coop or barn without Match-3. Each cycle still costs one feed or hay. Collection still uses Match-3."],
@@ -42,12 +43,13 @@
       extraCrop:["Harvest","Extra harvest","Chance to get one extra unit from each harvested crop."],
       extraDish:["Dishes","Extra serving","Chance to make one extra serving without using more ingredients."],
       extraEgg:["Eggs","Extra egg","Chance for each hen to produce one extra egg after a cycle."],
-      extraMilk:["Milk","Extra milk","Chance to collect one extra bucket of milk from each cow."]
+      extraMilk:["Milk","Extra milk","Chance to collect one extra bucket of milk from each cow."],
+      millYield:["Windmill","Higher mill yield","Make more feed, flour and sugar without spending extra ingredients. Fractional bonuses add up until you earn another bag."]
     },
     zh:{
       title:"技能",close:"关闭技能",intro:"拖动地图并点按方格。每条路径只显示下一步。",
       board:"技能树",center:"返回起点",bonuses:"已激活加成",empty:"你还没有购买技能。",available:"可购买节点",purchased:"已购买节点",nodeStatus:"此节点",balance:"你的金币",current:"当前",next:"下一级",level:"等级",owned:"已激活",unowned:"未购买",limit:"最高等级",buy:"购买：",confirm:"确认购买",cancel:"取消",missing:"还差 {n} 金币。",success:"技能已购买。",upgrade:"升级：",confirmUpgrade:"确认升级",upgraded:"节点已升级。",changed:"购买未完成。请检查余额后重试。",
-      stats:["额外 {n} 格","减少 {n}%","缩短 {n}%","+{n}% 金币","+{n}% 经验","+{n} 个百分点","+{n}% 概率","无需三消"],
+      stats:["额外 {n} 格","减少 {n}%","缩短 {n}%","+{n}% 金币","+{n}% 经验","+{n} 个百分点","+{n}% 概率","无需三消","+{n}% 产量"],
       bag:["背包","背包空间","每个节点初始增加一格。小数加成可累计，凑满一格后才可使用。"],
       directPlant:["直接播种","无需三消即可种植","胡萝卜、木材树等单次收获作物可以直接播种，仍然消耗种子。"],
       directFeed:["直接喂养","直接喂养","喂养鸡舍或牛棚无需三消。每个周期仍消耗一份饲料或干草，收集方式不变。"],
@@ -61,13 +63,14 @@
       extraCrop:["收获","额外收获","每次收割作物时有机会多获得一份产出。"],
       extraDish:["菜品","额外份量","有机会额外制作一份菜品，无需更多食材。"],
       extraEgg:["鸡蛋","额外鸡蛋","每只母鸡每完成一个周期均有机会额外产一枚蛋。"],
-      extraMilk:["牛奶","额外牛奶","每头牛在收集牛奶时均有机会额外提供一桶。"]
+      extraMilk:["牛奶","额外牛奶","每头牛在收集牛奶时均有机会额外提供一桶。"],
+      millYield:["磨坊","提高磨坊产量","不增加原料消耗，即可生产更多饲料、面粉及糖。不足一袋的加成会持续累积。"]
     }
   };
   const art={
     bag:["inventory",0],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
     xp:["star",4],gold:["combo",5],cookTime:["assets/farm-painted/campfire-pot.webp",2],spareIngredient:["shop",6],
-    extraCrop:["assets/field-crops/carrot-ready.webp",6],extraDish:["construction",6],extraEgg:["assets/farm-poultry/egg.webp",6],extraMilk:["assets/farm-livestock/milk.webp",6]
+    extraCrop:["assets/field-crops/carrot-ready.webp",6],extraDish:["construction",6],extraEgg:["assets/farm-poultry/egg.webp",6],extraMilk:["assets/farm-livestock/milk.webp",6],millYield:["assets/farm-livestock/mill.webp",8]
   };
   const defaults=()=>words[language]||words["pt-BR"];
   const format=n=>new Intl.NumberFormat(language==="zh"?"zh-CN":language).format(n);
@@ -198,7 +201,7 @@
       add(cell,"span",null,label);add(cell,"b",null,value);
     };
     const binary=def.max===1;
-    const contribution=level=>(FarmSkillTree.bonusUnits+level-1)/FarmSkillTree.bonusUnits;
+    const contribution=level=>(FarmSkillTree.bonusUnits+level-1)*FarmSkillTree.effectScale(def.id)/FarmSkillTree.bonusUnits;
     const line=level=>t.level+" "+level+" · "+stat(def.id,contribution(level));
     field(t.current,binary?(updating?t.owned:t.unowned):n?line(n):t.unowned);
     if(cost===null){field(t.nodeStatus,binary?t.purchased:t.limit);return;}

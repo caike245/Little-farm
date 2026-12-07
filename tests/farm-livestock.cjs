@@ -3,7 +3,7 @@ const read=name=>fs.readFileSync("src/"+name+".js","utf8");
 let now=2_000_000_000_000;const ctx=vm.createContext({structuredClone,Date:{now:()=>now}});
 const run=script=>vm.runInContext(script,ctx);
 run([
-  read("farm-gold"),read("farm-poultry-state"),
+  read("farm-skills-core"),read("farm-gold"),read("farm-poultry-state"),
   read("farm-house-and-storage").split("function inventoryBatchAllowance(")[0],
   read("farm-poultry").split("function renderPoultryBuildingCards(")[0].split("function renderPoultryBuildingCards")[0].split("function renderPoultryShopCard(")[0],
   read("farm-livestock").split("function renderLivestockShopCard(")[0],
@@ -106,8 +106,8 @@ assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))
 assert.equal(run("normalizePoultry({items:{sugar:-5}}).items.sugar"),0);
 console.log("Sugar mill: exact cane cost, both output endpoints, one save, rollback, gold and normalization.");
 
-run(`function farmSkillLevel(id){return id==="itemTime"?20:0}
-function farmSkillRoll(id){return id==="extraEgg"||id==="extraMilk"}
+run(`farmSkillLevel=id=>id==="itemTime"?20:0;
+farmSkillRoll=id=>id==="extraEgg"||id==="extraMilk";
 Object.assign(farmState.poultry,normalizePoultry({flock:[0,0],cows:[{readyAt:0}],items:{feed:1,egg:1}}));
 farmState.harvestInventory.hay=1;farmState.xp=20;Math.random=()=>.9999;prepare("feed-hens");`);
 assert.equal(run('livestockPuzzleCommit("feed-hens")'),"ok");
@@ -142,3 +142,28 @@ assert.equal(run('farmState.poultry.cows[0].readyAt-Date.now()'),Math.round(25*6
 assert.equal(run('gameMode'),"cleanup");
 assert.equal(run('writes'),3,"one failed attempt plus one save per building");
 console.log("Direct feeding respects ownership, inventory, rollback, timers and the existing puzzle collection route.");
+
+run(`farmState.xp=30;gameMode="cleanup";save=true;writes=0;
+  farmState.skills={bag:1,millYield:1};farmState.skillTrail=FarmSkillTree.map(farmState.skills,null,"farm").trail;
+  farmState.poultry=normalizePoultry({});farmState.houseLevel=3;farmState.harvestInventory={corn:2,wheat:4,sugarcane:2};
+  delete farmState.skillCarry;Math.random=()=>.99999;prepare("mill-feed");`);
+assert.equal(run('livestockPuzzleCommit("mill-feed")'),"ok");
+assert.equal(run('inventoryStock("feed")'),5);
+assert.equal(run("farmState.skillCarry.millYield"),1000);
+assert.equal(run("writes"),1);
+assert.equal(run('prepare("mill-flour");save=false;livestockPuzzleCommit("mill-flour")'),"save");
+assert.equal(run("farmState.skillCarry.millYield"),1000,"failure restores previous remainder");
+assert.equal(run('inventoryStock("flour")'),0);
+assert.equal(run("farmState.harvestInventory.wheat"),4);
+assert.equal(run('save=true;livestockPuzzleCommit("mill-flour")'),"ok");
+assert.equal(run('inventoryStock("flour")'),7);
+assert.equal(run("farmState.skillCarry.millYield"),200);
+assert.equal(run('farmState.skillCarry=FarmSkillTree.normalizeCarry(JSON.parse(JSON.stringify(farmState.skillCarry)),farmState.skills);farmState.skillCarry.millYield'),200);
+assert.equal(run('prepare("mill-sugar");livestockPuzzleCommit("mill-sugar")'),"ok");
+assert.equal(run('inventoryStock("sugar")'),2);
+assert.equal(run("farmState.skillCarry.millYield"),600);
+assert.equal(run("writes"),4,"only one write attempt per successful or failed transaction");
+assert.equal(run('resultWon=false;livestockPuzzleCommit("mill-sugar")'),"unavailable");
+assert.equal(run("writes"),4);
+assert.equal(run("farmState.skillCarry.millYield"),600);
+console.log("Mill yield bonus: benefits all products, fractional progress survives reload, failed or lost rounds do not advance it.");

@@ -1,4 +1,4 @@
-import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=tutorial-perks-1";
+import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=mill-yield-1";
 
 const text = {
   "pt-BR": {

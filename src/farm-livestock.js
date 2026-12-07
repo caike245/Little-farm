@@ -191,6 +191,11 @@ const LIVESTOCK_MILL_RECIPES=Object.freeze([
   {item:"flour",ingredient:"wheat",quantity:MILL_FLOUR_WHEAT,min:MILL_FLOUR_MIN,max:MILL_FLOUR_MAX,stock:"wheatStock",missing:"noWheat",action:"grindFlour",mode:"mill-flour",level:MILL_FLOUR_LEVEL}
 ]);
 const livestockMillRecipe=mode=>LIVESTOCK_MILL_RECIPES.find(recipe=>recipe.mode===mode);
+function livestockMillOutput(base){
+  if(typeof farmSkillReward!=="function"||!farmSkillRankCount("millYield"))return {amount:base,carry:0};
+  const quote=farmSkillReward("millYield",BigInt(base));
+  return {amount:Number(quote.amount),carry:quote.carry};
+}
 function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
   const {flock,cows,items}=farmState.poultry;
@@ -215,7 +220,7 @@ function livestockPuzzleBlock(mode,now=Date.now()){
     if(!poultryOwned("mill"))return "unavailable";
     if(levelFromXp(farmState.xp)<recipe.level)return "level";
     if(inventoryStock("produce",recipe.ingredient)<recipe.quantity)return recipe.missing;
-    return inventoryCanApply([["produce",recipe.ingredient,-recipe.quantity],[recipe.item,null,recipe.max]])?null:"inventory";
+    return inventoryCanApply([["produce",recipe.ingredient,-recipe.quantity],[recipe.item,null,livestockMillOutput(recipe.max).amount]])?null:"inventory";
   }
   return "unavailable";
 }
@@ -266,7 +271,8 @@ function livestockPuzzleCommit(mode){
   const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
   if(livestockFeedMode(mode))return applyLivestockFeed(mode,now);
   const mill=livestockMillRecipe(mode);
-  const amount=mill?livestockRoll(mill.min,mill.max):0;
+  const yieldQuote=mill?livestockMillOutput(livestockRoll(mill.min,mill.max)):null;
+  const amount=yieldQuote?.amount??0;
   const rare=mill?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
   if(mill&&!inventoryCanApply([
     ["produce",mill.ingredient,-mill.quantity],
@@ -276,6 +282,7 @@ function livestockPuzzleCommit(mode){
     if(mill){
       farmState.harvestInventory[mill.ingredient]-=mill.quantity;
       creditFarmOutput(mill.item,null,amount,rare,poultry.items,mill.item);
+      if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("millYield",yieldQuote.carry);
     }else if(mode==="collect-milk"){
       for(const cow of poultry.cows){
         if(!cow.readyAt||cow.readyAt>now)continue;
@@ -382,6 +389,12 @@ function renderLivestockDialog(){
     collect.id="livestockCollectMilk";
     renderLivestockRemoval(body,"barn",renderLivestockDialog);
   }else{
+    const bonus=typeof farmSkillLevel==="function"?farmSkillLevel("millYield"):0;
+    if(bonus>0){
+      const n=new Intl.NumberFormat(language).format(bonus);
+      const label={en:"Windmill skill: +{n}% output",zh:"磨坊技能：产量 +{n}%"}[language]||"Habilidade do moinho: +{n}% de produção";
+      farmCookNode(body,"p","farm-mill-bonus",label.replace("{n}",n));
+    }
     for(const recipe of LIVESTOCK_MILL_RECIPES)renderLivestockMillRecipe(body,recipe);
   }
   if(barn)farmCookNode(body,"p","farm-livestock-block").setAttribute("role","status");
