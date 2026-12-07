@@ -13,7 +13,7 @@ function farmGoldEntries(){
   return [
     ...CROP_CATALOG.filter(c=>c.category==="vegetable"||c.category==="fruit").map(c=>["produce",c.id]),
     ...FARM_RECIPES.map(r=>["dish",r.id]),
-    ...["egg","milk","feed","flour","wood"].map(k=>[k])
+    ...["egg","milk","feed","flour","sugar","wood"].map(k=>[k])
   ];
 }
 function normalizeFarmGold(raw){

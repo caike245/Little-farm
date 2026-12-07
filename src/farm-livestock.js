@@ -1,10 +1,12 @@
 const LIVESTOCK_COPY={
   "pt-BR":{
+    sugar:"Saco de açúcar",sugarInfo:"Açúcar de cana feito no moinho para receitas doces.",sugarCategory:"Ingrediente",
+    grindSugar:"Jogar para fazer açúcar",caneStock:"Cana-de-açúcar: {n} · usa 1 para produzir de 1 a 2 sacos de açúcar",noCane:"Você precisa de 1 cana-de-açúcar colhida.",
     flour:"Saco de farinha",flourInfo:"Farinha de trigo produzida no moinho.",flourCategory:"Ingrediente",
     grindFlour:"Jogar para fazer farinha",wheatStock:"Trigo: {n} · usa 4 para produzir de 4 a 6 sacos de farinha",noWheat:"Você precisa de 4 trigos colhidos.",
     barn:"Curral de vacas",mill:"Moinho",cow:"Vaca",milk:"Balde de leite",feed:"Saco de ração",hay:"Feno",
     barnInfo:"Abriga até 5 vacas. Cada vaca alimentada produz de 1 a 3 baldes de leite em 25 minutos.",
-    millInfo:"Vença o Match 3 para moer milho e fazer ração ou moer trigo e fazer farinha.",
+    millInfo:"Vença o Match 3 para fazer açúcar de cana, ração de milho ou farinha de trigo.",
     cowInfo:"Vai direto para o curral. Alimente com feno para começar a produzir leite.",
     feedInfo:"Um saco alimenta o galinheiro inteiro. Também pode ser feito no moinho.",
     milkInfo:"Recolhido no curral. Cada balde vale 100 moedas.",milkCategory:"Produto animal",feedCategory:"Alimento de animais",
@@ -20,11 +22,13 @@ const LIVESTOCK_COPY={
     collect:"Jogar para recolher todo o leite",collected:"Leite guardado no inventário.",close:"Fechar"
   },
   en:{
+    sugar:"Bag of sugar",sugarInfo:"Cane sugar made at the windmill for sweet recipes.",sugarCategory:"Ingredient",
+    grindSugar:"Play to make sugar",caneStock:"Sugarcane: {n} · uses 1 to make 1 to 2 bags of sugar",noCane:"You need 1 harvested sugarcane.",
     flour:"Bag of flour",flourInfo:"Wheat flour made in the windmill.",flourCategory:"Ingredient",
     grindFlour:"Play to make flour",wheatStock:"Wheat: {n} · uses 4 to make 4 to 6 bags of flour",noWheat:"You need 4 harvested wheat.",
     barn:"Cow barn",mill:"Windmill",cow:"Cow",milk:"Bucket of milk",feed:"Bag of feed",hay:"Hay",
     barnInfo:"Houses up to 5 cows. Each fed cow produces 1 to 3 buckets of milk in 25 minutes.",
-    millInfo:"Win the Match 3 to grind corn into feed or wheat into flour.",
+    millInfo:"Win a Match 3 to turn cane into sugar, corn into feed, or wheat into flour.",
     cowInfo:"Goes directly to the barn. Feed hay to start producing milk.",
     feedInfo:"One bag feeds the whole coop. You can also make it in the windmill.",
     milkInfo:"Collected in the barn. Each bucket is worth 100 coins.",milkCategory:"Animal product",feedCategory:"Animal feed",
@@ -40,11 +44,13 @@ const LIVESTOCK_COPY={
     collect:"Play to collect all milk",collected:"Milk stored in your inventory.",close:"Close"
   },
   zh:{
+    sugar:"糖袋",sugarInfo:"在风车磨坊制作的蔗糖，可用于甜点。",sugarCategory:"食材",
+    grindSugar:"玩三消制作糖",caneStock:"甘蔗：{n} · 使用 1 根可制作 1 至 2 袋糖",noCane:"需要 1 根已收获的甘蔗。",
     flour:"面粉袋",flourInfo:"在风车磨坊制作的小麦面粉。",flourCategory:"食材",
     grindFlour:"玩三消制作面粉",wheatStock:"小麦：{n} · 使用 4 份小麦制作 4 至 6 袋面粉",noWheat:"需要 4 份已收获的小麦。",
     barn:"牛棚",mill:"风车磨坊",cow:"奶牛",milk:"牛奶桶",feed:"饲料袋",hay:"干草",
     barnInfo:"最多容纳 5 头牛。每头喂饱的牛可在 25 分钟内产 1 至 3 桶奶。",
-    millInfo:"赢一局三消，将玉米磨成饲料或将小麦磨成面粉。",
+    millInfo:"赢一局三消，用甘蔗制糖、用玉米制作饲料或用小麦制作面粉。",
     cowInfo:"购买后直接入住牛棚。喂干草后才开始产奶。",
     feedInfo:"一袋饲料可喂整个鸡舍，也可以用风车磨坊制作。",
     milkInfo:"从牛棚收取。每桶售价 100 金币。",milkCategory:"动物产品",feedCategory:"动物饲料",
@@ -63,7 +69,7 @@ const LIVESTOCK_COPY={
 const livestockText=(key,values={})=>((LIVESTOCK_COPY[language]||LIVESTOCK_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
 const livestockArt=id=>({
   hen:"assets/farm-poultry/hen.webp",egg:"assets/farm-poultry/egg.webp",soil:"assets/game-sprites/tools/soil.webp",
-  insect:"assets/game-sprites/tools/bug.webp",corn:"assets/game-sprites/crops/corn.webp",
+  sugarcane:"assets/game-sprites/crops/sugarcane.webp",insect:"assets/game-sprites/tools/bug.webp",corn:"assets/game-sprites/crops/corn.webp",
   mill:"assets/farm-painted/windmill.png",wheat:"assets/game-sprites/crops/wheat.webp",flour:"assets/farm-livestock/flour.svg",gear:"assets/ui-painted/settings.webp",straw:"assets/farm-livestock/hay.webp"
 })[id]||"assets/farm-livestock/"+id+".webp";
 const livestockRoll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
@@ -179,6 +185,12 @@ function renderLivestockRemoval(parent,kind,rerender){
     remove.setAttribute("aria-label",animal+" · "+label);
   }
 }
+const LIVESTOCK_MILL_RECIPES=Object.freeze([
+  {item:"feed",ingredient:"corn",quantity:1,min:3,max:5,stock:"cornStock",missing:"noCorn",action:"grind",mode:"mill-feed",level:POULTRY_BUILDINGS.mill.level},
+  {item:"sugar",ingredient:"sugarcane",quantity:1,min:1,max:2,stock:"caneStock",missing:"noCane",action:"grindSugar",mode:"mill-sugar",level:POULTRY_BUILDINGS.mill.level},
+  {item:"flour",ingredient:"wheat",quantity:MILL_FLOUR_WHEAT,min:MILL_FLOUR_MIN,max:MILL_FLOUR_MAX,stock:"wheatStock",missing:"noWheat",action:"grindFlour",mode:"mill-flour",level:MILL_FLOUR_LEVEL}
+]);
+const livestockMillRecipe=mode=>LIVESTOCK_MILL_RECIPES.find(recipe=>recipe.mode===mode);
 function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
   const {flock,cows,items}=farmState.poultry;
@@ -198,15 +210,12 @@ function livestockPuzzleBlock(mode,now=Date.now()){
     if(!ready)return "unavailable";
     return farmCanStoreOutput("milk",null,ready,livestockReadyGoldMilk(now))?null:"inventory";
   }
-  if(mode==="mill-flour"){
-    if(!poultryOwned("mill")||levelFromXp(farmState.xp)<MILL_FLOUR_LEVEL)return "level";
-    if(inventoryStock("produce","wheat")<MILL_FLOUR_WHEAT)return "noWheat";
-    return inventoryCanApply([["produce","wheat",-MILL_FLOUR_WHEAT],["flour",null,MILL_FLOUR_MAX]])?null:"inventory";
-  }
-  if(mode==="mill-feed"){
-    if(!poultryOwned("mill")||!poultryUnlocked("mill"))return "unavailable";
-    if(inventoryStock("produce","corn")<1)return "noCorn";
-    return inventoryCanApply([["produce","corn",-1],["feed",null,5]])?null:"inventory";
+  const recipe=livestockMillRecipe(mode);
+  if(recipe){
+    if(!poultryOwned("mill"))return "unavailable";
+    if(levelFromXp(farmState.xp)<recipe.level)return "level";
+    if(inventoryStock("produce",recipe.ingredient)<recipe.quantity)return recipe.missing;
+    return inventoryCanApply([["produce",recipe.ingredient,-recipe.quantity],[recipe.item,null,recipe.max]])?null:"inventory";
   }
   return "unavailable";
 }
@@ -216,13 +225,12 @@ function livestockPuzzleCommit(mode){
      pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
      !missionComplete()||!shopBrowseOnly())return "unavailable";
   const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
-  const milling=mode==="mill-feed"||mode==="mill-flour";
-  const product=mode==="mill-feed"?"feed":"flour";
-  const amount=milling?(product==="feed"?livestockRoll(3,5):livestockRoll(MILL_FLOUR_MIN,MILL_FLOUR_MAX)):0;
-  const rare=milling?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
-  if(milling&&!inventoryCanApply([
-    ["produce",product==="feed"?"corn":"wheat",product==="feed"?-1:-MILL_FLOUR_WHEAT],
-    ...farmOutputChanges(product,null,amount,rare)
+  const mill=livestockMillRecipe(mode);
+  const amount=mill?livestockRoll(mill.min,mill.max):0;
+  const rare=mill?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
+  if(mill&&!inventoryCanApply([
+    ["produce",mill.ingredient,-mill.quantity],
+    ...farmOutputChanges(mill.item,null,amount,rare)
   ]))return "inventory";
   const result=poultryTransaction(poultry=>{
     if(mode==="feed-hens"){
@@ -234,11 +242,9 @@ function livestockPuzzleCommit(mode){
         const amount=livestockRoll(1,3),gold=rollFarmGold(amount);
         return {readyAt:now+LIVESTOCK_MILK_MS,amount,...(gold?{gold}:{})};
       });
-    }else if(mode==="mill-feed"){
-      farmState.harvestInventory.corn--;creditFarmOutput("feed",null,amount,rare,poultry.items,"feed");
-    }else if(mode==="mill-flour"){
-      farmState.harvestInventory.wheat-=MILL_FLOUR_WHEAT;
-      creditFarmOutput("flour",null,amount,rare,poultry.items,"flour");
+    }else if(mill){
+      farmState.harvestInventory[mill.ingredient]-=mill.quantity;
+      creditFarmOutput(mill.item,null,amount,rare,poultry.items,mill.item);
     }else if(mode==="collect-milk"){
       for(const cow of poultry.cows){
         if(!cow.readyAt||cow.readyAt>now)continue;
@@ -282,10 +288,6 @@ function syncLivestockPuzzleButton(parent,mode){
   if(button)button.disabled=!!block;
   return block;
 }
-const LIVESTOCK_MILL_RECIPES=Object.freeze([
-  {item:"feed",ingredient:"corn",stock:"cornStock",action:"grind",mode:"mill-feed"},
-  {item:"flour",ingredient:"wheat",stock:"wheatStock",action:"grindFlour",mode:"mill-flour",level:MILL_FLOUR_LEVEL}
-]);
 function renderLivestockMillRecipe(parent,{item,mode,action}){
   const recipe=farmCookNode(parent,"div","farm-livestock-controls");recipe.dataset.millRecipe=item;
   const preview=farmCookNode(recipe,"div","farm-cooking-heading");

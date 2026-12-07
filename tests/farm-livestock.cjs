@@ -8,12 +8,12 @@ run([
   read("farm-poultry").split("function renderPoultryBuildingCards(")[0].split("function renderPoultryBuildingCards")[0].split("function renderPoultryShopCard(")[0],
   read("farm-livestock").split("function renderLivestockShopCard(")[0],
   `
-  const CLEANUP_PHASES=10,CROP_BY_ID={corn:{category:"vegetable"},hay:{category:"vegetable"},wheat:{category:"vegetable"}};
+  const CLEANUP_PHASES=10,CROP_BY_ID={corn:{category:"vegetable"},hay:{category:"vegetable"},wheat:{category:"vegetable"},sugarcane:{category:"vegetable"}};
   const language="pt-BR",levelFromXp=xp=>xp,document={getElementById:()=>({classList:{contains:()=>false}})};
   const window={LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"farm",LittleFarmWorld:{hasPoultryBuilding:()=>true}};
   const farmCookingCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
-  let gameMode="cleanup",pendingPoultryPuzzle=null,finished=false,resultWon=false,quitRun=false,save=true;
-  const missionComplete=()=>true,shopBrowseOnly=()=>gameMode!=="cleanup",persistFarmState=()=>save,updateFarmScreen=()=>{};
+  let writes=0,gameMode="cleanup",pendingPoultryPuzzle=null,finished=false,resultWon=false,quitRun=false,save=true;
+  const missionComplete=()=>true,shopBrowseOnly=()=>gameMode!=="cleanup",persistFarmState=()=>{writes++;return save;},updateFarmScreen=()=>{};
   const farmState={phase:11,xp:20,coins:2000,seeds:{},houseLevel:0,harvestInventory:{corn:2,hay:2,wheat:8},poultry:normalizePoultry({flock:[0,0]})};
   function prepare(mode){gameMode=mode;pendingPoultryPuzzle={mode,state:farmState,uid:"farm"};}
   Math.random=()=>.99999;
@@ -81,3 +81,27 @@ assert.deepEqual(Array.from(run('farmState.poultry.henGoldenYield')),[0,1]);
 run('gameMode="cleanup"');
 assert.equal(run('commitPoultryEggCollection(Date.now()+POULTRY_LAY_MS)'),"gold");
 assert.equal(run('farmGoldStock("egg")'),1);
+
+// The mill and cane unlock together. The sugar recipe is atomic and has inclusive 1–2 output.
+run('farmState.xp=17;farmState.harvestInventory.sugarcane=3;prepare("mill-sugar")');
+assert.equal(run('livestockPuzzleBlock("mill-sugar")'),"level");
+assert.equal(run('farmState.xp=18;livestockPuzzleBlock("mill-sugar")'),null);
+assert.equal(run('resultWon=false;livestockPuzzleCommit("mill-sugar")'),"unavailable");
+assert.equal(run('farmState.harvestInventory.sugarcane'),3);
+assert.equal(run('resultWon=true;Math.random=()=>.25;save=false;livestockPuzzleCommit("mill-sugar")'),"save");
+assert.equal(run('farmState.harvestInventory.sugarcane'),3);
+assert.equal(run('inventoryStock("sugar")'),0);
+const priorSugarWrites=run("writes");
+assert.equal(run('save=true;livestockPuzzleCommit("mill-sugar")'),"ok");
+assert.equal(run("writes"),priorSugarWrites+1);
+assert.equal(run('farmState.harvestInventory.sugarcane'),2);
+assert.equal(run('inventoryStock("sugar")'),1);
+assert.equal(run('Math.random=()=>.999;livestockPuzzleCommit("mill-sugar")'),"ok");
+assert.equal(run('farmState.harvestInventory.sugarcane'),1);
+assert.equal(run('inventoryStock("sugar")'),3);
+assert.equal(run('Math.random=()=>0;livestockPuzzleCommit("mill-sugar")'),"gold");
+assert.equal(run('farmGoldStock("sugar")'),1);
+assert.equal(run('livestockPuzzleBlock("mill-sugar")'),"noCane");
+assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).items.sugar"),3);
+assert.equal(run("normalizePoultry({items:{sugar:-5}}).items.sugar"),0);
+console.log("Sugar mill: exact cane cost, both output endpoints, one save, rollback, gold and normalization.");
