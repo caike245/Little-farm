@@ -59,7 +59,7 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 .interior-window.west{left:15%}.interior-window.east{right:15%}
 .interior-door,.interior-stove,.interior-cell:is(button){appearance:none;background:none;border:0;padding:0;margin:0;box-shadow:none;cursor:pointer}
 .interior-door{position:absolute;height:103%;width:25%;left:37.5%;top:1%;min-height:44px;z-index:1}
-.interior-door img,.interior-stove>img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.interior-door img,.interior-range-art{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .interior-floor{
   display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));
   aspect-ratio:10/6.8;position:relative;overflow:visible;
@@ -92,7 +92,7 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
   width:20%;height:25%;z-index:4;overflow:visible;filter:drop-shadow(0 4px 4px #24160b7a)
 }
 .interior-stove[data-drag-stove]{cursor:grab;outline:2px dashed #fff1a99c;outline-offset:-6px}
-.interior-stove>img{display:block;object-position:center bottom}
+.interior-range-art{display:block;object-position:center bottom}
 .interior-burners{position:absolute;inset:0;pointer-events:none}
 .interior-burners img{position:absolute;width:23%;height:27%;left:28%;top:0;object-fit:contain;filter:drop-shadow(0 1px 1px #23160b)}
 .interior-burners img:nth-child(2){left:52%;top:3%}
@@ -118,15 +118,25 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 .placing .interior-cell.preview-good,.placing .interior-cell.hint-good{background:#9ed65572;border-color:#d8f297}
 .placing .interior-cell.preview-bad,.placing .interior-cell.hint-bad{background:#b947427d;border-color:#ff9a72}
 .interior-header .farm-cooking-action,.interior-edit-tools .farm-cooking-action,.interior-zoom .farm-cooking-action{touch-action:manipulation}
-.interior-stove>img.interior-stove-fire{
-  position:absolute;z-index:1;left:35%;bottom:17%;width:17%;height:27%;object-fit:contain;
-  object-position:center bottom;transform-origin:50% 95%;
-  filter:drop-shadow(0 0 4px #ff8a32);
-  animation:interior-oven-flicker .45s ease-in-out infinite alternate
+/* Keep the firebox in the artwork's coordinate space, even as the room zooms. */
+.interior-stove-visual{
+  position:absolute;bottom:0;left:50%;translate:-50% 0;height:100%;max-width:100%;aspect-ratio:270/288;
+  display:block;pointer-events:none
 }
-.interior-stove>img.interior-stove-fire[hidden]{display:none!important}
-@keyframes interior-oven-flicker{
-  from{transform:scale(.90,.92) rotate(-3deg);opacity:.87}
-  to{transform:scale(1.06,1.07) rotate(3deg);opacity:1}
+.interior-stove-firebox{
+  position:absolute;inset:0;pointer-events:none;
+  clip-path:polygon(25.5% 55.5%,27.3% 54%,32% 54%,45.3% 55.4%,54.6% 57.8%,56.2% 60.3%,56.5% 74.8%,55.7% 76.2%,25.7% 72.8%);
+  background:radial-gradient(ellipse 22% 17% at 41% 73%,#ff7a31a8,#e145192b 67%,transparent 100%)
 }
-@media(prefers-reduced-motion:reduce){.interior-stove>img.interior-stove-fire{animation:none}}
+.interior-stove-firebox[hidden]{display:none!important}
+.interior-stove-flames{
+  position:absolute;left:24%;top:55%;width:34%;height:21%;object-fit:contain;object-position:center bottom;
+  transform-origin:50% 93%;filter:drop-shadow(0 0 2px #ea692871);animation:interior-oven-embers 1.55s ease-in-out infinite
+}
+@keyframes interior-oven-embers{
+  0%,100%{transform:translateY(.3%) scale(1,.91);opacity:.91}
+  27%{transform:translateX(-1%) scale(.98,1.04);opacity:1}
+  49%{transform:translateX(1%) scale(1.02,.96);opacity:.94}
+  73%{transform:translateX(-.5%) scale(1,1.06);opacity:.98}
+}
+@media(prefers-reduced-motion:reduce){.interior-stove-flames{animation:none}}
