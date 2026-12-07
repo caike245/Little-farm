@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const read=name=>fs.readFileSync("src/"+name+".js","utf8");
-const now=2_000_000_000_000,ctx=vm.createContext({structuredClone,Date:{now:()=>now}});
+let now=2_000_000_000_000;const ctx=vm.createContext({structuredClone,Date:{now:()=>now}});
 const run=script=>vm.runInContext(script,ctx);
 run([
   read("farm-poultry-state"),
@@ -42,12 +42,17 @@ assert.equal(run('save=true;livestockPuzzleCommit("feed-cows")'),"ok");
 assert.equal(run("farmState.harvestInventory.hay"),1);
 assert.equal(run("livestockReadyMilk(Date.now()+1440000)"),0);
 assert.equal(run("livestockReadyMilk(Date.now()+1500000)"),6);
-assert.equal(run('gameMode="cleanup";collectLivestockMilk(Date.now()+1500000)'),"ok");
+now+=1500000;
+assert.equal(run('prepare("collect-milk");resultWon=false;livestockPuzzleCommit("collect-milk")'),"unavailable");
+assert.equal(run("livestockReadyMilk()"),6);
+assert.equal(run('resultWon=true;farmState.seeds={a:100};livestockPuzzleCommit("collect-milk")'),"inventory");
+assert.equal(run("livestockReadyMilk()"),6);
+assert.equal(run('farmState.seeds={};livestockPuzzleCommit("collect-milk")'),"ok");
 assert.equal(run("farmState.poultry.items.milk"),6);
 assert.equal(run("livestockReadyMilk(Date.now()+1500000)"),0);
-assert.equal(run("commitPoultryEggCollection(Date.now()+1440000)"),"ok");
-assert.equal(run("farmState.poultry.items.egg"),2);
-assert.equal(run("poultryReadyEggs(Date.now()+1440000)"),2);
+assert.equal(run("commitPoultryEggCollection()"),"ok");
+assert.equal(run("farmState.poultry.items.egg"),4);
+assert.equal(run("poultryReadyEggs()"),0);
 assert.equal(run("normalizePoultry({flock:[1,0],henYield:[2,99],items:{feed:7,milk:8}}).henYield.join()"),"2,0");
 assert.equal(run("LIVESTOCK_MILK_PRICE"),100);assert.equal(run("POULTRY_EGG_PRICE"),33);
 console.log("Livestock transactions: one ration/hay per building, win-only, rollback, instant 3–5 bags, timed yields, sale prices and legacy-save normalization.");

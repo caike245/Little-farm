@@ -8,6 +8,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     const LIVESTOCK_MATCH_RULES=Object.fromEntries([
       ["feed-hens",["feed","hen","egg","insect","soil"]],
       ["feed-cows",["hay","cow","milk","insect","soil"]],
+      ["collect-milk",["milk","cow","hay","insect","soil"]],
       ["mill-feed",["feed","corn","mill","gear","straw"]]
     ].map(([mode,ids])=>[mode,{
       kinds:ids.map(id=>"livestock-"+id),weights:[28,18,18,18,18],goal:12,danger:null,

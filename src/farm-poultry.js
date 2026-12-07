@@ -13,7 +13,7 @@ const POULTRY_COPY={
     save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",inventory:"Não há espaço no inventário.",
     coopCount:"{n}/5 galinhas",reserved:"Vagas reservadas para pintinhos: {n}",incubatorCount:"{n}/3 ovos incubando",eggStock:"Ovos no inventário: {n}",
     layWait:"Próximo ovo em {time}",eggReady:"Ovos no ninho: {n}",mapEgg:"Ovos prontos",mapChick:"Pintinho pronto",
-    playCollect:"Jogar para recolher ovos",playIncubate:"Jogar para incubar 1 ovo",noEgg:"Você precisa de um ovo no inventário.",
+    playCollect:"Jogar para recolher todos os ovos",playIncubate:"Jogar para incubar 1 ovo",noEgg:"Você precisa de um ovo no inventário.",
     slot:"Ovo {n}",empty:"Espaço livre",wait:"Choca em {time}",ready:"Pintinho pronto para nascer",hatch:"Chocar ovo",
     hatched:"O pintinho nasceu e foi para o galinheiro!",close:"Fechar"
   },
@@ -30,7 +30,7 @@ const POULTRY_COPY={
     save:"Couldn't save. Please try again.",unavailable:"Action currently unavailable.",inventory:"Your inventory is full.",
     coopCount:"{n}/5 hens",reserved:"Spaces reserved for chicks: {n}",incubatorCount:"{n}/3 eggs incubating",eggStock:"Eggs in inventory: {n}",
     layWait:"Next egg in {time}",eggReady:"Eggs in the nests: {n}",mapEgg:"Eggs ready",mapChick:"Chick ready",
-    playCollect:"Play to collect eggs",playIncubate:"Play to incubate 1 egg",noEgg:"You need an egg in your inventory.",
+    playCollect:"Play to collect all eggs",playIncubate:"Play to incubate 1 egg",noEgg:"You need an egg in your inventory.",
     slot:"Egg {n}",empty:"Empty slot",wait:"Hatches in {time}",ready:"Chick ready to hatch",hatch:"Hatch egg",
     hatched:"The chick hatched and moved into the coop!",close:"Close"
   },
@@ -47,7 +47,7 @@ const POULTRY_COPY={
     save:"保存失败，请重试。",unavailable:"目前无法执行。",inventory:"背包已满。",
     coopCount:"{n}/5 只母鸡",reserved:"预留小鸡位置：{n}",incubatorCount:"孵化中：{n}/3 枚",eggStock:"背包鸡蛋：{n}",
     layWait:"下一枚鸡蛋：{time}",eggReady:"巢中鸡蛋：{n}",mapEgg:"鸡蛋可收取",mapChick:"小鸡待孵化",
-    playCollect:"玩三消收取鸡蛋",playIncubate:"玩三消孵化 1 枚蛋",noEgg:"背包中需要一枚鸡蛋。",
+    playCollect:"玩三消收取所有鸡蛋",playIncubate:"玩三消孵化 1 枚蛋",noEgg:"背包中需要一枚鸡蛋。",
     slot:"第 {n} 枚蛋",empty:"空位",wait:"剩余孵化时间：{time}",ready:"小鸡可以孵化了",hatch:"孵化",
     hatched:"小鸡孵化成功，已入住鸡舍！",close:"关闭"
   }
@@ -105,17 +105,18 @@ function buyPoultryHen(){
 }
 function poultryEggCollectionBlock(now=Date.now()){
   if(!poultryCanPlay()||!poultryOwned("coop"))return "unavailable";
-  if(!poultryReadyEggs(now))return "unavailable";
-  return inventorySpaceFor("egg")<1?"inventory":null;
+  const ready=poultryReadyEggs(now);
+  if(!ready)return "unavailable";
+  return inventorySpaceFor("egg")<ready?"inventory":null;
 }
 const poultryCanCollectEggs=()=>!poultryEggCollectionBlock();
 function commitPoultryEggCollection(now=Date.now()){
   const block=poultryEggCollectionBlock(now);if(block)return block;
   return poultryTransaction(({flock,henYield,items})=>{
-    const first=flock.indexOf(Math.min(...flock.filter(time=>time>0&&time<=now)));
-    const count=Math.min(henYield[first],inventorySpaceFor("egg"));
-    items.egg+=count;henYield[first]-=count;
-    if(!henYield[first])flock[first]=0; // Another feeding starts the next cycle.
+    flock.forEach((time,index)=>{
+      if(!time||time>now)return;
+      items.egg+=henYield[index];henYield[index]=0;flock[index]=0;
+    }); // A victory collects the ready output of the whole coop.
   });
 }
 function poultryIncubationBlock(){

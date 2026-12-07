@@ -15,7 +15,7 @@ const LIVESTOCK_COPY={
     feedHens:"Jogar para alimentar o galinheiro",feedCows:"Jogar para alimentar o curral",grind:"Jogar para triturar milho",
     feedStock:"Ração no inventário: {n} · usa 1 por ciclo",hayStock:"Feno no inventário: {n} · usa 1 por ciclo",cornStock:"Milho no inventário: {n} · usa 1 por partida",
     cowCount:"{n}/5 vacas",milkWait:"Próximo leite em {time}",milkReady:"Baldes de leite prontos: {n}",milkMarker:"Leite pronto",
-    collect:"Recolher leite",collected:"Leite guardado no inventário.",close:"Fechar"
+    collect:"Jogar para recolher todo o leite",collected:"Leite guardado no inventário.",close:"Fechar"
   },
   en:{
     barn:"Cow barn",mill:"Feed mill",cow:"Cow",milk:"Bucket of milk",feed:"Bag of feed",hay:"Hay",
@@ -33,7 +33,7 @@ const LIVESTOCK_COPY={
     feedHens:"Play to feed the coop",feedCows:"Play to feed the barn",grind:"Play to grind corn",
     feedStock:"Feed in inventory: {n} · uses 1 per cycle",hayStock:"Hay in inventory: {n} · uses 1 per cycle",cornStock:"Corn in inventory: {n} · uses 1 per round",
     cowCount:"{n}/5 cows",milkWait:"Next milk in {time}",milkReady:"Buckets of milk ready: {n}",milkMarker:"Milk ready",
-    collect:"Collect milk",collected:"Milk stored in your inventory.",close:"Close"
+    collect:"Play to collect all milk",collected:"Milk stored in your inventory.",close:"Close"
   },
   zh:{
     barn:"牛棚",mill:"饲料粉碎机",cow:"奶牛",milk:"牛奶桶",feed:"饲料袋",hay:"干草",
@@ -51,7 +51,7 @@ const LIVESTOCK_COPY={
     feedHens:"玩三消喂养鸡舍",feedCows:"玩三消喂养牛棚",grind:"玩三消研磨玉米",
     feedStock:"背包饲料：{n} · 每轮消耗 1 袋",hayStock:"背包干草：{n} · 每轮消耗 1 份",cornStock:"背包玉米：{n} · 每局消耗 1 根",
     cowCount:"{n}/5 头奶牛",milkWait:"下一次产奶：{time}",milkReady:"可收取牛奶：{n} 桶",milkMarker:"牛奶可收取",
-    collect:"收取牛奶",collected:"牛奶已放入背包。",close:"关闭"
+    collect:"玩三消收取所有牛奶",collected:"牛奶已放入背包。",close:"关闭"
   }
 };
 const livestockText=(key,values={})=>((LIVESTOCK_COPY[language]||LIVESTOCK_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
@@ -84,7 +84,7 @@ function buyLivestockFeed(){
   const block=livestockFeedShopBlock();if(block)return block;
   return poultryTransaction(({items})=>{farmState.coins-=LIVESTOCK_FEED_PRICE;items.feed++;});
 }
-function livestockPuzzleBlock(mode){
+function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
   const {flock,cows,items}=farmState.poultry;
   if(mode==="feed-hens"){
@@ -96,6 +96,12 @@ function livestockPuzzleBlock(mode){
     if(!poultryOwned("barn")||!poultryUnlocked("barn")||!cows.length)return "unavailable";
     if(cows.some(cow=>cow.readyAt))return "waiting";
     return inventoryStock("produce","hay")>0?null:"noHay";
+  }
+  if(mode==="collect-milk"){
+    if(!poultryOwned("barn")||!poultryUnlocked("barn"))return "unavailable";
+    const ready=livestockReadyMilk();
+    if(!ready)return "unavailable";
+    return inventorySpaceFor("milk")<ready?"inventory":null;
   }
   if(mode==="mill-feed"){
     if(!poultryOwned("mill")||!poultryUnlocked("mill"))return "unavailable";
@@ -109,28 +115,20 @@ function livestockPuzzleCommit(mode){
   if(gameMode!==mode||pendingPoultryPuzzle?.mode!==mode||pendingPoultryPuzzle.state!==farmState||
      pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
      !missionComplete()||!shopBrowseOnly())return "unavailable";
-  const block=livestockPuzzleBlock(mode);if(block)return block;
-  const now=Date.now();
+  const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
   return poultryTransaction(poultry=>{
     if(mode==="feed-hens"){
       poultry.items.feed--;poultry.flock=poultry.flock.map(()=>now+POULTRY_LAY_MS);
       poultry.henYield=poultry.flock.map(()=>livestockRoll(1,2));
     }else if(mode==="feed-cows"){
       farmState.harvestInventory.hay--;poultry.cows=poultry.cows.map(()=>({readyAt:now+LIVESTOCK_MILK_MS,amount:livestockRoll(1,3)}));
-    }else{
+    }else if(mode==="mill-feed"){
       farmState.harvestInventory.corn--;poultry.items.feed+=livestockRoll(3,5);
-    }
-  });
-}
-function collectLivestockMilk(now=Date.now()){
-  if(!poultryCanPlay()||shopBrowseOnly()||!poultryOwned("barn")||!livestockReadyMilk(now))return "unavailable";
-  let space=inventorySpaceFor("milk");if(!space)return "inventory";
-  return poultryTransaction(({cows,items})=>{
-    for(const cow of cows){
-      if(!space||!cow.readyAt||cow.readyAt>now)continue;
-      const amount=Math.min(cow.amount,space);
-      items.milk+=amount;cow.amount-=amount;space-=amount;
-      if(!cow.amount)cow.readyAt=0;
+    }else if(mode==="collect-milk"){
+      for(const cow of poultry.cows){
+        if(!cow.readyAt||cow.readyAt>now)continue;
+        poultry.items.milk+=cow.amount;cow.amount=0;cow.readyAt=0;
+      }
     }
   });
 }
@@ -209,11 +207,7 @@ function renderLivestockDialog(){
     farmCookNode(body,"p","farm-livestock-timer");
     farmCookNode(body,"p","",livestockText("hayStock",{n:inventoryStock("produce","hay")}));
     renderLivestockPuzzleButton(body,"feed-cows","feedCows");
-    const collect=farmCookButton(body,livestockText("collect"),()=>{
-      const result=collectLivestockMilk();
-      if(result==="ok"){renderLivestockDialog();showFarmToast(livestockText("collected"));}
-      else dialog.querySelector(".farm-livestock-action-error").textContent=livestockText(result);
-    });
+    const collect=renderLivestockPuzzleButton(body,"collect-milk","collect");
     collect.id="livestockCollectMilk";
   }else{
     farmCookNode(body,"p","",livestockText("cornStock",{n:inventoryStock("produce","corn")}));
@@ -229,14 +223,16 @@ function syncLivestockDialog(now,rendering=false){
   if(!poultryCanPlay()||livestockDialogState!==farmState){closeLivestockDialog();return;}
   const barn=livestockDialogKind==="barn",block=syncLivestockPuzzleButton(dialog,barn?"feed-cows":"mill-feed");
   const note=dialog.querySelector(".farm-livestock-block");
+  let collectionBlock=null;
   if(barn){
     const cows=farmState.poultry.cows,ready=livestockReadyMilk(now),times=cows.map(cow=>cow.readyAt).filter(Boolean);
     const timer=dialog.querySelector(".farm-livestock-timer"),value=ready?livestockText("milkReady",{n:ready}):
       times.length?livestockText("milkWait",{time:formatGrowthTime(Math.min(...times)-now)}):livestockText(cows.length?"hungryCow":"empty");
     if(timer.textContent!==value)timer.textContent=value;
-    dialog.querySelector("#livestockCollectMilk").disabled=!ready||inventorySpaceFor("milk")<1;
+    collectionBlock=syncLivestockPuzzleButton(dialog,"collect-milk");
   }
-  const value=block&&block!=="unavailable"&&block!=="waiting"?livestockText(block):"";
+  const notice=collectionBlock==="inventory"?collectionBlock:block;
+  const value=notice&&notice!=="unavailable"&&notice!=="waiting"?livestockText(notice):"";
   if(note.textContent!==value)note.textContent=value;
 }
 function syncLivestockMap(now=Date.now()){

@@ -115,7 +115,7 @@ function boardFor(target){
   assert.equal(quit.ctx.commitCount,0);
   console.log(mode+': board quotas & safe move, localized piece labels/art, direct and cascading loss, retry, one win, account transition, cancellation');
  }
- const expectedLivestock={"feed-hens":["feed","hen","egg","insect","soil"],"feed-cows":["hay","cow","milk","insect","soil"],"mill-feed":["feed","corn","mill","gear","straw"]};
+ const expectedLivestock={"feed-hens":["feed","hen","egg","insect","soil"],"feed-cows":["hay","cow","milk","insect","soil"],"collect-milk":["milk","cow","hay","insect","soil"],"mill-feed":["feed","corn","mill","gear","straw"]};
  for(const [mode,expected] of Object.entries(expectedLivestock)){
   const test=game(mode);
   assert.deepEqual(Array.from(test.run('livestockMatchRule().kinds'),k=>k.slice(10)),expected);

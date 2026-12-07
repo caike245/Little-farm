@@ -15,11 +15,11 @@ Canteiros vazios usam sprite de canteiro, cenoura e maçã usam artes completas 
 
 ## Galinhas e ovos
 - Nível 15: o Galinheiro Pequeno custa 1.000 moedas e abriga até 5 galinhas. A aba Animais vende galinhas por 100 moedas cada, desde que haja lugar no galinheiro.
-- Cada galinha alimentada põe de 1 a 2 ovos em 24 minutos. Um saco de ração alimenta o galinheiro inteiro após vitória no Match 3. A coleta mantém o Match 3 anterior (três galinhas encerram a rodada sem perder ovos). O ovo vale 33 moedas.
+- Cada galinha alimentada põe de 1 a 2 ovos em 24 minutos. Um saco de ração alimenta o galinheiro inteiro após vitória no Match 3. Uma vitória no Match 3 recolhe todos os ovos prontos (três galinhas encerram a rodada sem perder ovos). O ovo vale 33 moedas.
 - Nível 20: a Incubadora de Ovos custa 500 moedas e tem 3 espaços independentes. Cada ovo em incubação reserva uma vaga no galinheiro e pode chocar em 21 minutos após vitória no Match 3.
 - Nível 18: o Triturador custa 150 moedas e fica do lado de fora. Após vitória no Match 3, 1 milho colhido vira de 3 a 5 sacos de ração imediatamente. A loja Animais vende ração a partir do nível 15 para quem ainda não planta milho.
-- Nível 20: o Curral de Vacas custa 1.500 moedas e abriga 5 vacas de 500 moedas cada. Plante feno, também liberado no nível 20, e vença o Match 3 para alimentar o curral inteiro com 1 feno. Após 25 minutos, cada vaca produz de 1 a 3 baldes, vendidos por 100 moedas cada.
-- Os avisos e temporizadores são locais, e os dados só são salvos ao concluir ações. A produção recolhida ocupa o inventário em pilhas, e o excedente fica na construção até caber.
+- Nível 20: o Curral de Vacas custa 1.500 moedas e abriga 5 vacas de 500 moedas cada. Plante feno, também liberado no nível 20, e vença o Match 3 para alimentar o curral inteiro com 1 feno. Após 25 minutos, cada vaca produz de 1 a 3 baldes, vendidos por 100 moedas cada. Uma vitória no Match 3 recolhe todo o leite pronto.
+- Os avisos e temporizadores são locais, e os dados só são salvos ao concluir ações. A produção recolhida ocupa o inventário em pilhas. Se o lote todo não couber, permanece na construção até haver espaço.
 
 ## Interior da casa
 - Toque na casa para abrir o cartão de reforma ou entrar. O interior tem câmera própria com arraste e zoom, e piso de madeira contínuo. São 80 espaços, dos quais 60 firmes no início, mais 2 por reforma. Áreas quebradas não aceitam construções. A grade aparece somente na edição.
