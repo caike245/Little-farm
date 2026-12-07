@@ -1,7 +1,8 @@
 /* Rare output is rolled per unit. Timed jobs remember their roll before collection. */
 const FARM_GOLD_ROLL=.01, GOLD_WOOD_DISH_ROLL=.10, GOLD_HEN_EGG_ROLL=.10, GOLD_EGG_HATCH_ROLL=.50, FARM_GOLD_MULTIPLIER=10;
 const farmGoldKey=(kind,id)=>kind+":"+String(id??"");
-function rollFarmGold(amount,chance=FARM_GOLD_ROLL,random=Math.random){
+function rollFarmGold(amount,chance=FARM_GOLD_ROLL,random=Math.random,includeSkill=true){
+  if(includeSkill&&typeof farmSkillLevel==="function")chance=Math.min(1,chance+farmSkillLevel("gold")/1000);
   let count=0;
   for(let i=0;i<amount;i++)if(random()<chance)count++;
   return count;

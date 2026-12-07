@@ -86,7 +86,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       document.getElementById("seedPickerTitle").textContent=copy.picker;list.replaceChildren();
       const owned=CROP_CATALOG.filter(crop=>(farmState.seeds[crop.id]||0)>0);
       if(!owned.length){const empty=document.createElement("p");empty.className="seed-empty-note";empty.textContent=copy.empty;list.appendChild(empty);}
-      for(const crop of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=cropName(crop.id);const count=document.createElement("span");count.textContent="× "+farmState.seeds[crop.id];button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerPlotIndex;seedPickerPlotIndex=null;modal.classList.remove("show");selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();startPlantingRun(target,crop.id);});list.appendChild(button);}
+      for(const crop of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=cropName(crop.id);const count=document.createElement("span");count.textContent="× "+farmState.seeds[crop.id];button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerPlotIndex;seedPickerPlotIndex=null;modal.classList.remove("show");if(typeof canDirectFarmPlant!=="function"||!canDirectFarmPlant(crop)){selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();}startPlantingRun(target,crop.id);});list.appendChild(button);}
       closeOtherMenus("seedPicker");modal.classList.add("show");
     }
     function closeSeedPicker(){document.getElementById("seedPicker").classList.remove("show");seedPickerPlotIndex=null;}
@@ -200,8 +200,15 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         quantities.set(key,entry);
         count+=stackAmount;coins+=price*stackAmount;
       }
-      if(![count,coins,farmState.coins+coins].every(Number.isSafeInteger))return null;
-      return {quantities,count,coins,signature:inventorySaleSignature(quantities)};
+      return skillInventorySalePlan(quantities,count,coins);
+    }
+    function skillInventorySalePlan(quantities,count,base){
+      if(![count,base].every(Number.isSafeInteger))return null;
+      const reward=typeof farmSkillReward==="function"?farmSkillReward("sale",BigInt(base)):{amount:BigInt(base),bonus:0n,carry:0};
+      const coins=Number(reward.amount);
+      if(![coins,farmState.coins+coins].every(Number.isSafeInteger))return null;
+      return {quantities,count,coins,bonus:Number(reward.bonus),carry:reward.carry,
+        signature:inventorySaleSignature(quantities)+"#"+coins+"#"+reward.carry};
     }
     function inventorySaleSignature(quantities){
       return JSON.stringify(Array.from(quantities,([key,entry])=>[key,entry.count,entry.price]).sort(([a],[b])=>a.localeCompare(b)));
@@ -227,8 +234,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
           count+=amount;coins+=value;
         }
       }
-      if(![count,coins,farmState.coins+coins].every(Number.isSafeInteger))return null;
-      return {quantities,count,coins,signature:inventorySaleSignature(quantities)};
+      return skillInventorySalePlan(quantities,count,coins);
     }
     function inventorySaleAllowed(){
       return inventorySelling&&!shopBrowseOnly()&&inventoryNode("farmInventory").classList.contains("show")&&
@@ -275,7 +281,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       inventoryBulkPending={mode,state:farmState,uid:window.LittleFarmProfileUid,signature:plan.signature};
       inventoryNode("inventoryBulkTitle").textContent=bulk?inventoryText("sellAllQuestion"):inventoryConfirmText("title");
       const summary={count:farmQuantity(plan.count),coins:farmQuantity(plan.coins)};
-      inventoryNode("inventoryBulkDetails").textContent=bulk?inventoryText("sellAllDetails",summary):inventoryConfirmText(plan.count===1?"one":"total",summary);
+      const details=bulk?inventoryText("sellAllDetails",summary):inventoryConfirmText(plan.count===1?"one":"total",summary);
+      const bonus=plan.bonus?(" · +"+farmQuantity(plan.bonus)+" "+({en:"skill bonus",zh:"技能奖励"}[language]||"de bônus da habilidade")):"";
+      inventoryNode("inventoryBulkDetails").textContent=details+bonus;
       inventoryNode("inventoryBulkCancel").textContent=inventoryText("sellCancel");
       inventoryNode("inventoryBulkConfirm").textContent=inventoryConfirmText("confirm");
       inventoryBulkDialog.showModal();
@@ -381,16 +389,19 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(inventoryNode("inventoryShopButton").disabled)inventoryNode("closeInventory").focus();
     }
     function commitInventorySale(totals){
-      const balance=farmState.coins,missions=structuredClone(farmState.missions);
+      const balance=farmState.coins,missions=structuredClone(farmState.missions),beforeCarry=farmState.skillCarry;
       const stacks=Array.from(totals.quantities.values(),({inventory,id,count})=>({inventory,id,count,amount:inventory[id]}));
       for(const {inventory,id,count} of stacks){
         inventory[id]-=count;
         if(inventory===farmState.goldenInventory&&!inventory[id])delete inventory[id];
       }
       addFarmMissionCoins(totals.coins);
+      if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("sale",totals.carry);
       if(!persistFarmState()){
         for(const {inventory,id,amount} of stacks)inventory[id]=amount;
         farmState.coins=balance;farmState.missions=missions;
+        if(beforeCarry===undefined)delete farmState.skillCarry;
+        else farmState.skillCarry=beforeCarry;
         inventoryNode("inventorySellSummary").textContent=inventoryText("sellSaveFailed");
         return;
       }

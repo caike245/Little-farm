@@ -110,3 +110,23 @@ assert.equal(state.stove.job.gold,2);
 assert.equal(state.wood,2);
 assert.equal(run('farmGoldStock("wood")'),0);
 assert.equal(run("normalizeFarmStove(farmState.stove,3,51000).job.gold"),2);
+
+run(`function farmSkillLevel(id){return id==="cookTime"?20:0}
+let skillRolls=[];function farmSkillRoll(id){skillRolls.push(id);return true}
+pendingCook.preferGold=false;Math.random=()=>.1;`);
+state.stove={...state.stove,job:null};state.harvestInventory={carrot:8,potato:4};state.wood=4;state.goldenInventory={};
+const wasCooked=state.missions.cooked;
+assert.equal(run('commitFarmStovePuzzleWin("carrot-stew",1000)'),"ok");
+assert.equal(state.wood,0);
+assert.deepEqual(state.harvestInventory,{carrot:4,potato:0});
+assert.equal(state.stove.job.bonus,4);
+assert.equal(state.stove.job.readyAt,25000);
+assert.equal(run('skillRolls.join()'),"spareIngredient,spareIngredient,spareIngredient,spareIngredient,extraDish,extraDish,extraDish,extraDish");
+state.stove=run("normalizeFarmStove(farmState.stove,3,9000)");
+assert.equal(state.stove.job.bonus,4);
+assert.equal(state.stove.job.readyAt,25000);
+space=7;attempted("stoveCollect(25000)","inventory");
+space=8;saving=false;attempted("stoveCollect(25000)","save");saving=true;
+assert.equal(run("stoveCollect(25000)"),"ok");
+assert.equal(state.missions.cooked,wasCooked+8);
+console.log("Stove abilities: four independent rolls, eight saved portions, timer bonus and collection atomically check capacity.");

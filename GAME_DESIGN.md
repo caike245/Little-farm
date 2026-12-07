@@ -47,3 +47,14 @@ As diárias viram à meia-noite UTC. Sorteio por conta e data: durante a limpeza
 Moedas, XP, entregas e resgates ficam no mesmo save privado das outras ações. Não há coleção, consulta nem cron extra no Firebase, e as telas só consultam o estado carregado.
 
 A limpeza inicial começa nos botões **Limpar** sobre os lixos no mapa, não nas Configurações. Escolher um lixo abre uma partida para limpar aquele ponto. Pontos maiores podem exigir duas vitórias; uma derrota ou saída não remove o lixo.
+
+### Habilidades da conta
+
+Missões fica no quarto espaço da barra inferior. O botão **Mais (⋯)** abre Ranking e Habilidades. As linhas da árvore indicam dependências: depois da primeira compra de uma habilidade, os nós ligados a ela são revelados. Cada bônus incremental tem até 20 níveis. O nó mostra apenas a próxima compra, que sempre custa o dobro da anterior da mesma habilidade. Inventário é o primeiro nó de 200 moedas e dá um slot além da capacidade da casa por nível. Plantio Direto é um desbloqueio único separado de 10.000 moedas que pode ser comprado desde o início; culturas de colheita única passam a ser plantadas sem Match-3 (não elimina o minijogo de colheita nem altera as perenes).
+
+- Lavoura: por nível, 1% menos do efeito dos climas negativos (não reduz o bônus da chuva), 1% menos de tempo de produção de itens não culinários e 1% de chance de uma unidade extra por colheita.
+- Economia: 1% mais moedas em vendas ao jogo, 1% mais XP e 0,1 ponto percentual a mais de chance de item dourado por nível. As frações de XP e moedas são guardadas até completar uma unidade. Ovos incubados conservam a probabilidade original de nascer um pintinho dourado.
+- Cozinha: 1% menos do tempo de preparo por nível, chance de 1% por nível de poupar uma unidade de ingrediente (não o combustível) e chance de 1% por nível de render um prato adicional, por porção.
+- Animais: 1% de chance por nível de um ovo a mais por galinha ou um leite a mais por vaca.
+
+As compras salvam saldo e nível da habilidade na mesma alteração de progresso no Realtime Database. Não há consultas extras para abrir a árvore. A árvore não entra no perfil público.

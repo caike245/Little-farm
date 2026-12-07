@@ -141,9 +141,9 @@ function commitPoultryIncubation(now=Date.now(),eggKind="egg"){
   const goldEgg=eggKind==="gold";
   return poultryTransaction(({incubation,incubationGolden,incubationGoldEgg,items})=>{
     if(goldEgg)changeFarmGold("egg",null,-1);else items.egg--;
-    incubation.push(now+POULTRY_INCUBATE_MS);
+    incubation.push(now+farmAnimalProductionMs(POULTRY_INCUBATE_MS));
     incubationGoldEgg.push(goldEgg);
-    incubationGolden.push(rollFarmGold(1,goldEgg?GOLD_EGG_HATCH_ROLL:FARM_GOLD_ROLL)>0);
+    incubationGolden.push(rollFarmGold(1,goldEgg?GOLD_EGG_HATCH_ROLL:FARM_GOLD_ROLL,Math.random,false)>0);
   });
 }
 function hatchPoultryEgg(index,now=Date.now()){

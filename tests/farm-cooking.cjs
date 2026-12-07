@@ -208,3 +208,32 @@ run('farmState.wood=0;farmState.goldenInventory={"wood:":1};farmState.harvestInv
 assert.equal(run("commitFarmCookPuzzleWin('rare-wood',1000)"),"ok");
 assert.equal(run('farmGoldStock("wood")'),0);
 assert.equal(run('farmState.cookingJob.gold'),1);
+
+// Income skills do not change requirements; a win rolls once and stores the bonus in the job.
+ctx.owned=true;ctx.canSave=true;
+run(`let skillChecks=[];function farmSkillLevel(id){return id==="cookTime"?20:0}
+function farmSkillRoll(id){skillChecks.push(id);return id==="spareIngredient"||id==="extraDish"||id==="extraCrop"}
+farmState.houseLevel=2;farmState.wood=4;farmState.cookingJob=null;farmState.cookedInventory={};farmState.harvestInventory={carrot:3};farmState.goldenInventory={};Math.random=()=>.1;`);
+const ingredientCost=run('FARM_RECIPE_MAP.get("carrot-soup").ingredients.carrot');
+const cookedBefore=ctx.farmState.missions.cooked;
+assert.equal(run("commitFarmCookPuzzleWin('carrot-soup',1000)"),"ok");
+assert.equal(run('farmState.wood'),3);
+assert.equal(run('farmState.harvestInventory.carrot'),4-ingredientCost);
+assert.equal(run('farmState.cookingJob.readyAt'),1000+run('FARM_RECIPE_MAP.get("carrot-soup").prepSeconds')*800);
+assert.deepEqual(Array.from(run('skillChecks')),["spareIngredient","extraDish"]);
+assert.equal(run('normalizeFarmCookingJob(farmState.cookingJob,1000).bonus'),1);
+ctx.canSave=false;
+assert.equal(run('collectFarmCookedDish(farmState.cookingJob.readyAt)'),"save");
+assert.equal(ctx.farmState.missions.cooked,cookedBefore);
+assert.equal(run('farmState.cookingJob.bonus'),1);
+ctx.canSave=true;
+assert.equal(run('collectFarmCookedDish(farmState.cookingJob.readyAt)'),"ok");
+assert.equal(ctx.farmState.missions.cooked,cookedBefore+2);
+assert.equal(run('farmState.cookedInventory["carrot-soup"]'),2);
+
+// Golden fuel remains mandatory even if a food ingredient is spared.
+run('farmState.wood=0;farmState.harvestInventory={carrot:1,tomato:1};farmState.goldenInventory={"wood:":1};Math.random=()=>.1');
+assert.equal(run("commitFarmCookPuzzleWin('rare-wood',1000)"),"ok");
+assert.equal(run('farmGoldStock("wood")'),0);
+assert.equal(run('farmState.harvestInventory.carrot+farmState.harvestInventory.tomato'),1);
+console.log("Campfire skill rolls: one spared ingredient, mandatory fuel, shorter timer, saved bonus, rollback, and mission quantities.");

@@ -234,13 +234,13 @@ function livestockPuzzleCommit(mode){
   ]))return "inventory";
   const result=poultryTransaction(poultry=>{
     if(mode==="feed-hens"){
-      poultry.items.feed--;poultry.flock=poultry.flock.map(()=>now+POULTRY_LAY_MS);
-      poultry.henYield=poultry.flock.map(()=>livestockRoll(1,2));
+      poultry.items.feed--;poultry.flock=poultry.flock.map(()=>now+farmAnimalProductionMs(POULTRY_LAY_MS));
+      poultry.henYield=poultry.flock.map(()=>livestockRoll(1,2)+Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraEgg")));
       poultry.henGoldenYield=poultry.henYield.map((n,i)=>rollFarmGold(n,poultry.henGolden[i]?GOLD_HEN_EGG_ROLL:FARM_GOLD_ROLL));
     }else if(mode==="feed-cows"){
       farmState.harvestInventory.hay--;poultry.cows=poultry.cows.map(()=>{
-        const amount=livestockRoll(1,3),gold=rollFarmGold(amount);
-        return {readyAt:now+LIVESTOCK_MILK_MS,amount,...(gold?{gold}:{})};
+        const amount=livestockRoll(1,3)+Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraMilk")),gold=rollFarmGold(amount);
+        return {readyAt:now+farmAnimalProductionMs(LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})};
       });
     }else if(mill){
       farmState.harvestInventory[mill.ingredient]-=mill.quantity;

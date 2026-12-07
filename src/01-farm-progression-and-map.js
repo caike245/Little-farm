@@ -119,9 +119,13 @@ function renderMissionDetails(){
       const previousCrop=Object.hasOwn(CROP_BY_ID,saved.selectedCrop)?CROP_BY_ID[saved.selectedCrop]:null;
       const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
       const landSides=normalizeLandSides(saved);
+      const skills=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeLevels(saved.skills);
+      const skillCarry=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeCarry(saved.skillCarry,skills);
       const houseLevel=Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0)));
       return {
         schemaVersion:FARM_SAVE_VERSION,
+        ...(Object.keys(skills).length?{skills}:{}),
+        ...(Object.keys(skillCarry).length?{skillCarry}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
@@ -197,14 +201,22 @@ function renderMissionDetails(){
       rewardText.textContent=reward?copy.unlocked+": "+copy[reward.id]:"";
       banner.classList.remove("show");void banner.offsetWidth;banner.classList.add("show");clearTimeout(levelUpTimer);levelUpTimer=setTimeout(()=>banner.classList.remove("show"),1900);
     }
-    function grantFarmXp(amount){
-      const previous=exactLevelFromXp(farmState.xp);
-      farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+farmInteger(amount));
+    function grantFarmXp(amount,{requireSave=false}={}){
+      const oldXp=farmState.xp,oldLevel=farmState.level,oldCarry=farmState.skillCarry;
+      const previous=exactLevelFromXp(oldXp);
+      const raw=farmInteger(amount),earned=typeof farmSkillReward==="function"?farmSkillReward("xp",raw):{amount:raw};
+      if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("xp",earned.carry);
+      farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+earned.amount);
       const current=exactLevelFromXp(farmState.xp);farmState.level=storedFarmInteger(current);
+      if(!persistFarmState()&&requireSave){
+        farmState.xp=oldXp;farmState.level=oldLevel;
+        if(oldCarry===undefined)delete farmState.skillCarry;
+        else farmState.skillCarry=oldCarry;
+        return null;
+      }
       const reward=LEVEL_REWARDS.find(item=>item.level>previous&&item.level<=current);updateProgressHud();
-      persistFarmState();
       if(current>previous)showLevelUp(current,reward);
-      return current>previous?reward:null;
+      return storedFarmInteger(earned.amount);
     }
     function getUnlockedKinds(){return debrisKinds.slice();}
     function cleanupMissionProgressPercent(){

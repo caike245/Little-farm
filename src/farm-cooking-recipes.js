@@ -134,11 +134,36 @@ const farmRecipeIngredientKey=id=>farmRecipeIngredient(id)?.goldKey||id;
 const farmRecipeIngredientStock=(id,state=farmState)=>farmRecipeIngredientBucket(state,id)?.[farmRecipeIngredientKey(id)]||0;
 const farmRecipeHasIngredients=(recipe,portions=1)=>Object.entries(recipe.ingredients)
   .every(([id,count])=>farmRecipeIngredientStock(id)>=count*portions);
+function farmRecipeDurationMs(recipe){
+  const level=typeof farmSkillLevel==="function"?farmSkillLevel("cookTime"):0;
+  return Math.round(recipe.prepSeconds*1000*(100-level)/100);
+}
+function farmExtraDishes(portions){
+  let bonus=0;
+  if(typeof farmSkillRoll==="function")
+    for(let i=0;i<portions;i++)if(farmSkillRoll("extraDish"))bonus++;
+  return bonus;
+}
+// Roll only after a successful puzzle, once per base portion; bonus dishes do not
+// trigger extra rolls. Choose a consumed non-fuel ingredient, never the wood.
+function farmRecipeSavings(recipe,portions){
+  const saved=Object.create(null);
+  if(typeof farmSkillRoll!=="function")return saved;
+  const eligible=Object.keys(recipe.ingredients).filter(id=>id!=="wood"&&id!=="gold:wood:");
+  if(!eligible.length)return saved;
+  for(let i=0;i<portions;i++){
+    if(!farmSkillRoll("spareIngredient"))continue;
+    const id=eligible.length===1?eligible[0]:eligible[Math.floor(Math.random()*eligible.length)];
+    saved[id]=(saved[id]||0)+1;
+  }
+  return saved;
+}
 // A failed save rolls back stock without creating another save event.
 function farmRecipeDebit(state,recipe,portions=1){
+  const savings=farmRecipeSavings(recipe,portions);
   const entries=Object.entries(recipe.ingredients).map(([id,count])=>{
     const stock=farmRecipeIngredientBucket(state,id),key=farmRecipeIngredientKey(id);
-    return [stock,key,stock[key],count*portions,key!==id];
+    return [stock,key,stock[key],count*portions-(savings[id]||0),key!==id];
   });
   for(const [stock,key,held,used,rare] of entries){
     if(rare&&held===used)delete stock[key];else stock[key]=held-used;
@@ -203,5 +228,6 @@ function normalizeFarmCookedInventory(saved){
 function normalizeFarmCookingJob(raw,now=Date.now()){
   const recipe=FARM_RECIPE_MAP.get(raw?.id),readyAt=raw?.readyAt;
   if(!recipe||!Number.isSafeInteger(readyAt)||readyAt<1)return null;
-  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(raw.gold===1?{gold:1}:{})};
+  const bonus=raw.bonus===1?1:0,gold=normalizeFarmGoldCount(raw.gold,1+bonus);
+  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(bonus?{bonus}:{}),...(gold?{gold}:{})};
 }

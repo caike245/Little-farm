@@ -1,0 +1,116 @@
+/* The fifth dock tab reveals a small list just above the dock. */
+body #farmDock #farmMoreButton .farm-more-ellipsis{
+  align-self:center;display:grid;place-items:center;width:34px;height:34px;padding:0 0 6px;
+  box-sizing:border-box;border:1px solid #c6a969;border-radius:10px;background:linear-gradient(#6b8454,#3b5239);
+  box-shadow:inset 0 1px #eed69a70,0 2px 4px #19291eb0;color:#fff0c4;
+  font:900 25px/.9 system-ui,sans-serif;
+}
+.farm-more-menu{
+  position:absolute;right:4px;bottom:calc(100% + 10px);z-index:2;display:grid;gap:4px;
+  width:max-content;min-width:142px;max-width:calc(100% - 8px);padding:7px;
+  border:1px solid #c7aa71;border-radius:12px;background:linear-gradient(#304539,#1a2c24);
+  box-shadow:inset 0 1px #ffebb82c,0 5px 14px #16261aba;
+}
+.farm-more-menu[hidden]{display:none!important}
+.farm-more-menu::after{
+  content:"";position:absolute;bottom:-7px;right:25px;width:10px;height:10px;
+  border-right:1px solid #c7aa71;border-bottom:1px solid #c7aa71;
+  transform:rotate(45deg);background:#1a2c24;pointer-events:none;
+}
+.farm-more-menu button{
+  display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;
+  min-height:44px;padding:5px 8px;text-align:left;border:1px solid #6e8054;
+  border-radius:8px;background:linear-gradient(#476048,#334837);color:#fff2ce;cursor:pointer;
+  font:800 13px/1.05 system-ui,sans-serif;touch-action:manipulation;
+}
+.farm-more-menu button:is(:hover,:focus-visible){background:linear-gradient(#647f54,#3e5941);outline:2px solid #e1c278;outline-offset:-2px}
+.farm-more-menu button:disabled{opacity:.48;cursor:default}
+.farm-more-menu button img{width:28px;height:28px;object-fit:contain;pointer-events:none}
+
+/* A carved frame and painted icons read as Little Farm, not a separate UI. */
+.farm-skills-dialog{width:min(555px,calc(100% - 22px))}
+.farm-skills-dialog .farm-skills-panel{display:grid;gap:8px;padding:11px;touch-action:auto}
+.farm-skills-panel .seed-shop-head{margin:0}
+.farm-skill-summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.farm-skill-intro{margin:0;font:650 11px/1.35 system-ui,sans-serif;color:#684a2d}
+.farm-skill-balance{
+  display:grid;grid-template-columns:20px minmax(0,max-content);gap:0 4px;align-items:center;
+  flex:none;max-width:45%;padding:5px 8px;border:1px solid #a87942;border-radius:10px;
+  background:linear-gradient(#fff1cb,#efd49a);color:#684225;
+  box-shadow:inset 0 1px #fff9e2;font:850 11px/1.15 system-ui,sans-serif
+}
+.farm-skill-balance img{grid-row:1/3;width:20px;height:20px}
+.farm-skill-balance strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.farm-skill-board-viewport{
+  overflow:auto;max-height:min(48dvh,328px);border:1px solid #80633d;border-radius:13px;
+  background:radial-gradient(ellipse at 50% 18%,#405745,#192d26 74%);
+  box-shadow:inset 0 2px 9px #0a211b95,0 1px #fae9b0;
+  scrollbar-width:thin;scrollbar-color:#b39a64 #254034;touch-action:pan-x pan-y;
+}
+.farm-skill-board-viewport:focus-visible{outline:2px solid #905234;outline-offset:1px}
+.farm-skill-board{
+  width:var(--skill-board-w,318px);min-width:var(--skill-board-w,318px);
+  position:relative;margin-inline:auto;isolation:isolate;
+}
+.farm-skill-board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.farm-skill-board>svg path{fill:none;stroke:#be9c5c;stroke-width:1.5;stroke-linecap:round}
+.farm-skill-board>svg path.grown{stroke:#efcf82;stroke-width:2}
+.farm-skill-node{
+  position:absolute;z-index:1;translate:-50% -50%;
+  display:grid;grid-template-rows:32px auto;place-items:center;align-content:center;gap:1px;
+  width:71px;height:62px;padding:3px 1px 4px;border:1px solid #b29157;border-radius:11px;
+  --skill-light:#5b7352;--skill-dark:#324f3d;
+  background:linear-gradient(var(--skill-light),var(--skill-dark));
+  box-shadow:inset 0 1px #fce3a12b,0 2px 4px #10261c85;color:#fff2c7;cursor:pointer;
+  touch-action:manipulation;text-shadow:0 1px #193226;
+  font:850 10px/1.08 system-ui,sans-serif;
+}
+.farm-skill-node[data-branch="shortcut"]{--skill-light:#6a5d80;--skill-dark:#483c59}
+.farm-skill-node[data-branch="farm"]{--skill-light:#597a49;--skill-dark:#355737}
+.farm-skill-node[data-branch="economy"]{--skill-light:#82684a;--skill-dark:#5b452d}
+.farm-skill-node[data-branch="cooking"]{--skill-light:#99614a;--skill-dark:#694031}
+.farm-skill-node[data-branch="animals"]{--skill-light:#587779;--skill-dark:#345358}
+.farm-skill-node.unlocked{border-color:#e2bc68}
+.farm-skill-node[aria-pressed="true"]{outline:2px solid #ffe19a;outline-offset:1px;box-shadow:0 0 12px #e0ae5b56}
+.farm-skill-node:focus-visible{outline:2px solid #fff1b8;outline-offset:2px}
+.farm-skill-node img{width:33px;height:32px;object-fit:contain;filter:drop-shadow(0 1px 1px #111c14);pointer-events:none}
+.farm-skill-node .farm-skill-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.farm-skill-level{
+  position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:1px 2px;box-sizing:border-box;
+  display:grid;place-items:center;border:1px solid #cba762;border-radius:8px;pointer-events:none;
+  color:#f6e6b5;background:#284333;text-shadow:none;font:850 9px/1 system-ui;
+}
+.farm-skill-node.unlocked .farm-skill-level{background:#e7ba67;color:#432c19}
+.farm-skill-detail{
+  display:grid;gap:5px;padding:8px;border:1px solid #b3854d;border-radius:11px;
+  background:linear-gradient(#fff6de,#f0d9a5);color:#56371f;box-shadow:inset 0 1px #fffdf1;
+}
+.farm-skill-name{margin:0;font:900 15px/1.1 Georgia,serif}
+.farm-skill-name:focus{outline:none}
+.farm-skill-description,.farm-skill-hint{margin:0;font:650 11px/1.27 system-ui,sans-serif}
+.farm-skill-hint{color:#744323;font-weight:800}
+.farm-skill-hint:empty,.farm-skill-actions:empty{display:none}
+.farm-skill-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.farm-skill-stat{
+  display:grid;gap:2px;padding:5px 6px;overflow-wrap:anywhere;
+  border-radius:7px;border:1px solid #bc955a;background:#f6e5b9;
+  font:650 10px/1.15 system-ui,sans-serif;
+}
+.farm-skill-stat b{font-weight:850}
+.farm-skill-actions{display:flex;gap:6px;flex-wrap:wrap}
+.farm-skill-actions button{
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;
+  flex:1 0 auto;padding:5px 8px;border:1px solid #728344;border-radius:8px;
+  background:linear-gradient(#62834c,#3d623d);color:#fff4d6;
+  font:900 11px/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+.farm-skill-actions button:disabled{opacity:.56;cursor:default}
+.farm-skill-actions button:focus-visible{outline:2px solid #714525;outline-offset:1px}
+.farm-skill-actions button img{width:19px;height:19px}
+.farm-skill-actions button.farm-skill-cancel{background:linear-gradient(#fff4d5,#f0ce93);color:#614123;border-color:#a88356}
+@media(max-width:335px){
+  .farm-skill-summary{align-items:start}.farm-skill-balance{padding:4px 5px}
+}
+@media(max-height:630px){
+  body #farmDock #farmMoreButton .farm-more-ellipsis{width:30px;height:30px;font-size:22px}
+}

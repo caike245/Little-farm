@@ -1,4 +1,4 @@
-import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=raised-soil-1";
+import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=skill-tree-1";
 
 const text = {
   "pt-BR": {

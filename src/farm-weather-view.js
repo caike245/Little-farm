@@ -1,8 +1,8 @@
 /* View-local atmosphere. Nothing in this file writes game data. */
 const FARM_WEATHER_COPY={
-  "pt-BR":{snow:["Neve","Crescimento −50% · produção −50%"],wind:["Ventania","Produção −80%"],heat:["Calor intenso","Produção −20%"],rain:["Chuva","Crescimento +20%"],sun:["Sol","Crescimento e produção normais"],yieldImpact:"Produção −{n}% pelo clima na maturação",noYield:"O clima estragou esta colheita."},
-  en:{snow:["Snow","Growth −50% · yield −50%"],wind:["Gale","Yield −80%"],heat:["Extreme heat","Yield −20%"],rain:["Rain","Growth +20%"],sun:["Clear","Normal growth and yield"],yieldImpact:"Yield −{n}% due to weather at maturity",noYield:"The weather ruined this harvest."},
-  zh:{snow:["下雪","生长 −50% · 产量 −50%"],wind:["大风","产量 −80%"],heat:["酷热","产量 −20%"],rain:["下雨","生长 +20%"],sun:["晴朗","生长和产量正常"],yieldImpact:"成熟时的天气导致减产 {n}%",noYield:"这次收成因天气受损。"}
+  "pt-BR":{snow:["Neve","Crescimento −{growth}% · produção −{yield}%"],wind:["Ventania","Produção −{yield}%"],heat:["Calor intenso","Produção −{yield}%"],rain:["Chuva","Crescimento +20%"],sun:["Sol","Crescimento e produção normais"],yieldImpact:"Produção −{n}% pelo clima na maturação",noYield:"O clima estragou esta colheita."},
+  en:{snow:["Snow","Growth −{growth}% · yield −{yield}%"],wind:["Gale","Yield −{yield}%"],heat:["Extreme heat","Yield −{yield}%"],rain:["Rain","Growth +20%"],sun:["Clear","Normal growth and yield"],yieldImpact:"Yield −{n}% due to weather at maturity",noYield:"The weather ruined this harvest."},
+  zh:{snow:["下雪","生长 −{growth}% · 产量 −{yield}%"],wind:["大风","产量 −{yield}%"],heat:["酷热","产量 −{yield}%"],rain:["下雨","生长 +20%"],sun:["晴朗","生长和产量正常"],yieldImpact:"成熟时的天气导致减产 {n}%",noYield:"这次收成因天气受损。"}
 };
 const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-BR"])[key];
 (()=>{
@@ -30,7 +30,7 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   const gate=document.getElementById("farmLoginGate"),motion=matchMedia("(prefers-reduced-motion: reduce)");
   const ctx=canvas.getContext("2d");
   const random=(min,max)=>min+(max-min)*Math.random();
-  let nowKind,seenLanguage,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false;
+  let nowKind,seenLanguage,seenMitigation,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false;
   function size(){
     w=view.clientWidth;h=view.clientHeight;
     const dpr=Math.min(1.5,devicePixelRatio||1);
@@ -81,10 +81,15 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   }
   function sync(){
     const kind=FarmWeather.kindAt(Date.now());
-    if(kind!==nowKind||seenLanguage!==language){
+    const mitigation=typeof farmSkillLevel==="function"?farmSkillLevel("climate"):0;
+    if(kind!==nowKind||seenLanguage!==language||seenMitigation!==mitigation){
       if(kind!==nowKind){nowKind=kind;resetParticles();ctx?.clearRect(0,0,w,h);}
-      seenLanguage=language;screen.dataset.weather=kind;
-      [label.textContent,effect.textContent]=farmWeatherText(kind);
+      seenLanguage=language;seenMitigation=mitigation;screen.dataset.weather=kind;
+      const [title,message]=farmWeatherText(kind),rates=FarmWeather.effects(kind,mitigation);
+      const percent=new Intl.NumberFormat(language,{maximumFractionDigits:1});
+      label.textContent=title;
+      effect.textContent=message.replace("{growth}",percent.format((1-rates.growth)*100))
+        .replace("{yield}",percent.format((1-rates.production)*100));
       icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+symbols[kind]+'</svg>';
     }
     visible=!document.hidden&&!gate?.open&&!screen.hidden&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing");
@@ -104,6 +109,7 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   if(gate)observer.observe(gate,{attributes:true,attributeFilter:["open"]});
   new ResizeObserver(size).observe(view);
   document.addEventListener("visibilitychange",sync);
+  window.addEventListener("littlefarm-skills-change",sync);
   motion.addEventListener("change",sync);
   size();sync();
 })();

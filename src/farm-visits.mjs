@@ -57,7 +57,11 @@ export function mountFarmVisits({access,enabled}){
     event.preventDefault();
     if(dialog.dataset.mode==="visit")backToRank();else refresh();
   });
-  dialog.addEventListener("close",()=>{if(!dialog.open)reset();});
+  dialog.addEventListener("close",()=>{
+    if(dialog.open)return;
+    reset();window.dispatchEvent(new Event("littlefarm-more-visibility"));
+    document.getElementById("farmMoreButton")?.focus({preventScroll:true});
+  });
   document.getElementById("languageSelect").addEventListener("change",refresh);
   if(enabled){
     rankTab.disabled=false;rankTab.removeAttribute("aria-disabled");
@@ -67,9 +71,11 @@ export function mountFarmVisits({access,enabled}){
   }
   function open(){
     if(dialog.open)return;
+    closeOtherMenus();closeFarmMore();
     api=access();h.textContent=t("rank");schedule.textContent=t("rollover");dialog.dataset.mode="rank";
     crest.src=farmSpriteData.ranking;close.setAttribute("aria-label",t("close"));
     dialog.showModal();rankTab.setAttribute("aria-expanded","true");
+    window.dispatchEvent(new Event("littlefarm-more-visibility"));
     if(!enabled){status.textContent=t("disabled");return;}
     if(!api){status.textContent=t("guest");return;}
     for(const [key,label,icon] of [["level","level","star"],["coins","coins","coin"],["bestCombo","combo","ranking"]]){

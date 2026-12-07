@@ -664,14 +664,14 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         resultTitle=poultry.copy(key);resultText=poultry.copy(key+"Info")+(outcome==="gold"?" · "+farmGoldText("found"):"");
       }else if(won&&gameMode==="cleanup"){
         FarmMissionState.record("match");
-        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
+        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
         else{
           const passesLeft=pendingCleanupDebris?consumeDirectCleanup(pendingCleanupDebris):null;
           farmState.phase=Math.min(CLEANUP_PHASES+1,farmState.phase+1);
           farmState.phaseProgress=0;
           if(farmState.phase>CLEANUP_PHASES&&!farmState.clearedPlots.some(Boolean))farmState.clearedPlots[0]=true;
           farmState.phaseGoal=farmState.phase<=CLEANUP_PHASES?8+Math.min(6,farmState.phase-1):0;
-          rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);saveFarmState();
+          rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();
           resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("phase10Title"):cleanupText("winTitle");
           resultText=farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):
             pendingCleanupDebris?directCleanupText(passesLeft?"partial":"removed"):cleanupText("winText");
@@ -690,7 +690,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           }else{farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
           if(won){
           FarmMissionState.record("match");FarmMissionState.record("plant");
-          rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+          rewardXp=20;rewardXp=grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].plantWinTitle;resultText=GAME_COPY[language].plantWinText.replace("{crop}",cropName(crop.id));
           }
         }else{
@@ -701,7 +701,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         const result=won&&missionComplete()?putBatchHarvest(batch.entries):null;
         if(result){
           resultTitle=FarmBatchHarvest.text("done",language);resultText=batchHarvestMessage(result);
-          FarmMissionState.record("match");rewardXp=20+6*(Object.keys(batch.goals).length-1);grantFarmXp(rewardXp);saveFarmState();
+          FarmMissionState.record("match");rewardXp=20+6*(Object.keys(batch.goals).length-1);rewardXp=grantFarmXp(rewardXp);saveFarmState();
         }else{
           const hadWin=won;won=false;resultWon=false;
           resultTitle=reason==="bug"?GAME_COPY[language].bugLossTitle:GAME_COPY[language].movesLossTitle;
@@ -713,9 +713,9 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         if(target&&farmHarvestHasRoom(crop,target.list[target.index])){
           const base=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
           const {production}=FarmWeather.growth(target.list[target.index],crop);
-          const quantity=FarmWeather.adjustedYield(base,production);
+          const quantity=farmCropSkillHarvestQuantity(base,production);
           const harvest=storeHarvest(target,crop,quantity);
-          harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;grantFarmXp(rewardXp);saveFarmState();
+          harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;rewardXp=grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;
           const message=harvest.left?houseText("left",{count:harvest.left})
             :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));

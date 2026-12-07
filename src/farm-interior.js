@@ -363,7 +363,7 @@ function renderStoveDialog(){
     const row=farmCookNode(dialog,"div","farm-cooking-job");
     decorateFarmGold(farmCookArt(row,farmCookingArt(job.recipeId)),!!job.gold&&Date.now()>=job.readyAt);
     const info=farmCookNode(row,"div","");
-    farmCookNode(info,"strong","",farmCookingName(job.recipeId)+" ×4");
+    farmCookNode(info,"strong","",farmCookingName(job.recipeId)+" ×"+farmQuantity(HOUSE_STOVE_BATCH+(job.bonus||0)));
     farmCookNode(info,"div","farm-cooking-job-time").id="interiorStoveTimer";
     roomButton(row,interiorText("collect"),()=>{
       const result=stoveCollect();
@@ -391,7 +391,7 @@ function renderStoveDialog(){
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
-    farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(recipe.prepSeconds*1000)}));
+    farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(farmRecipeDurationMs(recipe))}));
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,units] of Object.entries(recipe.ingredients)){
       const chip=farmCookNode(ingredients,"li",farmRecipeIngredientStock(crop)<units*HOUSE_STOVE_BATCH?"is-missing":"");

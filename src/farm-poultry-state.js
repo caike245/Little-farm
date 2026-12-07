@@ -6,6 +6,10 @@ const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIV
 const MILL_FLOUR_LEVEL=25,MILL_FLOUR_WHEAT=4,MILL_FLOUR_MIN=4,MILL_FLOUR_MAX=6,MILL_FLOUR_SALE_PRICE=8;
 const MILL_SUGAR_SALE_PRICE=5;
 const LIVESTOCK_MILK_MS=25*60_000;
+function farmAnimalProductionMs(base){
+  const level=typeof farmSkillLevel==="function"?farmSkillLevel("itemTime"):0;
+  return Math.round(base*(100-level)/100);
+}
 function normalizePoultry(saved,now=Date.now()){
   const flock=[],henYield=[],henGolden=[],henGoldenYield=[];
   if(Array.isArray(saved?.flock)){
@@ -13,7 +17,7 @@ function normalizePoultry(saved,now=Date.now()){
       if(!Number.isSafeInteger(time)||time<0)return;
       flock.push(Math.min(time,now+POULTRY_LAY_MS));
       // Preserve the egg already promised by a pre-feeding save.
-      henYield.push(time?Math.max(1,Math.min(2,farmCookingCount(saved?.henYield?.[index]))):0);
+      henYield.push(time?Math.max(1,Math.min(3,farmCookingCount(saved?.henYield?.[index]))):0);
       henGolden.push(saved?.henGolden?.[index]===true);
       henGoldenYield.push(normalizeFarmGoldCount(saved?.henGoldenYield?.[index],henYield.at(-1)));
     });
@@ -29,7 +33,7 @@ function normalizePoultry(saved,now=Date.now()){
   }
   const cows=Array.isArray(saved?.cows)?saved.cows.slice(0,LIVESTOCK_COW_LIMIT).flatMap(cow=>{
     if(!cow||!Number.isSafeInteger(cow.readyAt)||cow.readyAt<0)return [];
-    const amount=cow.readyAt?Math.max(1,Math.min(3,farmCookingCount(cow.amount))):0;
+    const amount=cow.readyAt?Math.max(1,Math.min(4,farmCookingCount(cow.amount))):0;
     const gold=normalizeFarmGoldCount(cow.gold,amount);
     return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})}];
   }):[];

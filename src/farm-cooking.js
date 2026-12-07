@@ -95,7 +95,8 @@ function harvestFarmWood(ref){
   const plant=target?.list[target.index],crop=CROP_BY_ID[FARM_WOOD_CROP];
   if(!plant||Date.now()<FarmWeather.growth(plant,crop).readyAt)return false;
   const original=farmState.wood||0,oldPending=plant.pendingYield,oldGold=plant.pendingGold;
-  const total=oldPending||crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+  const total=oldPending||(crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1))+
+    Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraCrop")));
   const golden=oldPending?(oldGold||0):rollFarmGold(total);
   const rare=Math.min(golden,inventorySpaceFor("gold",farmGoldKey("wood")));
   changeFarmGold("wood",null,rare);
@@ -144,8 +145,8 @@ function commitFarmCookPuzzleWin(id,now=Date.now(),preferGold=false){
   const state=farmState,previous=state.cookingJob;
   const fuel=recipe.goldenFuel?{gold:1,restore:()=>{}}:debitFarmCookingWood(state,1,preferGold);
   const restoreIngredients=farmRecipeDebit(state,recipe);
-  const gold=rollFarmCookingGold(1,fuel.gold);
-  state.cookingJob={id,readyAt:now+recipe.prepSeconds*1000,...(gold?{gold}:{})};
+  const bonus=farmExtraDishes(1),gold=rollFarmCookingGold(1+bonus,fuel.gold);
+  state.cookingJob={id,readyAt:now+farmRecipeDurationMs(recipe),...(bonus?{bonus}:{}),...(gold?{gold}:{})};
   if(!persistFarmState()){
     restoreIngredients();fuel.restore();state.cookingJob=previous;return "save";
   }
@@ -155,12 +156,12 @@ function collectFarmCookedDish(now=Date.now()){
   if(!farmCookingCanPlay()||!hasFarmCampfire())return "unavailable";
   const state=farmState,job=state.cookingJob;
   if(!job||now<job.readyAt)return "still";
-  const gold=job.gold||0;
-  if(!farmCanStoreOutput("dish",job.id,1,gold))return "noRoom";
+  const amount=1+(job.bonus||0),gold=job.gold||0;
+  if(!farmCanStoreOutput("dish",job.id,amount,gold))return "noRoom";
   const before={cookedInventory:{...state.cookedInventory},missions:structuredClone(state.missions),cookingJob:job};
-  creditFarmOutput("dish",job.id,1,gold,state.cookedInventory,job.id);
+  creditFarmOutput("dish",job.id,amount,gold,state.cookedInventory,job.id);
   state.cookingJob=null;
-  FarmMissionState.record("cook",1,job.id);
+  FarmMissionState.record("cook",amount,job.id);
   if(!persistFarmState()){changeFarmGold("dish",job.id,-gold);Object.assign(state,before);return "save";}
   updateFarmScreen();syncFarmCookingTimer();
   window.dispatchEvent(new Event("littlefarm-missions-change"));
@@ -253,7 +254,7 @@ function renderFarmCooking(restoreRecipe=""){
     const card=farmCookNode(dialog,"section","farm-cooking-job");
     farmCookArt(card,farmCookingArt(job.id));
     const info=farmCookNode(card,"div");
-    farmCookNode(info,"strong","",farmCookingName(job.id));
+    farmCookNode(info,"strong","",farmCookingName(job.id)+(job.bonus?" ×"+farmQuantity(1+job.bonus):""));
     const preparing=job.readyAt>Date.now();
     farmCookNode(info,"div","farm-cooking-job-time",preparing?timedCookText("waiting",{time:formatGrowthTime(job.readyAt-Date.now())}):timedCookText("ready"));
     const collect=farmCookButton(card,timedCookText("collect"),()=>{
@@ -288,7 +289,7 @@ function renderFarmCooking(restoreRecipe=""){
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
-    farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(recipe.prepSeconds*1000)}));
+    farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(farmRecipeDurationMs(recipe))}));
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,count] of Object.entries(recipe.ingredients)){
       const held=farmRecipeIngredientStock(crop),entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");

@@ -293,7 +293,8 @@ const FarmMissionState=(()=>{
     if(!mission.ready)return {ok:false,reason:"notReady"};
     if(!Number.isSafeInteger(farmState.coins+mission.coins))return {ok:false,reason:"wallet"};
     const claims=isDaily?state.daily.claimed:state.claimed;
-    const before={coins:farmState.coins,xp:farmState.xp,level:farmState.level};
+    const before={coins:farmState.coins,xp:farmState.xp,level:farmState.level},beforeCarry=farmState.skillCarry;
+    const rawXp=BigInt(mission.xp),earned=typeof farmSkillReward==="function"?farmSkillReward("xp",rawXp):{amount:rawXp};
     const isFood=mission.kind==="deliverFood",isGold=mission.kind==="deliverGold";
     const item=mission.kind==="deliver"?mission.crop:isFood?mission.recipe:isGold?mission.goldItem.key:null;
     const inventory=isGold?farmState.goldenInventory:isFood?farmState.cookedInventory:farmState.harvestInventory;
@@ -310,20 +311,23 @@ const FarmMissionState=(()=>{
     }
     if(isFood)state.totals.deliverFoodAny=count(beforeFood+mission.target);
     farmState.coins+=mission.coins;
-    farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+BigInt(mission.xp));
+    if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("xp",earned.carry);
+    farmState.xp=storedFarmInteger(farmInteger(farmState.xp)+earned.amount);
     if(!persistFarmState()){
       if(dish)state.dishes[mission.recipe]=beforeDish;
       else claims.pop();
       if(item)inventory[item]=stock;
       if(isFood)state.totals.deliverFoodAny=beforeFood;
       Object.assign(farmState,before);
+      if(beforeCarry===undefined)delete farmState.skillCarry;
+      else farmState.skillCarry=beforeCarry;
       return {ok:false,reason:"save"};
     }
     updateFarmScreen();
     const current=exactLevelFromXp(farmState.xp);
     if(current>BigInt(before.level))showLevelUp(current,LEVEL_REWARDS.find(row=>row.level>BigInt(before.level)&&row.level<=current));
     window.dispatchEvent(new Event("littlefarm-missions-change"));
-    return {ok:true,coins:mission.coins,xp:mission.xp};
+    return {ok:true,coins:mission.coins,xp:storedFarmInteger(earned.amount)};
   }
   function finishTutorial(){
     const state=farmState.missions;

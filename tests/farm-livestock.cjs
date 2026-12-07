@@ -105,3 +105,20 @@ assert.equal(run('livestockPuzzleBlock("mill-sugar")'),"noCane");
 assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).items.sugar"),3);
 assert.equal(run("normalizePoultry({items:{sugar:-5}}).items.sugar"),0);
 console.log("Sugar mill: exact cane cost, both output endpoints, one save, rollback, gold and normalization.");
+
+run(`function farmSkillLevel(id){return id==="itemTime"?20:0}
+function farmSkillRoll(id){return id==="extraEgg"||id==="extraMilk"}
+Object.assign(farmState.poultry,normalizePoultry({flock:[0,0],cows:[{readyAt:0}],items:{feed:1,egg:1}}));
+farmState.harvestInventory.hay=1;farmState.xp=20;Math.random=()=>.9999;prepare("feed-hens");`);
+assert.equal(run('livestockPuzzleCommit("feed-hens")'),"ok");
+assert.equal(run('farmState.poultry.flock[0]-Date.now()'),24*60000*.8);
+assert.deepEqual(Array.from(run('farmState.poultry.henYield')),[3,3]);
+assert.equal(run('prepare("feed-cows");livestockPuzzleCommit("feed-cows")'),"ok");
+assert.equal(run('farmState.poultry.cows[0].readyAt-Date.now()'),25*60000*.8);
+assert.equal(run('farmState.poultry.cows[0].amount'),4);
+assert.equal(run('gameMode="cleanup";commitPoultryIncubation(Date.now())'),"ok");
+assert.equal(run('farmState.poultry.incubation[0]-Date.now()'),21*60000*.8);
+assert.equal(run('normalizePoultry(farmState.poultry).cows[0].amount'),4);
+assert.deepEqual(Array.from(run('normalizePoultry(farmState.poultry).henYield')),[3,3]);
+assert.equal(run('normalizePoultry(farmState.poultry).flock[0]'),now+24*60000*.8);
+console.log("Animal skills: one bonus per animal, incubation duration, and preserved promises on reload.");

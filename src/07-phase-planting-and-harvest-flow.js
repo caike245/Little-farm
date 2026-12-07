@@ -218,12 +218,43 @@ function startCurrentPhase(){
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();
     }
+    function canDirectFarmPlant(crop){
+      return !!crop&&!crop.perennial&&typeof farmSkillLevel==="function"&&farmSkillLevel("directPlant")>0;
+    }
     function startPlantingRun(index,cropId){
-      const crop=CROP_BY_ID[cropId];if(!crop)return;
+      const crop=CROP_BY_ID[cropId];if(!crop)return false;
+      if(!window.LittleFarmCanPlay?.()||farmState.phase<=CLEANUP_PHASES||
+        farmScreen.classList.contains("screen-hidden")||farmScreen.classList.contains("is-world-editing"))return false;
       // Level locks purchases, not seeds the player already owns.
-      if((farmState.seeds[cropId]||0)<1){showFarmToast(gameText("seedNeed"));openSeedShop();return;}
-      if(!Number.isInteger(index)||!farmState.clearedPlots[index]||farmState.plots[index])return;
-      beginFarmPuzzle("plant",cropId,index);
+      if((farmState.seeds[cropId]||0)<1){showFarmToast(gameText("seedNeed"));openSeedShop();return false;}
+      if(!Number.isInteger(index)||index<0||index>=farmState.plots.length||
+        !farmState.clearedPlots[index]||farmState.plots[index])return false;
+      if(canDirectFarmPlant(crop)){
+        const plantedAt=Date.now(),previousChoice=farmState.selectedCrop,previousSeed=selectedSeedCrop;
+        const totals=farmState.missions?.totals,previousPlantTotal=totals?.plant;
+        farmState.plots[index]={crop:crop.id,plantedAt,weatherCycleAt:plantedAt};
+        farmState.seeds[crop.id]--;
+        farmState.selectedCrop=crop.id;
+        selectedSeedCrop=crop.id;
+        // This is a planting action, not a Match-3 victory. The XP award saves both together.
+        FarmMissionState.record("plant");
+        if(grantFarmXp(20,{requireSave:true})===null){
+          farmState.plots[index]=null;farmState.seeds[crop.id]++;
+          farmState.selectedCrop=previousChoice;selectedSeedCrop=previousSeed;
+          if(totals&&previousPlantTotal!==undefined)totals.plant=previousPlantTotal;
+          showFarmToast(language==="en"?"Could not save. Your seed was kept.":language==="zh"?"无法保存，种子已保留。":"Não foi possível salvar. Sua semente foi mantida.");
+          return false;
+        }
+        updateFarmScreen();
+        const copy=GAME_COPY[language]||GAME_COPY["pt-BR"];
+        showFarmToast(copy.plantWinText.replace("{crop}",cropName(crop.id)));
+      }else beginFarmPuzzle("plant",cropId,index);
+      return true;
+    }
+    function farmCropSkillHarvestQuantity(base,production){
+      // Roll once for each new harvest; any units that do not fit are stored as pending.
+      const adjusted=FarmWeather.adjustedYield(base,production);
+      return adjusted+Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraCrop"));
     }
     function readyHarvestEntries(now=Date.now()){
       const entries=[];
@@ -248,7 +279,7 @@ function startCurrentPhase(){
         const crop=CROP_BY_ID[entry.crop],target=getHarvestTarget(entry,entry.crop);
         if(!crop||target?.list[target.index]!==entry.plant)return null;
         const raw=entry.plant.pendingYield||crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
-        const quantity=entry.plant.pendingYield?raw:FarmWeather.adjustedYield(raw,FarmWeather.growth(entry.plant,crop).production);
+        const quantity=entry.plant.pendingYield?raw:farmCropSkillHarvestQuantity(raw,FarmWeather.growth(entry.plant,crop).production);
         preparations.push({entry,crop,quantity,gold:entry.plant.pendingYield?entry.plant.pendingGold||0:rollFarmGold(quantity)});
       }
       const allowance=inventoryBatchAllowance(preparations);
