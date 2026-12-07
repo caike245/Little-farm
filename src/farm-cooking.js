@@ -96,9 +96,9 @@ function harvestFarmWood(ref){
 }
 
 const FARM_TIMED_COOK_COPY={
-  "pt-BR":{prepare:"Jogar para preparar",time:"Preparo: {time}",puzzleHelp:"Vença o match-3 para iniciar o preparo. Perder não gasta ingredientes.",busy:"Já tem um prato na panela.",waiting:"Preparando · {time}",ready:"Prato pronto",collect:"Recolher prato",collected:"Recolhido: {name}",still:"O prato ainda está no fogo.",save:"Não foi possível salvar. O preparo foi preservado."},
-  en:{prepare:"Play to cook",time:"Prep: {time}",puzzleHelp:"Win the match-3 to start cooking. Losing does not use ingredients.",busy:"There is already a dish in the pot.",waiting:"Cooking · {time}",ready:"Dish ready",collect:"Collect dish",collected:"Collected: {name}",still:"The dish is still cooking.",save:"Could not save. Your cooking progress was kept."},
-  zh:{prepare:"挑战后烹饪",time:"制作时间：{time}",puzzleHelp:"完成三消即可开始制作。失败不会消耗食材。",busy:"锅里已经有一道菜。",waiting:"制作中 · {time}",ready:"菜肴已完成",collect:"领取菜肴",collected:"已领取：{name}",still:"这道菜仍在制作中。",save:"无法保存，烹饪进度已保留。"}
+  "pt-BR":{prepare:"Jogar para preparar",time:"Preparo: {time}",puzzleHelp:"Vença o match-3 para iniciar o preparo. Perder não gasta ingredientes.",busy:"Já tem um prato na panela.",waiting:"Preparando · {time}",ready:"Prato pronto",mapReady:"{name} pronto para recolher",collect:"Recolher prato",collected:"Recolhido: {name}",still:"O prato ainda está no fogo.",save:"Não foi possível salvar. O preparo foi preservado."},
+  en:{prepare:"Play to cook",time:"Prep: {time}",puzzleHelp:"Win the match-3 to start cooking. Losing does not use ingredients.",busy:"There is already a dish in the pot.",waiting:"Cooking · {time}",ready:"Dish ready",mapReady:"{name} ready to collect",collect:"Collect dish",collected:"Collected: {name}",still:"The dish is still cooking.",save:"Could not save. Your cooking progress was kept."},
+  zh:{prepare:"挑战后烹饪",time:"制作时间：{time}",puzzleHelp:"完成三消即可开始制作。失败不会消耗食材。",busy:"锅里已经有一道菜。",waiting:"制作中 · {time}",ready:"菜肴已完成",mapReady:"{name} 已完成，可领取",collect:"领取菜肴",collected:"已领取：{name}",still:"这道菜仍在制作中。",save:"无法保存，烹饪进度已保留。"}
 };
 function timedCookText(key,values={}){
   const line=(FARM_TIMED_COOK_COPY[language]||FARM_TIMED_COOK_COPY["pt-BR"])[key];
@@ -150,6 +150,20 @@ function farmCookingInventoryItems(){
       category:farmCookingText("food"),description:farmCookingText("foodInfo")}]:[];
   });
 }
+function syncFarmCampfireReady(button,now){
+  const marker=button.querySelector(".farm-campfire-ready");
+  if(!marker)return;
+  const job=farmState.cookingJob,ready=!!job&&now>=job.readyAt;
+  if(marker.hidden===ready)marker.hidden=!ready;
+  const base=farmCookingText("title");
+  const label=ready?base+" · "+timedCookText("mapReady",{name:farmCookingName(job.id)}):base;
+  if(button.getAttribute("aria-label")!==label)button.setAttribute("aria-label",label);
+  if(button.title!==label)button.title=label;
+  if(!ready)return;
+  const picture=farmCookingArt(job.id),image=marker.firstElementChild,text=marker.lastElementChild;
+  if(image.getAttribute("src")!==picture)image.src=picture;
+  if(text.textContent!==timedCookText("ready"))text.textContent=timedCookText("ready");
+}
 // Use the same layered art on the map and in the cooking dialog.
 function farmCampfireArt(parent,extraClass=""){
   const art=farmCookNode(parent,"span",("farm-campfire-art "+extraClass).trim());
@@ -160,11 +174,19 @@ function farmCampfireArt(parent,extraClass=""){
     image.draggable=false;
   }
   farmCookNode(art,"span","farm-campfire-embers");
+  if(parent.classList.contains("farm-campfire-button")){
+    const marker=farmCookNode(parent,"span","farm-campfire-ready");
+    marker.hidden=true;marker.setAttribute("aria-hidden","true");
+    const image=farmCookNode(marker,"img");image.alt="";image.draggable=false;
+    farmCookNode(marker,"span");
+    syncFarmCampfireReady(parent,Date.now());
+  }
   return art;
 }
 function syncFarmCookingTimer(now=Date.now()){
   const job=farmState.cookingJob,preparing=!!job&&now<job.readyAt;
   for(const art of document.querySelectorAll(".farm-campfire-art"))art.classList.toggle("is-preparing",preparing);
+  for(const button of document.querySelectorAll(".farm-campfire-button"))syncFarmCampfireReady(button,now);
   if(!job||!farmCookingDialog?.open)return;
   const timer=farmCookingDialog.querySelector(".farm-cooking-job-time");
   const collect=farmCookingDialog.querySelector(".farm-cooking-job-collect");
