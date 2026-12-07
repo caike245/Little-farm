@@ -71,7 +71,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     function updateDockSelection(){
       const selected=panels.find(([,panel])=>panel.classList.contains("show"));
       const active=document.querySelector("#farmMissionsDialog[open]")?document.getElementById("farmMissionsButton"):
-        !dockMoreMenu.hidden||document.querySelector("#farmVisitsDialog[open],#farmSkillsDialog[open]")?dockMore:
+        !dockMoreMenu.hidden||document.querySelector("#farmVisitsDialog[open],#farmSkillsDialog[open],#farmEllieDialog[open]")?dockMore:
         selected?.[2]||dockFarm;
       farmSettingsButton.setAttribute("aria-pressed",String(active===farmSettingsButton));
       for(const item of dock.querySelectorAll(":scope > .dock-tab")){

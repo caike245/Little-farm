@@ -39,7 +39,7 @@
   window.installFarmEllie=function({screen,workspace,geometry,camera,suppressClick}){
     const actor=add(workspace,"div","farm-ellie");actor.id="farmEllie";actor.hidden=true;
     add(actor,"span","farm-ellie-shadow").setAttribute("aria-hidden","true");
-    const sprite=button(actor,"farm-ellie-hit","",openStory);
+    const sprite=button(actor,"farm-ellie-hit","",()=>openStory("sprite"));
     sprite.setAttribute("aria-haspopup","dialog");sprite.setAttribute("aria-controls","farmEllieDialog");
     const image=add(sprite,"img","farm-ellie-sprite ellie-stride");image.alt="";image.draggable=false;
     const stepArt=add(sprite,"img","farm-ellie-sprite ellie-pass");stepArt.alt="";stepArt.draggable=false;
@@ -58,9 +58,15 @@
     sprite.addEventListener("click",e=>e.stopPropagation());
     const settings=button(document.getElementById("farmEditorSetting"),"action farm-ellie-setting",words().open,()=>{
       if(!live()||!visible())return;
-      closeOtherMenus();openStory();
+      closeOtherMenus();openStory("settings");
     });settings.id="farmEllieSettings";settings.hidden=true;
     settings.setAttribute("aria-haspopup","dialog");settings.setAttribute("aria-controls","farmEllieDialog");
+    const menuButton=document.getElementById("farmEllieMenuButton");
+    const menuPortrait=menuButton.querySelector("img");
+    menuButton.addEventListener("click",()=>{
+      if(document.getElementById("farmDock").inert)return;
+      openStory("menu");
+    });
     const dialog=add(document.body,"dialog","farm-account-dialog farm-ellie-dialog");dialog.id="farmEllieDialog";dialog.setAttribute("aria-labelledby","farmEllieTitle");
     const card=add(dialog,"article","farm-ellie-card");
     const close=button(card,"farm-ellie-close","×",()=>dialog.close());close.autofocus=true;
@@ -82,12 +88,19 @@
     });
     dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
     dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});
+    dialog.addEventListener("close",()=>{
+      if(dialog.open)return;
+      window.dispatchEvent(new Event("littlefarm-more-visibility"));
+      if(openedFromMenu&&visible()&&!document.querySelector("dialog[open]"))
+        document.getElementById("farmMoreButton").focus({preventScroll:true});
+      openedFromMenu=false;
+    });
     const languagePicker=document.getElementById("languageSelect");
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
       view=null,width=0,height=0,lastTurn=0,
-      firstRun=false,diaryOpened=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
+      firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
     function localize(){
@@ -108,10 +121,13 @@
       wealth.hidden=document.getElementById("farmRankingButton")?.disabled!==false;wealth.textContent=copy.wealth;
       dialog.scrollTop=0;
     }
-    function openStory(){
-      if(!visible()||dialog.open||document.querySelector("dialog[open]")||suppressClick())return;
+    function openStory(source){
+      if(!visible()||dialog.open||document.querySelector("dialog[open]")||(source==="sprite"&&suppressClick()))return;
+      openedFromMenu=source==="menu";
+      if(openedFromMenu)closeFarmMore();
       stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
       renderStory();dialog.showModal();
+      window.dispatchEvent(new Event("littlefarm-more-visibility"));
     }
     function labelBubble(){
       bubble.setAttribute("aria-label","Ellie: "+speech.textContent+" · "+words().dismiss);
@@ -172,6 +188,7 @@
       skin=stage;image.src=art(stage);
       const base="assets/farm-ellie/ellie-"+stage;
       stepArt.src=base+"-step.webp";oppositeArt.src=base+"-opposite.webp";idleArt.src=base+"-idle.webp";
+      if(menuPortrait.getAttribute("src")!==base+"-idle.webp")menuPortrait.src=base+"-idle.webp";
       actor.dataset.look=String(stage);
     }
     function tick(){
