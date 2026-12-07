@@ -161,12 +161,11 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     }
     function isInventoryHarvestCrop(crop){return crop?.category==="fruit"||crop?.category==="vegetable";}
     function goldenInventoryItem(kind,id){
-      const key=farmGoldKey(kind,id);
-      const name=kind==="produce"?cropName(id):kind==="dish"?farmCookingName(id):kind==="egg"?poultryText("egg"):kind==="wood"?farmCookingText("wood"):livestockText(kind);
-      const art=kind==="produce"?cropRasterSprite(id,"produce"):kind==="dish"?farmCookingArt(id):kind==="egg"?poultryArt("egg"):kind==="wood"?FARM_COOKING_ASSETS.wood:livestockArt(kind);
-      const normalPrice=inventorySalePrice({kind,crop:kind==="produce"?CROP_BY_ID[id]:null,item:{id}});
-      const description=(kind==="egg"?farmGoldText("egg"):farmGoldText("base"))+" "+farmGoldText(kind==="wood"?"wood":"price");
-      return {id:key,name:farmGoldText("name",{name}),art,category:farmGoldText("category"),description,price:normalPrice*FARM_GOLD_MULTIPLIER};
+      const key=farmGoldKey(kind,id),{name,art,price}=farmGoldItemInfo(kind,id);
+      const use=farmGoldRecipeDescription(kind,id);
+      const description=[kind==="egg"?farmGoldText("egg"):farmGoldText("base"),
+        farmGoldText(kind==="wood"?"wood":"price"),use].filter(Boolean).join(" ");
+      return {id:key,name,art,category:farmGoldText("category"),description,price};
     }
     function inventorySaleItemId({crop,item,kind}){return ["gold","dish","egg","milk","feed","flour","sugar"].includes(kind)?item?.id:crop?.id;}
     function inventorySalePrice({crop,item,kind}){

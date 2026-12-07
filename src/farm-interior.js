@@ -335,13 +335,14 @@ function renderStoveShopCard(parent){
     else status.textContent=interiorText(result);
   });
 }
+let stoveGoldRecipes=false;
 function openStoveDialog(){
   if(!interiorCanOpen()||!houseRoom||houseRoom.hidden||farmState.stove.position===null)return false;
   if(!stoveDialog){
     stoveDialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-cooking-dialog farm-stove-dialog");
     stoveDialog.id="farmStoveDialog";stoveDialog.setAttribute("aria-labelledby","stoveDialogTitle");
   }
-  stoveMessage="";renderStoveDialog();stoveDialog.showModal();return true;
+  stoveMessage="";stoveGoldRecipes=!!FARM_RECIPE_MAP.get(farmState.stove.job?.recipeId)?.goldInput;renderStoveDialog();stoveDialog.showModal();return true;
 }
 function renderStoveDialog(){
   const dialog=stoveDialog,job=farmState.stove.job,level=levelFromXp(farmState.xp);
@@ -370,13 +371,23 @@ function renderStoveDialog(){
     },"interiorStoveCollect");
   }
   farmCookNode(dialog,"p","farm-cooking-status",stoveMessage).setAttribute("role","status");
-  const recipes=Array.from(FARM_RECIPE_MAP.values()).filter(recipe=>recipe.level<=level);
+  const nav=farmCookNode(dialog,"div","farm-cooking-tabs");
+  for(const golden of [false,true]){
+    const tab=roomButton(nav,golden?farmGoldCookText("recipes"):farmCookingText("recipes"),()=>{
+      stoveGoldRecipes=golden;renderStoveDialog();
+      stoveDialog.querySelector('.farm-cooking-tabs [aria-pressed="true"]')?.focus();
+    });
+    tab.setAttribute("aria-pressed",String(stoveGoldRecipes===golden));
+  }
+  if(stoveGoldRecipes)farmCookNode(dialog,"p","farm-cooking-gold-hint",farmGoldCookText("yieldHint"));
+  const recipes=Array.from(FARM_RECIPE_MAP.values()).filter(recipe=>recipe.level<=level&&!!recipe.goldInput===stoveGoldRecipes);
   recipes.sort((a,b)=>Number(!!stoveRecipeBlock(a))-Number(!!stoveRecipeBlock(b))||a.level-b.level);
   const list=farmCookNode(dialog,"section","farm-cooking-list");
-  if(!recipes.length)farmCookNode(list,"p","farm-cooking-empty",interiorText("noRecipes"));
+  if(!recipes.length)farmCookNode(list,"p","farm-cooking-empty",stoveGoldRecipes?farmGoldCookText("noRecipes"):interiorText("noRecipes"));
   for(const recipe of recipes){
     const block=stoveRecipeBlock(recipe);
     const row=farmCookNode(list,"article","farm-cooking-recipe "+(block?"is-unavailable":"is-cookable"));
+    if(recipe.goldInput)row.classList.add("farm-cooking-gold-recipe");
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
@@ -384,7 +395,7 @@ function renderStoveDialog(){
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,units] of Object.entries(recipe.ingredients)){
       const chip=farmCookNode(ingredients,"li",farmRecipeIngredientStock(crop)<units*HOUSE_STOVE_BATCH?"is-missing":"");
-      farmCookArt(chip,farmRecipeIngredientArt(crop));chip.append(farmRecipeIngredientName(crop)+" ×"+farmQuantity(units*HOUSE_STOVE_BATCH));
+      decorateFarmGold(farmCookArt(chip,farmRecipeIngredientArt(crop)),!!farmRecipeIngredient(crop)?.goldKey);chip.append(farmRecipeIngredientName(crop)+" ×"+farmQuantity(units*HOUSE_STOVE_BATCH));
     }
     const go=roomButton(row,interiorText("start"),()=>{
       if(!startFarmStovePuzzle(recipe.id,preferGold())){stoveMessage=interiorText("unavailable");renderStoveDialog();}

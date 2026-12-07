@@ -26,6 +26,9 @@ const collect=level=>{
 const early=collect(18);
 assert.ok(early.has("farm-candied-strawberry"));
 assert.ok(!early.has("farm-milk-custard"));
+const plain=collect(100);
+assert.equal(plain.size,catalogue.filter(recipe=>recipe.kind!=="gold-special").length);
+farmState.goldenInventory=Object.fromEntries(catalogue.flatMap(recipe=>recipe.goldInput?[[recipe.goldInput,2]]:[]));
 const all=collect(100);
 assert.equal(all.size,catalogue.length);
 for(const id of ["farm-candied-strawberry","farm-milk-custard","farm-caramel-apple","farm-wheat-porridge"])assert.ok(all.has(id),id);
@@ -35,4 +38,4 @@ const pinned=cooked(start).recipe;
 farmState.level=18;
 farmState.missions=api.normalize(JSON.parse(JSON.stringify(farmState.missions)),farmState);
 assert.equal(cooked(start+DAY-1).recipe,pinned);
-console.log("Daily dish pool: all 83 real recipes, unlock gating, cook and deliver, rollover at 21h and stable assignments.");
+console.log("Daily dish pool: all 112 real recipes when eligible, unlock gating, cook and deliver, rollover at 21h and stable assignments.");

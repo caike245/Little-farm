@@ -27,9 +27,9 @@ assert.equal(dishGoals().length,0);
 farmState.stove.purchased=true;
 assert.ok(dishGoals().length>0,"a stove alone unlocks the kitchen catalogue");
 farmState.level=100;
-assert.equal(recipes.length,83);
-assert.equal(dishGoals().length,166);
-assert.equal(new Set(dishGoals().map(g=>g.id)).size,166);
+assert.equal(recipes.length,112);
+assert.equal(dishGoals().length,224);
+assert.equal(new Set(dishGoals().map(g=>g.id)).size,224);
 for(const recipe of recipes){
   assert.ok(goal(recipe.id,1));
   assert.ok(goal(recipe.id,2));
@@ -73,4 +73,4 @@ assert.deepEqual(clone(farmState.missions.dishes),{"farm-milk-jam":9});
 assert.equal(goal("farm-milk-jam",1).claimed,true);
 assert.equal(goal("farm-milk-jam",2).progress,2);
 readyParity();
-console.log("Account dish missions: 166 unique level-gated goals, campfire + stove counts, compact save, independent claims, reload, legacy and rollback");
+console.log("Account dish missions: 224 unique level-gated goals, campfire + stove counts, compact save, independent claims, reload, legacy and rollback");

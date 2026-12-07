@@ -58,8 +58,35 @@ const FARM_GOLD_COPY={
   en:{name:"Golden {name}",category:"Rare production",base:"Each unit produced has a 1% chance to be golden.",price:"Worth 10× the normal version.",egg:"Each egg has a 1% chance from ordinary hens, or 10% from golden hens. This egg has a 50% chance to hatch a golden chick; an ordinary egg has a 1% chance.",wood:"Each golden log used as fuel adds 9 percentage points to one dish’s golden chance, from 1% to 10%. Cannot be sold.",chick:"Golden chick",hen:"Golden hen",henInfo:"Hatches from an ordinary egg 1% of the time, or a golden egg 50% of the time. Each egg this hen lays has a 10% chance to be golden, instead of 1%. Worth 10× an ordinary hen.",pick:"Golden egg · {n} available · 50% chance",pickNormal:"Ordinary egg · {n} available · 1% chance",fuelSelect:"Use golden wood first",fuelCounts:"{normal} normal · {gold} golden",fuelUse:"For this recipe: {normal} normal + {gold} golden. A golden log gives the dish it cooks a 10% chance.",found:"Golden production!",hatched:"A golden chick hatched!"},
   zh:{name:"黄金{name}",category:"稀有产物",base:"每件产物均有 1% 的概率成为黄金品质。",price:"售价为普通品质的 10 倍。",egg:"普通母鸡每枚蛋有 1% 概率成为金蛋，黄金母鸡为 10%。金蛋有 50% 概率孵出黄金小鸡，普通蛋为 1%。",wood:"每用一份黄金木材作燃料，就让一份菜肴成为黄金品质的概率增加 9 个百分点，从 1% 升至 10%。不可出售。",chick:"黄金小鸡",hen:"黄金母鸡",henInfo:"普通蛋有 1% 的概率孵出，金蛋为 50%。每枚产蛋有 10% 概率成为金蛋，普通母鸡为 1%。市价为普通母鸡的 10 倍。",pick:"金蛋 · 有 {n} 枚 · 概率 50%",pickNormal:"普通蛋 · 有 {n} 枚 · 概率 1%",fuelSelect:"优先使用黄金木材",fuelCounts:"{normal} 份普通木材 · {gold} 份黄金木材",fuelUse:"此配方使用 {normal} 份普通木材和 {gold} 份黄金木材。每份黄金木材让一份菜肴有 10% 的概率成为黄金品质。",found:"获得黄金产物！",hatched:"孵出了黄金小鸡！"}
 };
-function farmGoldText(key,values={}){
-  return (FARM_GOLD_COPY[language]||FARM_GOLD_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+function farmGoldText(key,values={},locale=language){
+  return (FARM_GOLD_COPY[locale]||FARM_GOLD_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+}
+function farmGoldItemInfo(kind,id,locale=language){
+  const raw=kind==="produce"?CROP_BY_ID[id]:kind==="dish"?FARM_RECIPE_MAP.get(id):FARM_GOLD_RECIPE_RAW[kind];
+  if(!raw)return null;
+  const animalCopy=typeof LIVESTOCK_COPY!=="undefined"?(LIVESTOCK_COPY[locale]||LIVESTOCK_COPY["pt-BR"]):null;
+  const name=kind==="produce"?cropName(id,locale):kind==="dish"?farmCookingName(id,locale):
+    kind==="egg"?(POULTRY_COPY[locale]||POULTRY_COPY["pt-BR"]).egg:
+    kind==="wood"?({en:"Wood",zh:"木材"}[locale]||"Madeira"):animalCopy?.[kind]||kind;
+  const art=kind==="produce"?cropRasterSprite(id,"produce"):kind==="dish"?farmCookingArt(id):
+    kind==="egg"?poultryArt("egg"):kind==="wood"?FARM_COOKING_ASSETS.wood:livestockArt(kind);
+  return {name:farmGoldText("name",{name},locale),art,level:raw.level??raw.unlockLevel,price:(raw.salePrice??raw.price??0)*FARM_GOLD_MULTIPLIER};
+}
+const FARM_GOLD_COOK_COPY={
+  "pt-BR":{recipes:"Douradas",noRecipes:"Nenhuma receita dourada disponível ainda.",ingredient:"Usado na receita: {name}.",dish:"Pode ser vendido ou entregue em missões; não é ingrediente de outros pratos.",
+    yieldHint:"Cada porção usa um item dourado. Os ingredientes só são gastos se você vencer o Match-3."},
+  en:{recipes:"Golden",noRecipes:"No golden recipes available yet.",ingredient:"Used in: {name}.",dish:"Can be sold or delivered for missions, but not used as an ingredient in other dishes.",
+    yieldHint:"Each portion uses one golden item. You only spend ingredients on a Match-3 win."},
+  zh:{recipes:"黄金食谱",noRecipes:"暂无可用的黄金食谱。",ingredient:"用于食谱：{name}。",dish:"可出售或用于交付任务，但不能作为其他菜肴的食材。",
+    yieldHint:"每份需要一个黄金物品。赢得三消挑战才会消耗食材。"}
+};
+function farmGoldCookText(key,values={}){
+  return (FARM_GOLD_COOK_COPY[language]||FARM_GOLD_COOK_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
+}
+function farmGoldRecipeDescription(kind,id){
+  if(kind==="dish")return farmGoldCookText("dish");
+  const recipe=FARM_GOLD_RECIPE_BY_INPUT.get(farmGoldKey(kind,id));
+  return recipe?farmGoldCookText("ingredient",{name:farmCookingName(recipe.id)}):"";
 }
 function decorateFarmGold(img,golden=true){
   img?.classList.toggle("farm-golden-art",golden);

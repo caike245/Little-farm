@@ -127,11 +127,11 @@ function timedCookText(key,values={}){
 }
 function farmRecipeBlock(recipe){
   if(!recipe||levelFromXp(farmState.xp)<recipe.level)return "locked";
-  if(farmCookingWood()<1||!farmRecipeHasIngredients(recipe))return "notEnough";
+  if((!recipe.goldenFuel&&farmCookingWood()<1)||!farmRecipeHasIngredients(recipe))return "notEnough";
   return null;
 }
-function farmCookingMenuRecipes(level,showLocks=false){
-  return FARM_RECIPES.filter(recipe=>(recipe.level>level)===showLocks)
+function farmCookingMenuRecipes(level,showLocks=false,golden=false){
+  return FARM_RECIPES.filter(recipe=>(recipe.level>level)===showLocks&&!!recipe.goldInput===golden)
     .map(recipe=>({recipe,block:showLocks?"locked":farmRecipeBlock(recipe)}))
     .sort((a,b)=>Number(!!a.block)-Number(!!b.block)||a.recipe.level-b.recipe.level);
 }
@@ -142,7 +142,7 @@ function commitFarmCookPuzzleWin(id,now=Date.now(),preferGold=false){
   const recipe=FARM_RECIPE_MAP.get(id),block=farmRecipeBlock(recipe);
   if(block)return block;
   const state=farmState,previous=state.cookingJob;
-  const fuel=debitFarmCookingWood(state,1,preferGold);
+  const fuel=recipe.goldenFuel?{gold:1,restore:()=>{}}:debitFarmCookingWood(state,1,preferGold);
   const restoreIngredients=farmRecipeDebit(state,recipe);
   const gold=rollFarmCookingGold(1,fuel.gold);
   state.cookingJob={id,readyAt:now+recipe.prepSeconds*1000,...(gold?{gold}:{})};
@@ -218,7 +218,7 @@ function syncFarmCookingTimer(now=Date.now()){
   if(collect)collect.disabled=preparing;
 }
 window.addEventListener("DOMContentLoaded",()=>setInterval(()=>syncFarmCookingTimer(),1000));
-let farmCookingDialog=null,farmCookingShowLocks=false,farmCookingMessage="";
+let farmCookingDialog=null,farmCookingTab="recipes",farmCookingMessage="";
 function openFarmCooking(){
   if(!farmCookingCanPlay()||!hasFarmCampfire())return false;
   if(farmCookingDialog?.open)return true;
@@ -228,7 +228,7 @@ function openFarmCooking(){
     dialog.id="farmCookingDialog";dialog.setAttribute("aria-labelledby","farmCookingTitle");
     farmCookingDialog=dialog;
   }
-  farmCookingShowLocks=false;farmCookingMessage="";renderFarmCooking();
+  farmCookingTab=FARM_RECIPE_MAP.get(farmState.cookingJob?.id)?.goldInput?"gold":"recipes";farmCookingMessage="";renderFarmCooking();
   farmCookingDialog.showModal();syncFarmCookingTimer();farmCookingDialog.querySelector(".farm-cooking-close")?.focus();return true;
 }
 function closeFarmCooking(){if(farmCookingDialog?.open)farmCookingDialog.close();}
@@ -264,24 +264,27 @@ function renderFarmCooking(restoreRecipe=""){
     collect.classList.add("farm-cooking-job-collect");
     collect.disabled=preparing;
   }
-  const nav=farmCookNode(dialog,"div","farm-cooking-tabs");
-  for(const locked of [false,true]){
-    const button=farmCookButton(nav,farmCookingText(locked?"locked":"recipes"),()=>{
-      farmCookingShowLocks=locked;farmCookingMessage="";renderFarmCooking();
-      dialog.querySelector('[aria-pressed="true"]')?.focus();
+  const nav=farmCookNode(dialog,"div","farm-cooking-tabs farm-cooking-gold-tabs");
+  for(const tab of ["recipes","gold","locked"]){
+    const button=farmCookButton(nav,tab==="gold"?farmGoldCookText("recipes"):farmCookingText(tab),()=>{
+      farmCookingTab=tab;farmCookingMessage="";renderFarmCooking();
+      dialog.querySelector('.farm-cooking-tabs [aria-pressed="true"]')?.focus();
     });
-    button.setAttribute("aria-pressed",String(locked===farmCookingShowLocks));
+    button.setAttribute("aria-pressed",String(tab===farmCookingTab));
   }
   const status=farmCookNode(dialog,"p","farm-cooking-status",farmCookingMessage);
   status.setAttribute("role","status");
+  const golden=farmCookingTab==="gold",locked=farmCookingTab==="locked";
+  if(golden)farmCookNode(dialog,"p","farm-cooking-gold-hint",farmGoldCookText("yieldHint"));
   const list=farmCookNode(dialog,"section","farm-cooking-list");
-  list.setAttribute("aria-label",farmCookingText(farmCookingShowLocks?"locked":"recipes"));
-  const visible=farmCookingMenuRecipes(level,farmCookingShowLocks);
-  if(!visible.length)farmCookNode(list,"p","farm-cooking-empty",farmCookingText(farmCookingShowLocks?"allUnlocked":"noRecipes"));
+  list.setAttribute("aria-label",golden?farmGoldCookText("recipes"):farmCookingText(farmCookingTab));
+  const visible=farmCookingMenuRecipes(level,locked,golden);
+  if(!visible.length)farmCookNode(list,"p","farm-cooking-empty",golden?farmGoldCookText("noRecipes"):farmCookingText(locked?"allUnlocked":"noRecipes"));
   let restoreButton=null;
   for(const {recipe,block} of visible){
     const available=!block&&!job;
     const row=farmCookNode(list,"article","farm-cooking-recipe "+(available?"is-cookable":"is-unavailable"));
+    if(recipe.goldInput)row.classList.add("farm-cooking-gold-recipe");
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
@@ -289,13 +292,15 @@ function renderFarmCooking(restoreRecipe=""){
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,count] of Object.entries(recipe.ingredients)){
       const held=farmRecipeIngredientStock(crop),entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");
-      farmCookArt(entry,farmRecipeIngredientArt(crop));
+      decorateFarmGold(farmCookArt(entry,farmRecipeIngredientArt(crop)),!!farmRecipeIngredient(crop)?.goldKey);
       entry.append(farmRecipeIngredientName(crop)+" "+farmQuantity(held)+"/"+farmQuantity(count));
     }
-    const fuelChip=farmCookNode(ingredients,"li",farmCookingWood()<1?"is-missing":"");
-    farmCookArt(fuelChip,FARM_COOKING_ASSETS.wood);
-    fuelChip.append(farmCookingText("fuel"));
-    if(farmCookingShowLocks)farmCookNode(row,"b","farm-cooking-level",farmCookingText("level",{n:recipe.level}));
+    if(!recipe.goldenFuel){
+      const fuelChip=farmCookNode(ingredients,"li",farmCookingWood()<1?"is-missing":"");
+      farmCookArt(fuelChip,FARM_COOKING_ASSETS.wood);
+      fuelChip.append(farmCookingText("fuel"));
+    }
+    if(locked)farmCookNode(row,"b","farm-cooking-level",farmCookingText("level",{n:recipe.level}));
     else {
       const button=farmCookButton(row,timedCookText("prepare"),()=>{
         if(!farmCookingCanPlay()||farmState.cookingJob||farmRecipeBlock(recipe))return;

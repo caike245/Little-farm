@@ -64,3 +64,10 @@
 .farm-mission-dish-search:focus-visible{outline:2px solid #416855;outline-offset:1px}
 .farm-mission-dish-count{color:#694828;font:750 12px/1.3 system-ui;margin:7px 0}
 .farm-mission-dish-more.seed-buy{display:block;width:100%;min-height:44px;margin-top:8px}
+
+.farm-mission-card[data-variant="gold"]:not([data-state="claimed"]){border-color:#bd8225;background:linear-gradient(#fff5cf,#f1d385)}
+.farm-mission-card[data-variant="gold"] .farm-mission-art{border-color:#d2a14e;background:#fff5ca}
+.farm-gold-delivery{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:1px solid #bc8c3f;border-radius:8px;background:#fff1c5}
+.farm-gold-delivery p{flex:0 0 100%;margin:0;font-size:12px;line-height:1.35;font-weight:700}
+.farm-gold-delivery .seed-buy{flex:1 1 100px}
+.farm-gold-delivery .farm-gold-delivery-cancel{background:#f7e7bc;color:#684725;border-color:#bd9554}

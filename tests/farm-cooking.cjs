@@ -25,11 +25,11 @@ run("Math.random=()=>.5");
 assert.equal(run("CROP_BY_ID.watermelon.unlockLevel"),95);
 assert.equal(run("CROP_BY_ID['wood-tree'].unlockLevel"),10);
 assert.equal(run("CROP_BY_ID['wood-tree'].growthMs"),600000);
-assert.equal(run("farmCookingRecipes().length"),83);
-assert.ok(run("FARM_RECIPES.every(recipe=>recipe.salePrice===Math.max(recipe.ingredients.egg||recipe.ingredients.milk?110:0,(recipe.ingredients.egg||recipe.ingredients.milk?23:3)+2*Object.entries(recipe.ingredients).reduce((total,[id,n])=>total+farmRecipeIngredientPrice(id)*n,0)))"));
+assert.equal(run("farmCookingRecipes().length"),112);
+assert.ok(run("FARM_STANDARD_RECIPES.every(recipe=>recipe.salePrice===Math.max(recipe.ingredients.egg||recipe.ingredients.milk?110:0,(recipe.ingredients.egg||recipe.ingredients.milk?23:3)+2*Object.entries(recipe.ingredients).reduce((total,[id,n])=>total+farmRecipeIngredientPrice(id)*n,0)))"));
 assert.equal(run("FARM_RECIPE_MAP.get('strawberry-syrup').salePrice"),21);
 assert.deepEqual(Array.from(run("['banana-grilled','banana-caramel','banana-spread'].map(id=>FARM_RECIPE_MAP.get(id).salePrice)")),[7,9,11]);
-assert.equal(run("new Set(farmCookingRecipes().map(r=>r.id)).size"),83);
+assert.equal(run("new Set(farmCookingRecipes().map(r=>r.id)).size"),112);
 assert.equal(run("CROP_CATALOG.filter(c=>c.category!=='wood'&&!c.forage&&!c.milling&&c.id!=='sugarcane').every(c=>farmCookingRecipes().filter(r=>r.kind==='single'&&r.ingredients[c.id]>0).length>=3)"),true);
 assert.equal(run("CROP_BY_ID.sugarcane.unlockLevel"),18);
 assert.equal(run("FARM_RECIPES.some(recipe=>recipe.ingredients.sugarcane)"),false,"Sugarcane is processed at the mill, not cooked raw.");
@@ -137,7 +137,7 @@ assert.equal(run("normalizeFarmCookingJob({id:'fake',readyAt:20},100)"),null);
 assert.equal(run("normalizeFarmCookingJob({id:'carrot-soup',readyAt:20},100).readyAt"),20);
 assert.equal(run("normalizeFarmCookingJob({id:'carrot-soup',readyAt:1e10},100).readyAt"),100+run("FARM_RECIPE_MAP.get('carrot-soup').prepSeconds")*1000);
 assert.ok(new Set(Array.from(run("FARM_RECIPES.map(x=>x.prepSeconds)"))).size>20);
-console.log("Timed cooking: 83 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");
+console.log("Timed cooking: 112 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");
 
 for(const [ingredient,level] of [["egg",20],["milk",20],["wheat",25],["flour",25]]){
   const recipes=Array.from(run(`FARM_RECIPES.filter(r=>r.kind==="pantry"&&r.ingredients[${JSON.stringify(ingredient)}])`));
@@ -184,3 +184,27 @@ assert.equal(run('farmGoldStock("wood")'),1);
 assert.equal(run("rollFarmCookingGold(4,2,()=>.05)"),2);
 assert.equal(run("rollFarmCookingGold(4,2,()=>.10)"),0);
 assert.equal(run("rollFarmCookingGold(4,2,()=>.009)"),4);
+
+// Every golden raw item has exactly one special recipe; cooked gold dishes never go back into the pot.
+const rareInputs=Array.from(run('farmGoldEntries().filter(([kind])=>kind!=="dish").map(([kind,id])=>farmGoldKey(kind,id)).sort()'));
+assert.equal(rareInputs.length,29);
+assert.deepEqual(Array.from(run('FARM_GOLD_RECIPES.map(recipe=>recipe.goldInput).sort()')),rareInputs);
+assert.ok(run('FARM_GOLD_RECIPES.every(r=>r.ingredients["gold:"+r.goldInput]===1&&!Object.keys(r.ingredients).some(i=>i.startsWith("gold:dish:")))'));
+assert.ok(run('FARM_GOLD_RECIPES.filter(r=>["egg:","milk:"].includes(r.goldInput)).every(r=>r.prepSeconds>=300)'));
+for(const recipe of Array.from(run('FARM_GOLD_RECIPES')))assert.ok(fs.existsSync(recipe.art),recipe.art);
+
+run('farmState.xp=100;farmState.wood=4;farmState.goldenInventory={"produce:carrot":1,"dish:carrot-soup":1};farmState.cookingJob=null;farmState.harvestInventory.carrot=5;Math.random=()=>.4');
+ctx.canSave=false;
+assert.equal(run("commitFarmCookPuzzleWin('rare-produce-carrot',1000)"),"save");
+assert.deepEqual(Array.from(run('[farmGoldStock("produce","carrot"),farmGoldStock("dish","carrot-soup"),farmState.harvestInventory.carrot,farmState.wood]')),[1,1,5,4]);
+ctx.canSave=true;
+assert.equal(run("commitFarmCookPuzzleWin('rare-produce-carrot',1000)"),"ok");
+assert.deepEqual(Array.from(run('[farmGoldStock("produce","carrot"),farmGoldStock("dish","carrot-soup"),farmState.harvestInventory.carrot,farmState.wood]')),[0,1,5,3]);
+assert.equal(run("collectFarmCookedDish(farmState.cookingJob.readyAt)"),"ok");
+assert.equal(run('inventoryStock("dish","rare-produce-carrot")'),1);
+
+// Wood is both the rare input and the fuel, and must not be charged twice.
+run('farmState.wood=0;farmState.goldenInventory={"wood:":1};farmState.harvestInventory.tomato=1;Math.random=()=>.05');
+assert.equal(run("commitFarmCookPuzzleWin('rare-wood',1000)"),"ok");
+assert.equal(run('farmGoldStock("wood")'),0);
+assert.equal(run('farmState.cookingJob.gold'),1);

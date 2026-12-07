@@ -68,28 +68,82 @@ const FARM_SUGAR_DISHES=[
 ];
 // New orders for these sweets use sugar. Existing IDs and base prep time remain stable.
 const FARM_SUGAR_UPGRADES=new Set(["blueberry-jam","farm-milk-jam","farm-banana-cake"]);
-const farmRecipeIngredient=(id)=>Object.hasOwn(FARM_RECIPE_PANTRY,id)?FARM_RECIPE_PANTRY[id]:null;
+// A curated recipe per golden raw item. Prepared dishes are deliberately excluded.
+const FARM_GOLD_RECIPE_ROWS=[
+  ["produce:carrot","carrot-soup","Creme de cenoura da colheita nobre","Harvest carrot cream","珍品胡萝卜浓汤"],
+  ["produce:tomato","tomato-roast","Tomates assados com ervas","Herb-roasted tomatoes","香草烤番茄"],
+  ["produce:strawberry","strawberry-compote","Compota fina de morango","Fine strawberry compote","珍品草莓果酱"],
+  ["produce:blueberry","blueberry-compote","Mirtilos em calda fina","Fine blueberry syrup","珍品蓝莓糖浆"],
+  ["produce:corn","corn-cream","Creme de milho da safra especial","Special harvest corn cream","特选玉米浓汤"],
+  ["produce:banana","banana-caramel","Banana caramelizada da casa","House caramelized bananas","招牌焦糖香蕉"],
+  ["produce:potato","potato-roast","Batatinhas crocantes da casa","House crispy potatoes","招牌脆烤土豆"],
+  ["produce:orange","orange-confit","Laranja confitada especial","Special orange confit","特选糖渍橙子"],
+  ["produce:grape","grape-poached","Uvas cozidas em calda","Syrup-poached grapes","糖浆煮葡萄"],
+  ["produce:broccoli","broccoli-roast","Brócolis tostado da horta","Garden-roasted broccoli","田园烤西兰花"],
+  ["produce:apple","apple-roast","Maçã assada da safra especial","Special harvest baked apple","特选烤苹果"],
+  ["produce:cucumber","cucumber-pickle","Conserva crocante de pepino","Crisp cucumber pickles","爽脆腌黄瓜"],
+  ["produce:pumpkin","pumpkin-cream","Creme rústico de abóbora","Rustic pumpkin cream","乡村南瓜浓汤"],
+  ["produce:pear","pear-poached","Pera macia em calda fina","Fine poached pear","珍品糖煮梨"],
+  ["produce:eggplant","eggplant-grill","Berinjela braseada especial","Special charred eggplant","特选炙烤茄子"],
+  ["produce:peach","peach-jam","Pêssego em compota nobre","Fine peach compote","珍品桃子果酱"],
+  ["produce:pepper","pepper-roast","Pimentão tostado da safra especial","Special harvest roasted pepper","特选烤甜椒"],
+  ["produce:pineapple","pineapple-grill","Abacaxi na brasa da casa","House grilled pineapple","招牌烤菠萝"],
+  ["produce:lettuce","green-garden","Salada da horta nobre","Fine garden salad","珍品田园沙拉"],
+  ["produce:watermelon","watermelon-preserve","Compota fina de melancia","Fine watermelon preserve","珍品西瓜果酱"],
+  ["produce:hay","farm-golden-wheat","Petisco de feno para o curral","Hay treat for the herd","牛群干草点心"],
+  ["produce:wheat","farm-country-bread","Torradinhas rústicas de trigo","Rustic wheat toasts","乡村小麦烤片"],
+  ["produce:sugarcane","farm-milk-jam","Melado artesanal de cana","Farmhouse cane syrup","农家甘蔗糖蜜"],
+  ["egg:","farm-carrot-scramble","Ovos mexidos cremosos da casa","House creamy scrambled eggs","招牌奶油炒蛋"],
+  ["milk:","farm-milk-custard","Creme de leite da fazenda","Farmhouse milk cream","农家奶油羹"],
+  ["feed:","farm-country-bread","Biscoito especial para o galinheiro","Special coop biscuit","鸡舍特制饼干"],
+  ["flour:","farm-country-bread","Pão de farinha da safra nobre","Fine harvest loaf","珍品面粉面包"],
+  ["sugar:","farm-caramel-apple","Balinhas de caramelo artesanal","Farmhouse caramel candies","农家焦糖糖果"],
+  ["wood:","garden-broth","Legumes defumados na lenha de ouro","Vegetables smoked over golden wood","黄金木柴烟熏蔬菜"]
+];
+const FARM_GOLD_RECIPE_RAW=Object.freeze({
+  egg:{level:FARM_RECIPE_PANTRY.egg.level,price:FARM_RECIPE_PANTRY.egg.salePrice},
+  milk:{level:FARM_RECIPE_PANTRY.milk.level,price:FARM_RECIPE_PANTRY.milk.salePrice},
+  feed:{level:CROP_BY_ID.corn.unlockLevel,price:3},
+  flour:{level:FARM_RECIPE_PANTRY.flour.level,price:FARM_RECIPE_PANTRY.flour.salePrice},
+  sugar:{level:FARM_RECIPE_PANTRY.sugar.level,price:FARM_RECIPE_PANTRY.sugar.salePrice},
+  wood:{level:CROP_BY_ID["wood-tree"]?.unlockLevel??10,price:0}
+});
+const FARM_GOLD_RECIPE_INGREDIENTS=new Map(FARM_GOLD_RECIPE_ROWS.flatMap(([key])=>{
+  const [kind,id]=key.split(":");
+  const crop=kind==="produce"?CROP_BY_ID[id]:null;
+  const raw=crop?{level:crop.unlockLevel,price:crop.salePrice}:FARM_GOLD_RECIPE_RAW[kind];
+  // Compatibility with unit fixtures using a partial crop catalogue.
+  return raw?[["gold:"+key,{goldKey:key,goldKind:kind,goldId:id,level:raw.level,salePrice:raw.price*10}]]:[];
+}));
+const farmRecipeIngredient=(id)=>Object.hasOwn(FARM_RECIPE_PANTRY,id)?FARM_RECIPE_PANTRY[id]:id.startsWith("gold:")&&typeof FARM_GOLD_RECIPE_INGREDIENTS!=="undefined"?FARM_GOLD_RECIPE_INGREDIENTS.get(id)||null:null;
 const farmRecipeIngredientLevel=id=>farmRecipeIngredient(id)?.level??CROP_BY_ID[id].unlockLevel;
 const farmRecipeIngredientPrice=id=>farmRecipeIngredient(id)?.salePrice??CROP_BY_ID[id].salePrice;
 const farmRecipeIngredientName=id=>{
   const pantry=farmRecipeIngredient(id),name=pantry?.name;
-  return name?(name[language]||name["pt-BR"]):id==="egg"?poultryText("egg"):pantry?livestockText(id):cropName(id);
+  return pantry?.goldKey?farmGoldItemInfo(pantry.goldKind,pantry.goldId)?.name||id:name?(name[language]||name["pt-BR"]):id==="egg"?poultryText("egg"):pantry?livestockText(id):cropName(id);
 };
 const farmRecipeIngredientArt=id=>{
   const pantry=farmRecipeIngredient(id);
-  return pantry?.art||(id==="egg"?poultryArt("egg"):pantry?livestockArt(id):cropRasterSprite(id,"produce"));
+  return pantry?.goldKey?farmGoldItemInfo(pantry.goldKind,pantry.goldId)?.art:pantry?.art||(id==="egg"?poultryArt("egg"):pantry?livestockArt(id):cropRasterSprite(id,"produce"));
 };
-const farmRecipeIngredientBucket=(state,id)=>farmRecipeIngredient(id)?state.poultry?.items:state.harvestInventory;
-const farmRecipeIngredientStock=(id,state=farmState)=>farmRecipeIngredientBucket(state,id)?.[id]||0;
+const farmRecipeIngredientBucket=(state,id)=>{
+  const pantry=farmRecipeIngredient(id);
+  return pantry?.goldKey?state.goldenInventory:pantry?state.poultry?.items:state.harvestInventory;
+};
+const farmRecipeIngredientKey=id=>farmRecipeIngredient(id)?.goldKey||id;
+const farmRecipeIngredientStock=(id,state=farmState)=>farmRecipeIngredientBucket(state,id)?.[farmRecipeIngredientKey(id)]||0;
 const farmRecipeHasIngredients=(recipe,portions=1)=>Object.entries(recipe.ingredients)
   .every(([id,count])=>farmRecipeIngredientStock(id)>=count*portions);
-// A failed save rolls back both kinds of stock without creating a second save event.
+// A failed save rolls back stock without creating another save event.
 function farmRecipeDebit(state,recipe,portions=1){
   const entries=Object.entries(recipe.ingredients).map(([id,count])=>{
-    const stock=farmRecipeIngredientBucket(state,id);return [stock,id,stock[id],count*portions];
+    const stock=farmRecipeIngredientBucket(state,id),key=farmRecipeIngredientKey(id);
+    return [stock,key,stock[key],count*portions,key!==id];
   });
-  for(const [stock,id,held,used] of entries)stock[id]=held-used;
-  return ()=>{for(const [stock,id,held] of entries)stock[id]=held;};
+  for(const [stock,key,held,used,rare] of entries){
+    if(rare&&held===used)delete stock[key];else stock[key]=held-used;
+  }
+  return ()=>{for(const [stock,key,held] of entries)stock[key]=held;};
 }
 function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0,art=null){
   const baseLevel=Math.max(FARM_COOKING_START,...Object.keys(ingredients).map(farmRecipeIngredientLevel))+levelOffset;
@@ -103,13 +157,29 @@ function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0,art=null){
   const salePrice=Math.max(animal?110:0,(animal?23:3)+2*Object.entries(ingredients).reduce((total,[id,amount])=>total+farmRecipeIngredientPrice(id)*amount,0));
   return Object.freeze({id,level,prepSeconds,salePrice,kind,art,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
 }
-const FARM_RECIPES=Object.freeze([
+const FARM_STANDARD_RECIPES=Object.freeze([
   ...FARM_SUGAR_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp")),
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
     defineFarmRecipe(crop+"-"+id,{[crop]:i+2},"single",pt,en,zh,i*2))),
   ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh)),
   ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp"))
 ].sort((a,b)=>a.level-b.level));
+const FARM_GOLD_RECIPES=Object.freeze(FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,base,pt,en,zh])=>{
+  const ingredient="gold:"+goldInput,source=FARM_GOLD_RECIPE_INGREDIENTS.get(ingredient);
+  if(!source)return [];
+  const wood=goldInput==="wood:",animal=["egg:","milk:"].includes(goldInput);
+  const ingredients=wood?{[ingredient]:1,carrot:1,tomato:1}:{[ingredient]:1};
+  const id="rare-"+goldInput.replace(/:$/,"").replace(":","-");
+  return [Object.freeze({
+    id,goldInput,goldenFuel:wood,kind:"gold-special",level:Math.max(FARM_COOKING_START,source.level),
+    prepSeconds:animal?300:65+source.level*2,
+    salePrice:wood?38:Math.ceil(source.salePrice*1.4)+3,
+    ingredients:Object.freeze(ingredients),
+    art:"assets/farm-dishes/"+base+".webp",name:Object.freeze({"pt-BR":pt,en,zh})
+  })];
+}));
+const FARM_RECIPES=Object.freeze([...FARM_STANDARD_RECIPES,...FARM_GOLD_RECIPES].sort((a,b)=>a.level-b.level));
+const FARM_GOLD_RECIPE_BY_INPUT=new Map(FARM_GOLD_RECIPES.map(recipe=>[recipe.goldInput,recipe]));
 const FARM_RECIPE_MAP=new Map(FARM_RECIPES.map(recipe=>[recipe.id,recipe]));
 function farmCookingRecipes(){return FARM_RECIPES;}
 function farmCookingName(id,lang=language){

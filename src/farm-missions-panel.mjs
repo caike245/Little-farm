@@ -8,6 +8,8 @@ const text = {
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
     claim:"Resgatar",deliverAction:"Entregar {n}",claimed:"Resgatada",waiting:"Em andamento",working:"Resgatando…",
+    deliverGold:"Entregue {n} unid. de {goldItem}",goldDeliveryInfo:"Só aceita a versão de ouro. A versão comum não será usada.",
+    goldDeliveryConfirm:"Você vai entregar {n} unid. de {goldItem} por {coins} moedas e {xp} XP.",confirmGoldDelivery:"Confirmar entrega",cancelGoldDelivery:"Cancelar",goldItem:"Item de ouro",
     deliverInfo:"A entrega retira {n} do seu inventário.",harvestInfo:"Só contam colheitas feitas enquanto esta missão estiver ativa.",
     earned:"Recompensa resgatada!",expired:"O dia virou. As novas missões já estão disponíveis.",save:"Não foi possível salvar. Nenhum item foi descontado.",error:"Não foi possível resgatar. Confira o progresso e tente novamente.",
     deliver:"Entregue {n} unid. de {crop}",harvest:"Colha {n} unid. de {crop}",earn:"Ganhe {n} moedas",
@@ -26,6 +28,8 @@ const text = {
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
     claim:"Claim",deliverAction:"Deliver {n}",claimed:"Claimed",waiting:"In progress",working:"Claiming…",
+    deliverGold:"Deliver {n}: {goldItem}",goldDeliveryInfo:"Only the golden version is accepted. The regular version won't be used.",
+    goldDeliveryConfirm:"Deliver {n}: {goldItem} for {coins} coins and {xp} XP.",confirmGoldDelivery:"Confirm delivery",cancelGoldDelivery:"Cancel",goldItem:"Golden item",
     deliverInfo:"Delivery uses {n} items from your inventory.",harvestInfo:"Only produce harvested while this mission is active counts.",
     earned:"Reward claimed!",expired:"A new day has started. New missions are now available.",save:"Could not save. No items were deducted.",error:"Could not claim the reward. Check your progress and try again.",
     deliver:"Deliver {n}: {crop}",harvest:"Harvest {n}: {crop}",earn:"Earn {n} coins",
@@ -44,6 +48,8 @@ const text = {
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
     claim:"领取",deliverAction:"交付 {n} 件",claimed:"已领取",waiting:"进行中",working:"正在领取…",
+    deliverGold:"交付 {n} 件{goldItem}",goldDeliveryInfo:"仅接受黄金品质。不会消耗普通物品。",
+    goldDeliveryConfirm:"将交付 {n} 件{goldItem}，获得 {coins} 金币和 {xp} 经验。",confirmGoldDelivery:"确认交付",cancelGoldDelivery:"取消",goldItem:"黄金物品",
     deliverInfo:"交付会扣除库存中的 {n} 件物品。",harvestInfo:"仅统计本任务期间的收获。",
     earned:"已领取奖励！",expired:"新的一天开始了，新任务已更新。",save:"无法保存，物品未被扣除。",error:"暂时无法领取。请检查进度后重试。",
     deliver:"交付 {n} 个{crop}",harvest:"收获 {n} 个{crop}",earn:"赚取 {n} 金币",
@@ -57,7 +63,7 @@ const text = {
   }
 };
 
-const kinds={deliver:"inventory",harvest:"crop",earn:"coin",match:"play",clear:"trash",seed:"seed",plant:"seed",harvestAny:"crop",level:"star",expand:"plus",house:"home",decorate:"edit"};
+const kinds={deliver:"inventory",deliverGold:"star",harvest:"crop",earn:"coin",match:"play",clear:"trash",seed:"seed",plant:"seed",harvestAny:"crop",level:"star",expand:"plus",house:"home",decorate:"edit"};
 const sections={daily:"dice",account:"star",tutorial:"play"};
 const dishPageSize=12;
 const inProgressFirst=(a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.ready)-Number(a.ready);
@@ -106,6 +112,7 @@ export function mountFarmMissions(){
   body.id="farmMissionsBody";
   const buttons=new Map();
   const pending=new Set();
+  let goldConfirmation=null;
   let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0,badgeTimer=0,badgeQueued=false;
   let accountSection="general",dishQuery="",dishLimit=dishPageSize;
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
@@ -132,6 +139,7 @@ export function mountFarmMissions(){
     badgeQueued=true;queueMicrotask(()=>{badgeQueued=false;refreshBadge();});
   }
   const afterClose=()=>{
+    goldConfirmation=null;
     clearTimeout(timer);clearTimeout(nudgeTimer);timer=0;nudgeTimer=0;
     ++run;
     trigger.setAttribute("aria-expanded","false");notice.textContent="";
@@ -182,7 +190,7 @@ export function mountFarmMissions(){
   }
 
   function select(key){
-    selected=key;notice.textContent="";panel.scrollTop=0;draw();
+    selected=key;goldConfirmation=null;notice.textContent="";panel.scrollTop=0;draw();
   }
 
   function show(key){
@@ -230,21 +238,25 @@ export function mountFarmMissions(){
     const target=Math.max(1,uint(goal.target)), count=Math.min(target,uint(goal.progress));
     const n=format(target),crop=goal.crop?(typeof cropName==="function"?cropName(goal.crop,lang()):goal.crop):"";
     const recipe=goal.recipe?(typeof farmCookingName==="function"?farmCookingName(goal.recipe):goal.recipe):"";
-    const title=t(target===1&&text[lang()][goal.kind+"One"]?goal.kind+"One":goal.kind,{n,crop,recipe});
+    const isGolden=goal.kind==="deliverGold";
+    const golden=isGolden&&goal.goldItem&&typeof farmGoldItemInfo==="function"?farmGoldItemInfo(goal.goldItem.kind,goal.goldItem.id,lang()):null;
+    const goldItem=isGolden?(golden?.name||t("goldItem")):"";
+    const title=t(target===1&&text[lang()][goal.kind+"One"]?goal.kind+"One":goal.kind,{n,crop,recipe,goldItem});
     if(!title)return;
     const card=add(parent,"li","farm-mission-card");
+    if(isGolden)card.dataset.variant="gold";
     if(goal.claimed)card.dataset.state="claimed";
     else if(goal.ready)card.dataset.state="ready";
     const art=add(card,"div","farm-mission-art");
     const isFood=["cook","cookDish","cookAny","deliverFood","deliverFoodAny"].includes(goal.kind);
     const dishArt=isFood?((goal.recipe&&typeof farmCookingArt==="function"?farmCookingArt(goal.recipe):null)||"assets/farm-painted/cooking-dish.webp"):null;
-    if(dishArt){
-      const img=add(art,"img","farm-ui-sprite");img.src=dishArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
+    if(golden?.art||dishArt){
+      const img=add(art,"img","farm-ui-sprite"+(isGolden?" farm-golden-art":""));img.src=golden?.art||dishArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
     }else icon(art,kinds[goal.kind]||"star");
     const summary=add(card,"div","farm-mission-summary");
     add(summary,"h3",null,title);
-    const delivery=goal.kind==="deliver"||goal.kind==="deliverFood";
-    const info=delivery?"deliverInfo":goal.kind==="harvest"?"harvestInfo":goal.kind==="cook"?"cookInfo":goal.kind==="cookDish"?"accountCookInfo":null;
+    const delivery=goal.kind==="deliver"||goal.kind==="deliverFood"||isGolden;
+    const info=isGolden?"goldDeliveryInfo":delivery?"deliverInfo":goal.kind==="harvest"?"harvestInfo":goal.kind==="cook"?"cookInfo":goal.kind==="cookDish"?"accountCookInfo":null;
     if(info)add(summary,"p","farm-mission-description",t(info,{n}));
     const progressRow=add(card,"div","farm-mission-progress");
     const progress=add(progressRow,"progress");progress.max=target;progress.value=goal.claimed?target:count;
@@ -258,8 +270,23 @@ export function mountFarmMissions(){
     if(goal.claimed){const done=add(actions,"span","farm-mission-claimed");icon(done,"check");done.append(t("claimed"));}
     else if(goal.ready){
       const busy=pending.has(goal.id);
-      const take=button(actions,"seed-buy farm-mission-claim",busy?t("working"):delivery?t("deliverAction",{n}):t("claim"),()=>void claim(goal));
-      take.disabled=busy;
+      const take=button(actions,"seed-buy farm-mission-claim",busy?t("working"):delivery?t("deliverAction",{n}):t("claim"),()=>{
+        if(!isGolden){void claim(goal);return;}
+        goldConfirmation=goal.id;draw();
+        body.querySelector(".farm-gold-delivery-cancel")?.focus({preventScroll:true});
+      });
+      take.disabled=busy||(isGolden&&goldConfirmation===goal.id);
+      if(isGolden&&goldConfirmation===goal.id){
+        const confirm=add(card,"div","farm-gold-delivery");
+        const msg=t("goldDeliveryConfirm",{n,goldItem,coins:format(uint(goal.coins)),xp:format(uint(goal.xp))});
+        add(confirm,"p",null,msg);
+        button(confirm,"seed-buy farm-mission-claim farm-gold-delivery-cancel",t("cancelGoldDelivery"),()=>{
+          goldConfirmation=null;draw();
+          [...body.querySelectorAll("[data-mission-id]")].find(el=>el.dataset.missionId===goal.id)?.focus({preventScroll:true});
+        });
+        button(confirm,"seed-buy farm-mission-claim",t("confirmGoldDelivery"),()=>{goldConfirmation=null;void claim(goal);});
+      }
+      take.dataset.missionId=goal.id;
     } else add(actions,"span","farm-mission-waiting",t("waiting"));
   }
 
@@ -275,7 +302,7 @@ export function mountFarmMissions(){
     ].forEach(([key,label])=>{
       const filter=button(filters,"seed-buy",label,()=>{
         if(accountSection===key)return;
-        accountSection=key;draw();
+        accountSection=key;goldConfirmation=null;draw();
         body.querySelector('[data-mission-filter="'+key+'"]')?.focus({preventScroll:true});
       });
       filter.dataset.missionFilter=key;
@@ -335,7 +362,8 @@ export function mountFarmMissions(){
         timer=setTimeout(()=>{if(dialog.open&&selected==="daily")draw();},Math.min(2147483000,remaining+70));
       }
     }
-    if(!Array.isArray(goals)||!goals.length){add(body,"p","farm-missions-empty",t("empty"));return;}
+    if(!Array.isArray(goals)||!goals.length){goldConfirmation=null;add(body,"p","farm-missions-empty",t("empty"));return;}
+    if(goldConfirmation&&!goals.some(goal=>goal.id===goldConfirmation&&goal.ready))goldConfirmation=null;
     if(daily)missionList(body,goals.slice().sort(inProgressFirst));
     else drawAccount(goals);
   }

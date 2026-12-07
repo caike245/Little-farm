@@ -46,7 +46,7 @@ function stoveRecipeBlock(recipe,fromWonPuzzle=false){
   if(farmState.stove.job)return "busy";
   if(!farmRecipeHasIngredients(recipe,HOUSE_STOVE_BATCH))
     return "ingredients";
-  if(farmCookingWood()<HOUSE_STOVE_BATCH)return "wood";
+  if(!recipe.goldenFuel&&farmCookingWood()<HOUSE_STOVE_BATCH)return "wood";
   return null;
 }
 function commitFarmStovePuzzleWin(id,now=Date.now()){
@@ -59,7 +59,7 @@ function commitFarmStovePuzzleWin(id,now=Date.now()){
   if(!Number.isSafeInteger(now)||now<1||!Number.isSafeInteger(readyAt))return "unavailable";
   const state=farmState;
   const before={stove:state.stove};
-  const fuel=debitFarmCookingWood(state,HOUSE_STOVE_BATCH,pendingCook.preferGold===true);
+  const fuel=recipe.goldenFuel?{gold:HOUSE_STOVE_BATCH,restore:()=>{}}:debitFarmCookingWood(state,HOUSE_STOVE_BATCH,pendingCook.preferGold===true);
   const restoreIngredients=farmRecipeDebit(state,recipe,HOUSE_STOVE_BATCH);
   const gold=rollFarmCookingGold(HOUSE_STOVE_BATCH,fuel.gold);
   state.stove={...state.stove,job:{recipeId:recipe.id,readyAt,...(gold?{gold}:{})}};
