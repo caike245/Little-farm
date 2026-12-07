@@ -19,3 +19,14 @@ assert.deepEqual(rankRows(slots,legacy,"coins",rankingCutoff(before)),legacy);
 assert.equal(rankRows(slots,legacy,"coins",rollover)[0].score,350);
 assert.deepEqual(rankRows(slots,legacy,"coins",laterAgain.stage.visibleAt).map(x=>[x.id,x.score]),[["bob",80],["alice",2]]);
 console.log("Daily ranking: 21h Brasília cutoff, no rewrite when unchanged, stable latest visible score across inactive days.");
+
+const scored=rankCandidate("alice",{...state,missions:{completedCount:8,claimed:["private"]}},first.stage,before);
+assert.equal(scored.row.missionsCompleted,8);
+assert.equal(scored.stage.visibleAt,rollover);
+assert.equal(scored.stage.slot,0);
+assert.ok(!JSON.stringify(scored).includes("private"));
+assert.equal(rankCandidate("alice",{...state,missions:{completedCount:8,daily:{}}},scored.stage,before),null);
+const newScores={alice_0:scored.row,bob_0:{...first.row,uid:"bob",visibleAt:rollover-DAY_MS,missionsCompleted:2},old_0:{...first.row,uid:"old",visibleAt:rollover-DAY_MS}};
+assert.deepEqual(rankRows(newScores,legacy,"missionsCompleted",rollover-1).map(r=>r.score),[2]);
+assert.deepEqual(rankRows(newScores,legacy,"missionsCompleted",rollover).map(r=>r.score),[8,2]);
+console.log("Mission score uses an optional aggregate, respects the cutoff, and never draws from legacy Firestore.");

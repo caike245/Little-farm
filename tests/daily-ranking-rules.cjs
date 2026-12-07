@@ -20,7 +20,7 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  };
  const fail=async req=>{const r=await req;assert.ok([401,403].includes(r.status),r.status+" "+await r.text());};
  const good=async req=>{const r=await req;if(!r.ok)throw Error(r.status+" "+await r.text());return r.json();};
- const save={progress:{schemaVersion:1,playerName:"Carlos",coins:300,xp:5,bestCombo:2},world:null};
+ const save={progress:{schemaVersion:1,playerName:"Carlos",coins:300,xp:5,bestCombo:2,missions:{completedCount:7}},world:null};
  assert.equal(await game.read("alice"),null);
  assert.deepEqual(await game.write("alice",0,JSON.stringify(save)),{revision:1});
  assert.deepEqual(methods.at(-1),["PATCH","/.json"]);
@@ -29,6 +29,11 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  const after={...save,progress:{...save.progress,plots:[]}};
  assert.deepEqual(await game.write("alice",1,JSON.stringify(after)),{revision:2});
  assert.deepEqual(methods.at(-1),["PATCH","/farmSavesV1/alice.json"],"unchanged rank is not re-published");
+ const staged=JSON.parse(saved.rankStage);
+ assert.equal(JSON.parse(staged.signature).missionsCompleted,7);
+ const invalid={uid:"bob",slot:0,visibleAt:upcoming,name:"Bob",xp:5,coins:15,bestCombo:2};
+ for(const missionsCompleted of [-1,1.2,"7",1000000001])
+   await fail(request("bob","/dailyRankSlots/bob_0",null,{...invalid,missionsCompleted}));
  const query={orderBy:"visibleAt",endAt:cutoff},visiblePath="/dailyRankSlots";
  assert.deepEqual(Object.keys((await game.rank("alice")).wire||{}),[]);
  await fail(request("bob",visiblePath));

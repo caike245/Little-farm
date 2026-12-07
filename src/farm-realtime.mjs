@@ -1,4 +1,4 @@
-import {rankCandidate,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
+import {rankCandidate,rankingCutoff} from "./farm-daily-ranking.mjs?v=mission-ranking-1";
 /* Compact per-account save. The server enforces identity and the revision
    transition on every PATCH. Encoded fields preserve nulls, arrays and keys. */
 const record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);

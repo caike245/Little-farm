@@ -2,9 +2,9 @@ import {createVisitCheckpoint} from "./farm-visit-sync.mjs?v=1";
 import {DAY_MS,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
 import {exportVisit,mountVisitScene} from "./farm-visit-scene.mjs?v=raised-soil-1";
 const copy={
-  "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
-  en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",casual:"Casual leaderboard, without prizes.",rollover:"Updated daily at 9 p.m. Brasília time.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
-  zh:{rank:"排行榜",guest:"请登录以查看排行榜。",close:"关闭",loading:"加载中…",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"该农场尚未同步。",view:"只读",name:"农场",level:"等级",coins:"金币",combo:"最高连击",noCombo:"暂无连击记录。",casual:"休闲排行榜，不设奖励。",rollover:"每日巴西利亚时间 21:00 更新。",noRank:"暂无排名。",open:"拜访 {name} 的农场",farm:"{name} 的农场",back:"返回排行榜",camera:"拖动以探索，双指缩放。",in:"放大",out:"缩小",center:"回到房屋"}
+  "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",missions:"Missões",missionsRule:"Cada missão diária ou da conta com recompensa resgatada vale 1 ponto.",noMissions:"Ainda não há missões resgatadas no ranking.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
+  en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",missions:"Missions",missionsRule:"Each claimed daily or account mission is worth one point.",noMissions:"No claimed missions in the ranking yet.",casual:"Casual leaderboard, without prizes.",rollover:"Updated daily at 9 p.m. Brasília time.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
+  zh:{rank:"排行榜",guest:"请登录以查看排行榜。",close:"关闭",loading:"加载中…",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"该农场尚未同步。",view:"只读",name:"农场",level:"等级",coins:"金币",combo:"最高连击",noCombo:"暂无连击记录。",missions:"任务",missionsRule:"每领取一个日常或账号任务奖励，获得一分。",noMissions:"排行榜还没有已领取奖励的任务。",casual:"休闲排行榜，不设奖励。",rollover:"每日巴西利亚时间 21:00 更新。",noRank:"暂无排名。",open:"拜访 {name} 的农场",farm:"{name} 的农场",back:"返回排行榜",camera:"拖动以探索，双指缩放。",in:"放大",out:"缩小",center:"回到房屋"}
 };
 const t=k=>(copy[language]||copy["pt-BR"])[k];
 const add=(parent,tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el;};
@@ -78,7 +78,7 @@ export function mountFarmVisits({access,enabled}){
     window.dispatchEvent(new Event("littlefarm-more-visibility"));
     if(!enabled){status.textContent=t("disabled");return;}
     if(!api){status.textContent=t("guest");return;}
-    for(const [key,label,icon] of [["level","level","star"],["coins","coins","coin"],["bestCombo","combo","ranking"]]){
+    for(const [key,label,icon] of [["level","level","star"],["coins","coins","coin"],["bestCombo","combo","ranking"],["missionsCompleted","missions","edit"]]){
       const button=btn(nav,label,()=>void rank(key));button.className="shop-tab";button.dataset.field=key;
       button.innerHTML=farmSprite(icon);
       add(button,"span").textContent=t(label);
@@ -122,11 +122,13 @@ export function mountFarmVisits({access,enabled}){
       const selected=button.dataset.field===field;
       button.setAttribute("aria-pressed",String(selected));button.classList.toggle("active",selected);
     }
+    const missions=field==="missionsCompleted";
+    schedule.textContent=t("rollover")+(missions?" "+t("missionsRule"):"");
     panel.scrollTop=0;
     try{
       const key=cutoff+":"+field;
       const found=rankCache.get(key)||await api.rank(field==="level"?"xp":field);if(!current(g,"rank"))return;
-      rankCache.set(key,found);status.textContent=t(found.length?"casual":field==="bestCombo"?"noCombo":"noRank");
+      rankCache.set(key,found);status.textContent=t(found.length?"casual":missions?"noMissions":field==="bestCombo"?"noCombo":"noRank");
       if(!found.length)return;
       const rows=add(body,"ol","farm-rank-rows");rows.setAttribute("role","list");
       const format=new Intl.NumberFormat(language);

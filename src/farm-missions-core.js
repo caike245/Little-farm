@@ -136,7 +136,12 @@ const FarmMissionState=(()=>{
     const dishes=normalizeDishes(old.dishes);
     const accountClaims=[...milestones.map(([id])=>id),...legacyGoldMilestones.map(([id])=>id),
       ...goldEntries().map(([kind,item])=>goldAccountStep(kind,item))];
-    return {totals:history,claimed:ids(old.claimed,accountClaims),daily,
+    const claimed=ids(old.claimed,accountClaims);
+    // Old saves only retained one day of dailies. Count the claims still
+    // recorded there, plus account milestones and each claimed recipe tier.
+    const recipeClaims=Object.values(dishes).reduce((n,v)=>n+Number(!!(dishFlags(v)&1))+Number(!!(dishFlags(v)&2)),0);
+    const completedCount=Math.max(count(old.completedCount),claimed.length+recipeClaims+(daily?.claimed.length||0));
+    return {totals:history,claimed,daily,...(completedCount?{completedCount}:{}),
       ...(Object.keys(dishes).length?{dishes}:{}),
       tutorial:old.tutorial==="pending"||old.tutorial==="done"?old.tutorial:null};
   }
@@ -301,9 +306,10 @@ const FarmMissionState=(()=>{
     const stock=item?(isGold?normalizeGoldStock(inventory?.[item]):count(inventory?.[item])):0;
     if(item&&stock<mission.target)return {ok:false,reason:"notReady"};
     const beforeFood=state.totals.deliverFoodAny;
-    const beforeDish=dish?dishValue(state,mission.recipe):0;
+    const beforeDish=dish?dishValue(state,mission.recipe):0,beforeCompleted=state.completedCount;
     if(dish)state.dishes[mission.recipe]=beforeDish|Number(dish[2]);
     else claims.push(isDaily?mission.kind:id.slice(2));
+    state.completedCount=count(count(beforeCompleted)+1);
     if(item){
       const left=stock-mission.target;
       if(isGold&&!left)delete inventory[item];
@@ -316,6 +322,8 @@ const FarmMissionState=(()=>{
     if(!persistFarmState()){
       if(dish)state.dishes[mission.recipe]=beforeDish;
       else claims.pop();
+      if(beforeCompleted===undefined)delete state.completedCount;
+      else state.completedCount=beforeCompleted;
       if(item)inventory[item]=stock;
       if(isFood)state.totals.deliverFoodAny=beforeFood;
       Object.assign(farmState,before);

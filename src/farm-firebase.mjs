@@ -1,6 +1,6 @@
 import {visitSceneIdentity} from "./farm-visit-sync.mjs?v=1";
-import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=2";
-import {rankRows} from "./farm-daily-ranking.mjs?v=1";
+import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=mission-ranking-1";
+import {rankRows} from "./farm-daily-ranking.mjs?v=mission-ranking-1";
 /* Firebase Web app config is public by design. This is not a server credential.
    Firestore access is enforced by Firebase Authentication and firestore.rules. */
 export const cloudConfigured=true;
@@ -67,8 +67,8 @@ export async function connectFarmFirebase(){
       async read(uid){currentUid();return saveData(await dbSdk.getDocFromServer(visitMap(uid)))?.scene||null;},
       async rank(field){
         const uid=currentUid();
-        if(field!=="xp"&&field!=="coins"&&field!=="bestCombo")throw new Error("Unknown ranking");
-        const [{wire,cutoff},legacy]=await Promise.all([saves.rank(uid),legacyRank(field)]);
+        if(!["xp","coins","bestCombo","missionsCompleted"].includes(field))throw new Error("Unknown ranking");
+        const [{wire,cutoff},legacy]=await Promise.all([saves.rank(uid),field==="missionsCompleted"?[]:legacyRank(field)]);
         if(uid!==currentUid())throw new Error("Account changed");
         return rankRows(wire,legacy,field,cutoff);
       },

@@ -60,3 +60,7 @@ Missões fica no quarto espaço da barra inferior. O botão **Mais (⋯)** abre 
 As compras salvam saldo e nível da habilidade na mesma alteração de progresso no Realtime Database. Não há consultas extras para abrir a árvore. A árvore não entra no perfil público.
 
 Após comprar Plantio Direto, o nó vizinho de Alimentação Direta é revelado. Custa 20.000 moedas uma única vez e dispensa o Match-3 para alimentar o galinheiro ou o curral, inclusive ao escolher alimentar de novo após uma coleta. Continua gastando uma ração ou um feno por ciclo. Os tempos, os bônus de produção e o Match-3 de coleta não mudam.
+
+### Ranking de missões
+
+Em **Mais → Ranking → Missões**, cada recompensa de uma missão diária ou permanente (inclusive receitas e dourados) resgatada vale um ponto. Só o total é publicado, junto com os outros rankings às 21h de Brasília. A troca de diária não zera o total. Saves antigos reaproveitam os resgates ainda registrados; diárias antigas cujos registros já foram descartados não podem ser reconstruídas.
