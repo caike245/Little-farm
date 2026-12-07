@@ -63,7 +63,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     applyLanguage();
     createBoard();updateFarmScreen();
     window.applyFarmAccountSave=(snapshot)=>{
-      closeFarmShopPurchase();
+      closeFarmShopPurchase();closeInventory(false);
       clearFarmInteriorPuzzleReturn();closeFarmInterior();
       closeFarmCooking();cancelFarmCookingPuzzle();
       closeLivestockForPuzzle();cancelLivestockPuzzle();cancelPoultryIncubationPuzzle();cancelPoultryEggCollectionPuzzle();

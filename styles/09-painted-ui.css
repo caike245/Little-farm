@@ -193,3 +193,14 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 }
 .inventory-quantity-limits {display:flex;justify-content:space-between;padding:0 3px;font-size:.8rem}
 .inventory-quantity-dialog #inventorySaleQuantityTotal {margin:.6rem 0;font-weight:800}
+.inventory-sale-confirmation{width:min(22rem,calc(100% - 28px));box-sizing:border-box}
+.inventory-sale-confirmation #inventorySaleConfirmItems{
+  list-style:none;margin:.7rem 0;padding:0;max-height:min(33dvh,14rem);overflow-y:auto;overscroll-behavior:contain
+}
+.inventory-sale-confirmation #inventorySaleConfirmItems li{
+  display:flex;align-items:baseline;justify-content:space-between;gap:.45rem;padding:.36rem .15rem;
+  border-bottom:1px solid #b9915266;font-size:.78rem
+}
+.inventory-sale-confirmation li span{min-width:0;overflow-wrap:anywhere}
+.inventory-sale-confirmation li strong{flex:none;color:#4a612e}
+.inventory-sale-confirmation #inventoryBulkDetails{font-weight:800}
