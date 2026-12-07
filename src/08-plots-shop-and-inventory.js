@@ -22,6 +22,11 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         document.getElementById(catalogId).hidden=!selected;
       }
       document.getElementById("seedShopNote").hidden=shopTab!=="buy"&&!shopBrowseOnly();
+      if(shopTab==="build"){
+        document.getElementById("buildCatalog").scrollTop=0;
+        const card=document.querySelector("#seedShop .seed-shop-card");
+        if(card)card.scrollTop=0;
+      }
     }
     function sellSeeds(cropId,requested){
       if(shopBrowseOnly())return;
@@ -56,7 +61,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     }
     function renderBuildCatalog(){
       const catalog=document.getElementById("buildCatalog"),level=farmState.houseLevel,card=document.createElement("article");
-      card.className="house-shop-card";catalog.replaceChildren(card);
+      catalog.replaceChildren();
+      renderCookingShopCard(catalog);
+      card.className="house-shop-card";catalog.append(card);
       const heading=document.createElement("h3");heading.textContent=houseText("house");card.append(heading);
       const gallery=document.createElement("div");gallery.className="house-shop-gallery";card.append(gallery);
       const addStage=(stage,caption)=>{
@@ -476,7 +483,6 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         zh:"请在本局结束后购买或出售。"
       })[language]:gameText("shopNote");
       renderSellCatalog();renderBuildCatalog();
-      if(typeof renderCookingShopCard==="function")renderCookingShopCard(document.getElementById("buildCatalog"));
       setShopTab(shopTab);
       if(readOnly)document.querySelectorAll("#seedCatalog button,#sellCatalog button,#buildCatalog button").forEach(button=>button.disabled=true);
     }

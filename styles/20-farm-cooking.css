@@ -1,8 +1,8 @@
-.farm-cooking-shop.house-shop-card{display:grid;grid-template-columns:clamp(56px,24%,100px) minmax(0,1fr);gap:.8rem;align-items:center;margin-top:.9rem}
+#seedShop .farm-cooking-shop.house-shop-card{display:grid;grid-template-columns:clamp(54px,23%,92px) minmax(0,1fr);gap:.65rem;align-items:center;text-align:left;margin:0 0 .65rem;background:linear-gradient(150deg,#fff1c6,#ead2a0);border-color:#b47539}
 .farm-cooking-shop-art{width:100%;max-height:108px;object-fit:contain}
 .farm-cooking-shop h3,.farm-cooking-shop p{margin:0 0 .35rem}
 .farm-cooking-shop-status:empty,.farm-cooking-status:empty{display:none}
-.farm-cooking-built{color:#c3e6a3;font-size:.86rem}
+.farm-cooking-built{color:#365329;font-size:.86rem}
 dialog.farm-cooking-dialog{width:min(38rem,calc(100% - 1rem));max-height:min(86dvh,46rem);padding:.85rem;overflow:hidden;color:#ffeaca;background:linear-gradient(155deg,#292b20,#182119 63%);border:1px solid #997046;border-radius:1.05rem;box-shadow:0 20px 80px #000b}
 dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
 .farm-cooking-dialog::backdrop{background:#0c140de0}
@@ -38,4 +38,7 @@ dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
  .farm-cooking-recipe{grid-template-columns:2.1rem minmax(0,1fr);gap:.36rem}
  .farm-cooking-recipe>.farm-cooking-action,.farm-cooking-level{grid-column:2;justify-self:start}
  .farm-cooking-dish{width:2.1rem;height:2.1rem}
+}
+@media(max-height:560px){
+  #seedShop:has(#shopBuildTab[aria-selected="true"]) :is(#shopInventoryButton,#seedInventory){display:none}
 }
