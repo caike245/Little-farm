@@ -1,0 +1,13 @@
+.practice-crop-bed{min-height:54px;align-content:center}
+.practice-crop-bed img:not(.practice-crop-top){width:100%;height:auto}
+.practice-crop-bed .practice-crop-top{position:absolute;bottom:18%;left:18%;width:64%;height:86%;filter:drop-shadow(0 3px 2px #2b1e16a6)}
+.practice-crop-bed .practice-crop-state{position:absolute;max-width:140%;bottom:0;font-size:9px;white-space:normal}
+.farm[data-crop-weather="rain"]{box-shadow:inset 0 0 32px 40px #416f9fa6,0 4px #28452f}
+.farm[data-crop-weather="snow"]{box-shadow:inset 0 0 35px 62px #ecf4f5b9,0 4px #28452f}
+.farm[data-crop-weather="wind"]{box-shadow:inset 0 0 32px 40px #55775793,0 4px #28452f}
+.farm[data-crop-weather="heat"]{box-shadow:inset 0 0 35px 40px #d9943dad,0 4px #28452f}
+.practice-weather-tabs,.practice-crop-goals{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.practice-weather-tabs .action{min-height:30px;padding:3px 7px;font-size:11px}
+.practice-weather-tabs .action[aria-pressed="true"]{outline:2px solid #edbb62;outline-offset:1px}
+.practice-weather-effect,.practice-weather-sample,.practice-harvest-confirmation{font-size:clamp(11px,3.5vw,13px)}
+.practice-harvest-band small{display:block;font-size:10px;font-weight:650}

@@ -1,9 +1,8 @@
-import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs?v=training-1";
-import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=1";
+import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=chapters-1";
 
 const text = {
   "pt-BR": {
-    missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Jogar na fazenda de treino",advanced:"Guias de outros recursos",guideHelp:"Pratique a limpeza, o plantio, a colheita e a visita à casa sem mudar sua fazenda.",
+    missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Jogar na fazenda de treino",guideHelp:"Escolha uma aula prática ou faça o curso completo. Nada muda na sua fazenda real.",
     goldGoals:"Dourados",goldSearch:"Buscar item dourado",goldNoResults:"Nenhum item dourado corresponde à busca.",goldEmpty:"As entregas douradas aparecem conforme você desbloqueia os itens e pratos.",
     generalGoals:"Gerais",skillGoals:"Aprimoramentos",skillInfo:"Compre ou melhore nós em Mais → Habilidades. O que você já fez conta, e resgatar a recompensa não gasta moedas.",skillNodes:"Compre {n} nós de habilidade",skillNodesOne:"Compre seu primeiro nó de habilidade",skillUpgrades:"Faça {n} melhorias de nó",skillUpgradesOne:"Melhore um nó pela primeira vez",skillNodeLevel:"Leve um nó ao nível {n}",skillDirectPlant:"Desbloqueie Plantio Direto",skillDirectFeed:"Desbloqueie Alimentação Direta",dishGoals:"Pratos",dishSearch:"Buscar prato",dishMore:"Mostrar mais missões",dishNoResults:"Nenhum prato corresponde à busca.",dishEmpty:"As missões de pratos aparecem conforme você desbloqueia as receitas e monta uma fogueira ou fogão.",dishShown:"{shown} de {total} missões",cookDish:"Prepare {n} unid. de {recipe}",cookDishOne:"Prepare 1 unid. de {recipe}",accountCookInfo:"Contam as porções recolhidas na fogueira ou no fogão. Resgatar não gasta o prato.",
     sections:"Seções das missões",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
@@ -24,7 +23,7 @@ const text = {
     progress:"{current} de {target}",reward:"Recompensa: {coins} moedas, {xp} XP."
   },
   en: {
-    missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Play on the practice farm",advanced:"Guides to other features",guideHelp:"Practice clearing, planting, harvesting and visiting the house without changing your farm.",
+    missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Play on the practice farm",guideHelp:"Pick a hands-on lesson or take the full course. Nothing changes on your real farm.",
     goldGoals:"Golden",goldSearch:"Search golden items",goldNoResults:"No golden items match your search.",goldEmpty:"Golden deliveries appear as you unlock items and dishes.",
     generalGoals:"General",skillGoals:"Upgrades",skillInfo:"Buy or upgrade nodes in More → Skills. Previous progress counts, and claiming rewards costs no coins.",skillNodes:"Buy {n} skill nodes",skillNodesOne:"Buy your first skill node",skillUpgrades:"Upgrade nodes {n} times",skillUpgradesOne:"Upgrade a node for the first time",skillNodeLevel:"Get one node to level {n}",skillDirectPlant:"Unlock Direct Planting",skillDirectFeed:"Unlock Direct Feeding",dishGoals:"Dishes",dishSearch:"Search dishes",dishMore:"Show more missions",dishNoResults:"No dishes match your search.",dishEmpty:"Dish missions appear as you unlock recipes and build a campfire or stove.",dishShown:"{shown} of {total} missions",cookDish:"Cook {n}: {recipe}",cookDishOne:"Cook 1: {recipe}",accountCookInfo:"Portions collected from the campfire or stove count. Claiming does not spend a dish.",
     sections:"Mission sections",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
@@ -45,7 +44,7 @@ const text = {
     progress:"{current} of {target}",reward:"Reward: {coins} coins, {xp} XP."
   },
   zh: {
-    missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"进入练习农场",advanced:"其他功能指南",guideHelp:"练习清理、种植、收获和进入农舍，不改变实际农场。",
+    missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"进入练习农场",guideHelp:"选择动手课程或完整教程。不改变实际农场。",
     goldGoals:"黄金物品",goldSearch:"搜索黄金物品",goldNoResults:"没有符合搜索的黄金物品。",goldEmpty:"解锁物品和菜肴后，即可查看黄金交付任务。",
     generalGoals:"通用",skillGoals:"技能升级",skillInfo:"在更多 → 技能中购买或升级节点。此前的进度也有效，领取奖励不消耗金币。",skillNodes:"购买 {n} 个技能节点",skillNodesOne:"购买第一个技能节点",skillUpgrades:"升级节点 {n} 次",skillUpgradesOne:"首次升级节点",skillNodeLevel:"让一个节点达到 {n} 级",skillDirectPlant:"解锁直接播种",skillDirectFeed:"解锁直接喂养",dishGoals:"菜肴",dishSearch:"搜索菜肴",dishMore:"显示更多任务",dishNoResults:"没有符合搜索的菜肴。",dishEmpty:"解锁食谱并建造篝火或炉灶后，即可查看菜肴任务。",dishShown:"已显示 {shown} / {total} 个任务",cookDish:"烹制 {n} 份{recipe}",cookDishOne:"烹制 1 份{recipe}",accountCookInfo:"统计从篝火或炉灶领取的份数。领取奖励不会消耗菜肴。",
     sections:"任务分类",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
@@ -216,7 +215,6 @@ export function mountFarmMissions(){
 
   function closeMissions(){
     close();
-    stopGuidedTutorial("interrupted");
     stopFarmTraining("interrupted");
   }
 
@@ -368,10 +366,6 @@ export function mountFarmMissions(){
       add(body,"p","seed-inventory",t("guideHelp"));
       const buttons=add(body,"div","farm-tutorial-options");
       button(buttons,"seed-buy farm-mission-claim",t("guide"),()=>openTutorial()).id="farmPracticeStart";
-      button(buttons,"seed-buy",t("advanced"),()=>{
-        if(!canOpen())return;
-        close();startGuidedTutorial();
-      });
       return;
     }
     const api=window.LittleFarmMissions;

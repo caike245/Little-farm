@@ -1,0 +1,73 @@
+.farm-practice-skill-map {
+  position:relative;
+  display:grid;
+  grid-template:repeat(2,minmax(56px,auto)) / repeat(3,minmax(0,1fr));
+  gap:10px;
+  align-items:stretch;
+  padding:5px;
+  width:100%;
+  background:repeating-linear-gradient(0deg,#526a381f 0 1px,transparent 1px 17px),#e3d5a9;
+  border:1px solid #9b7950;
+  border-radius:8px;
+}
+.farm-practice-skill-map.route-climate {
+  background:
+    linear-gradient(#a67f4f,#a67f4f) center / 2px 55% no-repeat,
+    repeating-linear-gradient(0deg,#526a381f 0 1px,transparent 1px 17px),#e3d5a9;
+}
+.farm-practice-skill-map.route-bag {
+  background:
+    linear-gradient(#a67f4f,#a67f4f) center / 2px 55% no-repeat,
+    linear-gradient(#a67f4f,#a67f4f) 75% 76% / 32% 2px no-repeat,
+    repeating-linear-gradient(0deg,#526a381f 0 1px,transparent 1px 17px),#e3d5a9;
+}
+.farm-practice-skill-map.route-feed::before {
+  content:"";
+  position:absolute;
+  inset:25% auto 24% 16%;
+  border-left:2px solid #a67f4f;
+  pointer-events:none;
+}
+.farm-practice-skill-node {
+  z-index:1;
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  min-width:0;
+  min-height:52px;
+  padding:3px;
+  border:1px solid #81572f;
+  border-radius:7px;
+  color:#3b2a1b;
+  background:#f8e7af;
+  font-size:clamp(9px,3vw,12px);
+  line-height:1.05;
+  overflow-wrap:anywhere;
+}
+.farm-practice-skill-node[data-skill="root"] {grid-area:1 / 2}
+.farm-practice-skill-node[data-skill="plant"] {grid-area:1 / 1}
+.farm-practice-skill-node[data-skill="climate"] {grid-area:2 / 2}
+.farm-practice-skill-node[data-skill="extra"] {grid-area:2 / 3}
+.farm-practice-skill-node[data-skill="feed"] {grid-area:2 / 1}
+.farm-practice-skill-node:not(.owned):disabled {background:#ded1a8;color:#5c4d32}
+.farm-practice-skill-node.owned {background:#d0e7ad;border-color:#52724b}
+.farm-practice-skill-node.picked {outline:2px solid #465c3a}
+.farm-practice-skill-node img {width:23px;height:23px}
+.farm-practice-skill-node small {font-weight:600;margin-top:2px}
+.farm-practice-skill-totals,.farm-practice-skill-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:5px 10px;
+}
+.farm-practice-skill-detail {
+  width:100%;
+  display:grid;
+  gap:5px;
+  justify-items:center;
+  text-align:center;
+}
+.farm-practice-skill-detail :is(h3,p) {margin:0}
+
+#skill-practice-bed .farm-practice-skill-sprout {position:absolute;top:-8%;left:22%;width:56%;height:72%;object-fit:contain}

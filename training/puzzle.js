@@ -4,7 +4,13 @@ const FarmTrainingPuzzle=(()=>{
   const sets={
     cleanup:["stone","branch","grass","can","shoe"],
     plant:["seed","soil","water","manure","hoe"],
-    harvest:["carrot","bug","scissors","gloves","package","coin"]
+    harvest:["carrot","strawberry","bug","scissors","gloves","package","coin"],
+    cook:["dish","wood","fire","pan","slop"],
+    mill:["feed","corn","mill","gear","straw"],
+    feed:["feed","hen","egg","insect","soil","hay","cow","milk"],
+    eggs:["egg","corn","worm","nest","hen"],
+    milk:["milk","cow","hay","insect","soil"],
+    incubate:["egg","incubator","cold","heat","chick","cracked"]
   };
   function rng(seed){
     return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
@@ -29,21 +35,21 @@ const FarmTrainingPuzzle=(()=>{
     }
     return null;
   }
-  function board(mode,target,seed=1){
-    const random=rng(seed),kinds=sets[mode],others=kinds.filter(t=>t!==target&&t!=="bug");
+  function board(mode,target,seed=1,danger=mode==="harvest"&&target!=="bug"?"bug":null){
+    const random=rng(seed),kinds=sets[mode],others=kinds.filter(t=>t!==target&&t!==danger);
     // Each round has at least one learnable swap, but unrelated matches still work.
     for(let attempt=0;attempt<500;attempt++){
       const tiles=Array.from({length:count},()=>others[Math.floor(random()*others.length)]);
       [tiles[0],tiles[1],tiles[8]]=[target,target,target];
-      if(mode==="harvest"&&target!=="bug"){tiles[21]="bug";tiles[22]="bug";tiles[29]="bug";}
-      if(scan(tiles).size||!hint(tiles,target,target==="carrot"?"bug":null))continue;
+      if(danger){tiles[21]=danger;tiles[22]=danger;tiles[29]=danger;}
+      if(scan(tiles).size||!hint(tiles,target,danger))continue;
       return tiles;
     }
     throw Error("Practice board missing a legal move");
   }
-  function fall(tiles,matched,mode,random){
+  function fall(tiles,matched,mode,random,danger=mode==="harvest"?"bug":null){
     const removed=new Set(matched),next=Array(count).fill(null);
-    const kinds=sets[mode].filter(t=>t!=="bug");
+    const kinds=sets[mode].filter(t=>t!==danger);
     for(let col=0;col<size;col++){
       let end=size-1;
       for(let row=size-1;row>=0;row--){
@@ -60,5 +66,5 @@ const FarmTrainingPuzzle=(()=>{
     }
     return next;
   }
-  return Object.freeze({size,count,scan,adjacent,swap,hint,board,fall,rng});
+  return Object.freeze({size,count,modes:Object.freeze(Object.fromEntries(Object.entries(sets).map(([k,v])=>[k,Object.freeze(v)]))),scan,adjacent,swap,hint,board,fall,rng});
 })();

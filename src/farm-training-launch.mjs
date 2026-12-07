@@ -6,7 +6,7 @@ const labels={
 };
 let playing=null;
 export function stopFarmTraining(outcome="interrupted"){playing?.(outcome);}
-export function startFarmTraining({onDone}={}){
+export function startFarmTraining({onDone,initial=false}={}){
   if(playing||window.LittleFarmCanPlay?.()!==true||document.querySelector("dialog[open]")||
     !document.getElementById("puzzleScreen")?.classList.contains("screen-hidden"))return false;
   const locale=typeof language==="string"&&Object.hasOwn(labels,language)?language:"pt-BR",words=labels[locale];
@@ -38,7 +38,8 @@ export function startFarmTraining({onDone}={}){
   function load(){
     clearTimeout(timer);frame?.remove();ready=false;status.textContent=words.loading;retry.hidden=true;fallback.hidden=false;
     frame=document.createElement("iframe");frame.setAttribute("sandbox","allow-scripts");frame.title=words.title;frame.hidden=true;
-    const url=new URL("../training/?v=1",import.meta.url);url.searchParams.set("lang",locale);
+    const url=new URL("../training/?v=chapters-1",import.meta.url);url.searchParams.set("lang",locale);
+    if(initial)url.searchParams.set("start","basic");
     frame.src=url.href;dialog.append(frame);
     timer=setTimeout(()=>{if(!ready&&!done){status.textContent=words.failed;retry.hidden=false;}},7500);
   }

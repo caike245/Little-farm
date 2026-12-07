@@ -27,3 +27,25 @@ assert.doesNotMatch(sourceHtml,/farm-account|firebase|farm-save-store|farm-realt
 assert.match(launch,/setAttribute\("sandbox","allow-scripts"\)/);
 assert.match(launch,/event.source!==frame\?\.contentWindow/);
 console.log("Training: seven deterministic objectives with real legal swaps, bug trap and safe alternative, gravity, no wrap, and sandbox without account access.");
+
+for(const [mode,target,danger] of [
+  ["harvest","strawberry","bug"],["cook","dish","slop"],["mill","feed",null],["feed","feed",null],
+  ["feed","hay",null],["eggs","egg","hen"],["milk","milk",null],["incubate","egg","cracked"]
+]){
+  for(let seed=0;seed<24;seed++){
+    const board=p.board(mode,target,seed,danger);
+    const [a,b]=p.hint(board,target,danger);
+    const win=p.swap(board,a,b);
+    assert.ok(win.matched.filter(i=>win.next[i]===target).length>=3);
+    assert.ok(!win.matched.some(i=>win.next[i]===danger));
+    if(danger){
+      const trap=p.swap(board,...p.hint(board,danger));
+      assert.ok(trap.matched.filter(i=>trap.next[i]===danger).length>=3);
+    }
+    assert.ok(p.fall(win.next,win.matched,mode,p.rng(seed),danger).every(kind=>p.modes[mode].includes(kind)));
+  }
+}
+for(const f of ["guide-shell","guide-harvest","guide-cooking","guide-animals","guide-skills","guide-farm"])
+ assert.ok(sourceHtml.includes('src="'+f+'.js'));
+assert.match(launch,/if\(initial\)url.searchParams.set\("start","basic"\)/);
+console.log("Advanced training: actual goals for cooking, milling, livestock and a mixed harvest, each with retryable hazards.");

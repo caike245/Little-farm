@@ -16,13 +16,33 @@
   for(const id of ["stone","branch","grass","can","shoe"])art[id]="game-sprites/cleanup/"+id+".webp";
   for(const id of ["seed","soil","water","manure","hoe","bug","scissors"])art[id]="game-sprites/tools/"+id+".webp";
   for(const id of ["gloves","package","coin"])art[id]="puzzle-items/"+id+".webp";
-  art.carrot="game-sprites/crops/carrot.webp";
+  Object.assign(art,{
+    carrot:"game-sprites/crops/carrot.webp",strawberry:"game-sprites/crops/strawberry.webp",
+    dish:"farm-painted/cooking-dish.webp",wood:"farm-painted/wood-item.webp",fire:"farm-painted/campfire-flames.webp",
+    pan:"farm-painted/cook-pan.webp",slop:"farm-painted/cook-slop.webp",
+    feed:"farm-livestock/feed.webp",hay:"farm-livestock/hay.webp",cow:"farm-livestock/cow.webp",milk:"farm-livestock/milk.webp",mill:"farm-livestock/mill.webp",
+    gear:"ui-painted/settings.webp",straw:"farm-livestock/hay.webp",insect:"game-sprites/tools/bug.webp"
+  });
+  for(const id of ["corn","hen","egg","worm","nest","incubator","cold","heat","chick","cracked"])art[id]="farm-poultry/"+id+".webp";
+  const guideWords=FarmTrainingGuideWords[locale];
+  const moreTiles=["strawberry","dish","wood","fire","pan","slop","feed","corn","mill","gear","straw","hen","egg","insect","hay","cow","milk","worm","nest","incubator","cold","heat","chick","cracked"];
+  const translated={
+    "pt-BR":["Morango","Prato","Lenha","Fogo","Panela","Gororoba","Ração","Milho","Moinho","Engrenagem","Palha","Galinha","Ovo","Inseto","Feno","Vaca","Leite","Minhoca","Ninho","Incubadora","Frio","Calor","Pintinho","Ovo rachado"],
+    en:["Strawberry","Dish","Firewood","Fire","Pan","Slop","Feed","Corn","Windmill","Gear","Straw","Hen","Egg","Insect","Hay","Cow","Milk","Worm","Nest","Incubator","Cold","Heat","Chick","Cracked egg"],
+    zh:["草莓","菜肴","木柴","火","锅","失败料理","饲料","玉米","磨坊","齿轮","稻草","母鸡","鸡蛋","昆虫","干草","奶牛","牛奶","蚯蚓","鸡窝","孵化器","低温","高温","小鸡","裂蛋"]
+  }[locale];
+  const tileName=key=>copy.tile[key]||translated[moreTiles.indexOf(key)]||key;
+  const artUrl=key=>{
+    const relative=(art[key]||key).replace(/^assets\//,"");
+    return assets+relative;
+  };
+  const tileArt=key=>artUrl(run.custom?.art?.[key]||key);
   const groups={cleanup:1,cleanMatch:1,shop:2,buy:2,bought:2,bed:3,seed:3,planting:4,growing:5,harvest:5,bug:6,lost:6,
     harvesting:7,bag:8,item:8,house:9,room:10,place:10,leave:11,done:11};
   const plant=["seed","soil","water","manure"],random=puzzleAPI.rng(421);
   const text=(key,vars={})=>copy[key].replace(/\{(\w+)\}/g,(_,name)=>vars[name]??"");
   let wallet=25,seedCount=0,cropCount=0,bed="empty",cleared=false,group=1,stage="cleanup",overlay="",position=false,placed=false;
-  let run=null,revision=0,leaving=false,boardCells=[],drag=null,noClick=false;
+  let run=null,revision=0,leaving=false,boardCells=[],drag=null,noClick=false,chapterWallet=null,practiceCourse;
   function add(parent,tag,cls,label){
     const el=document.createElement(tag);
     if(cls)el.className=cls;
@@ -30,7 +50,7 @@
     parent.append(el);return el;
   }
   function img(parent,key,cls){
-    const el=add(parent,"img",cls);el.src=assets+art[key];el.alt="";el.draggable=false;
+    const el=add(parent,"img",cls);el.src=artUrl(key);el.alt="";el.draggable=false;
     return el;
   }
   function button(parent,cls,label,fn,id){
@@ -48,7 +68,10 @@
   }
   function setWallet(){
     const panel=$("wallet");panel.replaceChildren();panel.setAttribute("aria-label",copy.label);
-    for(const [key,label,n] of [["coin",copy.coins,wallet],["seeds",copy.seeds,seedCount],["carrot",copy.crops,cropCount]]){
+    const held=chapterWallet??{coins:wallet,seeds:seedCount,crops:cropCount};
+    if(root.dataset.chapter==="menu")return;
+    const cropLabel=chapterWallet?({"pt-BR":"Colheitas",en:"Crops",zh:"收成"})[locale]:copy.crops;
+    for(const [key,label,n] of [["coin",copy.coins,held.coins],["seeds",copy.seeds,held.seeds],["carrot",cropLabel,held.crops]]){
       const chip=add(panel,"span","chip");img(chip,key);
       add(chip,"span",null,label+": ");add(chip,"b",null,String(n));
     }
@@ -101,7 +124,7 @@
     const panel=add(covering,"section","sheet");panel.setAttribute("aria-label",$("headline").textContent);
     if(stage==="done"){
       img(panel,"house","sheet-art");
-      action(panel,copy.finish,()=>exit("finish"),"trainingResultAction");
+      action(panel,guideWords.basicEnd,()=>practiceCourse.basicDone(),"trainingResultAction");
       return;
     }
     switch(overlay){
@@ -161,12 +184,16 @@
   function renderResult(){
     const panel=add(root,"div","result");
     img(panel,stage==="lost"?"bug":stage==="moves"?"carrot":"house","result-art");
-    let tapped=null,handled=false;
+    let handled=false;
     const retry=()=>{
       if(handled)return;
       handled=true;startPuzzle(run.name==="bug"?"harvesting":run.name);
     };
     const b=action(panel,run.mode==="harvest"?copy.retry:copy.again,retry,"trainingResultAction");
+    bindRetryTouch(b,retry);
+  }
+  function bindRetryTouch(b,retry){
+    let tapped=null;
     // Some mobile browsers suppress the first synthetic click after a board drag.
     // Accept a fresh, stationary touch on the retry button without swallowing keyboard clicks.
     b.addEventListener("pointerdown",e=>{if(e.isPrimary&&e.pointerType==="touch")tapped=[e.pointerId,e.clientX,e.clientY];});
@@ -180,34 +207,62 @@
   function startPuzzle(name){
     const mode=name==="cleanMatch"?"cleanup":name==="planting"?"plant":"harvest";
     const items=name==="cleanMatch"?["stone"]:name==="planting"?plant:name==="bug"?["bug"]:["carrot","carrot"];
-    run={name,mode,items,index:0,total:0,moves:name==="planting"?16:10,selection:null,hot:null,active:true,
+    run={name,mode,items,danger:mode==="harvest"?"bug":null,index:0,total:0,moves:name==="planting"?16:10,selection:null,hot:null,active:true,
       guided:true,focus:0,attempt:0,salt:Math.floor(random()*10000000),board:[],matched:[]};
     nextBoard();show(name);
   }
   function target(){return run.items[run.index];}
+  function hazard(){return target()===run.danger?null:run.danger;}
+  function guidePuzzle(options){
+    const items=options.targets??[options.target],mode=options.mode,kinds=puzzleAPI.modes[mode];
+    if(!kinds||!items.length||items.some(item=>!kinds.includes(item))||
+      (options.danger&&!kinds.includes(options.danger))||typeof options.onWin!=="function")throw Error("Invalid training puzzle");
+    const total=options.total??3;
+    if(!Number.isInteger(total)||total<3||total>30)throw Error("Invalid training goal");
+    run={name:"guidePuzzle",custom:options,mode,items,danger:options.danger??null,index:0,total:0,each:total,progress:0,
+      moves:Math.max(10,items.length*6),selection:null,hot:null,active:true,guided:true,focus:0,
+      salt:Math.floor(random()*10000000),board:[],matched:[]};
+    nextBoard();
+    guideStep(0,0,options.title,options.detail);
+    stage="guidePuzzle";root.dataset.stage=stage;
+    renderPuzzle();root.querySelector(".tile[tabindex='0']")?.focus({preventScroll:true});
+  }
+  function puzzleLoss(reason){
+    if(!run.custom){show(reason==="danger"?"lost":"moves");return;}
+    const options=run.custom,danger=run.danger;
+    const description=reason==="danger"?guideWords.lossDanger.replace("{name}",tileName(danger)):copy.stages.moves[1];
+    guideStep(0,0,reason==="danger"?guideWords.lossTitle:copy.stages.moves[0],description);
+    stage="guideLoss";root.dataset.stage=stage;
+    const card=guidePanel();
+    if(reason==="danger")img(card,danger,"result-art");
+    let handled=false;
+    const retry=()=>{if(handled)return;handled=true;if(options.onLose)options.onLose();else guidePuzzle(options);};
+    const b=action(card,copy.again,retry,"trainingGuideRetry");bindRetryTouch(b,retry);
+  }
   function nextBoard(){
-    const kind=target();run.board=puzzleAPI.board(run.mode,kind,++run.salt);
-    run.selection=null;run.hot=puzzleAPI.hint(run.board,kind,kind==="carrot"?"bug":null);
+    const kind=target(),danger=hazard();
+    run.board=puzzleAPI.board(run.mode,kind,++run.salt,danger);
+    run.selection=null;run.hot=puzzleAPI.hint(run.board,kind,danger);
     run.matched=[];run.focus=run.hot[0];run.guided=true;
   }
   function refreshPuzzle(){
     if(!$("trainingBoard"))return;
-    $("trainingGoalText").textContent=text("goal",{name:copy.tile[target()],n:stage==="harvesting"?run.total:0,total:stage==="harvesting"?6:3});
+    $("trainingGoalText").textContent=text("goal",{name:tileName(target()),n:run.custom?run.progress:stage==="harvesting"?run.total:0,total:run.custom?run.each:stage==="harvesting"?6:3});
     $("trainingMoves").textContent=text("moves",{n:run.moves});
-    $("trainingGoalArt").src=assets+art[target()];
+    $("trainingGoalArt").src=tileArt(target());
     const meter=$("trainingPlantGoals");
     if(meter)Array.from(meter.children).forEach((node,index)=>node.classList.toggle("met",index<run.index));
     boardCells.forEach((cell,i)=>{
       const kind=run.board[i],locked=stage==="bug"&&!run.hot?.includes(i);
-      cell.setAttribute("aria-label",copy.tile[kind]);
+      cell.setAttribute("aria-label",tileName(kind));
       cell.setAttribute("aria-pressed",String(i===run.selection));
       cell.setAttribute("aria-disabled",String(locked));
-      cell.classList.toggle("selected",i===run.selection);cell.classList.toggle("bug",kind==="bug");
+      cell.classList.toggle("selected",i===run.selection);cell.classList.toggle("bug",kind===run.danger);
       cell.classList.toggle("hint",run.guided&&!!run.hot?.includes(i));
       cell.classList.toggle("matched",run.matched.includes(i));
       cell.tabIndex=i===run.focus?0:-1;
       if(cell.firstChild.dataset.kind!==kind){
-        cell.firstChild.src=assets+art[kind];cell.firstChild.dataset.kind=kind;
+        cell.firstChild.src=tileArt(kind);cell.firstChild.dataset.kind=kind;
       }
     });
   }
@@ -218,12 +273,13 @@
     const goal=add(info,"div","puzzle-goal");
     img(goal,target()).id="trainingGoalArt";add(goal,"strong").id="trainingGoalText";
     add(info,"span","moves").id="trainingMoves";
-    if(stage==="planting"){
+    if(stage==="planting"||(run.custom&&run.items.length>1)){
       const goals=add(card,"div","plant-goals");goals.id="trainingPlantGoals";
-      for(const key of plant){const g=add(goals,"span","ingredient");img(g,key);add(g,"span",null,copy.tile[key]);}
+      for(const key of run.items){const g=add(goals,"span","ingredient");img(g,key);add(g,"span",null,tileName(key));}
     }
-    if(run.mode==="harvest"){
-      const warn=add(card,"div","warning");img(warn,"bug");add(warn,"span",null,copy.warning);
+    if(run.danger){
+      const warn=add(card,"div","warning");img(warn,run.danger);
+      add(warn,"span",null,run.danger==="bug"?copy.warning:guideWords.warning.replace("{name}",tileName(run.danger)));
     }
     const board=add(card,"div","board");board.id="trainingBoard";
     board.setAttribute("role","group");board.setAttribute("aria-label",copy.swap);
@@ -254,7 +310,7 @@
     const feedback=add(bottom,"p",null,copy.swap);feedback.id="trainingStatus";feedback.setAttribute("role","status");
     button(bottom,"hint-button",copy.hint,()=>{
       if(!run.active)return;
-      run.hot=puzzleAPI.hint(run.board,target(),target()==="carrot"?"bug":null);
+      run.hot=puzzleAPI.hint(run.board,target(),hazard());
       run.guided=true;refreshPuzzle();
     },"trainingHint");
     refreshPuzzle();
@@ -293,14 +349,29 @@
     while(result?.matched.length){
       run.board=result.next;run.matched=result.matched;refreshPuzzle();
       const types=result.matched.map(i=>run.board[i]);
-      if(run.mode==="harvest"&&types.includes("bug")){
-        await delay(reduce.matches?60:320);if(continuing())show("lost");return;
+      if(run.danger&&types.includes(run.danger)){
+        await delay(reduce.matches?60:320);if(continuing())puzzleLoss("danger");return;
       }
       earned+=types.filter(key=>key===target()).length;
       await delay(reduce.matches?40:160);if(!continuing())return;
-      const next=puzzleAPI.fall(run.board,result.matched,run.mode,random);
+      const next=puzzleAPI.fall(run.board,result.matched,run.mode,random,run.danger);
       const matched=[...puzzleAPI.scan(next).keys()];
       result=matched.length&&++rounds<10?{next,matched}:null;run.board=next;run.matched=[];
+    }
+    if(run.custom){
+      run.progress=Math.min(run.each,run.progress+earned);
+      if(run.progress>=run.each){
+        if(run.index===run.items.length-1){run.custom.onWin();return;}
+        run.index++;run.progress=0;nextBoard();status(copy.good);
+      }else{
+        const hint=puzzleAPI.hint(run.board,target(),hazard());
+        if(hint){run.hot=hint;status(earned?copy.good:copy.otherMatch);}
+        else{nextBoard();status(copy.reshuffle);}
+      }
+      if(run.moves<=0){puzzleLoss("moves");return;}
+      run.active=true;refreshPuzzle();
+      if(document.activeElement?.classList.contains("tile"))boardCells[run.focus]?.focus({preventScroll:true});
+      return;
     }
     if(earned){
       run.total+=earned;
@@ -316,13 +387,75 @@
       }
       run.index++;nextBoard();status(copy.good);
     }else{
-      const hint=puzzleAPI.hint(run.board,target(),target()==="carrot"?"bug":null);
+      const hint=puzzleAPI.hint(run.board,target(),hazard());
       if(!hint){nextBoard();status(copy.reshuffle);}
       else{run.hot=hint;status(copy.otherMatch);}
     }
     if(run.moves<=0){show("moves");return;}
     run.active=true;refreshPuzzle();
     if(document.activeElement?.classList.contains("tile"))boardCells[run.focus]?.focus({preventScroll:true});
+  }
+  function guideStep(n,total,title,detail){
+    stage="guide";overlay="";revision++;root.dataset.stage=stage;root.dataset.panel="";
+    root.replaceChildren();
+    if(n&&total)$("step").textContent=text("step",{n,total});
+    else if(root.dataset.chapter==="menu")$("step").textContent=guideWords.book;
+    $("headline").textContent=title;$("instruction").textContent=detail;
+    setWallet();
+  }
+  function guideScene(type="farm"){
+    const scene=add(root,"div",type==="room"?"room":"farm");
+    if(type==="room")img(scene,"window","room-window");
+    else{
+      img(scene,"tree","tree one");img(scene,"tree","tree two");img(scene,"pond","pond");
+    }
+    return scene;
+  }
+  function guideObject(parent,{id,asset,label,x,y,w,action:use}){
+    const b=iconButton(parent,"object guide-object",id,asset,label,use);
+    b.style.left=x+"%";b.style.top=y+"%";b.style.width=w+"%";
+    if(use)highlight(b);
+    return b;
+  }
+  function guideDock(handlers={}){
+    const dock=add(root,"nav","dock guide-dock");dock.setAttribute("aria-label",copy.farm);
+    const tabs=[
+      ["farm","trainingFarmTab","farmIcon",copy.farm],["bag","trainingBagTab","bagIcon",guideWords.bag],
+      ["shop","trainingShopTab","shopIcon",guideWords.shop],["missions","trainingMissionsTab","ui-painted/star.webp",guideWords.missions],
+      ["more","trainingMoreTab","",guideWords.more]
+    ];
+    if(handlers.settings)tabs.push(["settings","trainingSettingsTab","ui-painted/settings.webp",guideWords.settings]);
+    for(const [name,id,icon,label] of tabs){
+      const fn=handlers[name];
+      const b=icon?iconButton(dock,"dock-button",id,icon,label,fn):
+        button(dock,"dock-button","…",fn,id);
+      b.setAttribute("aria-label",label);
+      if(fn)highlight(b);
+    }
+    return dock;
+  }
+  function guidePanel(title){
+    const card=add(root,"section","guide-panel");
+    if(title)add(card,"h2",null,title);
+    return card;
+  }
+  function guideSheet(scene,title){
+    const wrap=add(scene,"div","sheet-cover");
+    const card=add(wrap,"section","sheet guide-sheet");
+    if(title)add(card,"h2",null,title);
+    return card;
+  }
+  function resetChapter(){
+    chapterWallet=null;run=null;drag=null;revision++;
+    $("step").textContent="";
+    $("step").removeAttribute("data-current");
+  }
+  function startBasic(){
+    wallet=25;seedCount=0;cropCount=0;bed="empty";cleared=false;group=1;position=false;placed=false;
+    show("cleanup","",false);
+  }
+  function later(fn,ms){
+    const view=revision;return setTimeout(()=>{if(!leaving&&revision===view)fn();},ms);
   }
   function exit(outcome){
     if(leaving)return;
@@ -335,6 +468,11 @@
   addEventListener("keydown",event=>{
     if(event.key==="Escape"){event.preventDefault();exit("skip");}
   });
-  show("cleanup","",false);
+  practiceCourse=createFarmTrainingCourse({locale,copy,root,step:guideStep,scene:guideScene,add,img,action,button,
+    object:guideObject,dock:guideDock,panel:guidePanel,sheet:guideSheet,later,play:guidePuzzle,exit,startBasic,reset:resetChapter,
+    wallet(held){chapterWallet={coins:0,seeds:0,crops:0,...held};setWallet();}
+  });
+  if(new URLSearchParams(location.search).get("start")==="basic")practiceCourse.startFull();
+  else practiceCourse.home();
   if(window.parent!==window)window.parent.postMessage({type:"littlefarm-training",outcome:"ready"},"*");
 })();

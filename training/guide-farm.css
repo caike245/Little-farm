@@ -1,0 +1,23 @@
+.farm-practice-tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem}
+.farm-practice-goods{display:flex;align-items:center;gap:.45rem;font-size:.88rem}
+.farm-practice-goods img{width:28px;height:28px}
+.farm-practice-rank{width:min(100%,220px);display:grid;gap:.3rem;text-align:left;background:#e5cf9c;padding:.45rem .6rem;border-radius:.45rem}
+.farm-practice-visit-banner{position:absolute;z-index:5;left:4%;right:4%;top:5%;padding:.35rem;text-align:center;background:#e7d5a7;color:#35331c;border-radius:.45rem;font-size:.85rem}
+.farm-practice-ripe{position:absolute;z-index:2;width:64%!important;height:70%;bottom:18%;left:18%}
+.farm-practice-editor-scene .object{height:auto!important;max-height:none}
+.farm-practice-editor-scene .object img{max-height:112px}
+.farm-practice-hold,.farm-practice-draggable{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.farm-practice-hold.is-holding{outline:4px solid #fff6a8;filter:brightness(1.18)}
+.farm-practice-draggable.is-dragging{z-index:8}
+.farm-practice-zone{position:absolute;z-index:3;width:25%;height:26%;border:2px dashed;border-radius:.55rem;touch-action:manipulation}
+.farm-practice-zone.is-blocked{left:39%;top:48%;border-color:#7f2920;background:#83272065;color:#fff5d5}
+.farm-practice-zone.is-legal{left:65%;top:61%;border-color:#28674a;background:#6caf577d}
+.farm-practice-zone.is-legal:disabled{opacity:.45}
+.farm-practice-edit-status{min-height:1.1em;margin:.4rem 0;color:#fff5d5;font-size:.82rem}
+.farm-practice-name{max-width:100%;min-height:38px;padding:.35rem .45rem;border:1px solid #8a673b;border-radius:.35rem;font:inherit}
+#trainingFarmVisitBack,#trainingFarmSave,#trainingFarmKeepName{margin:.4rem auto 0}
+.farm-practice-delivery-item{display:flex;align-items:center;gap:.35rem}
+.farm-practice-delivery-item img,#trainingFarmRankingEye svg{width:27px;height:27px}
+.farm-practice-rank{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.farm-practice-rank>strong{grid-column:1/-1}
+#trainingFarmRankingEye{display:grid;place-items:center;padding:.18rem;min-width:38px;min-height:38px}

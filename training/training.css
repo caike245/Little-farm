@@ -96,3 +96,27 @@ h1{font:850 clamp(17px,4.9vw,27px)/1.13 Georgia,serif;margin:2px 0 4px}
 /* The practice wallet is not relevant to a puzzle. Keep all six rows in view on small phones. */
 main:has(.puzzle) .wallet{display:none}
 #stage:has(.puzzle){margin-top:7px}
+.top-actions{display:flex;align-items:center;gap:5px;flex:none}
+#trainingLessons{min-height:36px;padding:5px 8px;border:1px solid #c3a66e;border-radius:8px;background:#355439;color:#fff4ce;font-size:clamp(10px,2.8vw,13px);font-weight:760}
+#trainingLessons[hidden]{display:none}
+.guide-panel{background:linear-gradient(155deg,#fff4d4,#f0d19f);padding:9px;border:2px solid #d5ad63;border-radius:12px;display:grid;gap:7px;box-shadow:0 4px #533a24;color:#442d1a}
+.guide-panel h2{margin:0;font:800 18px/1.13 Georgia,serif}
+.guide-panel p{margin:0;font-size:13px;line-height:1.3}
+.guide-panel .result-art{justify-self:center}
+.guide-object{max-height:88%;align-content:start}
+.guide-object>img:first-child{height:auto;max-height:clamp(42px,25dvh,146px)}
+.guide-object>span{max-width:145%;white-space:normal;text-align:center}
+.guide-dock{grid-template-columns:repeat(auto-fit,minmax(43px,1fr))}
+.guide-dock .dock-button{flex-direction:column;gap:1px;font-size:clamp(8px,2.4vw,12px);line-height:1.06;padding:3px 1px}
+.guide-dock .dock-button img{width:19px;height:19px}
+.guide-dock #trainingMoreTab{font-size:20px}
+.guide-sheet h2{padding:1px 0}
+.lesson-menu-scene{height:clamp(112px,21dvh,158px);min-height:0;margin:6px 0 9px}
+.lesson-menu-scene .object>img:first-child{max-height:80px}
+.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.lesson-choice{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-height:47px;padding:4px 5px;background:#fff0c7;border:1px solid #ae884e;border-radius:8px;font-size:clamp(10px,3.1vw,13px);font-weight:760;text-align:start}
+.lesson-choice img{width:25px;height:27px;flex:none}
+.lesson-choice span{flex:1;min-width:0}
+.lesson-choice small{flex-basis:100%;color:#35562e;font-size:9px;font-weight:780}
+.lesson-replay-tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.guide-sheet .lesson-replay-tabs .action{min-width:0;font-size:11px}

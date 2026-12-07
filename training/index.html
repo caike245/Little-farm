@@ -5,14 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Little Farm • Fazenda de treino</title>
-  <link rel="stylesheet" href="training.css?v=1">
+  <link rel="stylesheet" href="training.css?v=chapters-1">
+  <link rel="stylesheet" href="guide-harvest.css?v=1">
+  <link rel="stylesheet" href="guide-animals.css?v=1">
+  <link rel="stylesheet" href="guide-skills.css?v=1">
+  <link rel="stylesheet" href="guide-farm.css?v=1">
   <script src="../src/farm-match-runs.js?v=1" defer></script>
-  <script src="puzzle.js?v=1" defer></script>
+  <script src="puzzle.js?v=chapters-1" defer></script>
   <script src="copy.js?v=1" defer></script>
-  <script src="training.js?v=1" defer></script>
+  <script src="../src/farm-long-press.js?v=1" defer></script>
+  <script src="guide-shell.js?v=1" defer></script>
+  <script src="guide-harvest.js?v=1" defer></script>
+  <script src="guide-cooking.js?v=1" defer></script>
+  <script src="guide-animals.js?v=1" defer></script>
+  <script src="guide-skills.js?v=1" defer></script>
+  <script src="guide-farm.js?v=1" defer></script>
+  <script src="training.js?v=chapters-1" defer></script>
 </head>
 <body>
-  <header class="top"><strong id="brand">Little Farm <span id="trainingLabel"></span></strong><button type="button" id="skip"></button></header>
+  <header class="top"><strong id="brand">Little Farm <span id="trainingLabel"></span></strong><div class="top-actions"><button type="button" id="trainingLessons" hidden></button><button type="button" id="skip"></button></div></header>
   <main id="main">
     <section class="instruction" aria-labelledby="headline">
       <p class="step" id="step"></p><h1 id="headline"></h1><p id="instruction"></p>
