@@ -1,6 +1,6 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=livestock-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=daily21-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
-import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=realtime-2";
+import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=daily21-1";
 
 const text={
   "pt-BR":{

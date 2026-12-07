@@ -1,8 +1,9 @@
+import {DAY_MS,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
 import {exportVisit,mountVisitScene} from "./farm-visit-scene.mjs?v=livestock-1";
 const copy={
-  "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",casual:"Ranking casual, sem prêmios.",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
-  en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",casual:"Casual leaderboard, without prizes.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
-  zh:{rank:"排行榜",guest:"请登录以查看排行榜。",close:"关闭",loading:"加载中…",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"该农场尚未同步。",view:"只读",name:"农场",level:"等级",coins:"金币",combo:"最高连击",noCombo:"暂无连击记录。",casual:"休闲排行榜，不设奖励。",noRank:"暂无排名。",open:"拜访 {name} 的农场",farm:"{name} 的农场",back:"返回排行榜",camera:"拖动以探索，双指缩放。",in:"放大",out:"缩小",center:"回到房屋"}
+  "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
+  en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",casual:"Casual leaderboard, without prizes.",rollover:"Updated daily at 9 p.m. Brasília time.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
+  zh:{rank:"排行榜",guest:"请登录以查看排行榜。",close:"关闭",loading:"加载中…",error:"无法加载，请联网重试。",disabled:"访问权限尚未启用。",missing:"该农场尚未同步。",view:"只读",name:"农场",level:"等级",coins:"金币",combo:"最高连击",noCombo:"暂无连击记录。",casual:"休闲排行榜，不设奖励。",rollover:"每日巴西利亚时间 21:00 更新。",noRank:"暂无排名。",open:"拜访 {name} 的农场",farm:"{name} 的农场",back:"返回排行榜",camera:"拖动以探索，双指缩放。",in:"放大",out:"缩小",center:"回到房屋"}
 };
 const t=k=>(copy[language]||copy["pt-BR"])[k];
 const add=(parent,tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el;};
@@ -20,6 +21,7 @@ export function mountFarmVisits({access,enabled}){
   const close=add(header,"button","seed-shop-close");close.type="button";close.innerHTML=farmSprite("close");close.autofocus=true;
   const nav=add(panel,"div","shop-tabs farm-rank-tabs"),status=add(panel,"p","seed-inventory farm-visits-status");
   status.setAttribute("role","status");
+  const schedule=add(panel,"p","seed-inventory farm-visits-status");
   const body=add(panel,"div","farm-visits-body");
 
   const visit=add(dialog,"section","farm-visit-screen");visit.hidden=true;
@@ -35,11 +37,11 @@ export function mountFarmVisits({access,enabled}){
   const controls={out:btn(camera,"out"),center:btn(camera,"center"),in:btn(camera,"in")};
   for(const [key,icon] of [["out","minus"],["center","home"],["in","plus"]])controls[key].innerHTML=farmSprite(icon);
 
-  let generation=0,api=null,rankCache=new Map(),lastEye=null,destroyScene=null;
+  let generation=0,api=null,rankCache=new Map(),lastEye=null,destroyScene=null,rollTimer=0,activeField="level";
   const err=e=>t(e?.code==="permission-denied"?"disabled":"error");
   function stopScene(){destroyScene?.();destroyScene=null;}
   function reset(){
-    generation++;stopScene();api=null;rankCache.clear();lastEye=null;
+    clearTimeout(rollTimer);generation++;stopScene();api=null;rankCache.clear();lastEye=null;
     rankTab.setAttribute("aria-expanded","false");
     delete dialog.dataset.mode;
     dialog.setAttribute("aria-labelledby",h.id);
@@ -64,7 +66,7 @@ export function mountFarmVisits({access,enabled}){
   }
   function open(){
     if(dialog.open)return;
-    api=access();h.textContent=t("rank");dialog.dataset.mode="rank";
+    api=access();h.textContent=t("rank");schedule.textContent=t("rollover");dialog.dataset.mode="rank";
     crest.src=farmSpriteData.ranking;close.setAttribute("aria-label",t("close"));
     dialog.showModal();rankTab.setAttribute("aria-expanded","true");
     if(!enabled){status.textContent=t("disabled");return;}
@@ -82,6 +84,7 @@ export function mountFarmVisits({access,enabled}){
     visit.hidden=true;panel.hidden=false;dialog.dataset.mode="rank";
     dialog.setAttribute("aria-labelledby",h.id);
     (lastEye||close).focus({preventScroll:true});lastEye=null;
+    if(!rankCache.has(rankingCutoff()+":"+activeField))void rank(activeField);
   }
   async function view(row,eye,name){
     if(!dialog.open||dialog.dataset.mode!=="rank"||!api||api!==access())return;
@@ -102,6 +105,11 @@ export function mountFarmVisits({access,enabled}){
     }catch(e){if(current(g,"visit"))visitStatus.textContent=err(e);}
   }
   async function rank(field){
+    activeField=field;
+    clearTimeout(rollTimer);
+    const cutoff=rankingCutoff();
+    rollTimer=setTimeout(()=>{rankCache.clear();if(dialog.open&&dialog.dataset.mode==="rank")void rank(activeField);},
+      Math.max(1,cutoff+DAY_MS-Date.now()+1000));
     const g=++generation;body.replaceChildren();status.textContent=t("loading");
     for(const button of nav.children){
       const selected=button.dataset.field===field;
@@ -109,9 +117,9 @@ export function mountFarmVisits({access,enabled}){
     }
     panel.scrollTop=0;
     try{
-      // The existing XP index sorts by level (a monotone function). No migration or extra reads.
-      const found=rankCache.get(field)||await api.rank(field==="level"?"xp":field);if(!current(g,"rank"))return;
-      rankCache.set(field,found);status.textContent=t(found.length?"casual":field==="bestCombo"?"noCombo":"noRank");
+      const key=cutoff+":"+field;
+      const found=rankCache.get(key)||await api.rank(field==="level"?"xp":field);if(!current(g,"rank"))return;
+      rankCache.set(key,found);status.textContent=t(found.length?"casual":field==="bestCombo"?"noCombo":"noRank");
       if(!found.length)return;
       const rows=add(body,"ol","farm-rank-rows");rows.setAttribute("role","list");
       const format=new Intl.NumberFormat(language);
@@ -132,15 +140,14 @@ export function mountFarmVisits({access,enabled}){
     const bound=access();if(!enabled||!bound||denied.has(uid)||!navigator.onLine)return;
     if(inflight.has(uid)){again.add(uid);return;}
     let scene=null;try{scene=exportVisit();}catch(_){}
-    const rank={xp:capped(farmState.xp),coins:capped(farmState.coins)},name=farmPublicName(uid);
-    if(farmState.bestCombo>=2)rank.bestCombo=farmState.bestCombo;
-    const previous=published.get(uid)||{},rankHash=JSON.stringify({name,...rank});
+    if(!scene)return;
+    const name=farmPublicName(uid),previous=published.get(uid)||{};
     const map=scene!==previous.scene?scene:null;
-    const patch={name,directory:!!map||(name!==previous.name&&!!previous.scene),scene:map,rank:rankHash!==previous.rank?rank:null};
-    if(!patch.directory&&!patch.rank)return;
-    const job=bound.publish(uid,patch);
+    const directory=name!==previous.name;
+    if(!directory&&!map)return;
+    const job=bound.publish(uid,{name,directory,scene:map});
     inflight.set(uid,job);
-    try{await job;published.set(uid,{name,scene:scene||previous.scene,rank:rankHash});}
+    try{await job;published.set(uid,{name,scene});}
     catch(e){if(e?.code==="permission-denied")denied.add(uid);}
     finally{
       inflight.delete(uid);

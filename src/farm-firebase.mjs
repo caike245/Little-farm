@@ -1,4 +1,5 @@
-import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=1";
+import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=2";
+import {rankRows} from "./farm-daily-ranking.mjs?v=1";
 /* Firebase Web app config is public by design. This is not a server credential.
    Firestore access is enforced by Firebase Authentication and firestore.rules. */
 export const cloudConfigured=true;
@@ -29,7 +30,7 @@ export async function connectFarmFirebase(){
   const providers={google,facebook};
   const ref=uid=>dbSdk.doc(db,"farmSaves",uid);
   const saveData=doc=>doc.exists()?doc.data():null;
-  const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,
+  const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,rankEnabled:true,
     readLegacy:async uid=>saveData(await dbSdk.getDocFromServer(ref(uid)))});
   const visitCard=uid=>dbSdk.doc(db,"farmVisitDirectory",uid);
   const visitMap=uid=>dbSdk.doc(db,"farmVisitScenes",uid);
@@ -37,6 +38,23 @@ export async function connectFarmFirebase(){
     const uid=auth.currentUser?.uid;if(!uid)throw new Error("Sign in to visit farms");
     return uid;
   };
+  const legacyRanks=new Map();
+  async function legacyRank(field){
+    if(legacyRanks.has(field))return legacyRanks.get(field);
+    const key="littleFarm.frozenRanking.1."+field;
+    try{
+      const rows=JSON.parse(localStorage.getItem(key));
+      if(Array.isArray(rows))return rows;
+    }catch(_){}
+    const job=(async()=>{
+      const query=dbSdk.query(dbSdk.collection(db,"farmCasualRanks"),dbSdk.orderBy(field,"desc"),dbSdk.limit(50));
+      const rows=(await dbSdk.getDocsFromServer(query)).docs.map(doc=>({id:doc.id,name:doc.data().name,score:doc.data()[field]}));
+      try{localStorage.setItem(key,JSON.stringify(rows));}catch(_){}
+      return rows;
+    })();
+    legacyRanks.set(field,job);
+    try{return await job;}catch(error){legacyRanks.delete(field);throw error;}
+  }
   return {
     user:()=>auth.currentUser,
     visits:Object.freeze({
@@ -47,18 +65,23 @@ export async function connectFarmFirebase(){
       },
       async read(uid){currentUid();return saveData(await dbSdk.getDocFromServer(visitMap(uid)))?.scene||null;},
       async rank(field){
-        currentUid();
+        const uid=currentUid();
         if(field!=="xp"&&field!=="coins"&&field!=="bestCombo")throw new Error("Unknown ranking");
-        const query=dbSdk.query(dbSdk.collection(db,"farmCasualRanks"),dbSdk.orderBy(field,"desc"),dbSdk.limit(50));
-        return (await dbSdk.getDocsFromServer(query)).docs.map(doc=>({id:doc.id,name:doc.data().name,score:doc.data()[field]}));
-      },
-      async publish(uid,{name,directory,scene,rank}){
+        const [{wire,cutoff},legacy]=await Promise.all([saves.rank(uid),legacyRank(field)]);
         if(uid!==currentUid())throw new Error("Account changed");
-        const batch=dbSdk.writeBatch(db),updatedAt=dbSdk.serverTimestamp();
-        if(directory)batch.set(visitCard(uid),{name,updatedAt});
-        if(scene)batch.set(visitMap(uid),{scene});
-        if(rank)batch.set(dbSdk.doc(db,"farmCasualRanks",uid),{name,...rank,updatedAt});
-        await batch.commit();
+        return rankRows(wire,legacy,field,cutoff);
+      },
+      async publish(uid,{name,directory,scene}){
+        if(uid!==currentUid())throw new Error("Account changed");
+        if(!directory&&!scene)return;
+        // A reload or a second device must not rewrite identical public records.
+        await dbSdk.runTransaction(db,async tx=>{
+          const card=visitCard(uid),map=visitMap(uid);
+          const [savedCard,savedMap]=await Promise.all([directory?tx.get(card):null,scene?tx.get(map):null]);
+          if(uid!==currentUid())throw new Error("Account changed");
+          if(directory&&saveData(savedCard)?.name!==name)tx.set(card,{name,updatedAt:dbSdk.serverTimestamp()});
+          if(scene&&saveData(savedMap)?.scene!==scene)tx.set(map,{scene});
+        });
       }
     }),
     watch:(next,error)=>authSdk.onAuthStateChanged(auth,next,error),

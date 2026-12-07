@@ -42,7 +42,8 @@ try{
  await assertSucceeds(setDoc(scene(own),map));
  await assertFails(getDoc(scene(other)));
  await assertSucceeds(setDoc(visit(own),card));
- await assertSucceeds(setDoc(ranking(own),score));
+ await assertFails(setDoc(ranking(own),score));
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(ranking(ctx.firestore()),score));
  await assertSucceeds(getDoc(scene(other)));
  await assertSucceeds(getDocs(query(collection(other,'farmVisitDirectory'),limit(12))));
  await assertSucceeds(getDocs(query(collection(other,'farmCasualRanks'),limit(50))));
@@ -59,9 +60,12 @@ try{
  // Rank new records numerically, exclude older accounts without a record and preserve owner-only writes.
  const combos=query(collection(other,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50));
  a.equal((await assertSucceeds(getDocs(combos))).size,0);
- await assertSucceeds(setDoc(ranking(own),{...score,bestCombo:31}));
- await assertSucceeds(setDoc(ranking(other,'bob'),{...score,bestCombo:9}));
- await assertSucceeds(setDoc(ranking(otherFacebook,'carol'),score));
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const admin=ctx.firestore();
+  await setDoc(ranking(admin),{...score,bestCombo:31});
+  await setDoc(ranking(admin,'bob'),{...score,bestCombo:9});
+  await setDoc(ranking(admin,'carol'),score);
+ });
  a.deepEqual((await assertSucceeds(getDocs(combos))).docs.map(d=>[d.id,d.data().bestCombo]),[['alice',31],['bob',9]]);
  for(const bestCombo of [0,1,-2,2.5,'32',9007199254740992]){
   await assertFails(setDoc(ranking(own),{...score,bestCombo}));

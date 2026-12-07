@@ -15,6 +15,8 @@ const FarmMissionState=(()=>{
   ];
   const count=value=>Math.max(0,Math.min(MAX,Math.floor(Number(value)||0)));
   const ids=(raw,allowed)=>Array.isArray(raw)?[...new Set(raw.filter(id=>allowed.includes(id)))]:[];
+  // UTC midnight is 21h in Brasília. Keep the same keys so existing mission
+  // progress and already-claimed rewards survive the rollout.
   const dayNumber=now=>Math.floor(now/DAY_MS);
   const dayText=day=>new Date(day*DAY_MS).toISOString().slice(0,10);
   const isCrop=id=>typeof id==="string"&&Object.hasOwn(CROP_BY_ID,id);

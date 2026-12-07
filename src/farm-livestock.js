@@ -253,7 +253,12 @@ function syncLivestockMap(now=Date.now()){
         cow.style.setProperty("--cow-rest-y",(i%2?106:99)+"%");
         farmCookNode(cow,"span","farm-cow-shadow");
         const body=farmCookNode(cow,"span","farm-cow-body");
-        farmCookArt(body,livestockArt("cow")).draggable=false;
+        const art=livestockArt("cow");
+        for(const limb of ["rear-far","front-far","rear-near","front-near"]){
+          farmCookArt(body,art,"farm-cow-leg farm-cow-leg--"+limb).draggable=false;
+        }
+        farmCookArt(body,art,"farm-cow-torso").draggable=false;
+        farmCookArt(body,art,"farm-cow-still").draggable=false;
       }
     }
     let badge=building.querySelector(".farm-poultry-ready");

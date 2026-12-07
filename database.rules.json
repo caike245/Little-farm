@@ -5,21 +5,76 @@
         ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com')",
         ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && newData.exists() && (!data.exists() || newData.child('revision').val() === data.child('revision').val() + 1)",
         ".validate": "newData.hasChildren(['version', 'revision', 'progress', 'updatedAt'])",
-        "version": { ".validate": "newData.isNumber() && newData.val() === 1" },
-        "revision": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
-        "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > 0" },
+        "version": {
+          ".validate": "newData.isNumber() && newData.val() === 1"
+        },
+        "revision": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > 0"
+        },
         "progress": {
           ".validate": "newData.hasChildren(['schemaVersion'])",
-          "schemaVersion": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0" },
-          "coins": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
-          "xp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
-          "$field": { ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))" }
+          "schemaVersion": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0"
+          },
+          "coins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+          },
+          "$field": {
+            ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))"
+          }
         },
         "world": {
           ".validate": "newData.hasChildren(['tiles', 'objects'])",
-          "$field": { ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))" }
+          "$field": {
+            ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))"
+          }
         },
-        "$other": { ".validate": false }
+        "$other": {
+          ".validate": false
+        },
+        "rankStage": {
+          ".validate": "newData.isString() && newData.val().length <= 400"
+        }
+      }
+    },
+    "dailyRankSlots": {
+      ".indexOn": [
+        "visibleAt"
+      ],
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && query.orderByChild === 'visibleAt' && query.endAt === now - (now % 86400000)",
+      "$id": {
+        ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && newData.exists() && newData.child('uid').val() === auth.uid && $id === auth.uid + '_' + newData.child('slot').val() && (!data.exists() || data.child('uid').val() === auth.uid) && (!data.exists() || data.child('visibleAt').val() > now || (root.child('dailyRankSlots').child(auth.uid + '_' + (1 - newData.child('slot').val())).child('visibleAt').val() <= now && root.child('dailyRankSlots').child(auth.uid + '_' + (1 - newData.child('slot').val())).child('visibleAt').val() > data.child('visibleAt').val()))",
+        ".validate": "newData.hasChildren(['uid','slot','visibleAt','name','xp','coins','bestCombo'])",
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "slot": {
+          ".validate": "newData.val() === 0 || newData.val() === 1"
+        },
+        "visibleAt": {
+          ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 86400000 && newData.val() % 86400000 === 0"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+        },
+        "xp": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+        },
+        "coins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+        },
+        "bestCombo": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

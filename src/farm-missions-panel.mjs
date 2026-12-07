@@ -3,7 +3,7 @@ import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs
 const text = {
   "pt-BR": {
     missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
-    sections:"Seções das missões",refresh:"Novas missões em {time}",dailyInfo:"Complete as metas e resgate suas recompensas.",
+    sections:"Seções das missões",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
     claim:"Resgatar",deliverAction:"Entregar {n}",claimed:"Resgatada",waiting:"Em andamento",working:"Resgatando…",
@@ -20,7 +20,7 @@ const text = {
   },
   en: {
     missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
-    sections:"Mission sections",refresh:"New missions at {time}",dailyInfo:"Complete goals and claim your rewards.",
+    sections:"Mission sections",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
     claim:"Claim",deliverAction:"Deliver {n}",claimed:"Claimed",waiting:"In progress",working:"Claiming…",
@@ -37,7 +37,7 @@ const text = {
   },
   zh: {
     missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
-    sections:"任务分类",refresh:"新任务刷新时间：{time}",dailyInfo:"完成目标即可领取奖励。",
+    sections:"任务分类",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
     claim:"领取",deliverAction:"交付 {n} 件",claimed:"已领取",waiting:"进行中",working:"正在领取…",
@@ -271,7 +271,7 @@ export function mountFarmMissions(){
     if(daily&&Number.isFinite(daily.nextReset)){
       const remaining=daily.nextReset-Date.now();
       if(remaining>0){
-        const formatted=new Intl.DateTimeFormat(lang(),{hour:"numeric",minute:"2-digit"}).format(new Date(daily.nextReset));
+        const formatted=new Intl.DateTimeFormat(lang(),{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(daily.nextReset));
         add(info,"strong",null,t("refresh",{time:formatted}));
         // Refresh once at the rollover without polling the database.
         timer=setTimeout(()=>{if(dialog.open&&selected==="daily")draw();},Math.min(2147483000,remaining+70));

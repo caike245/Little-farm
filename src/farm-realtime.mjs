@@ -1,3 +1,4 @@
+import {rankCandidate,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
 /* Compact per-account save. The server enforces identity and the revision
    transition on every PATCH. Encoded fields preserve nulls, arrays and keys. */
 const record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
@@ -46,16 +47,17 @@ export function farmSavePatch(previous,next,revision){
   return patch;
 }
 function denied(error){return error?.code==="rtdb/401"||error?.code==="rtdb/403";}
-export function createRealtimeFarmStore({url,user,readLegacy,fetcher=fetch}){
+export function createRealtimeFarmStore({url,user,readLegacy,rankEnabled=false,fetcher=fetch,clock=Date.now}){
   // Never use another account's credentials. There are no realtime listeners
   // or background writes on this transport and unsuccessful loads don't fall back.
-  let baseline;
-  async function request(uid,method,body){
+  let baseline,rankCache;
+  async function request(uid,method,body,path="/farmSavesV1/"+encodeURIComponent(uid)+".json",params={}){
     const account=user();
     if(!account||account.uid!==uid)throw new Error("Account changed");
     const token=await account.getIdToken();
     if(user()!==account)throw new Error("Account changed");
-    const target=new URL("/farmSavesV1/"+encodeURIComponent(uid)+".json",url);
+    const target=new URL(path,url);
+    for(const [key,value] of Object.entries(params))target.searchParams.set(key,value);
     target.searchParams.set("auth",token);
     if(method==="PATCH")target.searchParams.set("print","silent");
     const response=await fetcher(target,{method,cache:"no-store",referrerPolicy:"no-referrer",
@@ -93,21 +95,50 @@ export function createRealtimeFarmStore({url,user,readLegacy,fetcher=fetch}){
     const next=packFarmSnapshot(snapshot),revision=expected+1;
     const patch=wire?farmSavePatch(wire,next,revision):{version:1,revision,...next,updatedAt:stamp};
     if(wire&&Object.keys(patch).length===2)return {revision:expected};
-    try{await request(uid,"PATCH",patch);}
+    const decodeStage=()=>{try{
+      const stage=JSON.parse(wire?.rankStage);
+      return (stage?.slot===0||stage?.slot===1)&&Number.isSafeInteger(stage.visibleAt)&&typeof stage.signature==="string"?stage:null;
+    }catch(_){return null;}};
+    const previous=decodeStage();
+    // Same atomic request as gameplay, with no extra write for unchanged scores.
+    let candidate=rankEnabled?rankCandidate(uid,JSON.parse(snapshot).progress,previous,clock()):null;
+    const save=()=>{
+      if(!candidate)return request(uid,"PATCH",patch);
+      const relative=Object.fromEntries(Object.entries({...patch,rankStage:JSON.stringify(candidate.stage)})
+        .map(([key,field])=>["farmSavesV1/"+uid+"/"+key,field]));
+      relative["dailyRankSlots/"+uid+"_"+candidate.stage.slot]=candidate.row;
+      return request(uid,"PATCH",relative,"/.json");
+    };
+    try{await save();}
     catch(error){
-      if(denied(error)){
-        const remote=await load(uid);
-        if((remote?.revision||0)!==expected){
-          // A retry after an acknowledged-on-server but lost response is safe.
-          if(remote&&Object.keys(farmSavePatch(baseline.wire,next,revision)).length===2)
-            return {revision:remote.revision};
-          return {conflict:remote};
-        }
+      if(!denied(error))throw error;
+      const remote=await load(uid);
+      if((remote?.revision||0)!==expected){
+        if(remote&&Object.keys(farmSavePatch(baseline.wire,next,revision)).length===2)return {revision:remote.revision};
+        return {conflict:remote};
       }
-      throw error;
+      // Never block a private save because of a ranking rule or a clock
+      // discrepancy precisely at the cutoff. The next action can try again.
+      if(!candidate)throw error;
+      candidate=null;
+      try{await save();}catch(second){
+        if(!denied(second))throw second;
+        const latest=await load(uid);
+        if((latest?.revision||0)!==expected)return {conflict:latest};
+        throw second;
+      }
     }
-    baseline={uid,wire:{version:1,revision,...next},value:{version:1,revision,snapshot}};
+    baseline={uid,wire:{version:1,revision,...next,...(candidate||previous?{rankStage:JSON.stringify(candidate?.stage??previous)}:{})},
+      value:{version:1,revision,snapshot}};
     return {revision};
   }
-  return Object.freeze({read,write,clear:()=>{baseline=undefined;}});
+  async function rank(uid){
+    const cutoff=rankingCutoff(clock());
+    if(rankCache?.uid===uid&&rankCache.cutoff===cutoff)return rankCache.job;
+    const job=request(uid,"GET",undefined,"/dailyRankSlots.json",{orderBy:'"visibleAt"',endAt:String(cutoff)})
+      .then(wire=>({wire,cutoff}));
+    const pending={uid,cutoff,job};rankCache=pending;
+    try{return await job;}catch(error){if(rankCache===pending)rankCache=undefined;throw error;}
+  }
+  return Object.freeze({read,write,rank,clear:()=>{baseline=undefined;rankCache=undefined;}});
 }

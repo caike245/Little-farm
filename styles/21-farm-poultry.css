@@ -73,9 +73,33 @@ dialog.farm-poultry-dialog{
   transform-origin:50% 88%;
   animation:cow-facing var(--cow-lap) steps(1,end) var(--cow-delay) infinite
 }
-.farm-cow-body img{
-  display:block;width:100%;height:auto;transform-origin:50% 90%;
-  animation:cow-gait .92s linear var(--cow-step-delay) infinite
+.farm-cow-body{aspect-ratio:1}
+.farm-cow-body img{position:absolute;inset:0;display:block;width:100%;height:auto}
+.farm-cow-body .farm-cow-still{display:none}
+.farm-cow-torso{
+  /* Keep the original painted body, udder and tail; each hoof is animated separately. */
+  clip-path:polygon(0 0,100% 0,100% 62%,77% 62%,73% 63%,64% 62%,61% 64%,52% 64%,51% 63%,41% 64%,39% 72%,24% 71%,23% 65%,12% 65%,11% 72%,0 73%);
+  animation:cow-torso-settle .96s linear var(--cow-step-delay) infinite
+}
+.farm-cow-leg{
+  transform-origin:var(--cow-joint);
+  animation:cow-hoof-step .96s linear calc(var(--cow-step-delay) + var(--cow-foot-phase)) infinite
+}
+.farm-cow-leg--rear-far{
+  --cow-joint:31% 65%;--cow-foot-phase:-.48s;
+  clip-path:polygon(26% 65%,37% 65%,40% 85%,24% 85%,25% 74%)
+}
+.farm-cow-leg--front-far{
+  --cow-joint:68% 59%;--cow-foot-phase:-.24s;
+  clip-path:polygon(65% 58%,75% 58%,75% 86%,63% 87%,63% 67%)
+}
+.farm-cow-leg--rear-near{
+  --cow-joint:20% 61%;--cow-foot-phase:0s;
+  clip-path:polygon(13% 58%,25% 58%,25% 65%,23% 73%,24% 90%,11% 90%,11% 71%)
+}
+.farm-cow-leg--front-near{
+  --cow-joint:57% 60%;--cow-foot-phase:-.72s;
+  clip-path:polygon(52% 57%,64% 57%,64% 63%,62% 73%,64% 92%,50% 92%,51% 73%)
 }
 #farmScreen.is-night .farm-cow-body img{filter:brightness(.74) saturate(.86)}
 @keyframes cow-orbit{
@@ -89,12 +113,21 @@ dialog.farm-poultry-dialog{
 }
 @keyframes cow-depth{0%,71.9%,100%{z-index:2} 22%{z-index:0}}
 @keyframes cow-facing{0%,71.9%,100%{transform:scaleX(-1)} 20.2%{transform:scaleX(1)}}
-@keyframes cow-gait{
-  0%,50%,100%{transform:translateY(0) rotate(0)}
-  25%{transform:translateY(-2.7%) rotate(-2deg)}
-  75%{transform:translateY(-1.9%) rotate(1.7deg)}
+@keyframes cow-hoof-step{
+  /* Stance: move the hoof back along the ground. Swing: lift, pass and plant it. */
+  0%,100%{transform:rotate(-10deg)}
+  29%{transform:rotate(0deg)}
+  60%{transform:rotate(10deg)}
+  75%{transform:rotate(5deg) scaleY(.89)}
+  86%{transform:rotate(-6deg) scaleY(.90)}
+}
+@keyframes cow-torso-settle{
+  0%,50%,100%{transform:translateY(0)}
+  25%,75%{transform:translateY(-1.25%)}
 }
 @media(prefers-reduced-motion:reduce){
   .farm-cow-walk{animation:none;translate:var(--cow-rest-x) var(--cow-rest-y)}
   .farm-cow-body,.farm-cow-body img{animation:none}
+  .farm-cow-leg,.farm-cow-torso{display:none!important}
+  .farm-cow-body .farm-cow-still{display:block}
 }
