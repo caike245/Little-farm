@@ -43,7 +43,9 @@ const FARM_MIXED_DISHES = [
 function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0){
   const level=Math.max(FARM_COOKING_START,...Object.keys(ingredients).map(crop=>CROP_BY_ID[crop].unlockLevel))+levelOffset;
   const prepSeconds=25+level+8*Object.values(ingredients).reduce((total,count)=>total+count,0)+(kind==="mixed"?14:0);
-  return Object.freeze({id,level,prepSeconds,kind,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
+  // Double the raw ingredients plus a small fixed premium for firewood and prep.
+  const salePrice=3+2*Object.entries(ingredients).reduce((total,[crop,amount])=>total+CROP_BY_ID[crop].salePrice*amount,0);
+  return Object.freeze({id,level,prepSeconds,salePrice,kind,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
 }
 const FARM_RECIPES=Object.freeze([
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>

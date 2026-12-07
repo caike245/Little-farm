@@ -19,6 +19,7 @@ const state=vm.createContext({
   farmState:snapshot(),CROP_CATALOG:catalog,CROP_BY_ID:Object.fromEntries(catalog.map(c=>[c.id,c])),
   seedResalePrice:()=>2,selectedInventoryUnits:new Map(),
   FARM_STACK_SIZE:10,inventoryStackCount:n=>Math.ceil(n/10),inventoryStock:()=>state.farmState.wood,
+  FARM_RECIPE_MAP:new Map([["carrot-soup",{salePrice:11}]]),
   FARM_COOKING_ASSETS:{wood:"wood.webp"},farmCookingText:key=>key,
   FARM_HOUSE_MAX:10,INVENTORY_PAGE_SIZE:20,inventoryCapacity:(level=2)=>10*2**level,
   farmCookingInventoryItems:()=>[{id:"carrot-soup",name:"Sopa de cenoura",amount:3}],
@@ -82,7 +83,15 @@ state.selectedInventoryUnits.get("produce:carrot:10").count=9;
 state.farmState.harvestInventory.carrot=18;
 assert.equal(vm.runInContext("inventorySalePlan()",state),null);
 state.selectedInventoryUnits.clear();
-assert.equal(vm.runInContext('inventorySalePrice({kind:"dish"})',state),0);
+assert.equal(vm.runInContext('inventorySalePrice({kind:"wood"})',state),0);
+assert.equal(vm.runInContext('inventorySalePrice({kind:"dish",item:{id:"carrot-soup"}})',state),11);
+state.selectedInventoryUnits.set("dish:carrot-soup:0",{kind:"dish",item:{id:"carrot-soup"},offset:0,count:2,price:11});
+assert.equal(vm.runInContext("inventorySalePlan().coins",state),22);
+state.canSave=false;vm.runInContext("commitInventorySale(inventorySalePlan())",state);
+assert.equal(state.farmState.cookedInventory["carrot-soup"],3);
+state.canSave=true;vm.runInContext("commitInventorySale(inventorySalePlan())",state);
+assert.equal(state.farmState.cookedInventory["carrot-soup"],1);
+assert.equal(state.farmState.coins,219);state.selectedInventoryUnits.clear();
 state.farmState.harvestInventory.carrot=1;
 state.farmState.coins=Number.MAX_SAFE_INTEGER;
 assert.equal(preview(),null);
