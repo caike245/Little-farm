@@ -18,7 +18,11 @@ const ctx=vm.createContext({
   inventorySpaceFor:(kind,id)=>{assert.equal(kind,"dish");assert.equal(id,recipe.id);return space;},
   persistFarmState(){writes++;return saving;},
   updateFarmScreen(){refreshes++;},structuredClone,Event,
-  window:{dispatchEvent(event){assert.equal(event.type,"littlefarm-missions-change");events++;}},
+  HOUSE_INTERIOR_LAYOUT_VERSION:2,houseMigrateStovePosition:x=>x,
+  gameMode:"cook",finished:true,resultWon:true,quitRun:false,missionComplete:()=>true,
+  document:{querySelector:()=>null},puzzleScreen:{classList:{contains:()=>false}},
+  pendingCook:{source:"stove",state,uid:"test",recipeId:recipe.id},
+  window:{LittleFarmProfileUid:"test",LittleFarmCanPlay:()=>playing,dispatchEvent(event){assert.equal(event.type,"littlefarm-missions-change");events++;}},
   FarmMissionState:{record(kind,amount,id){
     assert.equal(kind,"cook");assert.equal(id,recipe.id);state.missions.cooked+=amount;
   }}
@@ -28,13 +32,13 @@ const run=code=>vm.runInContext(code,ctx);
 run(source);
 function plain(value){return JSON.parse(JSON.stringify(value));}
 state.stove=run("normalizeFarmStove(null,0,1000)");
-assert.deepEqual(plain(state.stove),{purchased:false,position:null,job:null});
+assert.deepEqual(plain(state.stove),{purchased:false,position:null,job:null,layoutVersion:2});
 assert.deepEqual(plain(run('normalizeFarmStove({purchased:false,position:2,job:{recipeId:"carrot-stew",readyAt:800}},0,1000)')),
-  {purchased:false,position:null,job:null});
+  {purchased:false,position:null,job:null,layoutVersion:2});
 assert.deepEqual(plain(run('normalizeFarmStove({purchased:true,position:4,job:{recipeId:"carrot-stew",readyAt:9999999}},0,1000)')),
-  {purchased:true,position:null,job:{recipeId:"carrot-stew",readyAt:31000}});
+  {purchased:true,position:null,job:{recipeId:"carrot-stew",readyAt:31000},layoutVersion:2});
 assert.deepEqual(plain(run('normalizeFarmStove({purchased:true,position:4,job:{recipeId:"unknown",readyAt:800}},3,1000)')),
-  {purchased:true,position:4,job:null});
+  {purchased:true,position:4,job:null,layoutVersion:2});
 assert.equal(run("HOUSE_STOVE_BATCH"),4);
 assert.equal(run("HOUSE_STOVE_PRICE"),750);
 
@@ -54,21 +58,24 @@ attempted("stovePurchase()","owned");
 attempted("stovePlace(4)","space");
 attempted("stovePlace(2.5)","space");
 saving=false;attempted("stovePlace(2)","save");saving=true;
-attempted('stoveStartBatch("carrot-stew",1000)',"unavailable");
+attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"unavailable");
 assert.equal(run("stovePlace(2)"),"ok");
 const afterPlacementWrites=writes;
+run('resultWon=false');attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"unavailable");run('resultWon=true');
+run('window.LittleFarmProfileUid="other"');attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"unavailable");run('window.LittleFarmProfileUid="test"');
+run('pendingCook.result="bad"');attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"unavailable");run('delete pendingCook.result');
 assert.equal(run("stovePlace(2)"),"ok");
 assert.equal(writes,afterPlacementWrites,"same tile is a no-op");
 
-state.xp=9;attempted('stoveStartBatch("carrot-stew",1000)',"level");state.xp=10;
-state.harvestInventory.potato=3;attempted('stoveStartBatch("carrot-stew",1000)',"ingredients");state.harvestInventory.potato=4;
-state.wood=3;attempted('stoveStartBatch("carrot-stew",1000)',"wood");state.wood=4;
-saving=false;attempted('stoveStartBatch("carrot-stew",1000)',"save");saving=true;
-assert.equal(run('stoveStartBatch("carrot-stew",1000)'),"ok");
+state.xp=9;attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"level");state.xp=10;
+state.harvestInventory.potato=3;attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"ingredients");state.harvestInventory.potato=4;
+state.wood=3;attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"wood");state.wood=4;
+saving=false;attempted('commitFarmStovePuzzleWin("carrot-stew",1000)',"save");saving=true;
+assert.equal(run('commitFarmStovePuzzleWin("carrot-stew",1000)'),"ok");
 assert.deepEqual(plain(state.stove.job),{recipeId:recipe.id,readyAt:31000});
 assert.deepEqual(plain(state.harvestInventory),{carrot:0,potato:0});
 assert.equal(state.wood,0);
-attempted('stoveStartBatch("carrot-stew",1001)',"busy");
+attempted('commitFarmStovePuzzleWin("carrot-stew",1001)',"busy");
 attempted("stoveCollect(30999)","wait");
 
 // Restoring a save must neither finish the job early nor charge for it again.

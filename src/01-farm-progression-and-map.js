@@ -125,7 +125,7 @@ function renderMissionDetails(){
         missions:FarmMissionState.normalize(saved.missions,saved),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
-        houseLevel,stove:normalizeFarmStove(saved.stove,houseLevel),
+        houseLevel,stove:normalizeFarmStove(saved.stove,houseLevel),interior:normalizeHouseInterior(saved.interior,houseLevel),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
         xp,bestCombo:normalizeBestCombo(saved.bestCombo),level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),

@@ -21,9 +21,9 @@ Canteiros vazios usam sprite de canteiro, cenoura e maçã usam artes completas 
 - Curral, leite e chiqueiro continuam planejados.
 
 ## Interior da casa
-- Toque na casa para abrir o cartão de reforma ou entrar. O piso tem 30 espaços: 10 firmes no início, mais 2 por reforma. Áreas quebradas não aceitam construções.
+- Toque na casa para abrir o cartão de reforma ou entrar. O interior tem câmera própria com arraste e zoom, e piso de madeira contínuo. São 80 espaços, dos quais 60 firmes no início, mais 2 por reforma. Áreas quebradas não aceitam construções. A grade aparece somente na edição.
 - O fogão de quatro bocas custa 750 moedas na aba Construções. Pode ser posicionado e movido no interior, em quatro espaços firmes formando uma área 2 × 2.
-- Cada fornada usa os ingredientes de quatro porções da mesma receita e quatro madeiras. O timer e o posicionamento ficam no save; a coleta inteira exige espaço para os quatro pratos. A fogueira externa continua funcionando normalmente.
+- A fornada começa após vencer o mesmo Match 3 da fogueira, sem reunir três peças de gororoba roxa. Cada fornada usa os ingredientes de quatro porções da mesma receita e quatro madeiras. O timer e o posicionamento ficam no save; a coleta inteira exige espaço para os quatro pratos. A fogueira externa continua funcionando normalmente.
 
 ## Arte
 O cenário usa `assets/farm-yard-v2.webp` e `assets/farm-sites-atlas.webp`. As imagens de canteiro estão em `assets/crops/`; todas as artes raster mantêm seus arquivos-fonte para edição. Construções e animais entram somente depois de seus desbloqueios.

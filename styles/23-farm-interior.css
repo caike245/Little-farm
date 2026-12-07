@@ -3,96 +3,117 @@
 body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility:hidden;pointer-events:none}
 .farm-interior-room[hidden]{display:none}
 .farm-interior-room{
-  position:fixed;inset:0;z-index:1400;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
-  gap:clamp(.35rem,2dvh,1.1rem);overflow:auto;overscroll-behavior:contain;
-  padding:calc(.55rem + env(safe-area-inset-top,0px)) clamp(.55rem,3vw,2rem) calc(.65rem + env(safe-area-inset-bottom,0px));
-  color:#f5e5c0;background:radial-gradient(ellipse at 54% 25%,#764c31,#2f221a 72%,#221810);
+  position:fixed;inset:0;z-index:1400;display:flex;flex-direction:column;overflow:hidden;
+  color:#f5e5c0;background:#281b14;--room-framing:#e6b779;--room-accent:#f6dfa9
 }
-.farm-interior-room .interior-header,.farm-interior-room .interior-footer{width:min(100%,45rem);display:flex;align-items:center;gap:.35rem .8rem;flex-wrap:wrap;justify-content:space-between}
-.interior-header h1{margin:0;font:900 clamp(1.25rem,5vw,1.95rem)/1.05 Georgia,serif;color:#ffeec9}
-.interior-header p,.interior-footer p{margin:.3rem 0;font-size:clamp(.73rem,3.4vw,.92rem);color:#e5cba0}
-.interior-header .farm-cooking-action,.interior-footer .farm-cooking-action{min-height:44px}
-.interior-footer .interior-message{flex:1 1 9rem;margin:0}
+.interior-header,.interior-footer{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .7rem;
+  background:linear-gradient(130deg,#312118,#493122);box-shadow:0 4px 14px #1b0e0aaa;
+  padding:.45rem clamp(.55rem,3vw,1.4rem)
+}
+.interior-header{padding-top:calc(.45rem + env(safe-area-inset-top,0px))}
+.interior-footer{padding-bottom:calc(.52rem + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px #1b0e0a99}
+.interior-title{flex:1;min-width:9rem}
+.interior-title h1{margin:0;font:900 clamp(1.15rem,5vw,1.85rem)/1.02 Georgia,serif;color:#fff0ce}
+.interior-header p,.interior-footer p{margin:.2rem 0;color:#ecd1a6;font-size:clamp(.68rem,2.9vw,.9rem)}
+.interior-footer .interior-message{flex:1 1 8rem}
 .interior-message:empty{display:none}
-.interior-footer strong{font-size:.86rem}
+.interior-footer strong{font-size:.79rem}
+.interior-edit-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .45rem;margin-inline-start:auto}
+.interior-edit-tools .farm-cooking-action,.interior-header .farm-cooking-action{min-height:38px;font-size:clamp(.68rem,3vw,.85rem)}
+.interior-floor-label{font:700 .72rem system-ui,sans-serif}
+.interior-floor-label select{max-width:min(10rem,44vw);min-height:35px;margin-inline-start:.2em;border:1px solid #bb9158;border-radius:6px;background:#523927;color:#fff1d6}
+.interior-viewport{
+  isolation:isolate;position:relative;flex:1;min-height:60px;overflow:hidden;touch-action:none;overscroll-behavior:none;
+  user-select:none;-webkit-user-select:none;cursor:grab;background:radial-gradient(ellipse at 50% 45%,#614431,#251b16 88%)
+}
+.interior-viewport:active{cursor:grabbing}
+.interior-viewport img{-webkit-user-drag:none;user-drag:none}
+.interior-zoom{position:absolute;z-index:2;right:clamp(.4rem,1.6vw,.8rem);top:calc(4.2rem + env(safe-area-inset-top,0px));
+  display:grid;gap:.26rem;box-shadow:0 .24rem .55rem #150a06a8;border-radius:.65rem}
+.interior-zoom .farm-cooking-action{width:2.15rem;min-height:2.1rem;padding:.05rem;font-size:1.2rem}
 .interior-scene{
-  width:min(100%,46rem,calc(86dvh - 6rem));display:grid;grid-template-rows:minmax(62px,1fr) auto;flex:none;
-  padding:.34rem;border-radius:10px;border:2px solid #dfab6e;background:#493228;
-  box-shadow:0 6px 0 #352314,0 16px 34px #160f0aaa;isolation:isolate;
-  --floor-base:hsl(calc(27 + var(--repair-stage)*1.6) 40% calc(31% + var(--repair-stage)*2.9%));
-  --wall-high:hsl(calc(31 + var(--repair-stage)*1.8) 43% calc(39% + var(--repair-stage)*3.7%));
+  position:absolute;left:0;top:0;width:clamp(700px,112vw,1180px);transform-origin:0 0;will-change:transform;
+  border:8px solid #6d4934;border-top-color:#936641;border-bottom-color:#4e3529;border-radius:11px;
+  box-shadow:0 5px 0 #392619,0 22px 90px #110a08bf;--wall-high:hsl(calc(31 + var(--repair-stage)*1.8) 43% calc(39% + var(--repair-stage)*3.7%));
   --wall-low:hsl(calc(23 + var(--repair-stage)*1.8) 42% calc(26% + var(--repair-stage)*3.5%));
 }
 .interior-wall{
-  position:relative;height:clamp(64px,24dvh,175px);background:
-    radial-gradient(ellipse at 31% 26%,#ffeeae57,transparent 50%),
-    repeating-linear-gradient(90deg,#24120936 0 2px,#fff0c417 2px 3px,transparent 3px 17%),
+  position:relative;height:clamp(130px,25vw,220px);background:
+    radial-gradient(ellipse at 45% 26%,#ffeeae51,transparent 54%),
+    repeating-linear-gradient(90deg,#24120934 0 3px,#fff0c417 3px 5px,transparent 5px 12.5%),
     linear-gradient(var(--wall-high),var(--wall-low));
-  border:3px solid #613d28;border-bottom:9px double #664328;border-radius:5px 5px 0 0;box-shadow:inset 0 3px 7px #4528199c
+  border:3px solid #613d28;border-bottom:11px double #664328;border-radius:5px 5px 0 0;box-shadow:inset 0 3px 10px #4528199c
 }
 [data-condition=ruin] .interior-wall::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at 13% 27%,#391f1c7a,transparent 36%),radial-gradient(ellipse at 76% 95%,#2b1e1a99,transparent 38%);
+  background:radial-gradient(ellipse at 13% 27%,#391f1c7a,transparent 32%),radial-gradient(ellipse at 76% 95%,#2b1e1a8a,transparent 32%)
 }
 [data-condition=fine] .interior-wall{
   border-color:#795333;border-bottom-color:#73512f;background:
-  radial-gradient(ellipse at 34% 30%,#fff8c0aa,transparent 61%),
-  repeating-linear-gradient(90deg,#4e571917 0 1px,transparent 1px 7%),
-  linear-gradient(var(--wall-high),var(--wall-low));
+  radial-gradient(ellipse at 45% 30%,#fff8c0aa,transparent 64%),
+  repeating-linear-gradient(90deg,#4e571917 0 1px,transparent 1px 8%),
+  linear-gradient(var(--wall-high),var(--wall-low))
 }
-.interior-window{position:absolute;height:83%;width:26%;object-fit:contain;left:8%;top:7%;pointer-events:none}
-.interior-door,.interior-stove,.interior-cell.fits{
-  appearance:none;background:none;border:0;padding:0;margin:0;box-shadow:none;cursor:pointer
-}
-.interior-door{position:absolute;height:99%;width:27%;right:10%;top:1%;min-height:44px;z-index:1}
+.interior-window{position:absolute;height:79%;width:21%;object-fit:contain;top:9%;pointer-events:none;filter:drop-shadow(0 3px 2px #38211580)}
+.interior-window.west{left:15%}.interior-window.east{right:15%}
+.interior-door,.interior-stove,.interior-cell:is(button){appearance:none;background:none;border:0;padding:0;margin:0;box-shadow:none;cursor:pointer}
+.interior-door{position:absolute;height:103%;width:25%;left:37.5%;top:1%;min-height:44px;z-index:1}
 .interior-door img,.interior-stove>img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .interior-floor{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));aspect-ratio:6 / 3.9;
-  position:relative;box-shadow:inset 0 0 1rem #170b0b;background:#4e3322;overflow:visible
-}
-.interior-cell{
-  position:relative;min-width:0;min-height:0;border:1px solid #4d2d1c80;
+  display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));
+  aspect-ratio:10/6.8;position:relative;overflow:visible;
   background:
-    linear-gradient(0deg,#341b0f44,transparent 19%,#fff2ba1a 25%,#452b192a 31%,transparent 63%,#ffe1a331 90%,#341c174d),
-    repeating-linear-gradient(0deg,transparent 0 22%,#29160e42 23% 25%,#f9dc8e44 25% 27%,transparent 27% 53%),
-    var(--floor-base);
-  background-position:calc(var(--grain)*2px) 0;
+    radial-gradient(ellipse at 51% 35%,#ffce7d22,transparent 57%),
+    linear-gradient(180deg,#29150c8a,transparent 17%,transparent 90%,#29150c5a),
+    var(--floor-image) center/100% 100%,#755239;
+  box-shadow:inset 0 5px 19px #20120f7c;
+  --floor-image:url("../assets/farm-interior/floor-old.webp")
 }
-.interior-cell.is-broken{
+.interior-floor[data-wood=honey]{--floor-image:url("../assets/farm-interior/floor-honey.webp")}
+.interior-floor[data-wood=polished]{--floor-image:url("../assets/farm-interior/floor-polished.webp")}
+.interior-cell{position:relative;display:block;min-width:0;min-height:0}
+.interior-cell.is-broken::before{
+  content:"";position:absolute;inset:9% 9% 14%;pointer-events:none;transform:rotate(var(--crack-angle));
   background:
-    linear-gradient(144deg,transparent 32%,#180e0b 34%,#241410 38%,transparent 41%) 30% 31% / 82% 53% no-repeat,
-    linear-gradient(36deg,transparent 43%,#1e100a 45%,#0f0b09 50%,transparent 52%) 68% 70% / 83% 63% no-repeat,
-    radial-gradient(ellipse at 35% 68%,#36211a,#60412d 80%);
-  box-shadow:inset 0 0 .35rem #16100d9f
+    linear-gradient(174deg,transparent 38%,#341f14b8 41%,#2a1911dd 45%,#b0845668 50%,transparent 55%) 50% 41%/100% 48% no-repeat,
+    linear-gradient(30deg,transparent 40%,#341e13c9 42%,#51301fa6 48%,transparent 51%) 25% 65%/44% 55% no-repeat,
+    radial-gradient(ellipse at 42% 52%,#3525208c,transparent 57%);
 }
-.interior-cell.is-broken::after{
-  content:"";position:absolute;inset:0;opacity:.7;pointer-events:none;
-  background:radial-gradient(ellipse at 21% 57%,#bb8c51 0 3%,transparent 5%),radial-gradient(ellipse at 70% 75%,#a0764e 0 5%,transparent 8%),radial-gradient(ellipse at 65% 30%,#795234 0 6%,transparent 10%)
-}
-.interior-cell.fits{
-  background:linear-gradient(145deg,#b5d675d9,#5e774bd9),var(--floor-base);box-shadow:inset 0 0 0 2px #e9f69d;
-  border-radius:5px
-}
-.interior-cell.fits::after{content:"+";color:#f9ffdc;font-weight:900;font-size:clamp(.9rem,5vw,1.6rem)}
+.interior-cell.is-broken:nth-child(3n)::before{inset:23% 16% 23% 21%;opacity:.8}
+.interior-cell.is-broken:nth-child(4n)::before{transform:scaleX(-1) rotate(var(--crack-angle))}
+.placing .interior-cell{border:1px solid #f6e5b036;background:#fff3c00a}
+.placing .interior-cell.is-broken{background:#742b233e;border-color:#df8f6a68}
+.interior-cell.preview-good,.interior-cell.hint-good{background:#9ed65572;border-color:#d8f297;z-index:1}
+.interior-cell.preview-bad,.interior-cell.hint-bad{background:#b947427d;border-color:#ff9a72;z-index:1}
+.interior-cell.preview-good,.interior-cell.preview-bad{box-shadow:inset 0 0 0 1px #ffedab7c}
 .interior-stove{
-  position:absolute;left:calc(var(--stove-col) * 100% / 6);top:calc(var(--stove-row) * 100% / 5);
-  width:calc(100% / 3);height:40%;z-index:4;overflow:visible;filter:drop-shadow(0 4px 4px #24160b7a)
+  position:absolute;left:calc(var(--stove-col) * 100% / 10);top:calc(var(--stove-row) * 100% / 8);
+  width:20%;height:25%;z-index:4;overflow:visible;filter:drop-shadow(0 4px 4px #24160b7a)
 }
+.interior-stove[data-drag-stove]{cursor:grab;outline:2px dashed #fff1a99c;outline-offset:-6px}
 .interior-stove>img{display:block;object-position:center bottom}
-.interior-burners{position:absolute;inset:10% 19% 36%;pointer-events:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0;transform:scaleX(.78)}
-.interior-burners img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;filter:drop-shadow(0 1px 1px #23160b)}
-.interior-stove.is-cooking .interior-burners img{animation:interior-simmer .7s ease-in-out infinite alternate}
-.interior-stove.is-cooking .interior-burners img:nth-child(2n){animation-delay:-.44s}
-.interior-stove.is-cooking .interior-burners img:nth-child(3){animation-delay:-.28s}
-.interior-ready{position:absolute;left:50%;bottom:94%;translate:-50%;padding:.23rem .45rem;white-space:nowrap;border-radius:5rem;color:#4c3216;background:#ffdfa0;border:1px solid #ac7637;font:900 clamp(8px,3vw,12px)/1 system-ui,sans-serif}
-.interior-ready[hidden]{display:none}
-.interior-cell:focus-visible,.interior-door:focus-visible,.interior-stove:focus-visible{outline:3px solid #fff0aa;outline-offset:2px}
-#farmStoveDialog [hidden]{display:none!important}
-@keyframes interior-simmer{0%,25%{transform:translateY(0) rotate(-3deg)}80%,100%{transform:translateY(-2px) rotate(3deg)}}
-@media(prefers-reduced-motion:reduce){.interior-stove.is-cooking .interior-burners img{animation:none}}
-/* Use the four burner centers on the painted cooktop, not the oven door. */
-.interior-burners{inset:0;display:block;transform:none}
-.interior-burners img{position:absolute;width:23%;height:27%;left:28%;top:0}
+.interior-burners{position:absolute;inset:0;pointer-events:none}
+.interior-burners img{position:absolute;width:23%;height:27%;left:28%;top:0;object-fit:contain;filter:drop-shadow(0 1px 1px #23160b)}
 .interior-burners img:nth-child(2){left:52%;top:3%}
 .interior-burners img:nth-child(3){left:19%;top:11%}
 .interior-burners img:nth-child(4){left:44%;top:14%}
+.interior-stove.is-cooking .interior-burners img{animation:interior-simmer .7s ease-in-out infinite alternate}
+.interior-stove.is-cooking .interior-burners img:nth-child(2n){animation-delay:-.44s}
+.interior-stove.is-cooking .interior-burners img:nth-child(3){animation-delay:-.28s}
+.interior-ready{position:absolute;left:50%;bottom:94%;translate:-50%;padding:.23rem .45rem;white-space:nowrap;border-radius:5rem;
+  color:#4c3216;background:#ffdfa0;border:1px solid #ac7637;font:900 clamp(10px,3.2vw,14px)/1 system-ui,sans-serif}
+.interior-ready[hidden]{display:none}
+.interior-cell:focus-visible,.interior-door:focus-visible,.interior-stove:focus-visible{outline:3px solid #fff0aa;outline-offset:-2px}
+#farmStoveDialog [hidden]{display:none!important}
+@keyframes interior-simmer{0%,25%{transform:translateY(0) rotate(-3deg)}80%,100%{transform:translateY(-2px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.interior-stove.is-cooking .interior-burners img{animation:none}}
+.interior-stove-ghost{
+  position:absolute;left:calc(var(--stove-col) * 10%);top:calc(var(--stove-row) * 12.5%);
+  width:20%;height:25%;object-fit:contain;object-position:center bottom;z-index:3;
+  opacity:.65;pointer-events:none
+}
+.interior-stove-ghost[hidden]{display:none}
+.interior-stove.invalid-placement,.interior-stove-ghost.invalid-placement{opacity:.48;filter:sepia(.4) saturate(2)}
+.placing .interior-cell.preview-good,.placing .interior-cell.hint-good{background:#9ed65572;border-color:#d8f297}
+.placing .interior-cell.preview-bad,.placing .interior-cell.hint-bad{background:#b947427d;border-color:#ff9a72}

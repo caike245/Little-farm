@@ -608,7 +608,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       motion.onfinish=()=>icon.remove();
     }
     function finish(won,reason="moves"){
-      if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||puzzleScreen.classList.contains("screen-hidden")))return;
+      if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||
+        (pendingCook.source==="stove"&&pendingCook.uid!==window.LittleFarmProfileUid)||puzzleScreen.classList.contains("screen-hidden")))return;
       const poultry=poultryMatchRule();
       if(poultry&&(finished||quitRun||!pendingPoultryPuzzle||pendingPoultryPuzzle.mode!==gameMode||pendingPoultryPuzzle.state!==farmState||
         pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||puzzleScreen.classList.contains("screen-hidden")))return;
@@ -616,7 +617,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       finished=true;resultWon=won;resultFirstWin=false;const completedPhase=activePhase;overlay.classList.add("show");
       let rewardCoins=0,rewardXp=0,harvestedCount=0,resultTitle="",resultText="";
       if(gameMode==="cook"){
-        const outcome=won&&reason!=="slop"&&missionComplete()?commitFarmCookPuzzleWin(pendingCook.recipeId):null;
+        const outcome=won&&reason!=="slop"&&missionComplete()?
+          (pendingCook.source==="stove"?commitFarmStovePuzzleWin(pendingCook.recipeId):commitFarmCookPuzzleWin(pendingCook.recipeId)):null;
         won=resultWon=outcome==="ok";
         const key=won?"success":outcome?"fail":reason==="slop"?"bad":"lost";
         pendingCook.result=key;
@@ -716,7 +718,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       document.getElementById("playAgain").textContent=won?(gameMode==="cook"?cookingMatchText("back"):poultry?poultry.copy("back"):gameMode==="cleanup"?(pendingCleanupDebris?directCleanupText("farm"):pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
       setStatus(won?"goalReached":"outOfMoves");
       document.getElementById("closeResult").hidden=won;
-      if(won){document.body.classList.add("farm-view");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
+      if(gameMode==="cook"&&pendingCook?.source==="stove")document.getElementById("goFarmLabel").textContent=cookingMatchText("back");
+      if(won&&!(gameMode==="cook"&&pendingCook?.source==="stove")){document.body.classList.add("farm-view");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
       if(farmReward){
         const reward=farmReward;farmReward=null;
         const plot=reward.fieldId?document.querySelector('.farm-field-crop[data-field-crop-id="'+CSS.escape(reward.fieldId)+'"]'):document.querySelector('.plant-plot[data-index="'+reward.index+'"]');

@@ -165,9 +165,18 @@ function startCurrentPhase(){
     function startFarmCookingPuzzle(recipeId){
       if(!FARM_RECIPE_MAP.has(recipeId)||!farmCookingCanPlay()||!hasFarmCampfire()||
         farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
-      closeFarmCooking();closeOtherMenus();
+      closeFarmCooking();startCookingBoard(recipeId,"campfire");return true;
+    }
+    function startFarmStovePuzzle(recipeId){
+      const recipe=FARM_RECIPE_MAP.get(recipeId);
+      if(!recipe||stoveRecipeBlock(recipe)||!puzzleScreen.classList.contains("screen-hidden")||
+        !suspendFarmInteriorForPuzzle())return false;
+      startCookingBoard(recipeId,"stove");return true;
+    }
+    function startCookingBoard(recipeId,source){
+      closeOtherMenus();
       pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
-      pendingCook={recipeId,state:farmState};
+      pendingCook={recipeId,source,state:farmState,uid:window.LittleFarmProfileUid};
       gameMode="cook";
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();return true;

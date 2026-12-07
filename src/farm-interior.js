@@ -1,42 +1,42 @@
 /* Anonymous visits still show only the outside of the farm. The interior belongs to its owner. */
 const INTERIOR_COPY={
   "pt-BR":{
-    house:"Casa da fazenda",enter:"Entrar na casa",leave:"Voltar à fazenda",upgrade:"Reformar a casa",max:"Casa totalmente reformada",
-    level:"Reforma {level}/10",floor:"Piso firme: {count}/30 espaços",place:"Posicionar fogão",move:"Mover fogão",cancel:"Cancelar",close:"Fechar",
-    space:"Esse espaço não comporta o fogão.",placeHint:"Toque num quadrado destacado para encaixar o fogão em uma área de 2 × 2.",spot:"Posicionar no espaço {n}",placed:"Fogão posicionado!",
+    house:"Casa da fazenda",edit:"Editar interior",view:"Interior da casa",apply:"Salvar alterações",floorStyle:"Madeira",old:"Madeira antiga",honey:"Carvalho dourado",polished:"Madeira envernizada",levelReq:"Reforma {n}",editHint:"Arraste para navegar. Escolha o piso ou mova o fogão.",fits:"O fogão cabe aqui. Salve para confirmar.",zoomOut:"Afastar",zoomIn:"Aproximar",center:"Centralizar",enter:"Entrar na casa",leave:"Voltar à fazenda",upgrade:"Reformar a casa",max:"Casa totalmente reformada",
+    level:"Reforma {level}/10",floor:"Piso firme: {count}/{total} espaços",place:"Posicionar fogão",move:"Mover fogão",cancel:"Cancelar",close:"Fechar",
+    space:"Esse espaço não comporta o fogão.",placeHint:"Arraste o fogão ou toque no piso para escolher onde ele fica.",spot:"Posicionar no espaço {n}",placed:"Fogão posicionado!",
     stove:"Fogão de quatro bocas",buy:"Comprar por {price} moedas",bought:"Fogão comprado. Entre na casa para posicionar.",
     owned:"Comprado. Coloque o fogão dentro da casa.",installed:"Instalado dentro da casa.",
-    stoveInfo:"Faça 4 porções do mesmo prato de uma vez. Use 4 vezes os ingredientes da receita e 4 madeiras.",
+    stoveInfo:"Faça 4 porções do mesmo prato de uma vez. Vença o Match 3 para começar. Usa 4 vezes os ingredientes da receita e 4 madeiras.",
     noStove:"Compre o fogão na aba Construções da loja.",openShop:"Ver Construções",noRecipes:"Nenhuma receita disponível neste nível.",
-    ready:"4 pratos prontos",working:"Preparando 4 porções · {time}",collect:"Recolher 4 pratos",start:"Preparar 4 porções",
+    ready:"4 pratos prontos",working:"Preparando 4 porções · {time}",collect:"Recolher 4 pratos",start:"Jogar para fazer 4 porções",
     started:"Os quatro pratos começaram a cozinhar.",collected:"4 pratos foram para o inventário.",fuel:"Madeira: {n} · precisa de 4",
     ingredients:"Ingredientes insuficientes para 4 porções.",wood:"Você precisa de 4 madeiras.",busy:"Recolha a fornada anterior primeiro.",
     levelLock:"Receita ainda bloqueada.",save:"Não foi possível salvar. Tente de novo.",poor:"Moedas insuficientes.",clean:"Conclua a limpeza inicial para construir.",
     inventory:"Abra espaço no inventário para guardar os 4 pratos.",wait:"Os pratos ainda estão no fogo.",unavailable:"Ação indisponível agora.",position:"Esse espaço não comporta o fogão."
   },
   en:{
-    house:"Farmhouse",enter:"Enter the house",leave:"Return to the farm",upgrade:"Renovate the house",max:"Farmhouse fully renovated",
-    level:"Renovation {level}/10",floor:"Sound floor: {count}/30 spaces",place:"Place stove",move:"Move stove",cancel:"Cancel",close:"Close",
-    space:"The stove doesn't fit there.",placeHint:"Tap a highlighted square to fit the stove in a 2 × 2 area.",spot:"Place at space {n}",placed:"Stove placed!",
+    house:"Farmhouse",edit:"Edit interior",view:"House interior",apply:"Save changes",floorStyle:"Wood",old:"Old wood",honey:"Honey oak",polished:"Polished wood",levelReq:"Renovation {n}",editHint:"Drag to explore. Choose the flooring or move the stove.",fits:"The stove fits here. Save to confirm.",zoomOut:"Zoom out",zoomIn:"Zoom in",center:"Center view",enter:"Enter the house",leave:"Return to the farm",upgrade:"Renovate the house",max:"Farmhouse fully renovated",
+    level:"Renovation {level}/10",floor:"Sound floor: {count}/{total} spaces",place:"Place stove",move:"Move stove",cancel:"Cancel",close:"Close",
+    space:"The stove doesn't fit there.",placeHint:"Drag the stove or tap the floor to pick a spot.",spot:"Place at space {n}",placed:"Stove placed!",
     stove:"Four-burner stove",buy:"Buy for {price} coins",bought:"Stove purchased. Enter the house to place it.",
     owned:"Purchased. Place the stove inside the house.",installed:"Installed inside the house.",
-    stoveInfo:"Make 4 servings of the same dish at once. Uses four times the recipe ingredients and 4 firewood.",
+    stoveInfo:"Make 4 servings of the same dish at once. Win the Match 3 to start. Uses four times the recipe ingredients and 4 firewood.",
     noStove:"Buy the stove from Buildings in the shop.",openShop:"See Buildings",noRecipes:"No recipes available at this level.",
-    ready:"4 dishes ready",working:"Cooking 4 servings · {time}",collect:"Collect 4 dishes",start:"Cook 4 servings",
+    ready:"4 dishes ready",working:"Cooking 4 servings · {time}",collect:"Collect 4 dishes",start:"Play to cook 4 servings",
     started:"All four portions have started cooking.",collected:"4 dishes went into your inventory.",fuel:"Firewood: {n} · needs 4",
     ingredients:"Not enough ingredients for 4 servings.",wood:"You need 4 firewood.",busy:"Collect the previous batch first.",
     levelLock:"Recipe still locked.",save:"Couldn't save. Please try again.",poor:"Not enough coins.",clean:"Finish the initial cleanup before building.",
     inventory:"Free up inventory space for all 4 dishes.",wait:"The dishes are still cooking.",unavailable:"Action unavailable right now.",position:"The stove doesn't fit there."
   },
   zh:{
-    house:"农舍",enter:"进入农舍",leave:"返回农场",upgrade:"翻新农舍",max:"农舍已完全翻新",
-    level:"翻新等级 {level}/10",floor:"完好地板：{count}/30 格",place:"放置炉灶",move:"移动炉灶",cancel:"取消",close:"关闭",
-    space:"这里放不下炉灶。",placeHint:"点击高亮位置，把炉灶放在 2 × 2 的完好地板上。",spot:"放置在第 {n} 格",placed:"炉灶已放置！",
+    house:"农舍",edit:"编辑室内",view:"农舍室内",apply:"保存修改",floorStyle:"地板木材",old:"旧木板",honey:"金色橡木",polished:"亮面木板",levelReq:"翻新 {n} 级",editHint:"拖动浏览，选择地板或移动炉灶。",fits:"此处可以放置炉灶，请保存确认。",zoomOut:"缩小",zoomIn:"放大",center:"居中",enter:"进入农舍",leave:"返回农场",upgrade:"翻新农舍",max:"农舍已完全翻新",
+    level:"翻新等级 {level}/10",floor:"完好地板：{count}/{total} 格",place:"放置炉灶",move:"移动炉灶",cancel:"取消",close:"关闭",
+    space:"这里放不下炉灶。",placeHint:"拖动炉灶或点击地板选择位置。",spot:"放置在第 {n} 格",placed:"炉灶已放置！",
     stove:"四眼炉灶",buy:"花费 {price} 金币购买",bought:"已购买炉灶，进入农舍即可放置。",
     owned:"已购买，请在农舍内放置。",installed:"已安装在农舍内。",
-    stoveInfo:"一次制作 4 份相同菜肴，消耗 4 倍食材和 4 份木材。",
+    stoveInfo:"一次制作 4 份相同菜肴，赢一局三消才能开始，消耗 4 倍食材和 4 份木材。",
     noStove:"可在商店的建筑页购买炉灶。",openShop:"查看建筑",noRecipes:"当前等级没有可用菜谱。",
-    ready:"4 份菜肴已完成",working:"正在烹饪 4 份 · {time}",collect:"收取 4 份菜肴",start:"制作 4 份",
+    ready:"4 份菜肴已完成",working:"正在烹饪 4 份 · {time}",collect:"收取 4 份菜肴",start:"玩三消制作 4 份",
     started:"四份菜肴已开始烹饪。",collected:"4 份菜肴已放入背包。",fuel:"木材：{n} · 需要 4 份",
     ingredients:"食材不足，无法制作 4 份。",wood:"需要 4 份木材。",busy:"请先收取上一批菜肴。",
     levelLock:"菜谱尚未解锁。",save:"保存失败，请重试。",poor:"金币不足。",clean:"请先完成初始清理。",
@@ -46,6 +46,8 @@ const INTERIOR_COPY={
 const interiorText=(key,values={})=>((INTERIOR_COPY[language]||INTERIOR_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
 const interiorArt=name=>"assets/farm-interior/"+name+".webp";
 let farmHouseCard=null,stoveDialog=null,houseRoom=null,housePlacing=false,stoveMessage="";
+let houseDraft=null,houseFloorDraft=null,houseCameraControls=null,interiorReturn=null;
+const houseCamera={x:0,y:0,scale:1,initialized:false};
 function interiorCanOpen(){
   return window.LittleFarmCanPlay?.()===true&&!shopBrowseOnly()&&
     !document.querySelector("#farmLoginGate[open],.farm-visits-dialog[open]")&&
@@ -83,9 +85,10 @@ function renderFarmHouseCard(){
     });
   }else farmCookNode(card,"p","",interiorText("max"));
 }
-function openFarmInterior(){
+function openFarmInterior(keepView=false){
   if(!interiorCanOpen())return false;
-  closeOtherMenus();housePlacing=false;
+  closeOtherMenus();resetHouseEditor();houseFloorDraft=null;
+  if(!keepView)houseCamera.initialized=false;
   if(!houseRoom){
     houseRoom=farmCookNode(document.body,"main","farm-interior-room");
     houseRoom.id="farmInterior";houseRoom.setAttribute("aria-labelledby","houseInteriorTitle");
@@ -97,21 +100,24 @@ function openFarmInterior(){
   houseRoom.querySelector("#houseInteriorExit")?.focus();
   return true;
 }
-function closeFarmInterior(restoreFocus=false){
+function closeFarmInterior(restoreFocus=false,keepReturn=false){
+  if(!keepReturn)clearFarmInteriorPuzzleReturn();
   if(farmHouseCard?.open)farmHouseCard.close();
   if(stoveDialog?.open)stoveDialog.close();
   if(!houseRoom||houseRoom.hidden)return;
-  houseRoom.hidden=true;housePlacing=false;
+  houseCameraControls?.stop();
+  houseRoom.hidden=true;resetHouseEditor();houseFloorDraft=null;
   document.body.classList.remove("farm-interior-view");
   document.getElementById("farmScreen").inert=false;
   document.getElementById("farmDock").inert=false;
   if(restoreFocus)document.getElementById("farmHouse")?.focus({preventScroll:true});
 }
 window.addEventListener("offline",()=>closeFarmInterior());
+window.addEventListener("resize",()=>{if(houseRoom&&!houseRoom.hidden)houseCameraControls?.layout();});
 window.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&houseRoom&&!houseRoom.hidden&&!document.querySelector("dialog[open]")){
     event.preventDefault();
-    if(housePlacing){housePlacing=false;renderFarmInterior();}
+    if(housePlacing){resetHouseEditor();houseFloorDraft=null;renderFarmInterior();}
     else closeFarmInterior(true);
   }
 });
@@ -120,8 +126,83 @@ function roomButton(parent,label,handler,id){
   if(id)button.id=id;
   return button;
 }
+function resetHouseEditor(){
+  housePlacing=false;houseDraft=null;
+}
+function suspendFarmInteriorForPuzzle(){
+  if(!houseRoom||houseRoom.hidden||!stoveDialog?.open||!interiorCanOpen())return false;
+  interiorReturn={state:farmState,uid:window.LittleFarmProfileUid};
+  closeFarmInterior(false,true);
+  return true;
+}
+function clearFarmInteriorPuzzleReturn(){interiorReturn=null;}
+function restoreFarmInteriorAfterPuzzle(openStove=false){
+  const origin=interiorReturn;
+  clearFarmInteriorPuzzleReturn();
+  if(!origin||origin.state!==farmState||origin.uid!==window.LittleFarmProfileUid||!openFarmInterior(true))return false;
+  if(openStove)openStoveDialog();
+  return true;
+}
+function enterHouseEditor(move=false){
+  if(!interiorCanOpen()||!houseRoom||houseRoom.hidden)return;
+  housePlacing=true;houseDraft=move?{position:farmState.stove.position}:null;
+  renderFarmInterior();
+}
+function updateStovePlacementPreview(index){
+  if(!housePlacing||!houseDraft)return;
+  houseDraft.position=index;
+  const floor=houseRoom.querySelector(".interior-floor");
+  const tiles=houseFootprint(index,2,2),valid=houseCanPlaceStove(index,farmState.houseLevel);
+  for(const cell of floor.querySelectorAll(".interior-cell")){
+    const preview=tiles.includes(Number(cell.dataset.cell));
+    cell.classList.toggle("preview-good",preview&&valid);
+    cell.classList.toggle("preview-bad",(preview||Number(cell.dataset.cell)===index)&&!valid);
+  }
+  const appliance=floor.querySelector(".interior-stove"),ghost=floor.querySelector(".interior-stove-ghost");
+  const preview=appliance||ghost,anchor=index??farmState.stove.position;
+  if(preview){
+    preview.hidden=!Number.isInteger(anchor);
+    preview.classList.toggle("invalid-placement",index!==null&&!valid);
+    if(Number.isInteger(anchor)){
+      preview.style.setProperty("--stove-col",anchor%HOUSE_INTERIOR_COLS);
+      preview.style.setProperty("--stove-row",Math.floor(anchor/HOUSE_INTERIOR_COLS));
+    }
+  }
+  const pending=houseRoom.querySelector("#houseApplyChanges"),note=houseRoom.querySelector(".interior-message");
+  pending.disabled=!valid;
+  note.textContent=interiorText(index===null?"placeHint":valid?"fits":"position");
+}
+function commitHouseEditor(){
+  if(!interiorCanOpen()||!housePlacing)return;
+  if(houseDraft&&farmState.stove?.purchased){
+    // Position and texture are saved as one user-confirmed edit.
+    const at=houseDraft.position,level=farmState.houseLevel,state=farmState;
+    if(!houseCanPlaceStove(at,level))return;
+    const before={stove:state.stove,interior:state.interior};
+    state.stove={...state.stove,position:at,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
+    state.interior=normalizeHouseInterior({floor:houseFloorDraft??state.interior.floor},level);
+    if(!persistFarmState()){
+      Object.assign(state,before);houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;
+    }
+  }else if(houseFloorDraft!==null){
+    const before=farmState.interior;
+    farmState.interior=normalizeHouseInterior({floor:houseFloorDraft},farmState.houseLevel);
+    if(!persistFarmState()){farmState.interior=before;houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;}
+  }
+  resetHouseEditor();houseFloorDraft=null;renderFarmInterior();
+  (houseRoom.querySelector("#houseInteriorStove")||houseRoom.querySelector("#houseEditor")).focus({preventScroll:true});
+}
+function decorateHouseWall(wall,level){
+  const window=interiorArt(level<3?"window-broken":"window");
+  farmCookArt(wall,window,"interior-window west");
+  farmCookArt(wall,window,"interior-window east");
+  const doorway=roomButton(wall,"",()=>closeFarmInterior(true));
+  doorway.classList.add("interior-door");doorway.setAttribute("aria-label",interiorText("leave"));
+  farmCookArt(doorway,interiorArt("door"));
+}
 function renderFarmInterior(){
-  const level=farmState.houseLevel, stove=farmState.stove;
+  houseCameraControls?.stop();
+  const level=farmState.houseLevel,stove=farmState.stove;
   houseRoom.replaceChildren();houseRoom.style.setProperty("--repair-stage",level);
   houseRoom.dataset.condition=level<3?"ruin":level<7?"restored":"fine";
   const top=farmCookNode(houseRoom,"header","interior-header");
@@ -129,47 +210,91 @@ function renderFarmInterior(){
   farmCookNode(name,"h1","",interiorText("house")).id="houseInteriorTitle";
   farmCookNode(name,"p","",houseStageName(level)+" · "+interiorText("level",{level}));
   roomButton(top,interiorText("leave"),()=>closeFarmInterior(true),"houseInteriorExit");
-  const scenery=farmCookNode(houseRoom,"div","interior-scene");
-  const wall=farmCookNode(scenery,"div","interior-wall");
-  farmCookArt(wall,interiorArt(level<3?"window-broken":"window"),"interior-window");
-  const doorway=roomButton(wall,"",()=>closeFarmInterior(true));
-  doorway.classList.add("interior-door");doorway.setAttribute("aria-label",interiorText("leave"));
-  farmCookArt(doorway,interiorArt("door"));
-  const floor=farmCookNode(scenery,"div","interior-floor");
+  const viewport=farmCookNode(houseRoom,"div","interior-viewport");
+  viewport.id="houseViewport";viewport.setAttribute("aria-label",interiorText("view"));
+  const scenery=farmCookNode(viewport,"div","interior-scene");
   scenery.classList.toggle("placing",housePlacing);
+  decorateHouseWall(farmCookNode(scenery,"div","interior-wall"),level);
+  const floor=farmCookNode(scenery,"div","interior-floor");
+  floor.dataset.wood=houseFloorDraft||houseInteriorFloorStyle(farmState.interior,level);
   for(let i=0;i<HOUSE_INTERIOR_COLS*HOUSE_INTERIOR_ROWS;i++){
-    const usable=houseFloorUsable(i,level),canPlace=housePlacing&&houseCanPlaceStove(i,level);
-    const square=canPlace?roomButton(floor,"",()=>{
-      const result=stovePlace(i);
-      if(result==="ok"){housePlacing=false;renderFarmInterior();houseRoom.querySelector(".interior-stove")?.focus();}
-      else houseRoom.querySelector(".interior-message").textContent=interiorText(result);
-    }):farmCookNode(floor,"span","");
+    const usable=houseFloorUsable(i,level);
+    const square=housePlacing&&houseDraft?roomButton(floor,"",()=>updateStovePlacementPreview(i)):farmCookNode(floor,"span","");
     square.className="interior-cell "+(usable?"is-sound":"is-broken");
-    square.dataset.cell=i;square.style.setProperty("--grain",String((i*11)%17));
-    if(canPlace){square.classList.add("fits");square.setAttribute("aria-label",interiorText("spot",{n:i+1}));}
+    square.dataset.cell=i;
+    square.style.setProperty("--crack-angle",((i*31)%76-38)+"deg");
+    if(housePlacing&&houseDraft){
+      square.setAttribute("aria-label",interiorText("spot",{n:i+1}));
+      square.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse"&&event.buttons===0)hintHouseFootprint(floor,i);});
+      square.addEventListener("focus",()=>hintHouseFootprint(floor,i));
+    }
   }
-  if(stove?.position!==null&&stove?.position!==undefined&&!housePlacing){
-    const appliance=roomButton(floor,"",openStoveDialog,"houseInteriorStove");
-    appliance.className="interior-stove";
+  floor.addEventListener("pointerleave",()=>hintHouseFootprint(floor,null));
+  if(Number.isInteger(stove?.position)){
+    const appliance=roomButton(floor,"",()=>{if(housePlacing){houseDraft??={position:stove.position};renderFarmInterior();}else openStoveDialog();},"houseInteriorStove");
+    appliance.className="interior-stove";if(housePlacing)appliance.dataset.dragStove="true";
     appliance.style.setProperty("--stove-col",stove.position%HOUSE_INTERIOR_COLS);
     appliance.style.setProperty("--stove-row",Math.floor(stove.position/HOUSE_INTERIOR_COLS));
     farmCookArt(appliance,interiorArt("stove"),"interior-range-art");
     const burners=farmCookNode(appliance,"span","interior-burners");burners.setAttribute("aria-hidden","true");
     const marker=farmCookNode(appliance,"span","interior-ready");marker.setAttribute("aria-hidden","true");
+  }else if(houseDraft){
+    const ghost=farmCookArt(floor,interiorArt("stove"),"interior-stove-ghost");
+    ghost.setAttribute("aria-hidden","true");ghost.hidden=true;
+  }
+  houseCameraControls=mountHouseCamera(viewport,scenery,houseCamera,{
+    holdStove:()=>enterHouseEditor(true),
+    dragStove:(x,y)=>{
+      if(!houseDraft)return;
+      const box=floor.getBoundingClientRect(),c=Math.floor((x-box.left)/(box.width/HOUSE_INTERIOR_COLS)),r=Math.floor((y-box.top)/(box.height/HOUSE_INTERIOR_ROWS));
+      updateStovePlacementPreview(c>=0&&c<HOUSE_INTERIOR_COLS&&r>=0&&r<HOUSE_INTERIOR_ROWS?r*HOUSE_INTERIOR_COLS+c:null);
+    }
+  });
+  const zoomTools=farmCookNode(houseRoom,"div","interior-zoom");
+  for(const [symbol,label,act] of [["−","zoomOut",()=>houseCameraControls.step(.86)],["+","zoomIn",()=>houseCameraControls.step(1.16)],["⌂","center",()=>houseCameraControls.center()]]){
+    const button=roomButton(zoomTools,symbol,act);
+    button.setAttribute("aria-label",interiorText(label));
   }
   const foot=farmCookNode(houseRoom,"footer","interior-footer");
-  farmCookNode(foot,"strong","",interiorText("floor",{count:houseFloorCapacity(level)}));
-  const message=farmCookNode(foot,"p","interior-message",housePlacing?interiorText("placeHint"):stove?.purchased?"":interiorText("noStove"));
+  farmCookNode(foot,"strong","",interiorText("floor",{count:houseFloorCapacity(level),total:HOUSE_INTERIOR_COLS*HOUSE_INTERIOR_ROWS}));
+  const message=farmCookNode(foot,"p","interior-message",housePlacing?(houseDraft?interiorText("placeHint"):interiorText("editHint")):stove?.purchased?"":interiorText("noStove"));
   message.setAttribute("role","status");
-  if(stove?.purchased){
-    roomButton(foot,interiorText(housePlacing?"cancel":stove.position===null?"place":"move"),()=>{
-      housePlacing=!housePlacing;renderFarmInterior();
-      houseRoom.querySelector(housePlacing?".interior-cell.fits":"#housePositionButton")?.focus({preventScroll:true});
-    },"housePositionButton");
+  const tools=farmCookNode(foot,"div","interior-edit-tools");
+  if(housePlacing){
+    if(stove?.purchased&&!houseDraft)roomButton(tools,interiorText(stove.position===null?"place":"move"),()=>{houseDraft={position:stove.position};renderFarmInterior();},"housePositionButton");
+    const floorLabel=farmCookNode(tools,"label","interior-floor-label",interiorText("floorStyle")+" ");
+    const select=farmCookNode(floorLabel,"select","");
+    select.id="houseFloorStyle";
+    for(const [key,requires] of Object.entries(HOUSE_FLOOR_STYLES)){
+      const option=farmCookNode(select,"option","",interiorText(key)+(requires>level?" · "+interiorText("levelReq",{n:requires}):""));
+      option.value=key;option.disabled=requires>level;
+    }
+    select.value=floor.dataset.wood;
+    select.addEventListener("change",()=>{
+      if(select.options[select.selectedIndex]?.disabled)return;
+      houseFloorDraft=select.value;
+      floor.dataset.wood=select.value;
+      houseRoom.querySelector("#houseApplyChanges").disabled=!!houseDraft&&!houseCanPlaceStove(houseDraft.position,level);
+    });
+    const apply=roomButton(tools,interiorText("apply"),commitHouseEditor,"houseApplyChanges");
+    apply.disabled=houseDraft?!houseCanPlaceStove(houseDraft.position,level):houseFloorDraft===null;
+    roomButton(tools,interiorText("cancel"),()=>{resetHouseEditor();houseFloorDraft=null;renderFarmInterior();},"houseCancelEdit");
   }else{
-    roomButton(foot,interiorText("openShop"),()=>{closeFarmInterior();openSeedShop("build");});
+    roomButton(tools,interiorText("edit"),()=>enterHouseEditor(false),"houseEditor");
+    if(stove?.purchased&&stove.position===null)roomButton(tools,interiorText("place"),()=>enterHouseEditor(true),"housePositionButton");
+    if(!stove?.purchased)roomButton(tools,interiorText("openShop"),()=>{closeFarmInterior();openSeedShop("build");});
   }
+  if(houseDraft)updateStovePlacementPreview(houseDraft.position);
   syncFarmStoveVisuals();
+}
+function hintHouseFootprint(floor,index){
+  const tiles=houseFootprint(index,2,2);
+  const fits=houseCanPlaceStove(index,farmState.houseLevel);
+  for(const cell of floor.querySelectorAll(".interior-cell")){
+    const current=Number(cell.dataset.cell);
+    cell.classList.toggle("hint-good",fits&&tiles.includes(current));
+    cell.classList.toggle("hint-bad",!fits&&(tiles.includes(current)||current===index));
+  }
 }
 function renderStoveShopCard(parent){
   const card=farmCookNode(parent,"article","house-shop-card farm-cooking-shop");
@@ -242,8 +367,7 @@ function renderStoveDialog(){
     }
     const block=stoveRecipeBlock(recipe);
     const go=roomButton(row,interiorText("start"),()=>{
-      const result=stoveStartBatch(recipe.id);
-      stoveMessage=interiorText(result==="ok"?"started":result);renderStoveDialog();
+      if(!startFarmStovePuzzle(recipe.id)){stoveMessage=interiorText("unavailable");renderStoveDialog();}
     });
     go.dataset.recipe=recipe.id;go.disabled=!!block;
     if(block&&block!=="busy")farmCookNode(info,"p","farm-cooking-reason",interiorText(block==="level"?"levelLock":block));

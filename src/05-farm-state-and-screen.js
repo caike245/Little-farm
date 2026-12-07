@@ -50,6 +50,10 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
       const cook=gameMode==="cook",poultry=poultryMatchRule();
       puzzleScreen.classList.toggle("mode-cook",cook||!!poultry);
+      const back=document.getElementById("backToFarm");
+      const backLabel=cook&&pendingCook?.source==="stove"?cookingMatchText("back"):ft("goFarm");
+      back.setAttribute("aria-label",backLabel);back.title=backLabel;
+      document.getElementById("goFarmLabel").textContent=backLabel;
       puzzleScreen.classList.toggle("mode-incubate",gameMode==="incubate");
       puzzleScreen.classList.toggle("mode-collect-egg",gameMode==="collect-egg");
       if(poultry)document.getElementById("phaseChip").textContent=poultry.copy("title");

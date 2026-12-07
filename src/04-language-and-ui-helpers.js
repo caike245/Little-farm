@@ -3,7 +3,15 @@ const COOK_MATCH_COPY={
       en:{title:"Cooking",goal:"Match dish pieces",warn:"Matching three slop dishes ends the attempt.",wood:"Firewood",fire:"Fire",pan:"Pot",slop:"Purple slop",start:"Match dish pieces without matching three purple slop pieces.",success:"Cooking started!",successInfo:"Return to the campfire to check the timer and collect the dish when it is ready.",bad:"Purple slop!",badInfo:"You matched three purple slop pieces. No ingredients or firewood were used.",lost:"Out of moves",lostInfo:"Try again. No ingredients or firewood were used.",fail:"Couldn't start cooking",failInfo:"Check the campfire and your supplies before trying again. No ingredients or firewood were used.",back:"Back to the campfire"},
       zh:{title:"烹饪",goal:"消除菜品棋子",warn:"消除三个紫色糊糊会结束本次尝试。",wood:"木柴",fire:"火焰",pan:"锅",slop:"紫色糊糊",start:"消除菜品棋子，但不要让三个紫色糊糊连成一线。",success:"开始烹饪！",successInfo:"回到篝火查看剩余时间，并在完成后领取菜品。",bad:"紫色糊糊！",badInfo:"你消除了三个紫色糊糊。未消耗任何食材或木柴。",lost:"步数用完了",lostInfo:"请再试一次。未消耗任何食材或木柴。",fail:"无法开始烹饪",failInfo:"再次尝试前请检查篝火和食材。未消耗任何食材或木柴。",back:"返回篝火"}
     };
-    function cookingMatchText(key){return (COOK_MATCH_COPY[language]||COOK_MATCH_COPY["pt-BR"])[key];}
+    const STOVE_MATCH_COPY={
+      "pt-BR":{title:"Fogão",success:"Quatro pratos no fogo!",successInfo:"Volte ao fogão para acompanhar o preparo e recolher os quatro pratos quando ficarem prontos.",fail:"Não foi possível acender o fogão",failInfo:"Confira o fogão e os materiais antes de tentar novamente. Nenhum ingrediente ou lenha foi usado.",back:"Voltar ao fogão"},
+      en:{title:"Stove",success:"Four servings are cooking!",successInfo:"Return to the stove to check the timer and collect all four servings when ready.",fail:"Couldn't start the stove",failInfo:"Check the stove and supplies before trying again. No ingredients or firewood were used.",back:"Back to the stove"},
+      zh:{title:"炉灶",success:"四份菜肴开始烹饪！",successInfo:"返回炉灶查看剩余时间，完成后一次收取四份菜肴。",fail:"炉灶未能开始烹饪",failInfo:"请检查炉灶和食材后重试。未消耗任何食材或木柴。",back:"返回炉灶"}
+    };
+    function cookingMatchText(key){
+      const stove=typeof pendingCook!=="undefined"&&pendingCook?.source==="stove";
+      return (stove?(STOVE_MATCH_COPY[language]||STOVE_MATCH_COPY["pt-BR"])[key]:null)??(COOK_MATCH_COPY[language]||COOK_MATCH_COPY["pt-BR"])[key];
+    }
     const INCUBATION_MATCH_COPY={
       "pt-BR":{title:"Incubação",goal:"Junte ovos",warn:"Juntar três ovos rachados encerra a tentativa.",egg:"Ovo",incubator:"Incubadora",cold:"Temperatura fria",heat:"Temperatura quente",cracked:"Ovo rachado",chick:"Pintinho",start:"Junte os ovos inteiros sem combinar três ovos rachados.",success:"Incubação iniciada!",successInfo:"O ovo vai eclodir em 21 minutos. Acompanhe pela incubadora.",bad:"Ovos rachados!",badInfo:"Você juntou três ovos rachados. Nenhum ovo do inventário foi gasto.",lost:"Fim das jogadas",lostInfo:"Tente novamente. Nenhum ovo do inventário foi gasto.",fail:"Não deu para incubar",failInfo:"Confira se ainda há um ovo e uma vaga para incubar. Nenhum ovo do inventário foi gasto.",back:"Voltar à incubadora"},
       en:{title:"Incubation",goal:"Match eggs",warn:"Matching three cracked eggs ends the attempt.",egg:"Egg",incubator:"Incubator",cold:"Cold temperature",heat:"Hot temperature",cracked:"Cracked egg",chick:"Chick",start:"Match whole eggs without matching three cracked eggs.",success:"Incubation started!",successInfo:"The egg will hatch in 21 minutes. Check the timer at the incubator.",bad:"Cracked eggs!",badInfo:"You matched three cracked eggs. No inventory eggs were used.",lost:"Out of moves",lostInfo:"Try again. No inventory eggs were used.",fail:"Couldn't start incubation",failInfo:"Check that you still have an egg and space to incubate it. No inventory eggs were used.",back:"Back to the incubator"},
@@ -83,8 +91,8 @@ const COOK_MATCH_COPY={
       document.getElementById("giveUpLabel").textContent=language==="en"?"Quit":language==="zh"?"退出":"Desistir";
       document.getElementById("movesCaption").textContent = mobileCopy.moves;
       const back = document.getElementById("backToFarm");
-      back.setAttribute("aria-label", ft("goFarm"));
-      back.title = ft("goFarm");
+      const backTitle=gameMode==="cook"&&pendingCook?.source==="stove"?cookingMatchText("back"):ft("goFarm");
+      back.setAttribute("aria-label",backTitle);back.title=backTitle;
       if(!finished)setStatus(statusKey);
       const select=document.getElementById("languageSelect");select.value=language;
       document.documentElement.lang=language;document.title=t("pageTitle");updateAudioLabels();const menuCopy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];document.getElementById("farmInventoryButtonLabel").textContent=menuCopy.inventory;const shopInventory=document.getElementById("shopInventoryButton");if(shopInventory){const shopInventoryLabel=shopInventory.querySelector(".shop-inventory-label");if(shopInventoryLabel)shopInventoryLabel.textContent=menuCopy.inventory;}document.getElementById("seedPickerShopButtonLabel").textContent=menuCopy.store;if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();

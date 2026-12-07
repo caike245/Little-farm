@@ -23,11 +23,11 @@ function game(){
   });
   const nodes=new Map(),element=id=>{if(!nodes.has(id))nodes.set(id,cell());return nodes.get(id);};
   const ctx=vm.createContext({
-    SIZE:8,boardEl:{children:Array.from({length:64},cell)},puzzleScreen:{...cell(),dataset:{}},
+    window:{LittleFarmProfileUid:"test"},SIZE:8,boardEl:{children:Array.from({length:64},cell)},puzzleScreen:{...cell(),dataset:{}},
     farmState:{level:1,bestCombo:0,wood:3,harvestInventory:{carrot:4}},commitCount:0,grid:[],activeKinds:[],pendingHarvest:null,
     pendingPlotClean:null,comboTimer:null,comboAnimation:null,gameMode:'cook',overlay:cell(),moves:0,collected:0,
     busy:false,finished:false,quitRun:false,fallingTimer:null,tileElements:new Map(),START_MOVES:25,
-    document:{getElementById:element,createElement:cell},language:'pt-BR',GAME_COPY:{'pt-BR':{retry:'Tentar novamente'}},
+    farmScreen:cell(),updateFarmScreen(){},document:{body:cell(),getElementById:element,createElement:cell},language:'pt-BR',GAME_COPY:{'pt-BR':{retry:'Tentar novamente'}},
     tile:(type,special='')=>({type,special}),at:(r,c)=>r*8+c,rowOf:i=>Math.floor(i/8),colOf:i=>i%8,
     inBounds:(r,c)=>r>=0&&r<8&&c>=0&&c<8,
     setStatus(){},updateHud(){},render(){},playSwapSound(){},playTone(){},showCombo(){},clearTimeout(){},playClearSound(){},
@@ -37,6 +37,10 @@ function game(){
   });
   vm.runInContext(pick(wording,'const COOK_MATCH_COPY=','    function tileSpriteUri(')+code+`
     function missionComplete(){return collected>=GOAL;}
+    function commitFarmStovePuzzleWin(id){
+      if(id!=="carrot-dish")throw Error("wrong recipe: "+id);
+      commitCount++;farmState.wood-=4;farmState.harvestInventory.carrot-=8;return "ok";
+    }
     function commitFarmCookPuzzleWin(id){
       if(id!=="carrot-dish")throw Error("wrong recipe: "+id);
       commitCount++;
@@ -56,6 +60,13 @@ function boardFor(target){
 }
 
 (async()=>{
+  const stove=game();
+  stove.run('pendingCook.source="stove";pendingCook.uid="test";farmState.wood=4;farmState.harvestInventory.carrot=8;createBoard();'+boardFor(slop));
+  await stove.run('playSwap(2,10)');
+  assert.equal(stove.run('commitCount'),0);assert.equal(stove.run('farmState.wood'),4);
+  stove.run('createBoard();collected=12;finish(true);finish(true);');
+  assert.equal(stove.run('commitCount'),1);assert.equal(stove.run('farmState.wood'),0);
+  assert.equal(stove.run('resultWon'),true);assert.match(stove.nodes.get('playAgain').textContent,/fogão/);
   const reset=game();
   for(let i=0;i<25;i++){
     reset.run('createBoard()');
