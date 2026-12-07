@@ -4,8 +4,8 @@
   const COPY={
     "pt-BR":{
       open:"História da Ellie",dismiss:"Dispensar dica",close:"Fechar",eyebrow:"Diário da fazenda",next:"Próximo capítulo",prev:"Capítulo anterior",locked:"O próximo capítulo se abre com a fazenda.",chapter:"Capítulo {n} de {total}",wealth:"Ver ranking de moedas",
-      intro:"Eu sou a Ellie. Será que você me ajuda a fazer desta cabana um lar?",
-      cleanup:"Eu sou a Ellie! Vamos limpar o lixo inteiro? Toque em cada monte.",
+      intro:"Eu sou a Ellie! Vamos limpar o lixo inteiro? Toque em cada monte.",
+      cleanup:"Ainda tem lixo na fazenda. Toque num monte para limpar.",
       seeds:"Tem canteiro livre! As sementes ficam em Loja → Sementes.",
       plant:"Tem canteiro livre! Toque na terra e escolha uma semente.",
       harvest:"Tem colheita pronta! Vamos colher antes de plantar mais?",
@@ -32,7 +32,7 @@
     },
     en:{
       open:"Ellie’s story",dismiss:"Dismiss hint",close:"Close",eyebrow:"Farm diary",next:"Next chapter",prev:"Previous chapter",locked:"The next chapter unlocks as the farm grows.",chapter:"Chapter {n} of {total}",wealth:"See the coin leaderboard",
-      intro:"I’m Ellie. Will you help me turn this old cabin into a home?",cleanup:"I’m Ellie! Shall we clear all this rubbish? Tap each pile.",seeds:"We have a free bed! Check Shop → Seeds.",plant:"There’s an empty bed! Tap the soil and pick a seed.",harvest:"A crop is ready! Shall we harvest before planting more?",batch:"Several crops are ready! You can use Harvest all.",wood:"A tree has grown! We can cut it and save the wood.",eggs:"I heard the hens! Eggs are waiting in the coop.",feed:"The hens are hungry. Open the coop to give them feed.",noFeed:"The hens need feed. The mill can make it from corn.",milk:"Milk is ready! Let’s collect it at the barn.",hay:"The cows are waiting for hay. Feed them at the barn.",hatch:"A chick is ready to hatch! Check the incubator.",save:"Let’s sell what we can spare and save for the cabin repairs.",upgrade:"We have enough coins for the next renovation! Tap the house to see.",bed:"Want to plant more? You can buy another bed at the shop.",dream:"Someday I’ll be the richest farmer in the country. Number one on the coin leaderboard!",home:"The roof doesn’t leak anymore. You helped make this place a home.",
+      intro:"I’m Ellie! Shall we clear all this rubbish? Tap each pile.",cleanup:"There’s still rubbish on the farm. Tap a pile to clean it up.",seeds:"We have a free bed! Check Shop → Seeds.",plant:"There’s an empty bed! Tap the soil and pick a seed.",harvest:"A crop is ready! Shall we harvest before planting more?",batch:"Several crops are ready! You can use Harvest all.",wood:"A tree has grown! We can cut it and save the wood.",eggs:"I heard the hens! Eggs are waiting in the coop.",feed:"The hens are hungry. Open the coop to give them feed.",noFeed:"The hens need feed. The mill can make it from corn.",milk:"Milk is ready! Let’s collect it at the barn.",hay:"The cows are waiting for hay. Feed them at the barn.",hatch:"A chick is ready to hatch! Check the incubator.",save:"Let’s sell what we can spare and save for the cabin repairs.",upgrade:"We have enough coins for the next renovation! Tap the house to see.",bed:"Want to plant more? You can buy another bed at the shop.",dream:"Someday I’ll be the richest farmer in the country. Number one on the coin leaderboard!",home:"The roof doesn’t leak anymore. You helped make this place a home.",
       chapters:[
         ["A light in the woods","I was sixteen when I accepted that my parents weren’t coming back. They left me in the woods in a thin coat, saying they’d fetch firewood. I called until my voice gave out. After dark I followed a strip of moonlight and found this cabin. Rubbish blocked the door, but the rain didn’t reach every corner. I slept beside a broom. In the morning I cleared the doorstep. If I could make room for one foot, maybe one day there’d be room for a whole life."],
         ["The first seed","Under a dented tin I found a handful of seeds wrapped in cloth. The first thing I planted was for tomorrow. It sounds small, but I hadn’t been able to picture a tomorrow in quite a while. Now I keep what we need and sell what we can spare. I want the first coin for our repairs to come from something I helped grow."],
@@ -43,7 +43,7 @@
     },
     zh:{
       open:"艾莉的故事",dismiss:"关闭提示",close:"关闭",eyebrow:"农场日记",next:"下一章",prev:"上一章",locked:"随着农场发展解锁下一章。",chapter:"第 {n} 章，共 {total} 章",wealth:"查看金币排行榜",
-      intro:"我叫艾莉。你愿意和我一起把这间旧木屋变成家吗？",cleanup:"我叫艾莉！先把垃圾清理干净吧，点一下每堆垃圾。",seeds:"有空菜地！去商店的种子页看看吧。",plant:"有空菜地！点一下土地，选一颗种子。",harvest:"作物成熟啦！要不要先收获再播种？",batch:"好几块地都熟了！可以一次全部收获。",wood:"有棵树长好了！可以砍下它，留下木材。",eggs:"我听见母鸡叫了！鸡舍里有蛋等着收。",feed:"母鸡饿了。打开鸡舍喂些饲料吧。",noFeed:"母鸡需要饲料。磨坊可以用玉米制作饲料。",milk:"牛奶准备好了！去牛栏收取吧。",hay:"奶牛在等干草呢，去牛栏喂它们吧。",hatch:"小鸡快出壳了！去看看孵化器。",save:"把多余的东西卖掉，攒钱修木屋吧。",upgrade:"金币够下一次翻修了！点房子看看吧。",bed:"想多种一些？可以去商店买新菜地。",dream:"总有一天，我要成为全国最富有的农场主，登上金币榜第一名！",home:"屋顶不漏雨了。谢谢你帮我把这里变成了家。",
+      intro:"我叫艾莉！先把垃圾清理干净吧，点一下每堆垃圾。",cleanup:"农场里还有杂物，点一下就能开始清理。",seeds:"有空菜地！去商店的种子页看看吧。",plant:"有空菜地！点一下土地，选一颗种子。",harvest:"作物成熟啦！要不要先收获再播种？",batch:"好几块地都熟了！可以一次全部收获。",wood:"有棵树长好了！可以砍下它，留下木材。",eggs:"我听见母鸡叫了！鸡舍里有蛋等着收。",feed:"母鸡饿了。打开鸡舍喂些饲料吧。",noFeed:"母鸡需要饲料。磨坊可以用玉米制作饲料。",milk:"牛奶准备好了！去牛栏收取吧。",hay:"奶牛在等干草呢，去牛栏喂它们吧。",hatch:"小鸡快出壳了！去看看孵化器。",save:"把多余的东西卖掉，攒钱修木屋吧。",upgrade:"金币够下一次翻修了！点房子看看吧。",bed:"想多种一些？可以去商店买新菜地。",dream:"总有一天，我要成为全国最富有的农场主，登上金币榜第一名！",home:"屋顶不漏雨了。谢谢你帮我把这里变成了家。",
       chapters:[
         ["森林里的微光","十六岁那年，我终于明白爸妈不会回来了。他们把穿着薄外套的我留在森林，说要去找柴。我喊到声音沙哑。天黑后，我循着月光找到了这间木屋。垃圾挡住了门，好在屋里还有不漏雨的角落。我抱着扫帚睡了一夜。清晨，我扫干净了门前的台阶。这里先容得下一只脚，也许有一天能容下我的一生。"],
         ["第一颗种子","我在压扁的铁罐下找到一把用布包好的种子。第一次播种时，我想到了明天。听着很普通，可我已经很久不敢想明天了。以后每次收获，我们留下需要的，再卖掉多余的。我希望修屋子的第一枚金币，来自我们亲手种出的作物。"],
@@ -155,7 +155,16 @@
     const [x,y]=PORCH_TREADS[Math.min(10,Math.max(0,Math.trunc(Number(level)||0)))];
     return {x,y};
   }
-  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint,shelterWeather,porchTread});
+  function claimIntroduction(storage,uid,{phase,phaseProgress,houseLevel}){
+    if(!uid||phase!==1||phaseProgress>0||houseLevel>0)return false;
+    const key="littleFarmEllieIntro:"+uid;
+    try{
+      if(storage.getItem(key)==="seen")return false;
+      storage.setItem(key,"seen");
+      return true;
+    }catch(_){return false;} // No greeting if we cannot remember that it was shown.
+  }
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint,shelterWeather,porchTread,claimIntroduction});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.FarmEllieStory=api;
 })(globalThis);

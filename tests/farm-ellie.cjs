@@ -64,3 +64,19 @@ for(let level=0;level<=10;level++){
 assert.notDeepEqual(story.porchTread(8),story.porchTread(9),"renovated porch has its own anchor");
 assert.deepEqual(story.porchTread(undefined),story.porchTread(0));
 console.log("Ellie: weather shelter for rain and snow, with a tread calibrated to every house stage.");
+
+const seen=new Map();
+const local={getItem:key=>seen.get(key),setItem:(key,value)=>seen.set(key,value)};
+const fresh={phase:1,phaseProgress:0,houseLevel:0};
+assert.equal(story.claimIntroduction(local,"a",{...fresh,phase:11}),false);
+assert.equal(story.claimIntroduction(local,"a",{...fresh,phase:3}),false);
+assert.equal(story.claimIntroduction(local,"a",{...fresh,phaseProgress:1}),false);
+assert.equal(story.claimIntroduction(local,"a",{...fresh,houseLevel:1}),false);
+assert.equal(seen.size,0);
+assert.equal(story.claimIntroduction(local,"a",fresh),true);
+assert.equal(story.claimIntroduction(local,"a",fresh),false,"a returning account never repeats its introduction");
+assert.equal(story.claimIntroduction(local,"b",fresh),true,"another new account may meet Ellie");
+assert.equal(story.claimIntroduction(null,"c",fresh),false,"cannot repeat the intro if storage is disabled");
+assert.equal(story.claimIntroduction(local,"",fresh),false);
+for(const lang of ["pt-BR","en","zh"])assert.notEqual(story.languageCopy(lang).cleanup,story.languageCopy(lang).intro);
+console.log("Ellie: first meeting only for a new farm, persisted locally per profile.");

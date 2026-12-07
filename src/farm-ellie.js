@@ -256,7 +256,13 @@
         if(!firstRun)nextSpeech=Math.min(nextSpeech,spokenAt+8100);
       }
       if(ts>=nextSpeech){
-        if(firstRun){firstRun=false;say(clean?"intro":"cleanup",ts);if(!clean)nextSpeech=ts+16000;}
+        if(firstRun){
+          firstRun=false;
+          let introduce=false;
+          try{introduce=story.claimIntroduction(window.localStorage,window.LittleFarmProfileUid,farmState);}
+          catch(_){/* An unavailable browser store must not cause repeat introductions. */}
+          say(introduce?"intro":tips[tipQueue++%tips.length],ts);
+        }
         else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
         else {const available=tips.filter(key=>!dismissed.has(key));say(available[tipQueue++%available.length],ts);}
       }
