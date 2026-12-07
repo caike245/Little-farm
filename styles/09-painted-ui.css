@@ -44,8 +44,9 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
   #seedShop .shop-tab { flex-direction:column;gap:0 }
 }
 
-/* One square equals one unit. The HTML never contains more than one page of cells. */
+/* The inventory scrolls continuously; only nearby slots have DOM cells. */
 #farmInventory .inventory-card {
+  display:flex;flex-direction:column;overflow:hidden;
   width:min(100%,410px);padding:14px;
   background:radial-gradient(ellipse at 50% 0,#fff5d1 0,transparent 70%),linear-gradient(#f7dfa7,#d6a568);
 }
@@ -63,10 +64,19 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
   display:block;height:100%;border-radius:inherit;background:linear-gradient(#a9c66a,#65813c);
   box-shadow:inset 0 1px #e3ef9b;
 }
-.inventory-slots {
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.35vw,7px);
-  list-style:none;padding:6px;margin:0;border:1px solid #986636;border-radius:12px;
-  background:linear-gradient(155deg,#9c6e45,#71492e);box-shadow:inset 0 2px 4px #4f2e2290,0 1px #ffedb1;
+#inventoryOverview{display:flex;flex-direction:column;min-height:0}
+#inventoryOverview>:not(.inventory-scroll),#farmInventory .seed-shop-head{flex:none}
+.inventory-scroll{
+  flex:1 1 auto;min-height:0;max-height:min(53dvh,340px);padding:6px;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;overflow-anchor:none;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#d5a76e #71492e;
+  border:1px solid #986636;border-radius:12px;
+  background:linear-gradient(155deg,#9c6e45,#71492e);box-shadow:inset 0 2px 4px #4f2e2290,0 1px #ffedb1
+}
+.inventory-scroll:focus-visible{outline:2px solid #285c36;outline-offset:1px}
+#inventoryScrollSpace{position:relative}
+.inventory-slots{
+  position:absolute;inset-inline:0;top:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.35vw,7px);
+  list-style:none;padding:0;margin:0
 }
 .inventory-slot {
   position:relative;aspect-ratio:1;display:grid;place-items:center;min-width:0;
@@ -95,17 +105,15 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 .inventory-slot button img { display:block;width:91%;height:91%;object-fit:contain;pointer-events:none }
 .inventory-slot button:focus-visible,#farmInventory button:focus-visible { outline:2px solid #285c36;outline-offset:-2px }
 #farmInventory [hidden] { display:none!important }
-.inventory-pager { display:flex;align-items:center;justify-content:center;gap:12px;margin:5px 0 0 }
-.inventory-pager button,#inventoryItemBack {
+#inventoryItemBack {
   min-width:44px;min-height:44px;border:1px solid #ac7948;border-radius:10px;
   background:linear-gradient(#ffedc3,#eac689);color:#53351e;font:800 12px/1.2 system-ui,sans-serif;
   cursor:pointer;touch-action:manipulation
 }
-.inventory-pager button:disabled { opacity:.38;cursor:default }
-.inventory-pager b { font:800 12px/1.1 system-ui,sans-serif }
 .inventory-note { margin:7px 0 0;text-align:center;color:#5a402a;font:750 11px/1.25 system-ui,sans-serif }
 #farmInventory #inventoryShopButton { margin-top:7px }
 .inventory-detail {
+  overflow:auto;min-height:0;
   text-align:center;border:1px solid #b47b4b;border-radius:12px;padding:9px 10px 13px;
   background:linear-gradient(155deg,#fff1c6,#eed09a);
   box-shadow:inset 0 1px #fff9e4,0 2px #985c30a0;

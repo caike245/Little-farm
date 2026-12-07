@@ -90,16 +90,16 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       closeOtherMenus("seedPicker");modal.classList.add("show");
     }
     function closeSeedPicker(){document.getElementById("seedPicker").classList.remove("show");seedPickerPlotIndex=null;}
-    const INVENTORY_PAGE_SIZE=20;
+    const INVENTORY_COLUMNS=5,INVENTORY_LOCKED_PREVIEW=10;
     const INVENTORY_COPY={
-      "pt-BR":{capacity:"{used} de {capacity} espaços usados",grid:"Espaços do inventário",empty:"Espaço livre",locked:"Espaço bloqueado",hint:"Reforme a casa para abrir mais espaços.",max:"A casa já está no nível máximo.",page:"{page} de {total}",prev:"Página anterior",next:"Próxima página",back:"Voltar para o inventário",sellStart:"Vender itens",sellCancel:"Cancelar",sellConfirm:"Vender selecionados",sellSelect:"Toque nas pilhas que quer vender.",sellEstimate:"Selecionados: {count} · Total: {coins} moedas",sellDone:"Venda concluída: {count} itens por {coins} moedas.",sellUnit:"{price} moedas",sellChanged:"O inventário mudou. Selecione os itens novamente.",seed:"Semente",produce:"Colheita",owned:"{count} no inventário",sow:"Plante esta semente em um canteiro vazio.",tree:"Depois de crescer, a árvore volta a produzir.",grow:"Tempo de crescimento: {time}",sell:"Venda este item na loja por {price} moedas por unidade.",over:"Seus itens antigos foram mantidos, mesmo acima do limite."},
-      en:{capacity:"{used} of {capacity} slots used",grid:"Inventory slots",empty:"Free slot",locked:"Locked slot",hint:"Renovate the house to open more slots.",max:"The house is fully upgraded.",page:"{page} of {total}",prev:"Previous page",next:"Next page",back:"Back to inventory",sellStart:"Sell items",sellCancel:"Cancel",sellConfirm:"Sell selected",sellSelect:"Tap the stacks you want to sell.",sellEstimate:"Selected: {count} · Total: {coins} coins",sellDone:"Sold {count} items for {coins} coins.",sellUnit:"{price} coins",sellChanged:"Your inventory changed. Select the items again.",seed:"Seed",produce:"Harvest",owned:"{count} in inventory",sow:"Plant this seed in an empty garden bed.",tree:"Once grown, this tree produces again after harvest.",grow:"Growth time: {time}",sell:"Sell this item at the shop for {price} coins per unit.",over:"Your older items were kept, even above capacity."},
-      zh:{capacity:"已用 {used}/{capacity} 格",grid:"背包格子",empty:"空闲格子",locked:"未解锁格子",hint:"翻新农舍可解锁更多格子。",max:"农舍已升至最高等级。",page:"第 {page}/{total} 页",prev:"上一页",next:"下一页",back:"返回背包",sellStart:"出售物品",sellCancel:"取消",sellConfirm:"出售所选物品",sellSelect:"点击要出售的物品堆。",sellEstimate:"已选 {count} 件 · 合计 {coins} 金币",sellDone:"已售出 {count} 件，获得 {coins} 金币。",sellUnit:"{price} 金币",sellChanged:"背包内容已变化，请重新选择要出售的物品。",seed:"种子",produce:"收成",owned:"背包内有 {count} 件",sow:"在空菜床中种下这颗种子。",tree:"果树长成后可重复收获。",grow:"生长时间：{time}",sell:"可在商店出售，每件 {price} 金币。",over:"超出容量的旧物品仍保留在背包中。"}
+      "pt-BR":{capacity:"{used} de {capacity} espaços usados",grid:"Espaços do inventário",empty:"Espaço livre",locked:"Espaço bloqueado",hint:"Reforme a casa para abrir mais espaços.",max:"A casa já está no nível máximo.",back:"Voltar para o inventário",sellStart:"Vender itens",sellCancel:"Cancelar",sellConfirm:"Vender selecionados",sellSelect:"Toque nas pilhas que quer vender.",sellEstimate:"Selecionados: {count} · Total: {coins} moedas",sellDone:"Venda concluída: {count} itens por {coins} moedas.",sellUnit:"{price} moedas",sellChanged:"O inventário mudou. Selecione os itens novamente.",seed:"Semente",produce:"Colheita",owned:"{count} no inventário",sow:"Plante esta semente em um canteiro vazio.",tree:"Depois de crescer, a árvore volta a produzir.",grow:"Tempo de crescimento: {time}",sell:"Venda este item na loja por {price} moedas por unidade.",over:"Seus itens antigos foram mantidos, mesmo acima do limite."},
+      en:{capacity:"{used} of {capacity} slots used",grid:"Inventory slots",empty:"Free slot",locked:"Locked slot",hint:"Renovate the house to open more slots.",max:"The house is fully upgraded.",back:"Back to inventory",sellStart:"Sell items",sellCancel:"Cancel",sellConfirm:"Sell selected",sellSelect:"Tap the stacks you want to sell.",sellEstimate:"Selected: {count} · Total: {coins} coins",sellDone:"Sold {count} items for {coins} coins.",sellUnit:"{price} coins",sellChanged:"Your inventory changed. Select the items again.",seed:"Seed",produce:"Harvest",owned:"{count} in inventory",sow:"Plant this seed in an empty garden bed.",tree:"Once grown, this tree produces again after harvest.",grow:"Growth time: {time}",sell:"Sell this item at the shop for {price} coins per unit.",over:"Your older items were kept, even above capacity."},
+      zh:{capacity:"已用 {used}/{capacity} 格",grid:"背包格子",empty:"空闲格子",locked:"未解锁格子",hint:"翻新农舍可解锁更多格子。",max:"农舍已升至最高等级。",back:"返回背包",sellStart:"出售物品",sellCancel:"取消",sellConfirm:"出售所选物品",sellSelect:"点击要出售的物品堆。",sellEstimate:"已选 {count} 件 · 合计 {coins} 金币",sellDone:"已售出 {count} 件，获得 {coins} 金币。",sellUnit:"{price} 金币",sellChanged:"背包内容已变化，请重新选择要出售的物品。",seed:"种子",produce:"收成",owned:"背包内有 {count} 件",sow:"在空菜床中种下这颗种子。",tree:"果树长成后可重复收获。",grow:"生长时间：{time}",sell:"可在商店出售，每件 {price} 金币。",over:"超出容量的旧物品仍保留在背包中。"}
     };
     const BULK_SALE_COPY={
-      "pt-BR":{sellAll:"Vender todas as colheitas",sellAllQuestion:"Vender todas as colheitas?",sellAllDetails:"Você vai vender {count} itens de colheita de todas as páginas por {coins} moedas. Suas sementes, madeira e pratos serão mantidos.",sellAllChanged:"O inventário mudou. Confira os valores e tente novamente.",sellSaveFailed:"Não foi possível salvar. Nenhum item foi vendido."},
-      en:{sellAll:"Sell all harvests",sellAllQuestion:"Sell all harvests?",sellAllDetails:"You will sell {count} harvested items from every page for {coins} coins. Seeds, wood and dishes will be kept.",sellAllChanged:"Your inventory changed. Check the amounts and try again.",sellSaveFailed:"Could not save. No items were sold."},
-      zh:{sellAll:"出售所有收成",sellAllQuestion:"出售所有收成？",sellAllDetails:"将出售所有页面上的 {count} 件收获物，获得 {coins} 金币。种子、木材和菜肴将保留。",sellAllChanged:"背包内容已变化，请确认各项数量后重试。",sellSaveFailed:"无法保存。未出售任何物品。"}
+      "pt-BR":{sellAll:"Vender todas as colheitas",sellAllQuestion:"Vender todas as colheitas?",sellAllDetails:"Você vai vender {count} itens de colheita por {coins} moedas. Os outros itens serão mantidos.",sellAllChanged:"O inventário mudou. Confira os valores e tente novamente.",sellSaveFailed:"Não foi possível salvar. Nenhum item foi vendido."},
+      en:{sellAll:"Sell all harvests",sellAllQuestion:"Sell all harvests?",sellAllDetails:"You will sell {count} harvested items for {coins} coins. Your other items will be kept.",sellAllChanged:"Your inventory changed. Check the amounts and try again.",sellSaveFailed:"Could not save. No items were sold."},
+      zh:{sellAll:"出售所有收成",sellAllQuestion:"出售所有收成？",sellAllDetails:"将出售 {count} 件收获物，获得 {coins} 金币。其他物品将保留。",sellAllChanged:"背包内容已变化，请确认各项数量后重试。",sellSaveFailed:"无法保存。未出售任何物品。"}
     };
     const SALE_QUANTITY_COPY={
       "pt-BR":{auction:"Leilão",soon:"Em breve",quantity:"Quantidade a vender",quantityTotal:"{count} selecionados · {coins} moedas",zero:"0 · Não vender esta pilha",include:"Aplicar quantidade",priceFact:"Venda no inventário: {price} moedas por unidade.",notForSale:"A madeira não pode ser vendida."},
@@ -112,7 +112,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         ??(SALE_QUANTITY_COPY[language]||SALE_QUANTITY_COPY["pt-BR"])[key];
       return copy.replace(/\{(\w+)\}/g,(_,name)=>values[name]);
     }
-    let inventoryPage=0,inventoryDetailSlot=null,inventorySelling=false,inventorySaleNotice="";
+    let inventoryDetailSlot=null,inventoryDetailScroll=0,inventorySelling=false,inventorySaleNotice="";
+    let inventoryGridModel=null,inventoryGridFrame=0,inventoryPitch=0;
+    const inventoryRenderedCells=new Map();
     const selectedInventoryUnits=new Map();
     const inventoryNode=id=>document.getElementById(id);
     function inventoryStorageView(){
@@ -146,12 +148,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         art:FARM_COOKING_ASSETS.wood,description:farmCookingText("woodHint")
       }});
       const capacity=inventoryCapacity(),accessible=Math.max(used,capacity);
-      // Only preview the next chunk of future slots, never render thousands of DOM nodes.
+      // Show available capacity plus a short preview of the next renovation.
       const slots=farmState.houseLevel<FARM_HOUSE_MAX?
-        Math.max(accessible, Math.min(inventoryCapacity(farmState.houseLevel+1),
-          (Math.floor(accessible/INVENTORY_PAGE_SIZE)+1)*INVENTORY_PAGE_SIZE)):
-        accessible;
-      return {stacks,used,capacity,slots,pages:Math.max(1,Math.ceil(slots/INVENTORY_PAGE_SIZE))};
+        Math.max(accessible,Math.min(inventoryCapacity(farmState.houseLevel+1),accessible+INVENTORY_LOCKED_PREVIEW)):accessible;
+      return {stacks,used,capacity,slots};
     }
     function isInventoryHarvestCrop(crop){return crop?.category==="fruit"||crop?.category==="vegetable";}
     function inventorySaleItemId({crop,item,kind}){return ["dish","egg","milk","feed"].includes(kind)?item?.id:crop?.id;}
@@ -386,7 +386,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       return img;
     }
     function showInventoryDetail(slot,stack){
-      inventoryDetailSlot=slot;
+      inventoryDetailSlot=slot;inventoryDetailScroll=inventoryNode("inventoryScroll").scrollTop;
       const {crop,kind,amount,item}=stack,seed=kind==="seed";
       inventoryNode("inventoryOverview").hidden=true;inventoryNode("inventoryDetail").hidden=false;
       inventoryNode("inventoryItemArt").replaceChildren(inventoryItemArt(stack));
@@ -404,13 +404,17 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const previous=inventoryDetailSlot;
       inventoryNode("inventoryDetail").hidden=true;inventoryNode("inventoryOverview").hidden=false;
       inventoryDetailSlot=null;
-      if(restoreFocus)(document.querySelector(`#inventorySeedList [data-slot="${previous}"]`)||inventoryNode("closeInventory")).focus();
+      if(restoreFocus){
+        inventoryNode("inventoryScroll").scrollTop=inventoryDetailScroll;
+        renderInventoryWindow();
+        (document.querySelector(`#inventorySeedList [data-slot="${previous}"]`)||inventoryNode("closeInventory")).focus({preventScroll:true});
+      }
     }
     function renderInventory(){
-      const {stacks,used,capacity,slots,pages}=inventoryStorageView();
+      inventoryGridModel=inventoryStorageView();
+      const {used,capacity}=inventoryGridModel;
       const list=inventoryNode("inventorySeedList");
       const copy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"];
-      inventoryPage=Math.min(Math.max(0,inventoryPage),pages-1);
       inventoryNode("inventoryTitle").textContent=copy.inventory;
       inventoryNode("closeInventory").setAttribute("aria-label",copy.close);
       inventoryNode("inventorySummary").textContent=inventoryText("capacity",{used:farmQuantity(used),capacity:farmQuantity(capacity)});
@@ -422,57 +426,108 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       updateInventorySaleControls();
       list.classList.toggle("inventory-slots--selling",inventorySelling);
       inventoryNode("inventoryItemBackLabel").textContent=inventoryText("back");
-      inventoryNode("inventoryPager").hidden=pages===1;
-      inventoryNode("inventoryPages").textContent=inventoryText("page",{page:farmQuantity(inventoryPage+1),total:farmQuantity(pages)});
-      const prev=inventoryNode("inventoryPrev"),next=inventoryNode("inventoryNext");
-      prev.disabled=inventoryPage===0;next.disabled=inventoryPage===pages-1;
-      prev.setAttribute("aria-label",inventoryText("prev"));next.setAttribute("aria-label",inventoryText("next"));
       list.setAttribute("aria-label",inventoryText("grid"));
-      const fragment=document.createDocumentFragment(),start=inventoryPage*INVENTORY_PAGE_SIZE;
-      let group=0;
-      for(let slot=start;slot<Math.min(slots,start+INVENTORY_PAGE_SIZE);slot++){
-        while(group<stacks.length&&slot>=stacks[group].end)group++;
-        const stack=stacks[group],state=stack?"item":slot<capacity?"empty":"locked";
-        const cell=document.createElement("li");
-        cell.className="inventory-slot inventory-slot--"+state;
-        if(stack){
-          const button=document.createElement("button");
-          button.type="button";button.dataset.slot=slot;
-          const offset=(slot-(stack.end-inventoryStackCount(stack.amount)))*FARM_STACK_SIZE;
-          const count=Math.min(FARM_STACK_SIZE,stack.amount-offset);
-          const label=inventoryItemName(stack)+" · "+inventoryItemCategory(stack)+" × "+farmQuantity(count);
-          button.setAttribute("aria-label",label);
-          button.append(inventoryItemArt(stack));
-          const amount=document.createElement("span");
-          amount.className="inventory-stack-count";amount.textContent="×"+farmQuantity(count);
-          amount.setAttribute("aria-hidden","true");button.append(amount);
-          cell.append(button);
-          if(inventorySelling&&inventorySalePrice(stack)>0){
-            const unit={crop:stack.crop,item:stack.item,kind:stack.kind,offset,count,price:inventorySalePrice(stack)};
-            const price=document.createElement("span");price.className="inventory-unit-price";price.setAttribute("aria-hidden","true");
-            price.append(farmQuantity(unit.price*unit.count));price.insertAdjacentHTML("beforeend",farmSprite("coin","farm-ui-sprite inventory-unit-coin"));
-            button.append(price);
-            button.setAttribute("aria-label",label+" · "+inventoryText("sellUnit",{price:farmQuantity(unit.price*unit.count)}));
-            button.insertAdjacentHTML("beforeend",farmSprite("check","farm-ui-sprite inventory-selection-mark"));
-            markInventoryUnit(button,selectedInventoryUnits.has(unit.kind+":"+inventorySaleItemId(unit)+":"+unit.offset));
-            button.addEventListener("click",()=>openInventoryQuantity(button,unit));
-          }else if(inventorySelling)button.disabled=true;
-          else button.addEventListener("click",()=>showInventoryDetail(slot,stack));
-        }else{
-          const marker=document.createElement("span");marker.className="sr-only";marker.textContent=inventoryText(state);
-          cell.append(marker);
-          if(state==="locked")cell.insertAdjacentHTML("beforeend",farmSprite("lock"));
-        }
-        fragment.append(cell);
-      }
-      list.replaceChildren(fragment);
+      inventoryNode("inventoryScroll").setAttribute("aria-label",inventoryText("grid"));
+      inventoryRenderedCells.clear();list.replaceChildren();
+      renderInventoryWindow();
       inventoryNode("farmInventoryCount").textContent=String(used);
     }
+    function inventoryVisibleRange(slots,scrollTop,viewportHeight,pitch,gap){
+      const rows=Math.ceil(slots/INVENTORY_COLUMNS),height=Math.max(0,rows*pitch-gap);
+      if(!rows||pitch<=0)return {start:0,end:0,top:0,height:0};
+      const scroll=Math.min(Math.max(0,scrollTop),Math.max(0,height-viewportHeight));
+      const first=Math.max(0,Math.floor(scroll/pitch)-3);
+      const last=Math.min(rows,Math.ceil((scroll+viewportHeight)/pitch)+3);
+      return {start:first*INVENTORY_COLUMNS,end:Math.min(slots,last*INVENTORY_COLUMNS),top:first*pitch,height};
+    }
+    function inventoryTile(slot,{stacks,capacity,slots}){
+      const stack=stacks.find(entry=>slot<entry.end),state=stack?"item":slot<capacity?"empty":"locked";
+      const cell=document.createElement("li");
+      cell.className="inventory-slot inventory-slot--"+state;
+      cell.dataset.inventoryCell=slot;
+      cell.setAttribute("aria-posinset",String(slot+1));cell.setAttribute("aria-setsize",String(slots));
+      if(stack){
+        const button=document.createElement("button");
+        button.type="button";button.dataset.slot=slot;
+        const offset=(slot-(stack.end-inventoryStackCount(stack.amount)))*FARM_STACK_SIZE;
+        const count=Math.min(FARM_STACK_SIZE,stack.amount-offset);
+        const label=inventoryItemName(stack)+" · "+inventoryItemCategory(stack)+" × "+farmQuantity(count);
+        button.setAttribute("aria-label",label);
+        button.append(inventoryItemArt(stack));
+        const amount=document.createElement("span");
+        amount.className="inventory-stack-count";amount.textContent="×"+farmQuantity(count);
+        amount.setAttribute("aria-hidden","true");button.append(amount);
+        cell.append(button);
+        if(inventorySelling&&inventorySalePrice(stack)>0){
+          const unit={crop:stack.crop,item:stack.item,kind:stack.kind,offset,count,price:inventorySalePrice(stack)};
+          const price=document.createElement("span");price.className="inventory-unit-price";price.setAttribute("aria-hidden","true");
+          price.append(farmQuantity(unit.price*unit.count));price.insertAdjacentHTML("beforeend",farmSprite("coin","farm-ui-sprite inventory-unit-coin"));
+          button.append(price);
+          button.setAttribute("aria-label",label+" · "+inventoryText("sellUnit",{price:farmQuantity(unit.price*unit.count)}));
+          button.insertAdjacentHTML("beforeend",farmSprite("check","farm-ui-sprite inventory-selection-mark"));
+          markInventoryUnit(button,selectedInventoryUnits.has(unit.kind+":"+inventorySaleItemId(unit)+":"+unit.offset));
+          button.addEventListener("click",()=>openInventoryQuantity(button,unit));
+        }else if(inventorySelling)button.disabled=true;
+        else button.addEventListener("click",()=>showInventoryDetail(slot,stack));
+      }else{
+        const marker=document.createElement("span");marker.className="sr-only";marker.textContent=inventoryText(state);
+        cell.append(marker);
+        if(state==="locked")cell.insertAdjacentHTML("beforeend",farmSprite("lock"));
+      }
+      return cell;
+    }
+    function renderInventoryWindow(){
+      if(!inventoryGridModel||inventoryNode("inventoryOverview").hidden)return;
+      const scroller=inventoryNode("inventoryScroll"),space=inventoryNode("inventoryScrollSpace"),list=inventoryNode("inventorySeedList");
+      if(!scroller.clientWidth||!scroller.clientHeight)return;
+      const width=parseFloat(getComputedStyle(space).width),gap=parseFloat(getComputedStyle(list).rowGap)||0;
+      inventoryPitch=(width+gap)/INVENTORY_COLUMNS;
+      if(!Number.isFinite(inventoryPitch)||inventoryPitch<=gap)return;
+      const range=inventoryVisibleRange(inventoryGridModel.slots,scroller.scrollTop,scroller.clientHeight,inventoryPitch,gap);
+      space.style.height=range.height+"px";list.style.top=range.top+"px";
+      for(const [slot,cell] of inventoryRenderedCells)
+        if(slot<range.start||slot>=range.end){
+          if(cell.contains(document.activeElement))scroller.focus({preventScroll:true});
+          cell.remove();inventoryRenderedCells.delete(slot);
+        }
+      let next=list.firstElementChild;
+      for(let slot=range.start;slot<range.end;slot++){
+        let cell=inventoryRenderedCells.get(slot);
+        if(!cell){cell=inventoryTile(slot,inventoryGridModel);inventoryRenderedCells.set(slot,cell);}
+        if(cell===next)next=next.nextElementSibling;
+        else list.insertBefore(cell,next);
+      }
+    }
+    function scheduleInventoryWindow(){
+      if(inventoryGridFrame)return;
+      inventoryGridFrame=requestAnimationFrame(()=>{inventoryGridFrame=0;renderInventoryWindow();});
+    }
+    const inventoryScroller=inventoryNode("inventoryScroll");
+    inventoryScroller.addEventListener("scroll",scheduleInventoryWindow,{passive:true});
+    if(typeof ResizeObserver==="function")new ResizeObserver(scheduleInventoryWindow).observe(inventoryScroller);
+    else window.addEventListener("resize",scheduleInventoryWindow);
+    inventoryScroller.addEventListener("keydown",event=>{
+      if(!inventoryGridModel?.used||!inventoryPitch)return;
+      const current=Number(event.target.dataset.slot);
+      const skip={ArrowLeft:-1,ArrowRight:1,ArrowUp:-INVENTORY_COLUMNS,ArrowDown:INVENTORY_COLUMNS}[event.key];
+      if(!Number.isInteger(current)||skip===undefined)return;
+      event.preventDefault();
+      const slot=Math.max(0,Math.min(inventoryGridModel.used-1,current+skip));
+      const top=Math.floor(slot/INVENTORY_COLUMNS)*inventoryPitch;
+      const bottom=top+inventoryPitch;
+      if(top<inventoryScroller.scrollTop)inventoryScroller.scrollTop=top;
+      else if(bottom>inventoryScroller.scrollTop+inventoryScroller.clientHeight)
+        inventoryScroller.scrollTop=bottom-inventoryScroller.clientHeight;
+      renderInventoryWindow();
+      inventoryRenderedCells.get(slot)?.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+    });
     function openInventory(){
       closeOtherMenus("farmInventory");
-      inventoryPage=0;inventorySelling=false;inventorySaleNotice="";selectedInventoryUnits.clear();
-      hideInventoryDetail();renderInventory();
-      inventoryNode("farmInventory").classList.add("show");inventoryNode("closeInventory").focus();
+      inventorySelling=false;inventorySaleNotice="";selectedInventoryUnits.clear();
+      hideInventoryDetail();
+      inventoryNode("farmInventory").classList.add("show");
+      inventoryScroller.scrollTop=0;renderInventory();scheduleInventoryWindow();
+      inventoryNode("closeInventory").focus();
     }
     function closeInventory(restoreFocus=true){
       const overlay=inventoryNode("farmInventory");
@@ -481,12 +536,6 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       overlay.classList.remove("show");hideInventoryDetail();
       inventorySelling=false;inventorySaleNotice="";selectedInventoryUnits.clear();
       if(restoreFocus)inventoryNode("farmInventoryButton").focus();
-    }
-    for(const [id,delta] of [["inventoryPrev",-1],["inventoryNext",1]]){
-      inventoryNode(id).addEventListener("click",()=>{
-        inventoryPage+=delta;renderInventory();
-        if(inventoryNode(id).disabled)inventoryNode(delta===1?"inventoryPrev":"inventoryNext").focus();
-      });
     }
     inventoryNode("inventoryItemBack").addEventListener("click",()=>hideInventoryDetail(true));
     document.addEventListener("keydown",event=>{

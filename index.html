@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="styles/farm-river-weather.css?v=1">
   <link rel="stylesheet" href="styles/16-match-weather.css?v=pieces-1">
   <link rel="stylesheet" href="styles/17-farm-batch.css?v=1">
-  <link rel="stylesheet" href="styles/09-painted-ui.css?v=sale-confirm-1">
+  <link rel="stylesheet" href="styles/09-painted-ui.css?v=inventory-scroll-1">
   <link rel="stylesheet" href="styles/18-farm-plot-details.css?v=1">
   <link rel="stylesheet" href="styles/19-farm-campfire-world.css?v=ready-marker-1">
   <link rel="stylesheet" href="styles/20-farm-cooking.css?v=timed-cook-1">
@@ -197,11 +197,8 @@
       <div id="inventoryOverview">
         <p id="inventorySummary" class="inventory-summary" role="status"></p>
         <div class="inventory-meter" aria-hidden="true"><i id="inventoryCapacityFill"></i></div>
-        <ul id="inventorySeedList" class="inventory-slots" role="list"></ul>
-        <div id="inventoryPager" class="inventory-pager" hidden>
-          <button id="inventoryPrev" type="button" aria-label="Página anterior"><img class="farm-ui-sprite" alt="" data-farm-sprite="back" ></button>
-          <b id="inventoryPages" aria-live="polite"></b>
-          <button id="inventoryNext" type="button" aria-label="Próxima página"><img class="farm-ui-sprite sprite-right" alt="" data-farm-sprite="back" ></button>
+        <div id="inventoryScroll" class="inventory-scroll" role="region" tabindex="0" aria-label="Espaços do inventário">
+          <div id="inventoryScrollSpace"><ul id="inventorySeedList" class="inventory-slots" role="list"></ul></div>
         </div>
         <p id="inventoryNote" class="inventory-note"></p>
         <button class="seed-picker-shop" id="inventoryShopButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin"><span id="inventoryShopButtonLabel">Vender itens</span></button>
@@ -250,7 +247,7 @@
 <script src="src/farm-livestock.js?v=animals-batch-1"></script>
 <script src="src/farm-interior-camera.js?v=drag-fix-1"></script>
 <script src="src/farm-interior.js?v=stove-embers-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=sale-confirm-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=inventory-scroll-1"></script>
 <script src="src/09-settings-and-guest-flow.js?v=sale-confirm-1"></script>
 
 

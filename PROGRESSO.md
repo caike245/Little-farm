@@ -69,7 +69,7 @@ A estrela dourada identifica o nível no topo. O menu inferior aparece na fazend
 
 ### Inventário em grade e iconografia da interface
 
-O inventário mostra um quadrado por unidade, com arte da semente ou colheita, espaços livres e uma prévia dos bloqueados até a próxima reforma da casa. Tocar num item abre sua ficha com uso, estoque e, conforme o tipo, tempo de cultivo ou preço de venda. A grade usa páginas de até 20 espaços, sem mudar a economia, o salvamento ou a capacidade. Os menus, estados e o nível usam uma família de sprites de interface dedicada.
+O inventário mostra até 10 unidades do mesmo item por quadrado, com arte da semente ou colheita, espaços livres e uma prévia dos bloqueados até a próxima reforma da casa. Tocar num item abre sua ficha com uso, estoque e, conforme o tipo, tempo de cultivo ou preço de venda. A grade rola continuamente, exibindo só as linhas próximas da área visível, sem mudar a economia, o salvamento ou a capacidade. Os menus, estados e o nível usam uma família de sprites de interface dedicada.
 
 ### Áreas ocupadas no editor
 
@@ -81,7 +81,7 @@ Os detalhes de grama, trevo e flores têm sprites pintados transparentes. No Mat
 
 Os cinco atalhos da fazenda e a estrela de nível usam novas ilustrações pintadas. A estrela fica à esquerda do nome e ajusta a leitura para números longos. O nível não tem mais teto e mantém a mesma curva de XP. O Match‑3 não encerra uma cascata só por atingir um valor de combo.
 
-No inventário, **Vender itens** ativa a seleção por unidade. O jogador pode navegar entre páginas, cancelar sem perder itens ou tocar em **Vender selecionados** para receber o total mostrado, com os mesmos preços de revenda da loja.
+No inventário, **Vender itens** ativa a seleção por unidade. O jogador pode rolar a grade sem perder a seleção, cancelar ou tocar em **Vender selecionados** para conferir o resumo e confirmar a venda.
 
 ### Terreno pintado e construções reservadas para a loja
 
@@ -123,7 +123,7 @@ A integração com Firebase separa convidados de contas Google, guarda progresso
 ## Canteiros, fogueira e culinária
 
 - Canteiros em produção agora exibem a cultura, tempo até ficar pronta, estimativa da próxima colheita e ciclos registrados. A opção de remover pede confirmação, não devolve a semente e não remove o canteiro.
-- **Vender todas as colheitas** vende frutas e legumes de todas as páginas. Sementes continuam disponíveis para venda individual; madeira e pratos ficam de fora da venda rápida.
+- **Vender todas as colheitas** vende frutas e legumes de todo o inventário. Sementes continuam disponíveis para venda individual; madeira e pratos ficam de fora da venda rápida.
 - A **Fogueira com panela** custa 500 moedas na aba Construções, depois da limpeza inicial. Ela é posicionada em um espaço livre de terra firme, pode ser movida no editor e aparece nas visitas sem interação.
 - A **Árvore para madeira** é uma semente extra do nível 10. Cresce em 10 minutos, sem variação climática, e rende 10–20 madeiras ao ser cortada. Madeira ocupa espaço no inventário. Cada quadrado comporta até 10 unidades do mesmo item (sementes, colheitas, madeira e pratos). O que não couber fica no canteiro, e os estoques antigos são mantidos.
 - São 68 receitas: três para cada uma das 20 frutas ou legumes, mais oito combinações de dois ingredientes. Cada prato consome ingredientes e uma madeira, com desbloqueio nunca anterior ao dos ingredientes. Pratos usam espaços do inventário e servem a missões diárias e permanentes. A rotação diária existente não muda no meio do dia ao liberar a culinária.

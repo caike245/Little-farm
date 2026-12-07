@@ -1,0 +1,14 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const source=fs.readFileSync("src/08-plots-shop-and-inventory.js","utf8");
+const range=source.slice(source.indexOf("    function inventoryVisibleRange("),source.indexOf("    function inventoryTile("));
+const ctx=vm.createContext({INVENTORY_COLUMNS:5});
+vm.runInContext(range,ctx);
+const get=(...args)=>JSON.parse(JSON.stringify(ctx.inventoryVisibleRange(...args)));
+assert.deepEqual(get(20,0,300,56,6),{start:0,end:20,top:0,height:218});
+assert.deepEqual(get(21,0,73,56,6),{start:0,end:21,top:0,height:274});
+const first=get(10240,0,360,61,6),middle=get(10240,60000,360,61,6),last=get(10240,999999,360,61,6);
+assert.ok(first.end<90 && middle.end-middle.start<90 && last.end-last.start<90);
+assert.equal(first.start,0);assert.ok(middle.start>first.end);
+assert.equal(last.end,10240);assert.ok(last.top<last.height);
+assert.equal(get(27,9999,70,56,6).end,27,"partial last row does not create extra slots");
+console.log("Inventory scroll: safe first, middle and final rows with no pagers or oversized DOM.");
