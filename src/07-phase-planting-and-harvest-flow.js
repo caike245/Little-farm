@@ -162,21 +162,21 @@ function startCurrentPhase(){
         button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
       });
     }
-    function startFarmCookingPuzzle(recipeId){
+    function startFarmCookingPuzzle(recipeId,preferGold=false){
       if(!FARM_RECIPE_MAP.has(recipeId)||!farmCookingCanPlay()||!hasFarmCampfire()||
         farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
-      closeFarmCooking();startCookingBoard(recipeId,"campfire");return true;
+      closeFarmCooking();startCookingBoard(recipeId,"campfire",preferGold);return true;
     }
-    function startFarmStovePuzzle(recipeId){
+    function startFarmStovePuzzle(recipeId,preferGold=false){
       const recipe=FARM_RECIPE_MAP.get(recipeId);
       if(!recipe||stoveRecipeBlock(recipe)||!puzzleScreen.classList.contains("screen-hidden")||
         !suspendFarmInteriorForPuzzle())return false;
-      startCookingBoard(recipeId,"stove");return true;
+      startCookingBoard(recipeId,"stove",preferGold);return true;
     }
-    function startCookingBoard(recipeId,source){
+    function startCookingBoard(recipeId,source,preferGold){
       closeOtherMenus();
       pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
-      pendingCook={recipeId,source,state:farmState,uid:window.LittleFarmProfileUid};
+      pendingCook={recipeId,source,preferGold:preferGold===true,state:farmState,uid:window.LittleFarmProfileUid};
       gameMode="cook";
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();return true;

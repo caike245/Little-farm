@@ -59,11 +59,11 @@ function commitFarmStovePuzzleWin(id,now=Date.now()){
   if(!Number.isSafeInteger(now)||now<1||!Number.isSafeInteger(readyAt))return "unavailable";
   const state=farmState;
   const before={stove:state.stove};
-  const restoreWood=debitFarmCookingWood(state,HOUSE_STOVE_BATCH);
+  const fuel=debitFarmCookingWood(state,HOUSE_STOVE_BATCH,pendingCook.preferGold===true);
   const restoreIngredients=farmRecipeDebit(state,recipe,HOUSE_STOVE_BATCH);
-  const gold=rollFarmGold(HOUSE_STOVE_BATCH);
+  const gold=rollFarmCookingGold(HOUSE_STOVE_BATCH,fuel.gold);
   state.stove={...state.stove,job:{recipeId:recipe.id,readyAt,...(gold?{gold}:{})}};
-  if(!persistFarmState()){restoreIngredients();restoreWood();Object.assign(state,before);return "save";}
+  if(!persistFarmState()){restoreIngredients();fuel.restore();Object.assign(state,before);return "save";}
   updateFarmScreen();return "ok";
 }
 function stoveCollect(now=Date.now()){

@@ -110,7 +110,7 @@ function plantArt(id,stage,inBed){
 function makeSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
-  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z}));
+  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,scale:id==='livestock-mill'?1.55:1}));
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;
@@ -183,7 +183,8 @@ export function mountVisitScene(viewport,canvas,raw,controls){
       const dx=!s.stretch&&spriteRatio<available?s.w*(1-spriteRatio/available)*.5:0;
       const dy=!s.stretch&&spriteRatio>available?height*(1-available/spriteRatio)*.5:0;
       const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+dy;
-      ctx.drawImage(img,s.x+dx,y,s.w-2*dx,height-2*dy);
+      const scale=s.scale??1,sw=s.w-2*dx,sh=height-2*dy;
+      ctx.drawImage(img,s.x+dx-sw*(scale-1)*.5,y-sh*(scale-1)*.91,sw*scale,sh*scale);
     }
     ctx.restore();
   }

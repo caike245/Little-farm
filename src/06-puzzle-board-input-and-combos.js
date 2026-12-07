@@ -650,7 +650,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       let rewardCoins=0,rewardXp=0,harvestedCount=0,resultTitle="",resultText="";
       if(gameMode==="cook"){
         const outcome=won&&reason!=="slop"&&missionComplete()?
-          (pendingCook.source==="stove"?commitFarmStovePuzzleWin(pendingCook.recipeId):commitFarmCookPuzzleWin(pendingCook.recipeId)):null;
+          (pendingCook.source==="stove"?commitFarmStovePuzzleWin(pendingCook.recipeId):commitFarmCookPuzzleWin(pendingCook.recipeId,Date.now(),pendingCook.preferGold)):null;
         won=resultWon=outcome==="ok";
         const key=won?"success":outcome?"fail":reason==="slop"?"bad":"lost";
         pendingCook.result=key;

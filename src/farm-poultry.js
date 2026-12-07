@@ -1,6 +1,7 @@
 /* A nest holds one egg per hen. Nothing writes to the save until a player action succeeds. */
 const POULTRY_COPY={
   "pt-BR":{
+    eggSelect:"Qual ovo incubar?",eggCommon:"Ovo comum",eggDetails:"{n} no estoque · {chance}% de chance",
     animals:"Animais",coop:"Galinheiro pequeno",incubator:"Incubadora de ovos",hen:"Galinha",egg:"Ovo",chick:"Pintinho",
     coopInfo:"Abriga até 5 galinhas. Cada galinha alimentada põe de 1 a 2 ovos em 24 minutos.",
     incubatorInfo:"Incuba até 3 ovos por vez. Vença o Match 3 para iniciar cada ovo; ele leva 21 minutos para chocar.",
@@ -18,6 +19,7 @@ const POULTRY_COPY={
     hatched:"O pintinho nasceu e foi para o galinheiro!",close:"Fechar"
   },
   en:{
+    eggSelect:"Which egg to incubate?",eggCommon:"Ordinary egg",eggDetails:"{n} in stock · {chance}% chance",
     animals:"Animals",coop:"Small chicken coop",incubator:"Egg incubator",hen:"Hen",egg:"Egg",chick:"Chick",
     coopInfo:"Houses up to 5 hens. Each fed hen lays 1 or 2 eggs in 24 minutes.",
     incubatorInfo:"Holds up to 3 eggs at a time. Win a Match 3 to start each egg; it takes 21 minutes to hatch.",
@@ -35,6 +37,7 @@ const POULTRY_COPY={
     hatched:"The chick hatched and moved into the coop!",close:"Close"
   },
   zh:{
+    eggSelect:"选择要孵化的蛋",eggCommon:"普通蛋",eggDetails:"库存 {n} 枚 · 概率 {chance}%",
     animals:"动物",coop:"小鸡舍",incubator:"鸡蛋孵化器",hen:"母鸡",egg:"鸡蛋",chick:"小鸡",
     coopInfo:"最多容纳 5 只母鸡。每只喂饱的母鸡在 24 分钟内产 1 至 2 枚蛋。",
     incubatorInfo:"一次最多孵化 3 枚鸡蛋。每枚蛋需要赢一局三消才能开始，21 分钟后可孵化。",
@@ -251,22 +254,31 @@ function renderPoultryDialog(){
         hatch.classList.add("farm-poultry-hatch");
       }else row.classList.add("is-empty");
     }
-    const picker=farmCookNode(body,"label","farm-gold-egg-choice",poultryText("egg"));
-    const choice=farmCookNode(picker,"select","");choice.id="poultryEggChoice";
-    for(const [kind,amount] of [["egg",inventoryStock("egg")],["gold",farmGoldStock("egg")]]){
-      const option=farmCookNode(choice,"option","",farmGoldText(kind==="egg"?"pickNormal":"pick",{n:farmQuantity(amount)}));
-      option.value=kind;option.disabled=!amount;
+    const picker=farmCookNode(body,"fieldset","farm-gold-egg-choice");
+    farmCookNode(picker,"legend","",poultryText("eggSelect"));
+    const options=farmCookNode(picker,"div","farm-egg-options");
+    const normal=inventoryStock("egg"),gold=farmGoldStock("egg");
+    for(const [kind,amount] of [["egg",normal],["gold",gold]]){
+      const golden=kind==="gold";
+      const label=farmCookNode(options,"label","farm-egg-option"+(golden?" is-golden":"")+(amount?"":" is-empty"));
+      decorateFarmGold(farmCookArt(label,poultryArt("egg")),golden);
+      const radio=farmCookNode(label,"input","");
+      radio.type="radio";radio.name="poultryEggChoice";radio.value=kind;radio.disabled=!amount;
+      radio.checked=kind===(normal?"egg":gold?"gold":"");
+      farmCookNode(label,"strong","",golden?farmGoldText("name",{name:poultryText("egg")}):poultryText("eggCommon"));
+      farmCookNode(label,"small","",poultryText("eggDetails",{n:farmQuantity(amount),chance:golden?50:1}));
     }
-    choice.value=!inventoryStock("egg")&&farmGoldStock("egg")?"gold":"egg";
-    choice.addEventListener("change",()=>syncPoultryDialog(Date.now()));
+    picker.addEventListener("change",()=>syncPoultryDialog(Date.now()));
     const start=farmCookButton(body,poultryText("playIncubate"),()=>{
-      if(poultryCanIncubate(choice.value)&&!startPoultryIncubationPuzzle(choice.value))syncPoultryDialog(Date.now());
+      const kind=selectedPoultryEgg();
+      if(poultryCanIncubate(kind)&&!startPoultryIncubationPuzzle(kind))syncPoultryDialog(Date.now());
     });
     start.id="poultryStartIncubation";
   }
   farmCookNode(body,"p","farm-poultry-action-status").setAttribute("role","status");
   syncPoultryDialog(Date.now(),true);
 }
+function selectedPoultryEgg(){return poultryDialog?.querySelector('input[name="poultryEggChoice"]:checked')?.value||"egg";}
 function syncPoultryDialog(now,rendering=false){
   if(!poultryDialog?.open&&!rendering)return;
   if(poultryDialogState!==farmState||!poultryCanPlay()){closePoultryDialog();return;}
@@ -296,7 +308,7 @@ function syncPoultryDialog(now,rendering=false){
       }else row.removeAttribute("title");
       if(hatch){hatch.hidden=!ready;hatch.disabled=!ready;}
     });
-    const blocked=poultryIncubationBlock(poultryDialog.querySelector("#poultryEggChoice").value),start=poultryDialog.querySelector("#poultryStartIncubation");
+    const blocked=poultryIncubationBlock(selectedPoultryEgg()),start=poultryDialog.querySelector("#poultryStartIncubation");
     start.disabled=!!blocked;
     const note=blocked?poultryText(blocked):"";
     if(status.textContent!==note)status.textContent=note;

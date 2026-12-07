@@ -97,3 +97,16 @@ assert.equal(state.missions.cooked,4);
 assert.equal(events,1);
 attempted("stoveCollect(31000)","wait");
 console.log("Stove: confirmed 4× resources, house placement checks, persistence and rollback, shared missions, and no partial collection.");
+
+// Two golden logs improve only two portions, not all four, and do not create a second save.
+state.harvestInventory={carrot:8,potato:4};
+state.wood=4;state.goldenInventory={"wood:":2};
+run("pendingCook.preferGold=true;Math.random=()=>.05");
+saving=false;attempted('commitFarmStovePuzzleWin("carrot-stew",41000)',"save");saving=true;
+const beforeGoldenWrites=writes;
+assert.equal(run('commitFarmStovePuzzleWin("carrot-stew",41000)'),"ok");
+assert.equal(writes,beforeGoldenWrites+1);
+assert.equal(state.stove.job.gold,2);
+assert.equal(state.wood,2);
+assert.equal(run('farmGoldStock("wood")'),0);
+assert.equal(run("normalizeFarmStove(farmState.stove,3,51000).job.gold"),2);

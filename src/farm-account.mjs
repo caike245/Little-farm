@@ -1,4 +1,4 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=windmill-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=windmill-2";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=public-cache-1";
 

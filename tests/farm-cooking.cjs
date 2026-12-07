@@ -148,3 +148,24 @@ assert.equal(run('farmGoldStock("wood")'),0);
 assert.equal(run("normalizeFarmCookingJob(farmState.cookingJob,1000).gold"),1);
 assert.equal(run("collectFarmCookedDish(farmState.cookingJob.readyAt)"),"ok");
 assert.equal(run('farmGoldStock("dish","carrot-soup")'),1);
+
+// At a 5% roll, normal fuel does not make gold; explicitly selected golden wood does.
+run('farmState.wood=2;farmState.goldenInventory={"wood:":2};farmState.cookingJob=null;farmState.harvestInventory.carrot=8;Math.random=()=>.05');
+assert.equal(run("commitFarmCookPuzzleWin('carrot-soup',2000)"),"ok");
+assert.equal(run("farmState.cookingJob.gold"),undefined);
+assert.equal(run("farmState.wood"),1);
+assert.equal(run('farmGoldStock("wood")'),2);
+run("farmState.cookingJob=null");
+ctx.canSave=false;
+assert.equal(run("commitFarmCookPuzzleWin('carrot-soup',2000,true)"),"save");
+assert.equal(run("farmState.wood"),1);
+assert.equal(run('farmGoldStock("wood")'),2);
+assert.equal(run("farmState.cookingJob"),null);
+ctx.canSave=true;
+assert.equal(run("commitFarmCookPuzzleWin('carrot-soup',2000,true)"),"ok");
+assert.equal(run("farmState.cookingJob.gold"),1);
+assert.equal(run("farmState.wood"),1);
+assert.equal(run('farmGoldStock("wood")'),1);
+assert.equal(run("rollFarmCookingGold(4,2,()=>.05)"),2);
+assert.equal(run("rollFarmCookingGold(4,2,()=>.10)"),0);
+assert.equal(run("rollFarmCookingGold(4,2,()=>.009)"),4);

@@ -921,6 +921,8 @@
       const interactive=interactiveCampfire||interactivePoultry;
       const sprite=document.createElement(interactive?'button':'img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
+      const windmill=poultryKind==='mill';
+      if(windmill)sprite.classList.add('farm-windmill-sprite');
       if(!interactive){sprite.src=item.src;sprite.alt='';sprite.draggable=false;}
       sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
       if(interactive){
@@ -931,7 +933,7 @@
         else{
           if(isLivestock){sprite.classList.add('farm-livestock-button');sprite.dataset.livestockKind=poultryKind;}
           else sprite.dataset.poultryKind=poultryKind;
-          const art=document.createElement('img');art.src=item.src;art.alt='';art.draggable=false;sprite.append(art);
+          const art=document.createElement('img');art.src=windmill?'assets/farm-painted/windmill-turning.svg':item.src;art.alt='';art.draggable=false;sprite.append(art);
         }
         sprite.addEventListener('click',event=>{
           event.stopPropagation();

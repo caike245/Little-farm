@@ -145,8 +145,20 @@ dialog.farm-poultry-dialog{
 /* Retain the painted sprite's contours while giving rare output a golden finish. */
 .farm-golden-art { filter: sepia(1) saturate(3.1) hue-rotate(352deg) brightness(1.27) drop-shadow(0 0 3px #ffbb27); }
 .inventory-slot--gold { border-color: #d89b2f; box-shadow: inset 0 0 12px #f7c24f55; }
-.farm-gold-egg-choice { display: grid; gap: .4rem; margin-block: .5rem; }
-.farm-gold-egg-choice select { width: 100%; min-height: 2.5rem; padding: .3rem; font: inherit; }
+/* Keep two full-size, keyboard-accessible egg choices visible on phones. */
+.farm-gold-egg-choice{min-inline-size:0;border:0;margin:.5rem 0;padding:0}
+.farm-gold-egg-choice legend{padding:0 0 .35rem;font-size:.88rem;font-weight:700}
+.farm-egg-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.farm-egg-option{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.15rem .35rem;
+  min-width:0;padding:.45rem .55rem;border:1px solid #74613b;border-radius:.7rem;background:#28291f;cursor:pointer}
+.farm-egg-option img{width:2.25rem;height:2.25rem;object-fit:contain}
+.farm-egg-option input{margin:0 .1rem 0 0;width:1.15rem;height:1.15rem;accent-color:#95ba65}
+.farm-egg-option strong,.farm-egg-option small{grid-column:1/-1;overflow-wrap:anywhere}
+.farm-egg-option small{font-size:.72rem;color:#e4d3a7}
+.farm-egg-option:has(input:checked){border-color:#a4c774;background:#313c26;box-shadow:inset 0 0 0 1px #a4c774}
+.farm-egg-option.is-golden input{accent-color:#f3bc48}
+.farm-egg-option.is-golden:has(input:checked){border-color:#f3bc48;background:#413320;box-shadow:inset 0 0 0 1px #f3bc48}
+.farm-egg-option.is-empty{opacity:.55;cursor:default}
 .farm-livestock-removal{padding:.4rem .5rem;border:1px solid #8c754463;border-radius:.55rem}
 .farm-livestock-removal summary{cursor:pointer;min-height:44px;align-content:center;color:#ffe4ad;font-weight:800}
 .farm-livestock-removal-list{display:grid;gap:.38rem;margin-top:.2rem}
@@ -159,3 +171,9 @@ dialog.farm-poultry-dialog{
 .farm-poultry-map-flock img:nth-child(5){left:71%;bottom:0%;width:17%;animation-delay:-2.6s}
 .farm-poultry-map-flock img.farm-golden-art,
 #farmScreen.is-night .farm-poultry-map-flock img.farm-golden-art { filter: sepia(1) saturate(3.1) hue-rotate(352deg) brightness(1.17) drop-shadow(0 0 3px #ffbb27); }
+
+/* The tower and sails extend above the placement footprint without moving any saved buildings. */
+#farmScreen .farm-windmill-sprite {
+  transform:scale(1.55);
+  transform-origin:center 91%;
+}

@@ -357,6 +357,7 @@ function renderStoveDialog(){
   const fuel=farmCookNode(dialog,"div","farm-cooking-fuel");
   farmCookArt(fuel,FARM_COOKING_ASSETS.wood);
   farmCookNode(fuel,"strong","",interiorText("fuel",{n:farmQuantity(farmCookingWood())}));
+  const preferGold=renderFarmGoldFuelChoice(fuel,HOUSE_STOVE_BATCH);
   if(job){
     const row=farmCookNode(dialog,"div","farm-cooking-job");
     decorateFarmGold(farmCookArt(row,farmCookingArt(job.recipeId)),!!job.gold&&Date.now()>=job.readyAt);
@@ -386,7 +387,7 @@ function renderStoveDialog(){
       farmCookArt(chip,farmRecipeIngredientArt(crop));chip.append(farmRecipeIngredientName(crop)+" ×"+farmQuantity(units*HOUSE_STOVE_BATCH));
     }
     const go=roomButton(row,interiorText("start"),()=>{
-      if(!startFarmStovePuzzle(recipe.id)){stoveMessage=interiorText("unavailable");renderStoveDialog();}
+      if(!startFarmStovePuzzle(recipe.id,preferGold())){stoveMessage=interiorText("unavailable");renderStoveDialog();}
     });
     go.dataset.recipe=recipe.id;go.disabled=!!block;
     if(block&&block!=="busy")farmCookNode(info,"p","farm-cooking-reason",interiorText(block==="level"?"levelLock":block));
