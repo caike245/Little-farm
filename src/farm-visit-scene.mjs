@@ -12,7 +12,9 @@ const objectArt={
 };
 const poultryArtPaths=new Map([
   ["poultry-coop","assets/farm-poultry/coop.webp"],
-  ["poultry-incubator","assets/farm-poultry/incubator.webp"]
+  ["poultry-incubator","assets/farm-poultry/incubator.webp"],
+  ["livestock-barn","assets/farm-livestock/barn.webp"],
+  ["livestock-mill","assets/farm-livestock/mill.webp"]
 ]);
 const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
 const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);

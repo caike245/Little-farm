@@ -34,7 +34,9 @@
   const campfireName=()=>campfireNames[language]||campfireNames['pt-BR'];
   const POULTRY_BUILDINGS=new Map([
     ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
-    ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}]
+    ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
+    ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
+    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Triturador',src:'assets/farm-livestock/mill.webp',w:1.12,h:1.14}]
   ]);
   const poultryKindByAsset=new Map([...POULTRY_BUILDINGS].map(([kind,entry])=>[entry.asset,kind]));
   const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.08,h:1.18};
@@ -60,7 +62,7 @@
   const catalogs = {terrain,nature,details,cleanup};
   const allAssets=[...Object.values(catalogs).flat(),...legacyBuildings,
     {id:CAMPFIRE_ASSET,label:campfireNames['pt-BR'],src:'assets/farm-painted/campfire-pot.webp'},
-    ...[...POULTRY_BUILDINGS].map(([kind,entry])=>({id:entry.asset,label:entry.label,src:'assets/farm-poultry/'+kind+'.webp'}))];
+    ...[...POULTRY_BUILDINGS].map(([kind,entry])=>({id:entry.asset,label:entry.label,src:entry.src||'assets/farm-poultry/'+kind+'.webp'}))];
   const catalog = new Map(allAssets.map(item => [item.id,item]));
   const paintedSources={
     grass_a:'terrain-grass-short.webp',grass_b:'terrain-grass-varied.webp',grass_clover:'terrain-grass-clover.webp',grass_flower:'terrain-grass-flowers.webp',
@@ -913,6 +915,7 @@
       if(!editing && object.stage==='cleared' && phase<=10) return;
       if(!occupiesGround(object))return;
       const poultryKind=poultryKindByAsset.get(object.asset);
+      const isLivestock=poultryKind==='barn'||poultryKind==='mill';
       const interactiveCampfire=object.asset===CAMPFIRE_ASSET&&!editing;
       const interactivePoultry=!!poultryKind&&!editing;
       const interactive=interactiveCampfire||interactivePoultry;
@@ -922,11 +925,12 @@
       sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
       if(interactive){
         sprite.type='button';sprite.classList.add(interactiveCampfire?'farm-campfire-button':'farm-poultry-button');
-        const name=interactiveCampfire?campfireName():(typeof poultryText==='function'?poultryText(poultryKind):item.label);
+        const name=interactiveCampfire?campfireName():isLivestock?(typeof livestockText==='function'?livestockText(poultryKind):item.label):(typeof poultryText==='function'?poultryText(poultryKind):item.label);
         sprite.setAttribute('aria-label',name);sprite.title=name;
         if(interactiveCampfire)farmCampfireArt(sprite);
         else{
-          sprite.dataset.poultryKind=poultryKind;
+          if(isLivestock){sprite.classList.add('farm-livestock-button');sprite.dataset.livestockKind=poultryKind;}
+          else sprite.dataset.poultryKind=poultryKind;
           const art=document.createElement('img');art.src=item.src;art.alt='';art.draggable=false;sprite.append(art);
         }
         sprite.addEventListener('click',event=>{
@@ -936,6 +940,7 @@
             camera.panMode||(event.detail!==0&&performance.now()<suppressOfferClickUntil)||
             document.querySelector('dialog[open],#overlay.show,#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show'))return;
           if(interactiveCampfire)window.openFarmCooking?.();
+          else if(isLivestock){if(typeof openLivestockDialog==='function')openLivestockDialog(poultryKind);}
           else if(typeof openPoultryDialog==='function')openPoultryDialog(poultryKind);
         });
       }

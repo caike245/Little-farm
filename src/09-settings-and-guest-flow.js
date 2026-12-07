@@ -66,7 +66,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       closeFarmShopPurchase();
       clearFarmInteriorPuzzleReturn();closeFarmInterior();
       closeFarmCooking();cancelFarmCookingPuzzle();
-      closePoultryDialog();cancelPoultryIncubationPuzzle();cancelPoultryEggCollectionPuzzle();
+      closeLivestockForPuzzle();cancelLivestockPuzzle();cancelPoultryIncubationPuzzle();cancelPoultryEggCollectionPuzzle();
       farmState=normalizeFarmSave(snapshot.progress);
       selectedSeedCrop=farmState.selectedCrop;
       gameMode="cleanup";pendingPlant=null;pendingHarvest=null;pendingPlotClean=null;pendingCleanupDebris=null;farmReward=null;

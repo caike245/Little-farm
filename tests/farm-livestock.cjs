@@ -1,0 +1,53 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const read=name=>fs.readFileSync("src/"+name+".js","utf8");
+const now=2_000_000_000_000,ctx=vm.createContext({structuredClone,Date:{now:()=>now}});
+const run=script=>vm.runInContext(script,ctx);
+run([
+  read("farm-poultry-state"),
+  read("farm-house-and-storage").split("function inventoryBatchAllowance(")[0],
+  read("farm-poultry").split("function renderPoultryBuildingCards(")[0].split("function renderPoultryBuildingCards")[0].split("function renderPoultryShopCard(")[0],
+  read("farm-livestock").split("function renderLivestockShopCard(")[0],
+  `
+  const CLEANUP_PHASES=10,CROP_BY_ID={corn:{category:"vegetable"},hay:{category:"vegetable"}};
+  const language="pt-BR",levelFromXp=xp=>xp,document={getElementById:()=>({classList:{contains:()=>false}})};
+  const window={LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"farm",LittleFarmWorld:{hasPoultryBuilding:()=>true}};
+  const farmCookingCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  let gameMode="cleanup",pendingPoultryPuzzle=null,finished=false,resultWon=false,quitRun=false,save=true;
+  const missionComplete=()=>true,shopBrowseOnly=()=>gameMode!=="cleanup",persistFarmState=()=>save,updateFarmScreen=()=>{};
+  const farmState={phase:11,xp:20,coins:2000,seeds:{},houseLevel:0,harvestInventory:{corn:2,hay:2},poultry:normalizePoultry({flock:[0,0]})};
+  function prepare(mode){gameMode=mode;pendingPoultryPuzzle={mode,state:farmState,uid:"farm"};}
+  Math.random=()=>.99999;
+  `
+].join("\n"));
+assert.equal(run("POULTRY_BUILDINGS.mill.price"),150);
+assert.equal(run("POULTRY_BUILDINGS.barn.level"),20);
+assert.equal(run("buyLivestockCow()"),"ok");assert.equal(run("buyLivestockCow()"),"ok");
+assert.equal(run("farmState.coins"),1000);
+assert.equal(run("livestockReadyMilk()"),0);
+assert.equal(run("poultryReadyEggs()"),0);
+assert.equal(run('prepare("mill-feed");livestockPuzzleCommit("mill-feed")'),"unavailable");
+assert.equal(run("farmState.harvestInventory.corn"),2);
+assert.equal(run('finished=resultWon=true;save=false;livestockPuzzleCommit("mill-feed")'),"save");
+assert.equal(run("farmState.harvestInventory.corn"),2);assert.equal(run("farmState.poultry.items.feed"),0);
+assert.equal(run('save=true;livestockPuzzleCommit("mill-feed")'),"ok");
+assert.equal(run("farmState.harvestInventory.corn"),1);assert.equal(run("farmState.poultry.items.feed"),5);
+assert.equal(run('prepare("feed-hens");livestockPuzzleCommit("feed-hens")'),"ok");
+assert.equal(run("farmState.poultry.items.feed"),4);
+assert.equal(run("farmState.poultry.flock[0]-Date.now()"),1440000);
+assert.equal(run("poultryReadyEggs(Date.now()+1440000)"),4);
+assert.equal(run('livestockPuzzleCommit("feed-hens")'),"waiting");
+assert.equal(run('prepare("feed-cows");save=false;livestockPuzzleCommit("feed-cows")'),"save");
+assert.equal(run("farmState.harvestInventory.hay"),2);assert.equal(run("farmState.poultry.cows[0].readyAt"),0);
+assert.equal(run('save=true;livestockPuzzleCommit("feed-cows")'),"ok");
+assert.equal(run("farmState.harvestInventory.hay"),1);
+assert.equal(run("livestockReadyMilk(Date.now()+1440000)"),0);
+assert.equal(run("livestockReadyMilk(Date.now()+1500000)"),6);
+assert.equal(run('gameMode="cleanup";collectLivestockMilk(Date.now()+1500000)'),"ok");
+assert.equal(run("farmState.poultry.items.milk"),6);
+assert.equal(run("livestockReadyMilk(Date.now()+1500000)"),0);
+assert.equal(run("commitPoultryEggCollection(Date.now()+1440000)"),"ok");
+assert.equal(run("farmState.poultry.items.egg"),2);
+assert.equal(run("poultryReadyEggs(Date.now()+1440000)"),2);
+assert.equal(run("normalizePoultry({flock:[1,0],henYield:[2,99],items:{feed:7,milk:8}}).henYield.join()"),"2,0");
+assert.equal(run("LIVESTOCK_MILK_PRICE"),100);assert.equal(run("POULTRY_EGG_PRICE"),33);
+console.log("Livestock transactions: one ration/hay per building, win-only, rollback, instant 3–5 bags, timed yields, sale prices and legacy-save normalization.");

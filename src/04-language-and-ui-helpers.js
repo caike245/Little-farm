@@ -24,7 +24,19 @@ const COOK_MATCH_COPY={
       zh:{title:"收集鸡蛋",goal:"消除鸡蛋",warn:"消除三只母鸡会结束本次尝试。",egg:"鸡蛋",hen:"母鸡",corn:"玉米",worm:"蚯蚓",nest:"鸡窝",start:"消除鸡蛋，但不要让三只母鸡连成一线。",success:"已收集鸡蛋！",successInfo:"收集的鸡蛋已放入背包。",bad:"母鸡被吓到了！",badInfo:"你消除了三只母鸡。鸡蛋仍在鸡舍里。",lost:"步数用完了",lostInfo:"请再试一次。鸡蛋仍在鸡舍里。",fail:"无法收集鸡蛋",failInfo:"请检查鸡舍和背包空间，然后重试。",back:"返回鸡舍"}
     };
     function eggCollectionMatchText(key){return (EGG_COLLECTION_MATCH_COPY[language]||EGG_COLLECTION_MATCH_COPY["pt-BR"])[key];}
+    const LIVESTOCK_MATCH_COPY={
+      "pt-BR":{hens:"Alimentar galinhas",cows:"Alimentar vacas",millTask:"Triturar milho",goal:"Combine as peças do objetivo",start:"Combine as peças do objetivo para concluir.",warn:"Os materiais só são usados se você vencer.",fed:"Animais alimentados!",fedInfo:"A produção deste ciclo começou.",made:"Ração pronta!",madeInfo:"Os sacos de ração foram para o inventário.",lost:"Acabaram as jogadas",lostInfo:"Nenhum material foi gasto. Tente de novo.",fail:"Não foi possível concluir",failInfo:"Confira os materiais e o espaço no inventário antes de tentar novamente.",back:"Voltar",hen:"Galinha",cow:"Vaca",feed:"Ração",hay:"Feno",egg:"Ovo",milk:"Balde de leite",insect:"Inseto",soil:"Terra",corn:"Milho",mill:"Triturador",gear:"Engrenagem",straw:"Palha"},
+      en:{hens:"Feed the hens",cows:"Feed the cows",millTask:"Grind corn",goal:"Match the target pieces",start:"Match the target pieces to finish.",warn:"Supplies are only spent on a win.",fed:"Animals fed!",fedInfo:"This production cycle has started.",made:"Feed ready!",madeInfo:"The feed bags went into your inventory.",lost:"Out of moves",lostInfo:"No supplies were spent. Try again.",fail:"Couldn't complete the task",failInfo:"Check your supplies and inventory room before trying again.",back:"Return",hen:"Hen",cow:"Cow",feed:"Feed",hay:"Hay",egg:"Egg",milk:"Bucket of milk",insect:"Insect",soil:"Soil",corn:"Corn",mill:"Feed mill",gear:"Gear",straw:"Straw"},
+      zh:{hens:"喂养母鸡",cows:"喂养奶牛",millTask:"研磨玉米",goal:"消除目标方块",start:"消除目标方块即可完成。",warn:"只有获胜才会消耗材料。",fed:"喂养完成！",fedInfo:"本轮生产已开始。",made:"饲料已完成！",madeInfo:"饲料袋已放入背包。",lost:"步数用尽",lostInfo:"未消耗材料，请再试一次。",fail:"未能完成",failInfo:"请检查材料和背包空间后再试。",back:"返回",hen:"母鸡",cow:"奶牛",feed:"饲料",hay:"干草",egg:"鸡蛋",milk:"牛奶桶",insect:"昆虫",soil:"泥土",corn:"玉米",mill:"饲料粉碎机",gear:"齿轮",straw:"稻草"}
+    };
+    function livestockMatchText(mode,key){
+      const copy=LIVESTOCK_MATCH_COPY[language]||LIVESTOCK_MATCH_COPY["pt-BR"];
+      if(key==="title")return copy[mode==="feed-hens"?"hens":mode==="feed-cows"?"cows":"millTask"];
+      if(key==="success"||key==="successInfo")return copy[(mode==="mill-feed"?"made":"fed")+(key==="successInfo"?"Info":"")];
+      return copy[key];
+    }
     function tileSpriteUri(item){
+      if(livestockMatchRule())return livestockArt(item.type.slice(10));
       if(poultryMatchRule())return poultryArt(item.type.slice(9));
       if(gameMode==="cook"){
         if(item.type==="cook-dish")return farmCookingArt(pendingCook?.recipeId);
@@ -41,6 +53,7 @@ const COOK_MATCH_COPY={
     }
     function tileLabel(itemOrType){
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
+      if(livestockMatchRule())return livestockMatchRule().copy(type.slice(10));
       if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));
       if(gameMode==="cleanup")return cleanupText("pieces")[type]||type;
@@ -55,7 +68,7 @@ const COOK_MATCH_COPY={
 
     function setStatus(key){
       statusKey=key;
-      const copy=gameMode==="cook"?cookingMatchText:poultryMatchRule()?.copy;
+      const copy=gameMode==="cook"?cookingMatchText:animalMatchRule()?.copy;
       statusEl.textContent=key==="start"&&copy?copy(key):t(key);
     }
     function updateAudioLabels(){
@@ -108,7 +121,7 @@ const COOK_MATCH_COPY={
         document.getElementById("resultText").textContent=cookingMatchText(key+"Info");
         document.getElementById("playAgain").textContent=resultWon?cookingMatchText("back"):GAME_COPY[language].retry;
       }
-      const poultry=poultryMatchRule();
+      const poultry=animalMatchRule();
       if(poultry&&finished&&pendingPoultryPuzzle?.result){
         const key=pendingPoultryPuzzle.result;
         document.getElementById("resultTitle").textContent=poultry.copy(key);

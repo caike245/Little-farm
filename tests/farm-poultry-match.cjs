@@ -23,9 +23,9 @@ function game(mode){
   const ctx=vm.createContext({
     SIZE:8,boardEl:{children:Array.from({length:64},cell)},puzzleScreen:{...cell(),dataset:{}},
     farmState:{level:1,bestCombo:0},commitCount:0,commitTarget:"",commitOutcome:"ok",grid:[],activeKinds:[],pendingHarvest:null,
-    pendingPlotClean:null,comboTimer:null,comboAnimation:null,gameMode:mode,window:{LittleFarmProfileUid:"test"},poultryArt:id=>id,overlay:cell(),moves:0,collected:0,
+    pendingPlotClean:null,comboTimer:null,comboAnimation:null,gameMode:mode,window:{LittleFarmProfileUid:"test"},livestockArt:id=>id,farmScreen:cell(),updateFarmScreen(){},poultryArt:id=>id,overlay:cell(),moves:0,collected:0,
     busy:false,finished:false,quitRun:false,fallingTimer:null,tileElements:new Map(),START_MOVES:25,
-    document:{getElementById:element,createElement:cell},language:'pt-BR',GAME_COPY:{'pt-BR':{retry:'Tentar novamente'}},
+    document:{body:cell(),getElementById:element,createElement:cell},language:'pt-BR',GAME_COPY:{'pt-BR':{retry:'Tentar novamente'}},
     tile:(type,special='')=>({type,special}),at:(r,c)=>r*8+c,rowOf:i=>Math.floor(i/8),colOf:i=>i%8,
     inBounds:(r,c)=>r>=0&&r<8&&c>=0&&c<8,
     setStatus(){},updateHud(){},render(){},playSwapSound(){},playTone(){},showCombo(){},clearTimeout(){},playClearSound(){},
@@ -34,6 +34,7 @@ function game(mode){
     rewardGoldenGroups(){},returnSwapVisual:async()=>{},animateSwapVisual:async()=>{}
   });
   vm.runInContext(pick(wording,'const COOK_MATCH_COPY=','    function setStatus(')+code+`
+    function livestockPuzzleCommit(mode){commitCount++;commitTarget=mode;return commitOutcome;}
     function missionComplete(){return collected>=GOAL;}
     function commitPoultryIncubation(){ commitCount++; commitTarget="incubate"; return commitOutcome; }
     function commitPoultryEggCollection(){ commitCount++; commitTarget="collect-egg"; return commitOutcome; }
@@ -113,5 +114,21 @@ function boardFor(target){
   await quit.run('playSwap(2,10)');
   assert.equal(quit.ctx.commitCount,0);
   console.log(mode+': board quotas & safe move, localized piece labels/art, direct and cascading loss, retry, one win, account transition, cancellation');
+ }
+ const expectedLivestock={"feed-hens":["feed","hen","egg","insect","soil"],"feed-cows":["hay","cow","milk","insect","soil"],"mill-feed":["feed","corn","mill","gear","straw"]};
+ for(const [mode,expected] of Object.entries(expectedLivestock)){
+  const test=game(mode);
+  assert.deepEqual(Array.from(test.run('livestockMatchRule().kinds'),k=>k.slice(10)),expected);
+  test.run('createBoard()');
+  assert.equal(test.run('findMatches().size'),0);
+  assert.ok(test.run('hasAvailableMove(preparationGoalType())'));
+  assert.equal(test.run('matchDangerType()'),null);
+  assert.equal(test.run('tileSpriteUri({type:preparationGoalType()})'),expected[0]);
+  test.run('finish(false)');assert.equal(test.ctx.commitCount,0);
+  test.run('createBoard();collected=GOAL;finish(true);finish(true);');
+  assert.equal(test.ctx.commitCount,1);assert.equal(test.ctx.commitTarget,mode);
+  assert.equal(test.run('resultWon'),true);
+  const stale=game(mode);stale.run('createBoard();collected=GOAL;window.LittleFarmProfileUid="stale";finish(true);');assert.equal(stale.ctx.commitCount,0);
+  console.log(mode+': correct pieces, playable, no danger tile, win-once, stale account guard');
  }
 })().catch(error=>{console.error(error);process.exitCode=1});

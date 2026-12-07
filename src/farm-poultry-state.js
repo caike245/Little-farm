@@ -1,13 +1,27 @@
-/* Fixed limits shared by the shop, save normalization and both Match 3 modes. */
-const POULTRY_BUILDINGS=Object.freeze({coop:{level:15,price:1000},incubator:{level:20,price:500}});
-const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=12;
+/* Outdoor livestock limits and normalization of private account state. */
+const POULTRY_BUILDINGS=Object.freeze({coop:{level:15,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150}});
+const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
+const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_PRICE=16,LIVESTOCK_FEED_SALE_PRICE=3;
+const LIVESTOCK_MILK_MS=25*60_000;
 function normalizePoultry(saved,now=Date.now()){
-  const list=(input,limit,max)=>Array.isArray(input)?input.filter(n=>Number.isSafeInteger(n)&&n>0).slice(0,limit).map(n=>Math.min(n,now+max)):[];
-  const flock=list(saved?.flock,POULTRY_COOP_LIMIT,POULTRY_LAY_MS);
-  return {
-    flock,
-    incubation:list(saved?.incubation,Math.min(POULTRY_INCUBATOR_LIMIT,POULTRY_COOP_LIMIT-flock.length),POULTRY_INCUBATE_MS),
-    items:{egg:farmCookingCount(saved?.items?.egg)}
-  };
+  const flock=[],henYield=[];
+  if(Array.isArray(saved?.flock)){
+    saved.flock.slice(0,POULTRY_COOP_LIMIT).forEach((time,index)=>{
+      if(!Number.isSafeInteger(time)||time<0)return;
+      flock.push(Math.min(time,now+POULTRY_LAY_MS));
+      // Preserve the egg already promised by a pre-feeding save.
+      henYield.push(time?Math.max(1,Math.min(2,farmCookingCount(saved?.henYield?.[index]))):0);
+    });
+  }
+  const incubation=Array.isArray(saved?.incubation)?saved.incubation.filter(n=>Number.isSafeInteger(n)&&n>0)
+    .slice(0,Math.min(POULTRY_INCUBATOR_LIMIT,POULTRY_COOP_LIMIT-flock.length))
+    .map(n=>Math.min(n,now+POULTRY_INCUBATE_MS)):[];
+  const cows=Array.isArray(saved?.cows)?saved.cows.slice(0,LIVESTOCK_COW_LIMIT).flatMap(cow=>{
+    if(!cow||!Number.isSafeInteger(cow.readyAt)||cow.readyAt<0)return [];
+    return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount:cow.readyAt?Math.max(1,Math.min(3,farmCookingCount(cow.amount))):0}];
+  }):[];
+  return {flock,henYield,incubation,cows,items:{
+    egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed)
+  }};
 }

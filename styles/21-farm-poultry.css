@@ -52,3 +52,7 @@ dialog.farm-poultry-dialog{
 #farmScreen.is-night .farm-poultry-map-flock img{filter:brightness(.72) drop-shadow(0 2px 1px #32241375)}
 @keyframes poultry-peck{0%,48%,75%,100%{rotate:0deg;translate:0 0} 57%,65%{rotate:-10deg;translate:0 1px}}
 @media(prefers-reduced-motion:reduce){.farm-poultry-map-flock img{animation:none}}
+.farm-livestock-controls{display:grid;gap:.3rem;border-top:1px solid #8c754463;padding-top:.38rem}
+.farm-livestock-block:empty,.farm-livestock-action-error:empty{display:none}
+.farm-livestock-map-herd img{width:29%;bottom:1%}
+.farm-livestock-map-herd img:nth-child(2){bottom:8%}

@@ -244,6 +244,8 @@ function renderFarmInterior(){
     appliance.style.setProperty("--stove-col",stove.position%HOUSE_INTERIOR_COLS);
     appliance.style.setProperty("--stove-row",Math.floor(stove.position/HOUSE_INTERIOR_COLS));
     farmCookArt(appliance,interiorArt("stove"),"interior-range-art");
+    const fire=farmCookArt(appliance,"assets/farm-painted/cook-flame.webp","interior-stove-fire");
+    fire.hidden=true;fire.setAttribute("aria-hidden","true");
     const burners=farmCookNode(appliance,"span","interior-burners");burners.setAttribute("aria-hidden","true");
     const marker=farmCookNode(appliance,"span","interior-ready");marker.setAttribute("aria-hidden","true");
   }else if(houseDraft){
@@ -393,6 +395,8 @@ function syncFarmStoveVisuals(now=Date.now()){
   const stove=houseRoom&&!houseRoom.hidden?houseRoom.querySelector(".interior-stove"):null;
   if(stove){
     stove.classList.toggle("is-cooking",busy);
+    const fire=stove.querySelector(".interior-stove-fire");
+    if(fire)fire.hidden=!busy;
     stove.setAttribute("aria-label",interiorText("stove")+(ready?" · "+interiorText("ready"):""));
     const burners=stove.querySelector(".interior-burners"),recipe=job?.recipeId||"";
     if(burners.dataset.recipe!==recipe){

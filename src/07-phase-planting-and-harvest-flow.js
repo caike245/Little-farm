@@ -187,9 +187,19 @@ function startCurrentPhase(){
     }
     function startPoultryIncubationPuzzle(){return startPoultryPuzzle("incubate",poultryCanIncubate);}
     function startPoultryEggCollectionPuzzle(){return startPoultryPuzzle("collect-egg",poultryCanCollectEggs);}
+    function startLivestockPuzzle(mode){
+      if(!livestockMatchRule(mode))return false;
+      return startPoultryPuzzle(mode,()=>livestockPuzzleCanStart(mode));
+    }
+    function cancelLivestockPuzzle(){
+      if(livestockMatchRule())cancelPoultryPuzzle(gameMode);
+      else if(pendingPoultryPuzzle&&livestockMatchRule(pendingPoultryPuzzle.mode))cancelPoultryPuzzle(pendingPoultryPuzzle.mode);
+    }
     function startPoultryPuzzle(mode,canStart){
       if(!canStart()||farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
-      closePoultryDialog();closeOtherMenus();
+      if(livestockMatchRule(mode))closeLivestockForPuzzle();
+      else closePoultryDialog();
+      closeOtherMenus();
       pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
       pendingPoultryPuzzle={mode,state:farmState,uid:window.LittleFarmProfileUid};
       gameMode=mode;

@@ -20,6 +20,7 @@ function renderCleanupScene(){
       window.renderFarmHouse?.();
       refreshHarvestAll();
       if(typeof syncPoultryMap==="function")syncPoultryMap();
+      if(typeof syncLivestockMap==="function")syncLivestockMap();
     }
     function showFarmToast(message){
       const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");
@@ -37,7 +38,7 @@ function renderCleanupScene(){
       detail.hidden=false;detail.classList.remove("is-harvest","is-plant");
       const hint=document.createElement("span");
       hint.className="cook-danger-hint";
-      const art=document.createElement("img");art.src=tileSpriteUri({type:danger});art.alt="";
+      const art=document.createElement("img");art.src=tileSpriteUri({type:danger||preparationGoalType()});art.alt="";
       hint.append(art,warning);detail.replaceChildren(hint);
     }
     function updateHud(){
@@ -48,7 +49,8 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
       puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
-      const cook=gameMode==="cook",poultry=poultryMatchRule();
+      const cook=gameMode==="cook",poultry=animalMatchRule();
+      puzzleScreen.classList.toggle("mode-livestock",!!livestockMatchRule());
       puzzleScreen.classList.toggle("mode-cook",cook||!!poultry);
       const back=document.getElementById("backToFarm");
       const backLabel=cook&&pendingCook?.source==="stove"?cookingMatchText("back"):ft("goFarm");
@@ -62,11 +64,11 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
       document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):poultry?poultry.copy("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
       if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
-      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":egg":batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":"+poultry.kinds[0]:batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
         if(cook||poultry){
-          const art=document.createElement("img");art.src=cook?farmCookingArt(pendingCook?.recipeId):poultryArt("egg");art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";goalIcon.replaceChildren(art);
+          const art=document.createElement("img");art.src=cook?farmCookingArt(pendingCook?.recipeId):tileSpriteUri({type:poultry.kinds[0]});art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";goalIcon.replaceChildren(art);
         }else if(batch){
           goalIcon.innerHTML=farmSprite("inventory","farm-ui-sprite");
         }else if(gameMode==="plant"||gameMode==="harvest"){

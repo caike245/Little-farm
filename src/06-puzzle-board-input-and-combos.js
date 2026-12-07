@@ -5,13 +5,23 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     };
     let pendingCook=null,pendingPoultryPuzzle=null;
     const poultryMatchRule=()=>POULTRY_MATCH_RULES[gameMode]||null;
+    const LIVESTOCK_MATCH_RULES=Object.fromEntries([
+      ["feed-hens",["feed","hen","egg","insect","soil"]],
+      ["feed-cows",["hay","cow","milk","insect","soil"]],
+      ["mill-feed",["feed","corn","mill","gear","straw"]]
+    ].map(([mode,ids])=>[mode,{
+      kinds:ids.map(id=>"livestock-"+id),weights:[28,18,18,18,18],goal:12,danger:null,
+      copy:key=>livestockMatchText(mode,key),commit:()=>livestockPuzzleCommit(mode)
+    }]));
+    const livestockMatchRule=(mode=gameMode)=>Object.hasOwn(LIVESTOCK_MATCH_RULES,mode)?LIVESTOCK_MATCH_RULES[mode]:null;
+    const animalMatchRule=()=>poultryMatchRule()||livestockMatchRule();
     // Cooking and poultry settle all rewards once, on a valid win only.
-    const isPreparationPuzzle=()=>gameMode==="cook"||!!poultryMatchRule();
+    const isPreparationPuzzle=()=>gameMode==="cook"||!!animalMatchRule();
     const matchDangerType=()=>gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":poultryMatchRule()?.danger||null;
-    const preparationGoalType=()=>gameMode==="cook"?"cook-dish":poultryMatchRule()?.kinds[0]||null;
+    const preparationGoalType=()=>gameMode==="cook"?"cook-dish":animalMatchRule()?.kinds[0]||null;
     const poultryKindQuotasMet=rule=>rule.kinds.every(type=>grid.filter(item=>item.type===type).length>=(type===rule.danger?3:1));
     function newPuzzleTile(){
-      const poultry=poultryMatchRule();
+      const poultry=animalMatchRule();
       if(poultry){
         let roll=Math.random()*100;
         const index=poultry.weights.findIndex(weight=>(roll-=weight)<0);
@@ -153,8 +163,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         activePhase=11;activeTarget=null;activeKinds=COOK_MATCH_KINDS.slice();GOAL=12;missionProgress={};
         if(pendingCook)delete pendingCook.result;
       }
-      else if(poultryMatchRule()){
-        const poultry=poultryMatchRule();
+      else if(animalMatchRule()){
+        const poultry=animalMatchRule();
         activePhase=11;activeTarget=null;activeKinds=poultry.kinds.slice();GOAL=poultry.goal;missionProgress={};
         if(pendingPoultryPuzzle)delete pendingPoultryPuzzle.result;
       }
@@ -171,7 +181,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       const weatherPiece=gameMode==="harvest"&&FarmMatchWeather.piece(matchWeatherKind);
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       if(weatherPiece)activeKinds.push(weatherPiece);
-      const poultry=poultryMatchRule();
+      const poultry=animalMatchRule();
       quitRun=false;
       do{grid=newPuzzleGrid();}
       while(findMatches().size||!hasAvailableMove(gameMode==="cleanup"?pendingCleanupDebris:preparationGoalType(),!!batch)||
@@ -579,7 +589,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     }
     function shuffleBoard(){
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
-      const poultry=poultryMatchRule();
+      const poultry=animalMatchRule();
       const valid=()=>!findMatches().size&&hasAvailableMove(poultry?preparationGoalType():null,!!batch);
       const pieces=grid.slice();
       for(let i=pieces.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieces[i],pieces[j]]=[pieces[j],pieces[i]];}
@@ -610,7 +620,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     function finish(won,reason="moves"){
       if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||
         (pendingCook.source==="stove"&&pendingCook.uid!==window.LittleFarmProfileUid)||puzzleScreen.classList.contains("screen-hidden")))return;
-      const poultry=poultryMatchRule();
+      const poultry=animalMatchRule();
       if(poultry&&(finished||quitRun||!pendingPoultryPuzzle||pendingPoultryPuzzle.mode!==gameMode||pendingPoultryPuzzle.state!==farmState||
         pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||puzzleScreen.classList.contains("screen-hidden")))return;
       if(won&&gameMode==="cleanup"&&pendingCleanupDebris&&(activePhase!==farmState.phase||!(remainingDirectCleanup()[pendingCleanupDebris]>0)))won=false;
