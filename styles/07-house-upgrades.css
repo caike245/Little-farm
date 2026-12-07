@@ -15,7 +15,8 @@
 #seedShop .shop-tabs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px }
 #seedShop .shop-tab { min-height:44px;padding:4px;max-width:100%;white-space:normal;overflow-wrap:anywhere }
 #seedShop :is(#buildCatalog,#seedCatalog,#sellCatalog,#seedShopNote)[hidden] { display:none!important }
-#seedShop .build-catalog { min-height:0;overflow:auto;overscroll-behavior:contain }
+/* Like the seed catalog, construction cards use the shop card's single touch scroller. */
+#seedShop .build-catalog { min-width:0;overflow:visible }
 #seedShop .house-shop-card {
   display:grid;gap:9px;padding:10px;border:2px solid #d7ae6b;border-radius:14px;
   background:linear-gradient(#fff6d9,#efd4a2);color:#513819;text-align:center;
