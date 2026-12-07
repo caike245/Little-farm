@@ -143,9 +143,9 @@ body main#farmScreen.app.farm-home.is-cleared #startGameLabel { padding:0!import
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
 #farmScreen.is-cleared.is-world-editing .farm-edit-workspace #plantingGrid.is-world-editor-active .plant-plot {
-  width:calc(168% / var(--farm-world-cols,6))!important;
-  aspect-ratio:1.12!important;background:none!important;
-  color:#fff0c3;isolation:isolate;
+  width:calc(150% / var(--farm-world-cols,6))!important;
+  aspect-ratio:1!important;background:none!important;
+  filter:none!important;color:#fff0c3;isolation:isolate;
 }
 #farmScreen .plant-plot .plot-bed-art,
 #farmScreen .plant-plot .plot-crop-art {
@@ -155,15 +155,15 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
   inset:0;z-index:0;background-position:center;background-size:100% 100%;
 }
 #farmScreen .plant-plot .plot-crop-art {
-  left:28%;width:44%;height:54%;bottom:44%;z-index:1;
+  left:13%;width:74%;height:74%;bottom:31%;z-index:1;
   background-position:center bottom;background-size:contain;
   filter:drop-shadow(0 2px 1px #3d28145c);transform-origin:50% 100%;
 }
 #farmScreen .plant-plot .plot-crop-art[hidden] { display:none }
-#farmScreen .plant-plot.is-sprout .plot-crop-art { left:33%;width:34%;height:32% }
-#farmScreen .plant-plot.is-tree .plot-crop-art { left:17%;width:66%;height:76%;bottom:43% }
+#farmScreen .plant-plot.is-sprout .plot-crop-art { left:30%;width:40%;height:40% }
+#farmScreen .plant-plot.is-tree .plot-crop-art { left:-8%;width:116%;height:116% }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot .plot-action {
-  display:block!important;position:absolute!important;z-index:2;inset:auto auto -1% 50%!important;
+  display:block!important;position:absolute!important;z-index:2;inset:auto auto 2% 50%!important;pointer-events:none;
   width:max-content;max-width:100%!important;translate:-50% 0;transform:none!important;
   border:1px solid #edd49a!important;border-radius:999px!important;
   background:var(--wood)!important;color:var(--cream)!important;

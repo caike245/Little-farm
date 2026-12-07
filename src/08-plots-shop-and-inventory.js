@@ -612,7 +612,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const unlockedBeds=farmState.clearedPlots.filter(Boolean).length;
       if(farmState.phase>CLEANUP_PHASES){
         const card=document.createElement('article');card.className='seed-card planting-bed-card';
-        const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.style.backgroundImage='url("assets/crops/bed-empty.webp?v=meadow-1")';art.style.backgroundSize='contain';art.style.backgroundPosition='center';art.style.backgroundRepeat='no-repeat';
+        const art=document.createElement('span');art.className='seed-art';art.setAttribute('aria-hidden','true');art.style.backgroundImage='url("assets/crops/bed-square.webp")';art.style.backgroundSize='contain';art.style.backgroundPosition='center';art.style.backgroundRepeat='no-repeat';
         const details=document.createElement('div'),title=document.createElement('h3'),info=document.createElement('p'),actions=document.createElement('div');
         title.textContent=shopCopy.bedTitle;info.textContent=shopCopy.bedInfo.replace('{count}',String(unlockedBeds));
         actions.className='seed-card-actions';

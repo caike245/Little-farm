@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseVisit,visitBounds,constrainVisitAxis,exportVisit} from "../src/farm-visit-scene.mjs";
+import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites} from "../src/farm-visit-scene.mjs";
 globalThis.CROP_BY_ID={carrot:{id:"carrot",growthMs:52000}};
 const old={v:1,c:6,r:9,t:"4"+"0".repeat(53),lots:[[[0,0],[6,0],[6,9],[0,9]]],house:[56,36,0],objects:[],beds:[[30,50,"carrot"]]};
 const legacy=parseVisit(JSON.stringify(old));
@@ -30,3 +30,22 @@ const publicScene=exportVisit();
 assert.ok(!publicScene.includes("plantedAt")&&!publicScene.includes("pendingYield")&&!publicScene.includes("1234")&&!publicScene.includes("seeds"));
 assert.equal(parseVisit(publicScene).beds[0][3],"ready");
 console.log("Public visits: legacy compatibility, validated assets, crop stage only, projection of paths and bounded camera");
+
+globalThis.houseStageSprite=()=>"house.webp";
+globalThis.CROP_BY_ID.apple={id:"apple",perennial:true};
+globalThis.CROP_BY_ID.corn={id:"corn"};
+const bedScene=parseVisit(JSON.stringify({...old,
+  beds:[[10,50,"apple","ready"],[35,40,"carrot","ready"],[60,40,"corn","ready"],[60,57,null]]
+}));
+const bedSprites=makeVisitSprites(bedScene);
+const soil=bedSprites.filter(s=>s.art.endsWith("bed-square.webp"));
+assert.equal(soil.length,4);
+assert.ok(soil.every(s=>s.aspect===1&&s.w===1.5&&s.stretch));
+assert.equal(soil[1].x-soil[0].x,1.5);
+const crops=bedSprites.slice(-3);
+assert.match(crops[0].art,/field-crops\/carrot-ready.webp$/);
+assert.match(crops[1].art,/field-crops\/corn-ready.webp$/);
+assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
+assert.ok(crops[0].w<1.5&&crops[1].w>1.5&&crops[2].w>1.5);
+assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5));
+console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");

@@ -101,10 +101,8 @@ function startCurrentPhase(){
     }
     window.updateFreeFieldCrops=updateFreeFieldCrops;
     // Existing field crops stay harvestable, but new planting starts from a garden bed.
-    const GARDEN_BED_ART={
-      empty:"assets/crops/bed-empty.webp?v=meadow-1",
-      carrot:["assets/crops/carrot-seedling.webp?v=meadow-1","assets/crops/carrot-growing.webp?v=meadow-1","assets/crops/carrot-ready.webp?v=meadow-1"]
-    };
+    const GARDEN_BED_ART={empty:"assets/crops/bed-square.webp"};
+    const tallBedCrop=crop=>crop.perennial||crop.category==="wood"||crop.id==="corn"||crop.id==="sugarcane";
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");
       while(grid.children.length>farmState.plots.length)grid.lastElementChild.remove();
@@ -112,6 +110,7 @@ function startCurrentPhase(){
         const button=document.createElement("button");button.type="button";button.className="plant-plot";button.dataset.index=index;
         const bed=document.createElement("span"),icon=document.createElement("span");
         bed.className="plot-bed-art";bed.setAttribute("aria-hidden","true");
+        bed.style.backgroundImage='url("'+GARDEN_BED_ART.empty+'")';
         icon.className="plot-crop-art";icon.setAttribute("aria-hidden","true");button.append(bed,icon);
         const label=document.createElement("span");label.className="plot-action";button.appendChild(label);
         button.addEventListener("click",()=>handlePlotTap(index));grid.appendChild(button);
@@ -125,14 +124,12 @@ function startCurrentPhase(){
       const now=Date.now();
       farmState.plots.forEach((plot,index)=>{
         const button=grid.children[index];if(!button)return;
-        const bed=button.querySelector(".plot-bed-art"),icon=button.querySelector(".plot-crop-art"),label=button.querySelector(".plot-action");
+        const icon=button.querySelector(".plot-crop-art"),label=button.querySelector(".plot-action");
         button.className="plant-plot";
         button.hidden=!farmState.clearedPlots[index];
         if(button.hidden)return;
-        let bedArt=GARDEN_BED_ART.empty;
-        icon.hidden=true;icon.style.backgroundImage="";
         if(!plot){
-          bed.style.backgroundImage='url("'+bedArt+'")';
+          icon.hidden=true;icon.style.backgroundImage="";
           const seedCrop=CROP_BY_ID[selectedSeedCrop]||CROP_BY_ID.carrot;
           button.classList.add("empty-plot");label.textContent="+";
           button.setAttribute("aria-label",gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
@@ -141,8 +138,7 @@ function startCurrentPhase(){
         const sproutStage=now<sproutAt,ready=now>=readyAt;
         let status="",remaining=0,art="";
         if(crop.id==="carrot"){
-          // These three painted sprites all share the same soil and front rim.
-          bedArt=GARDEN_BED_ART.carrot[ready?2:elapsed/crop.growthMs<.45?0:1];
+          art=ready?fieldRipeArt(crop.id):elapsed>=crop.growthMs*.45?CROP_STAGE_SPRITES.carrotGrowing:FIELD_SPROUT_ART;
         }else if(crop.perennial&&!sproutStage){
           art=ready?fieldRipeArt(crop.id):fieldTreeArt(crop.id);
         }else{
@@ -152,12 +148,13 @@ function startCurrentPhase(){
           status=sproutStage||!crop.perennial?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");
           remaining=(sproutStage?sproutAt:readyAt)-now;
         }
-        bed.style.backgroundImage='url("'+bedArt+'")';
-        if(art){icon.hidden=false;icon.style.backgroundImage='url("'+art+'")';}
+        const background='url("'+art+'")';
+        icon.hidden=false;
+        if(icon.style.backgroundImage!==background)icon.style.backgroundImage=background;
         button.classList.add("planted","crop-"+crop.id);
         button.classList.toggle("ready",ready);
-        button.classList.toggle("is-tree",(crop.perennial||crop.category==="wood")&&!sproutStage);
-        button.classList.toggle("is-sprout",sproutStage);
+        button.classList.toggle("is-tree",art!==FIELD_SPROUT_ART&&tallBedCrop(crop));
+        button.classList.toggle("is-sprout",art===FIELD_SPROUT_ART);
         label.textContent=plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):(status+" · "+formatGrowthTime(remaining));
         button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
       });

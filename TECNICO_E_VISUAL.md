@@ -9,3 +9,7 @@ Estrutura prevista: index.html, src/{farm,puzzle,animals,economy,save,ui}, asset
 Salvamento local em `localStorage`, chave `littleFarmProgressV2`, versão de esquema 4: saldo, XP/nível derivado, fase e progresso parcial, entulho restante por material, regiões desbloqueadas, sementes, cultura selecionada e 12 canteiros com horário de plantio. O loader aceita o formato anterior sem `schemaVersion`, valida os campos e tenta a cópia `littleFarmProgressV2_backup` se o principal estiver inválido. Relógio local é manipulável; o protótipo offline não promete proteção contra fraude.
 
 Testes: navegador mobile via hospedagem HTTPS (GitHub Pages proposto). Publicação depende de configurar acesso e hospedagem. Empacotar assets locais via Capacitor; testar APK nativo e gerar AAB assinado com chave de upload guardada pelo proprietário. Firebase opcional em etapa futura. Nenhuma hospedagem ou compilação configurada ainda.
+
+### Canteiros quadrados de terra arada
+
+Cada canteiro tem uma única planta e uma base raster pintada sem moldura de madeira. A base é quadrada e serve de alvo de toque e área de colisão. As copas e as folhas altas ficam em uma camada visual que não recebe toques. Canteiros novos procuram encaixar nas bordas dos existentes; no modo edição, arrastar perto de uma borda válida encaixa os quadrados sem sobreposição. A mudança não migra posições nem adiciona campos, leituras ou gravações de salvamento. Visitas, loja e tutorial usam a mesma arte de terra.

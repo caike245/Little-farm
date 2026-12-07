@@ -98,38 +98,34 @@ function loadImage(src){
   }));
   return images.get(src);
 }
-const bedArt="assets/crops/bed-empty.webp";
-const carrotArts={sprout:"carrot-seedling",growing:"carrot-growing",ready:"carrot-ready"};
-function plantArt(id,stage,inBed){
-  if(inBed&&id==="carrot")return "assets/crops/"+carrotArts[stage]+".webp?v=meadow-1";
+const bedArt="assets/crops/bed-square.webp";
+function plantArt(id,stage){
   if(stage==="sprout")return "assets/field-crops/sprout.webp";
   if(id==="wood-tree")return "assets/farm-painted/wood-tree.webp";
   if(stage==="growing"&&id==="carrot")return CROP_STAGE_SPRITES.carrotGrowing;
   return "assets/field-crops/"+id+"-"+stage+".webp";
 }
-function makeSprites(map){
+export function makeVisitSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
   const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,scale:id==='livestock-mill'?1.55:1}));
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;
-  const farmArt=houseStageSprite(house[2]);
-  // Each rectangle uses column widths and row heights. atBottom aligns the art to the tile.
-  const sprites=[...pre,{art:farmArt,x:hx-houseWidth/2,y:hy,w:houseWidth,aspect:304/280,atBottom:true}];
-  for(const [x,y,id,stage] of beds){
-    const bx=x*c/100,by=y*r/100;
-    const bedWidth=1.68;
-    sprites.push({art:id==="carrot"?plantArt(id,stage,true):bedArt,x:bx,y:by,w:bedWidth,aspect:1.12,stretch:true});
-    if(id&&id!=="carrot"){
-      const tree=(id==="wood-tree"||CROP_BY_ID[id].perennial)&&stage!=="sprout";
-      const width=bedWidth*(tree?.66:stage==="sprout"?.34:.44);
-      sprites.push({art:plantArt(id,stage,false),x:bx+(bedWidth-width)/2,y:by,
-        bedOffset:bedWidth/1.12*(tree?.57:.56),w:width,aspect:1,atBottom:true});
-    }
+  // Bed soil is always a square. Paint taller crops above the ground, back to front.
+  const sprites=[...pre,{art:houseStageSprite(house[2]),x:hx-houseWidth/2,y:hy,w:houseWidth,aspect:304/280,atBottom:true}];
+  const bedWidth=1.5;
+  for(const [x,y] of beds)
+    sprites.push({art:bedArt,x:x*c/100,y:y*r/100,w:bedWidth,aspect:1,stretch:true});
+  for(const [x,y,id,stage] of [...beds].sort((a,b)=>a[1]-b[1])){
+    if(!id)continue;
+    const tall=stage!=="sprout"&&(id==="wood-tree"||CROP_BY_ID[id].perennial||id==="corn"||id==="sugarcane");
+    const width=bedWidth*(tall?1.16:stage==="sprout"?.4:.74);
+    sprites.push({art:plantArt(id,stage),x:x*c/100+(bedWidth-width)/2,y:y*r/100,
+      bedOffset:bedWidth*.69,w:width,aspect:1,atBottom:true});
   }
   for(const [x,y,id,stage] of fields)
-    sprites.push({art:plantArt(id,stage,false),x:x*c/100,y:y*r/100,w:1.04,h:1.0});
+    sprites.push({art:plantArt(id,stage),x:x*c/100,y:y*r/100,w:1.04,h:1.0});
   return sprites;
 }
 export function visitBounds(map){
@@ -144,7 +140,7 @@ export function constrainVisitAxis(position,viewport,start,end){
   return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
 }
 export function mountVisitScene(viewport,canvas,raw,controls){
-  const map=parseVisit(raw),sprites=makeSprites(map),cache=new Map();
+  const map=parseVisit(raw),sprites=makeVisitSprites(map),cache=new Map();
   const ctx=canvas.getContext("2d");
   if(!ctx)throw new Error("Canvas not available");
   const bounds=visitBounds(map),shape=new Path2D();

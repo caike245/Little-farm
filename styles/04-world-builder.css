@@ -26,14 +26,14 @@
 #farmScreen.is-wild .planting-grid{display:none!important}
 #farmScreen.is-wild .farm-sprite-world{background:#75ad49}
 #farmScreen.is-cleared #plantingGrid .plant-plot{
-  background-image:url("../assets/crops/bed-empty.webp")!important;background-position:center!important;background-size:contain!important;
+  background-image:url("../assets/crops/bed-square.webp")!important;background-position:center!important;background-size:contain!important;
   background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
 }
 #farmScreen.is-cleared #plantingGrid .plant-plot:before{display:none!important}
-#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/crops/bed-empty.webp")!important}
+#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/crops/bed-square.webp")!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
-  background-image:url("../assets/crops/bed-empty.webp")!important;background-position:center!important;
+  background-image:url("../assets/crops/bed-square.webp")!important;background-position:center!important;
   background-size:contain!important;background-repeat:no-repeat!important
 }
 #farmScreen.is-world-editing .farm-sprite-world{z-index:18;pointer-events:auto;touch-action:none;cursor:crosshair}

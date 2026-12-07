@@ -408,8 +408,8 @@
   const touchCenter=box=>mapBox(box.x+box.w*.42,box.y+box.h*.42,box.w*.16,box.h*.16);
   function bedDimensions(){
     const width=world.offsetWidth,height=world.offsetHeight;
-    const widthPx=Math.max(44,1.68*width/COLS);
-    return {w:width?widthPx/width*100:28*BASE_COLS/COLS,h:height?Math.max(44,widthPx/1.12)/height*100:15*BASE_ROWS/ROWS};
+    const side=Math.max(44,1.5*width/COLS);
+    return {w:width?side/width*100:25*BASE_COLS/COLS,h:height?side/height*100:15*BASE_ROWS/ROWS};
   }
   const bedBox=(p,size=bedDimensions())=>mapBox(p.x,p.y,size.w,size.h);
   function occupiesGround(object) {
@@ -759,6 +759,13 @@
     }
     catch (_) { say('Não foi possível salvar no navegador'); }
   }
+  // Join two soil squares by their ground edges, never by the plant canopy.
+  function neighboringBedSlots(p,size){
+    return [
+      {x:p.x-size.w,y:p.y},{x:p.x+size.w,y:p.y},
+      {x:p.x,y:p.y-size.h},{x:p.x,y:p.y+size.h}
+    ];
+  }
   function savePlantingPlotPositions() {
     if(!plantingGrid)return;
     plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
@@ -768,9 +775,11 @@
         const maxX=width?100-plot.offsetWidth/width*100:100;
         const maxY=height?100-plot.offsetHeight/height*100:100;
         plot.style.left=clamp(position.x,0,Math.max(0,maxX))+'%';
-        plot.style.top=clamp(position.y,0,Math.max(0,maxY))+'%';
+        const top=clamp(position.y,0,Math.max(0,maxY));
+        plot.style.top=top+'%';
+        plot.style.zIndex=String(Math.round(top*1000));
       }
-      else{plot.style.removeProperty('left');plot.style.removeProperty('top');}
+      else for(const property of ['left','top','z-index'])plot.style.removeProperty(property);
     });
   }
   function reserveBed(index){
@@ -780,7 +789,16 @@
     const allowed=(x,y)=>placementRule(bedBox({x:x*100/COLS,y:y*100/ROWS},size),null,'bed',occupied)==='fits';
     const slot=state.plantingPlots[index];
     let pick=null,best=Infinity;
-    if(slot){
+    // Fill the edge of an existing row before looking for a detached spot.
+    for(let i=0;i<state.plantingPlots.length&&!pick;i++){
+      const bed=state.plantingPlots[i];
+      if(!bed||!farmState.clearedPlots[i])continue;
+      for(const p of neighboringBedSlots(bed,size)){
+        const x=p.x*COLS/100,y=p.y*ROWS/100;
+        if(allowed(x,y)){pick={x,y};break;}
+      }
+    }
+    if(!pick&&slot){
       const x=slot.x*COLS/100,y=slot.y*ROWS/100;if(allowed(x,y))pick={x,y};
     }
     if(!pick){
@@ -1192,8 +1210,21 @@
   }
   function previewBedDrag(event){
     const point=positionFromEvent(event),index=plotDragging.index;
-    const position={x:point.x-plotDragging.offsetX,y:point.y-plotDragging.offsetY};
-    const box=bedBox(position),result=placementRule(box,'bed:'+index,'bed');
+    const raw={x:point.x-plotDragging.offsetX,y:point.y-plotDragging.offsetY};
+    let position=raw;
+    const size=bedDimensions(),occupied=occupiedBoxes(),except='bed:'+index;
+    let best=.18**2;
+    for(let i=0;i<state.plantingPlots.length;i++){
+      const bed=state.plantingPlots[i];
+      if(i===index||!bed||!farmState.clearedPlots[i])continue;
+      for(const p of neighboringBedSlots(bed,size)){
+        const distance=((p.x-raw.x)/size.w)**2+((p.y-raw.y)/size.h)**2;
+        if(distance>=best||placementRule(bedBox(p,size),except,'bed',occupied)!=='fits')continue;
+        best=distance;
+        position=p;
+      }
+    }
+    const box=bedBox(position,size),result=placementRule(box,except,'bed',occupied);
     showPlacement(box,result,box,GARDEN_BED_ART.empty);
     return {index,position,result};
   }
