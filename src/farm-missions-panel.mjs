@@ -3,6 +3,7 @@ import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs
 const text = {
   "pt-BR": {
     missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
+    goldGoals:"Dourados",goldSearch:"Buscar item dourado",goldNoResults:"Nenhum item dourado corresponde à busca.",goldEmpty:"As entregas douradas aparecem conforme você desbloqueia os itens e pratos.",
     generalGoals:"Gerais",dishGoals:"Pratos",dishSearch:"Buscar prato",dishMore:"Mostrar mais missões",dishNoResults:"Nenhum prato corresponde à busca.",dishEmpty:"As missões de pratos aparecem conforme você desbloqueia as receitas e monta uma fogueira ou fogão.",dishShown:"{shown} de {total} missões",cookDish:"Prepare {n} unid. de {recipe}",cookDishOne:"Prepare 1 unid. de {recipe}",accountCookInfo:"Contam as porções recolhidas na fogueira ou no fogão. Resgatar não gasta o prato.",
     sections:"Seções das missões",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
@@ -23,6 +24,7 @@ const text = {
   },
   en: {
     missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
+    goldGoals:"Golden",goldSearch:"Search golden items",goldNoResults:"No golden items match your search.",goldEmpty:"Golden deliveries appear as you unlock items and dishes.",
     generalGoals:"General",dishGoals:"Dishes",dishSearch:"Search dishes",dishMore:"Show more missions",dishNoResults:"No dishes match your search.",dishEmpty:"Dish missions appear as you unlock recipes and build a campfire or stove.",dishShown:"{shown} of {total} missions",cookDish:"Cook {n}: {recipe}",cookDishOne:"Cook 1: {recipe}",accountCookInfo:"Portions collected from the campfire or stove count. Claiming does not spend a dish.",
     sections:"Mission sections",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
@@ -43,6 +45,7 @@ const text = {
   },
   zh: {
     missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
+    goldGoals:"黄金物品",goldSearch:"搜索黄金物品",goldNoResults:"没有符合搜索的黄金物品。",goldEmpty:"解锁物品和菜肴后，即可查看黄金交付任务。",
     generalGoals:"通用",dishGoals:"菜肴",dishSearch:"搜索菜肴",dishMore:"显示更多任务",dishNoResults:"没有符合搜索的菜肴。",dishEmpty:"解锁食谱并建造篝火或炉灶后，即可查看菜肴任务。",dishShown:"已显示 {shown} / {total} 个任务",cookDish:"烹制 {n} 份{recipe}",cookDishOne:"烹制 1 份{recipe}",accountCookInfo:"统计从篝火或炉灶领取的份数。领取奖励不会消耗菜肴。",
     sections:"任务分类",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
@@ -114,7 +117,8 @@ export function mountFarmMissions(){
   const pending=new Set();
   let goldConfirmation=null;
   let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0,badgeTimer=0,badgeQueued=false;
-  let accountSection="general",dishQuery="",dishLimit=dishPageSize;
+  let accountSection="general";
+  const browse={dishes:{query:"",limit:dishPageSize},gold:{query:"",limit:dishPageSize}};
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
   function refreshBadge(){
@@ -295,10 +299,16 @@ export function mountFarmMissions(){
     goals.forEach(goal=>missionCard(list,goal));
   }
   function drawAccount(goals){
-    const dishes=goals.filter(goal=>!!goal.recipe),general=goals.filter(goal=>!goal.recipe);
+    const gold=goals.filter(goal=>goal.kind==="deliverGold");
+    const dishes=goals.filter(goal=>!!goal.recipe);
+    const general=goals.filter(goal=>!goal.recipe&&goal.kind!=="deliverGold");
     const filters=add(body,"div","farm-account-mission-filters");
+    const filterLabel=(key,rows)=>{
+      const ready=rows.filter(goal=>goal.ready).length;
+      return t(key)+(ready?" · "+format(ready):"");
+    };
     [
-      ["general",t("generalGoals")],["dishes",t("dishGoals")+(dishes.some(g=>g.ready)?" · "+format(dishes.filter(g=>g.ready).length):"")]
+      ["general",t("generalGoals")],["dishes",filterLabel("dishGoals",dishes)],["gold",filterLabel("goldGoals",gold)]
     ].forEach(([key,label])=>{
       const filter=button(filters,"seed-buy",label,()=>{
         if(accountSection===key)return;
@@ -313,31 +323,34 @@ export function mountFarmMissions(){
       else add(body,"p","farm-missions-empty",t("empty"));
       return;
     }
-    if(!dishes.length){add(body,"p","farm-missions-empty",t("dishEmpty"));return;}
-    const input=add(body,"input","farm-mission-dish-search");
-    input.type="search";input.placeholder=t("dishSearch");input.setAttribute("aria-label",t("dishSearch"));
-    input.value=dishQuery;
+    const isGold=accountSection==="gold",rows=isGold?gold:dishes,state=browse[accountSection];
+    if(!rows.length){add(body,"p","farm-missions-empty",t(isGold?"goldEmpty":"dishEmpty"));return;}
+    const label=t(isGold?"goldSearch":"dishSearch"),input=add(body,"input","farm-mission-dish-search");
+    input.type="search";input.placeholder=label;input.setAttribute("aria-label",label);
+    input.value=state.query;
     const results=add(body,"div","farm-mission-dish-results");
-    const nameOf=goal=>typeof farmCookingName==="function"?farmCookingName(goal.recipe,lang()):goal.recipe;
-    const collator=new Intl.Collator(lang());
-    dishes.sort((a,b)=>inProgressFirst(a,b)||((a.level||0)-(b.level||0))||collator.compare(nameOf(a),nameOf(b))||a.target-b.target);
-    function drawDishes(){
+    const names=new Map(rows.map(goal=>[goal.id,isGold?
+      (typeof farmGoldItemInfo==="function"?farmGoldItemInfo(goal.goldItem.kind,goal.goldItem.id,lang())?.name:null)||goal.goldItem.key:
+      typeof farmCookingName==="function"?farmCookingName(goal.recipe,lang()):goal.recipe]));
+    const collator=new Intl.Collator(lang()),name=goal=>names.get(goal.id);
+    rows.sort((a,b)=>inProgressFirst(a,b)||((a.level||0)-(b.level||0))||collator.compare(name(a),name(b))||a.target-b.target);
+    function drawList(){
       results.replaceChildren();
-      const q=searchForm(dishQuery),matching=q?dishes.filter(goal=>searchForm(nameOf(goal)).includes(q)):dishes;
-      if(!matching.length){add(results,"p","farm-missions-empty",t("dishNoResults"));return;}
-      const page=matching.slice(0,dishLimit);
+      const q=searchForm(state.query),matching=q?rows.filter(goal=>searchForm(name(goal)).includes(q)):rows;
+      if(!matching.length){add(results,"p","farm-missions-empty",t(isGold?"goldNoResults":"dishNoResults"));return;}
+      const page=matching.slice(0,state.limit);
       const counter=add(results,"p","farm-mission-dish-count",t("dishShown",{shown:format(page.length),total:format(matching.length)}));
       counter.setAttribute("role","status");counter.tabIndex=-1;
       missionList(results,page);
       if(page.length<matching.length){
         button(results,"seed-buy farm-mission-dish-more",t("dishMore"),()=>{
-          dishLimit+=dishPageSize;drawDishes();
+          state.limit+=dishPageSize;drawList();
           (results.querySelector(".farm-mission-dish-more")||results.querySelector(".farm-mission-dish-count"))?.focus({preventScroll:true});
         });
       }
     }
-    input.addEventListener("input",()=>{dishQuery=input.value;dishLimit=dishPageSize;drawDishes();});
-    drawDishes();
+    input.addEventListener("input",()=>{state.query=input.value;state.limit=dishPageSize;goldConfirmation=null;drawList();});
+    drawList();
   }
 
   function draw(){

@@ -13,7 +13,8 @@ const FarmMissionState=(()=>{
     ["cook-1","cookAny",1,25,30],["cook-5","cookAny",5,60,50],["cook-15","cookAny",15,145,95],
     ["deliver-food-3","deliverFoodAny",3,65,55],["deliver-food-10","deliverFoodAny",10,135,90]
   ];
-  const goldenMilestones=[
+  // Keep the original IDs and rewards so past claims never become available twice.
+  const legacyGoldMilestones=[
     ["gold-carrot","produce","carrot",20,30],["gold-firewood","wood",undefined,45,36],
     ["gold-carrot-soup","dish","carrot-soup",30,45],["gold-sugar","sugar",undefined,30,48],
     ["gold-egg","egg",undefined,45,55],["gold-candied-strawberry","dish","farm-candied-strawberry",45,65]
@@ -31,6 +32,9 @@ const FarmMissionState=(()=>{
   const recipes=()=>typeof farmCookingRecipes==="function"?farmCookingRecipes():[];
   const goldEntries=()=>typeof farmGoldEntries==="function"?farmGoldEntries():[];
   const goldKey=(kind,id)=>typeof farmGoldKey==="function"?farmGoldKey(kind,id):kind+":"+String(id??"");
+  const legacyGoldByItem=new Map(legacyGoldMilestones.map(([step,kind,item,coins,xp])=>
+    [goldKey(kind,item),{step,coins,xp}]));
+  const goldAccountStep=(kind,id)=>legacyGoldByItem.get(goldKey(kind,id))?.step||"gold-item:"+goldKey(kind,id);
   function goldEntry(key){
     return typeof key==="string"&&/^[a-z]+:[a-z0-9_-]{0,79}$/.test(key)?
       goldEntries().find(([kind,id])=>goldKey(kind,id)===key):undefined;
@@ -47,20 +51,27 @@ const FarmMissionState=(()=>{
     if(crop||recipe){const item=crop||recipe;return {level:crop?crop.unlockLevel:recipe.level,price:10*(item.salePrice||0)};}
     return stockType?{level:stockType[0],price:stockType[1]}:null;
   }
-  function goldGoal(id,entry,claimed,coins,xp){
-    const [kind,item]=entry,info=goldMissionInfo(kind,item);
+  function goldGoal(id,entry,claimed,coins,xp,info=goldMissionInfo(...entry)){
+    const [kind,item]=entry;
     if(!info)return null;
     return formatGoal({
       id,kind:"deliverGold",target:1,coins:coins+count(info.price),xp,level:info.level,
       goldItem:{kind,id:item,key:goldKey(kind,item)}
     },goldStock(kind,item),claimed);
   }
-  function goldenAccountGoals(state=farmState.missions){
+  function goldenAccountGoals(state=farmState.missions,onlyReady=false,onlyStep=null){
     const level=count(farmState.level),cleared=farmState.phase>CLEANUP_PHASES,kitchen=cookingOwned();
-    return goldenMilestones.flatMap(([step,kind,item,coins,xp])=>{
-      const claimed=state.claimed.includes(step),info=goldMissionInfo(kind,item),stock=goldStock(kind,item);
+    if(onlyReady&&(!cleared||!Object.keys(farmState.goldenInventory||{}).length))return [];
+    const claimedSteps=new Set(state.claimed);
+    return goldEntries().flatMap(entry=>{
+      const [kind,item]=entry,key=goldKey(kind,item),step=goldAccountStep(kind,item);
+      if(onlyStep&&step!==onlyStep)return [];
+      const stock=goldStock(kind,item),claimed=claimedSteps.has(step);
+      if(onlyReady&&(!stock||claimed))return [];
+      const info=goldMissionInfo(kind,item);
       if(!info||(!claimed&&!(cleared&&level>=info.level&&(kind!=="dish"||kitchen||stock))))return [];
-      return [goldGoal("a:"+step,[kind,item],claimed,coins,xp)];
+      const old=legacyGoldByItem.get(key),tier=Math.min(12,Math.floor(count(info.level)/5));
+      return [goldGoal("a:"+step,entry,claimed,old?.coins??24+tier*3,old?.xp??30+tier*4,info)];
     });
   }
   // Store one number per started recipe: four times cooked quantity, plus the
@@ -123,7 +134,9 @@ const FarmMissionState=(()=>{
       ...(goldEntry(rawDay.goldDelivery)?{goldDelivery:rawDay.goldDelivery}:{})
     }:null;
     const dishes=normalizeDishes(old.dishes);
-    return {totals:history,claimed:ids(old.claimed,[...milestones,...goldenMilestones].map(([id])=>id)),daily,
+    const accountClaims=[...milestones.map(([id])=>id),...legacyGoldMilestones.map(([id])=>id),
+      ...goldEntries().map(([kind,item])=>goldAccountStep(kind,item))];
+    return {totals:history,claimed:ids(old.claimed,accountClaims),daily,
       ...(Object.keys(dishes).length?{dishes}:{}),
       tutorial:old.tutorial==="pending"||old.tutorial==="done"?old.tutorial:null};
   }
@@ -238,7 +251,7 @@ const FarmMissionState=(()=>{
   }
   function accountReadyCount(){
     const state=farmState.missions,base=accountMilestones().filter(goal=>goal.ready).length+
-      goldenAccountGoals(state).filter(goal=>goal.ready).length;
+      goldenAccountGoals(state,true).length;
     const dishIds=Object.keys(state.dishes||{});
     if(!dishIds.length)return base;
     const catalogue=new Map(recipes().map(recipe=>[recipe.id,recipe]));
@@ -274,7 +287,7 @@ const FarmMissionState=(()=>{
     const isDaily=id.startsWith("d:"),dish=!isDaily&&/^a:dish:([a-z][a-z0-9_-]{0,79}):([12])$/.exec(id);
     const recipe=dish?recipes().find(row=>row.id===dish[1]):null;
     const mission=dish?(recipe&&dishVisible(recipe,count(farmState.level),cookingOwned(),state)?dishGoal(recipe,Number(dish[2]),state):null):
-      (isDaily?daily().goals:id.startsWith("a:gold-")?goldenAccountGoals(state):accountMilestones()).find(row=>row.id===id);
+      (isDaily?daily().goals:id.startsWith("a:gold-")?goldenAccountGoals(state,false,id.slice(2)):accountMilestones()).find(row=>row.id===id);
     if(!mission)return {ok:false,reason:isDaily?"expired":"notReady"};
     if(mission.claimed)return {ok:false,reason:"claimed"};
     if(!mission.ready)return {ok:false,reason:"notReady"};
