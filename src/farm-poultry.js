@@ -143,7 +143,8 @@ function poultryShopCard(parent,kind,block,price,onBuy){
   farmCookNode(info,"h3","",poultryText(kind));
   farmCookNode(info,"p","",poultryText(kind+"Info"));
   if(kind!=="hen"&&poultryOwned(kind)){farmCookNode(info,"strong","farm-cooking-built",poultryText("built"));return;}
-  const button=farmCookButton(info,poultryText(kind==="hen"?"buy":"build",{price:farmQuantity(price)}),()=>{
+  const button=farmCookButton(info,poultryText(kind==="hen"?"buy":"build",{price:farmQuantity(price)}),null);
+  bindFarmShopPurchase(button,{item:poultryText(kind),price},()=>{
     const result=onBuy();
     if(result==="ok"){
       updateSeedShop();document.querySelector("#poultryBuy-"+kind)?.focus({preventScroll:true});

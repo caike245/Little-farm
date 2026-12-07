@@ -60,7 +60,8 @@ function renderCookingShopCard(catalog){
   farmCookNode(info,"h3","",farmCookingText("title"));
   farmCookNode(info,"p","",farmCookingText("shopInfo"));
   if(hasFarmCampfire()){farmCookNode(info,"strong","farm-cooking-built",farmCookingText("built"));return;}
-  const button=farmCookButton(info,farmCookingText("build",{price:farmQuantity(FARM_CAMPFIRE_PRICE)}),()=>{
+  const button=farmCookButton(info,farmCookingText("build",{price:farmQuantity(FARM_CAMPFIRE_PRICE)}),null);
+  bindFarmShopPurchase(button,{item:farmCookingText("title"),price:FARM_CAMPFIRE_PRICE},()=>{
     const result=purchaseFarmCampfire();
     if(result==="ok"){updateSeedShop();showFarmToast(farmCookingText("builtToast"));}
     else if(result!=="unavailable")status.textContent=farmCookingText(result);

@@ -58,7 +58,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       note.textContent=houseText("upgradeCapacity",{current:inventoryCapacity(),next:inventoryCapacity(level+1)});
       const buy=document.createElement("button");buy.type="button";buy.id="buyHouseUpgrade";buy.className="seed-buy";
       const cost=nextHouseCost();buy.textContent=houseText("action",{price:cost});buy.disabled=farmState.coins<cost;
-      buy.addEventListener("click",()=>buyHouseUpgrade(level));card.append(buy);
+      bindFarmShopPurchase(buy,{item:houseText("next")+" · "+houseStageName(level+1),price:cost},()=>buyHouseUpgrade(level));card.append(buy);
       const status=document.createElement("p");status.className="house-shop-status";status.setAttribute("aria-live","polite");
       if(buy.disabled)status.textContent=houseText("insufficient",{missing:cost-farmState.coins});
       card.append(status);
@@ -69,7 +69,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       window.LittleFarmWorld?.exitEditing();
       for(const id of ["seedShop","seedPicker","farmInventory","settingsOverlay"]){
         if(id===exceptId)continue;
-        if(id==="farmInventory")closeInventory(false);else document.getElementById(id)?.classList.remove("show");
+        if(id==="farmInventory")closeInventory(false);else if(id==="seedShop")closeSeedShop();else document.getElementById(id)?.classList.remove("show");
       }
       if(exceptId!=="seedPicker")seedPickerPlotIndex=null;
     }
@@ -496,7 +496,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         title.textContent=shopCopy.bedTitle;info.textContent=shopCopy.bedInfo.replace('{count}',String(unlockedBeds));
         actions.className='seed-card-actions';
         const buy=document.createElement('button');buy.type='button';buy.className='seed-buy';buy.textContent=shopCopy.bedBuy;buy.disabled=farmState.coins<PLANTING_BED_PRICE;
-        buy.addEventListener('click',buyNextPlantingBed);actions.append(buy);
+        bindFarmShopPurchase(buy,{item:shopCopy.bedTitle,price:PLANTING_BED_PRICE},buyNextPlantingBed);actions.append(buy);
         const message=document.createElement("p");message.className="bed-space-message";message.setAttribute("role","status");message.hidden=true;
         details.append(title,info,actions,message);card.append(art,details);catalog.appendChild(card);
       }
@@ -518,7 +518,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
           buy.insertAdjacentHTML("beforeend",farmSprite("coin","farm-ui-sprite inline-ui-sprite"));
           buy.setAttribute("aria-label",buy.textContent+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());
         }
-        buy.addEventListener("click",()=>buySeeds(crop.id));
+        bindFarmShopPurchase(buy,{item:cropName(crop.id),price:crop.price,quantity:SEED_PACKS[crop.id]},()=>buySeeds(crop.id));
         actions.append(buy);details.append(title,info,actions);card.append(art,details);catalog.appendChild(card);
       }
       const readOnly=shopBrowseOnly();
@@ -534,7 +534,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(readOnly)document.querySelectorAll("#seedCatalog button,#buildCatalog button").forEach(button=>button.disabled=true);
     }
     function openSeedShop(tab="buy"){closeOtherMenus("seedShop");selectedSeedCrop=farmState.selectedCrop||"carrot";setShopTab(tab);updateSeedShop();document.getElementById("seedShop").classList.add("show");}
-    function closeSeedShop(){document.getElementById("seedShop").classList.remove("show");}
+    function closeSeedShop(){closeFarmShopPurchase();document.getElementById("seedShop").classList.remove("show");}
     function buySeeds(cropId){
       if(shopBrowseOnly())return;
       const crop=CROP_BY_ID[cropId];if(!crop||levelFromXp(farmState.xp)<crop.unlockLevel||farmState.coins<crop.price)return;
