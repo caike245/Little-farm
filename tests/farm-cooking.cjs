@@ -29,7 +29,7 @@ assert.ok(run("FARM_RECIPES.every(recipe=>recipe.salePrice===3+2*Object.entries(
 assert.equal(run("FARM_RECIPE_MAP.get('strawberry-syrup').salePrice"),21);
 assert.deepEqual(Array.from(run("['banana-grilled','banana-caramel','banana-spread'].map(id=>FARM_RECIPE_MAP.get(id).salePrice)")),[7,9,11]);
 assert.equal(run("new Set(farmCookingRecipes().map(r=>r.id)).size"),68);
-assert.equal(run("CROP_CATALOG.filter(c=>c.category!=='wood'&&!c.forage).every(c=>farmCookingRecipes().filter(r=>r.kind==='single'&&r.ingredients[c.id]>0).length>=3)"),true);
+assert.equal(run("CROP_CATALOG.filter(c=>c.category!=='wood'&&!c.forage&&!c.milling).every(c=>farmCookingRecipes().filter(r=>r.kind==='single'&&r.ingredients[c.id]>0).length>=3)"),true);
 assert.equal(run("farmCookingRecipes().every(r=>Object.keys(r.ingredients).every(c=>r.level>=CROP_BY_ID[c].unlockLevel))"),true);
 assert.equal(run("FARM_RECIPE_MAP.get('watermelon-grill').level"),95);
 assert.equal(run("FARM_RECIPE_MAP.get('summer-preserve').level"),95);

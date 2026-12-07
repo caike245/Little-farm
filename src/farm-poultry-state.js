@@ -3,6 +3,7 @@ const POULTRY_BUILDINGS=Object.freeze({coop:{level:15,price:1000},incubator:{lev
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
 const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_PRICE=16,LIVESTOCK_FEED_SALE_PRICE=3;
+const MILL_FLOUR_LEVEL=25,MILL_FLOUR_WHEAT=4,MILL_FLOUR_MIN=4,MILL_FLOUR_MAX=6,MILL_FLOUR_SALE_PRICE=8;
 const LIVESTOCK_MILK_MS=25*60_000;
 function normalizePoultry(saved,now=Date.now()){
   const flock=[],henYield=[];
@@ -22,6 +23,6 @@ function normalizePoultry(saved,now=Date.now()){
     return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount:cow.readyAt?Math.max(1,Math.min(3,farmCookingCount(cow.amount))):0}];
   }):[];
   return {flock,henYield,incubation,cows,items:{
-    egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed)
+    egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour)
   }};
 }

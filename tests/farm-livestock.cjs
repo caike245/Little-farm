@@ -8,13 +8,13 @@ run([
   read("farm-poultry").split("function renderPoultryBuildingCards(")[0].split("function renderPoultryBuildingCards")[0].split("function renderPoultryShopCard(")[0],
   read("farm-livestock").split("function renderLivestockShopCard(")[0],
   `
-  const CLEANUP_PHASES=10,CROP_BY_ID={corn:{category:"vegetable"},hay:{category:"vegetable"}};
+  const CLEANUP_PHASES=10,CROP_BY_ID={corn:{category:"vegetable"},hay:{category:"vegetable"},wheat:{category:"vegetable"}};
   const language="pt-BR",levelFromXp=xp=>xp,document={getElementById:()=>({classList:{contains:()=>false}})};
   const window={LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"farm",LittleFarmWorld:{hasPoultryBuilding:()=>true}};
   const farmCookingCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   let gameMode="cleanup",pendingPoultryPuzzle=null,finished=false,resultWon=false,quitRun=false,save=true;
   const missionComplete=()=>true,shopBrowseOnly=()=>gameMode!=="cleanup",persistFarmState=()=>save,updateFarmScreen=()=>{};
-  const farmState={phase:11,xp:20,coins:2000,seeds:{},houseLevel:0,harvestInventory:{corn:2,hay:2},poultry:normalizePoultry({flock:[0,0]})};
+  const farmState={phase:11,xp:20,coins:2000,seeds:{},houseLevel:0,harvestInventory:{corn:2,hay:2,wheat:8},poultry:normalizePoultry({flock:[0,0]})};
   function prepare(mode){gameMode=mode;pendingPoultryPuzzle={mode,state:farmState,uid:"farm"};}
   Math.random=()=>.99999;
   `
@@ -23,7 +23,6 @@ assert.equal(run("POULTRY_BUILDINGS.mill.price"),150);
 assert.equal(run('livestockText("mill")'), "Moinho");
 assert.equal(run('livestockArt("mill")'), "assets/farm-painted/windmill.png");
 assert.equal(run("POULTRY_BUILDINGS.mill.level"), 18);
-assert.equal(run("POULTRY_BUILDINGS.mill.price"), 150);
 assert.equal(run("POULTRY_BUILDINGS.barn.level"),20);
 assert.equal(run("buyLivestockCow()"),"ok");assert.equal(run("buyLivestockCow()"),"ok");
 assert.equal(run("farmState.coins"),1000);
@@ -59,4 +58,17 @@ assert.equal(run("farmState.poultry.items.egg"),4);
 assert.equal(run("poultryReadyEggs()"),0);
 assert.equal(run("normalizePoultry({flock:[1,0],henYield:[2,99],items:{feed:7,milk:8}}).henYield.join()"),"2,0");
 assert.equal(run("LIVESTOCK_MILK_PRICE"),100);assert.equal(run("POULTRY_EGG_PRICE"),33);
+assert.equal(run('livestockPuzzleBlock("mill-flour")'),"level");
+assert.equal(run('farmState.xp=25;farmState.harvestInventory.wheat=3;livestockPuzzleBlock("mill-flour")'),"noWheat");
+assert.equal(run('farmState.harvestInventory.wheat=8;prepare("mill-flour");resultWon=false;livestockPuzzleCommit("mill-flour")'),"unavailable");
+assert.equal(run('resultWon=true;save=false;livestockPuzzleCommit("mill-flour")'),"save");
+assert.equal(run("farmState.harvestInventory.wheat"),8);
+assert.equal(run('inventoryStock("flour")'),0);
+assert.equal(run('save=true;livestockPuzzleCommit("mill-flour")'),"ok");
+assert.equal(run("farmState.harvestInventory.wheat"),4);
+assert.equal(run('inventoryStock("flour")'),6);
+assert.equal(run('Math.random=()=>0;prepare("mill-flour");livestockPuzzleCommit("mill-flour")'),"ok");
+assert.equal(run('inventoryStock("flour")'),10);
+assert.equal(run("farmState.harvestInventory.wheat"),0);
+assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).items.flour"),10);
 console.log("Livestock transactions: one ration/hay per building, win-only, rollback, instant 3–5 bags, timed yields, sale prices and legacy-save normalization.");

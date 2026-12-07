@@ -22,7 +22,7 @@ const FARM_STACK_SIZE=10;
 function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}
 function inventoryStock(kind,id){
   if(kind==="wood")return farmState.wood||0;
-  if(["egg","milk","feed"].includes(kind))return farmState.poultry?.items[kind]||0;
+  if(["egg","milk","feed","flour"].includes(kind))return farmState.poultry?.items[kind]||0;
   const items=kind==="seed"?farmState.seeds:kind==="produce"?farmState.harvestInventory:farmState.cookedInventory;
   return items?.[id]||0;
 }
