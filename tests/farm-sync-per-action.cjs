@@ -9,7 +9,7 @@ const account={uid:"alice",revision:1,dirty:false,syncedSnapshot:JSON.stringify(
 const view=vm.createContext({
  active:account,timer:0,publicTimer:0,writing:null,paused:false,reconnect:false,visitsConfigured:false,
  document:{hidden:false},online:()=>true,matchRunning:()=>playing,canPlay:()=>true,TextEncoder,
- live:()=>state,stageLocal(){},persistMeta(){},setStatus(){},update(){},
+ visitUi:{noteSaved(){}},live:()=>state,stageLocal(){},persistMeta(){},setStatus(){},update(){},
  setTimeout:(task,ms)=>{timers.set(++id,{task,ms});return id;},clearTimeout:i=>timers.delete(i),
  api:{write:async(uid,revision,snapshot)=>{calls.push({uid,revision,value:JSON.parse(snapshot)});return {revision:revision+1};}}
 });

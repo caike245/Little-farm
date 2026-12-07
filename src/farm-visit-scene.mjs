@@ -30,6 +30,11 @@ function cropStage(plant,now){
   const {sproutAt,readyAt,elapsed}=FarmWeather.growth(plant,crop,now);
   return [crop.id,now>=readyAt||plant.pendingYield?"ready":crop.perennial&&now>=sproutAt||crop.id==="carrot"&&elapsed>=crop.growthMs*.45?"growing":"sprout"];
 }
+function visitCrop(plant,now){
+  const view=cropStage(plant,now);
+  if(view[0]&&Number.isSafeInteger(plant?.harvestCount)&&plant.harvestCount>0)view.push(plant.harvestCount);
+  return view;
+}
 export function exportVisit(){
   const s=window.LittleFarmWorld.getState();
   const land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);
@@ -41,11 +46,11 @@ export function exportVisit(){
     house:[q(s.houseAnchor.x),q(s.houseAnchor.y),clamp(Math.trunc(farmState.houseLevel)||0,0,10)],
     objects:s.objects.filter(o=>allowedObject(o.asset)&&!o.debris&&(o.stage!=="cleared"||farmState.phase>CLEANUP_PHASES)).slice(0,400)
       .map(o=>[o.asset,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)]),
-    beds:s.plantingPlots.slice(0,500).flatMap((p,i)=>p&&farmState.clearedPlots[i]?[[q(p.x),q(p.y),...cropStage(farmState.plots[i],now)]]:[]),
+    beds:s.plantingPlots.slice(0,500).flatMap((p,i)=>p&&farmState.clearedPlots[i]?[[q(p.x),q(p.y),...visitCrop(farmState.plots[i],now)]]:[]),
     origin:[s.originX,s.originY],
     // Optional fields preserve compatibility with old scene records and older visitors.
     trails:s.tiles.flatMap((id,i)=>id==="path_vertical"?[[i,0]]:id==="path_horizontal"?[[i,1]]:[]).slice(0,1800),
-    fields:(farmState.fieldCrops||[]).slice(0,200).map(p=>[q(p.x),q(p.y),...cropStage(p,now)]),
+    fields:(farmState.fieldCrops||[]).slice(0,200).map(p=>[q(p.x),q(p.y),...visitCrop(p,now)]),
     debris:s.objects.filter(o=>debrisIds.has(o.debris)&&remaining[o.debris]>0&&o.stage!=="cleared").slice(0,24)
       .map(o=>[o.debris,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)])
   };

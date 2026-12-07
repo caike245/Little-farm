@@ -1,3 +1,4 @@
+import {visitSceneIdentity} from "./farm-visit-sync.mjs?v=1";
 import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=2";
 import {rankRows} from "./farm-daily-ranking.mjs?v=1";
 /* Firebase Web app config is public by design. This is not a server credential.
@@ -74,13 +75,14 @@ export async function connectFarmFirebase(){
       async publish(uid,{name,directory,scene}){
         if(uid!==currentUid())throw new Error("Account changed");
         if(!directory&&!scene)return;
+        const sceneKey=scene?visitSceneIdentity(scene):null;
         // A reload or a second device must not rewrite identical public records.
         await dbSdk.runTransaction(db,async tx=>{
           const card=visitCard(uid),map=visitMap(uid);
           const [savedCard,savedMap]=await Promise.all([directory?tx.get(card):null,scene?tx.get(map):null]);
           if(uid!==currentUid())throw new Error("Account changed");
           if(directory&&saveData(savedCard)?.name!==name)tx.set(card,{name,updatedAt:dbSdk.serverTimestamp()});
-          if(scene&&saveData(savedMap)?.scene!==scene)tx.set(map,{scene});
+          if(sceneKey!==null&&visitSceneIdentity(saveData(savedMap)?.scene)!==sceneKey)tx.set(map,{scene});
         });
       }
     }),

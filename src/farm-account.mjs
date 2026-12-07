@@ -1,6 +1,6 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=daily21-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=public-cache-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
-import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=daily21-1";
+import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=public-cache-1";
 
 const text={
   "pt-BR":{
@@ -283,7 +283,7 @@ function queuePublic(){
     if(active!==account||account.dirty||!canPlay()||document.hidden)return;
     account.publicPending=false;
     account.nextPublicAt=Date.now()+PUBLIC_SYNC_MS;
-    void visitUi.publish(account.uid);
+    void visitUi.publish(account.uid,account.revision);
   },Math.max(0,account.nextPublicAt-Date.now()));
 }
 async function attach(user){
@@ -346,7 +346,7 @@ async function attach(user){
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
     if(!dirty&&(loaded||revision>0))account.syncedSnapshot=JSON.stringify(live());
-    active=account;paused=false;reconnect=false;visitUi.refresh();
+    active=account;paused=false;reconnect=false;visitUi.resetPublication();visitUi.refresh();
     if(!dirty)queuePublic();
     setStatus(dirty?"pending":"saved");
     maybeStartFarmTutorial();
@@ -365,6 +365,7 @@ async function resolveConflict(account,remote){
     store.set(recoveryKey,JSON.stringify(live()),{uid:account.uid,quiet:true});
     account.revision=revision;account.dirty=false;
     stageLocal(account,fromCloud);hydrate(account.user,fromCloud);
+    visitUi.resetPublication();account.publicPending=true;
     account.syncedSnapshot=JSON.stringify(live());account.retryAt=0;
     paused=false;setStatus("saved");return false;
   }
@@ -409,6 +410,7 @@ function flush(interactive,{signout=false}={}){
         account.dirty=JSON.stringify(live())!==snapshot;
         followup=account.dirty;
         persistMeta(account);
+        if(!account.dirty)void visitUi.noteSaved(account.uid,account.revision);
         setStatus(account.dirty?"pending":"saved");
         return !account.dirty;
       }while(true);
@@ -441,7 +443,7 @@ function signedOut(){
   ++epoch;clearSyncTimer();clearPublicTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
   window.closeFarmMissions?.();
   if(active){
-    active=null;visitUi.refresh();
+    active=null;visitUi.resetPublication();visitUi.refresh();
     hydrate(null,fallback());
   }
   setStatus("signedOut");

@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {createVisitCheckpoint,visitSceneIdentity} from "../src/farm-visit-sync.mjs";
+const cache=new Map(),storage=()=>({getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v)});
+const create=()=>createVisitCheckpoint({storage});
+const state=(stage,cycle)=>JSON.stringify({v:1,t:"0",beds:[[6,7,"strawberry",stage,...(cycle?[cycle]:[])]],fields:[[1,2,"carrot",stage]]});
+const before=state("sprout"),grown=state("ready"),harvested=state("sprout",1);
+assert.equal(visitSceneIdentity(before),visitSceneIdentity(grown));
+assert.notEqual(visitSceneIdentity(grown),visitSceneIdentity(harvested));
+const active=create();
+let c=await active.compare("alice",1,"Alice",before);
+assert.deepEqual(c.patch,{name:"Alice",directory:true,scene:before});
+assert.equal(cache.size,0,"should not cache unacknowledged publish");
+c.accept();
+c=await active.compare("alice",2,"Alice",grown);
+assert.deepEqual(c.patch,{name:"Alice",directory:false,scene:null});
+c.accept(); // another save advanced the revision but didn't change public data
+const reopen=create();
+c=await reopen.compare("alice",2,"Alice",grown);
+assert.deepEqual(c.patch,{name:"Alice",directory:false,scene:null});
+c=await reopen.compare("alice",3,"Alice",grown);
+assert.ok(c.patch.directory&&c.patch.scene,"a different revision might be from another device; verify safely");
+c=await active.compare("alice",3,"Alicia",grown);
+assert.deepEqual(c.patch,{name:"Alicia",directory:true,scene:null});
+c.accept();
+c=await active.compare("alice",4,"Alicia",harvested);
+assert.deepEqual(c.patch,{name:"Alicia",directory:false,scene:harvested});
+assert.ok((await active.compare("bob",4,"Alicia",harvested)).patch.directory);
+console.log("Visit cache: growth only skips publication; a matching revision on reopen skips all Firestore calls; changed name, perennial harvest, and other accounts verified.");

@@ -1,5 +1,6 @@
+import {createVisitCheckpoint} from "./farm-visit-sync.mjs?v=1";
 import {DAY_MS,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
-import {exportVisit,mountVisitScene} from "./farm-visit-scene.mjs?v=livestock-1";
+import {exportVisit,mountVisitScene} from "./farm-visit-scene.mjs?v=public-cache-1";
 const copy={
   "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
   en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",casual:"Casual leaderboard, without prizes.",rollover:"Updated daily at 9 p.m. Brasília time.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
@@ -135,24 +136,36 @@ export function mountFarmVisits({access,enabled}){
       }
     }catch(e){if(current(g,"rank"))status.textContent=err(e);}
   }
-  const published=new Map(),inflight=new Map(),again=new Set(),denied=new Set();
-  async function publish(uid){
+  const checkpoint=createVisitCheckpoint(),inflight=new Set(),again=new Map(),denied=new Set();
+  async function publish(uid,revision){
     const bound=access();if(!enabled||!bound||denied.has(uid)||!navigator.onLine)return;
-    if(inflight.has(uid)){again.add(uid);return;}
+    if(inflight.has(uid)){again.set(uid,revision);return;}
     let scene=null;try{scene=exportVisit();}catch(_){}
     if(!scene)return;
-    const name=farmPublicName(uid),previous=published.get(uid)||{};
-    const map=scene!==previous.scene?scene:null;
-    const directory=name!==previous.name;
-    if(!directory&&!map)return;
-    const job=bound.publish(uid,{name,directory,scene:map});
-    inflight.set(uid,job);
-    try{await job;published.set(uid,{name,scene});}
-    catch(e){if(e?.code==="permission-denied")denied.add(uid);}
+    const name=farmPublicName(uid);
+    inflight.add(uid);
+    try{
+      const change=await checkpoint.compare(uid,revision,name,scene);
+      if(!change||bound!==access())return;
+      const {patch}=change;
+      if(patch.directory||patch.scene)await bound.publish(uid,patch);
+      if(bound===access())change.accept();
+    }catch(e){if(e?.code==="permission-denied")denied.add(uid);}
     finally{
       inflight.delete(uid);
-      if(again.delete(uid)&&bound===access())void publish(uid);
+      const later=again.get(uid);again.delete(uid);
+      if(later!==undefined&&bound===access())void publish(uid,later);
     }
   }
-  return {refresh,publish};
+  async function noteSaved(uid,revision){
+    // A private-only action can advance the cloud revision without changing
+    // the public copy. Retain its verified checkpoint even on a quick reload.
+    const bound=access();
+    if(!enabled||!bound||!checkpoint.isWarm(uid)||inflight.has(uid))return;
+    try{
+      const change=await checkpoint.compare(uid,revision,farmPublicName(uid),exportVisit());
+      if(bound===access()&&change&&!change.patch.directory&&!change.patch.scene)change.accept();
+    }catch(_){}
+  }
+  return {refresh,publish,noteSaved,resetPublication:()=>checkpoint.clear()};
 }
