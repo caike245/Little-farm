@@ -20,6 +20,10 @@ run([
   `
 ].join("\n"));
 assert.equal(run("POULTRY_BUILDINGS.mill.price"),150);
+assert.equal(run('livestockText("mill")'), "Moinho");
+assert.equal(run('livestockArt("mill")'), "assets/farm-painted/windmill.png");
+assert.equal(run("POULTRY_BUILDINGS.mill.level"), 18);
+assert.equal(run("POULTRY_BUILDINGS.mill.price"), 150);
 assert.equal(run("POULTRY_BUILDINGS.barn.level"),20);
 assert.equal(run("buyLivestockCow()"),"ok");assert.equal(run("buyLivestockCow()"),"ok");
 assert.equal(run("farmState.coins"),1000);

@@ -36,7 +36,7 @@
     ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
     ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
     ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
-    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Triturador',src:'assets/farm-livestock/mill.webp',w:1.12,h:1.14}]
+    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}]
   ]);
   const poultryKindByAsset=new Map([...POULTRY_BUILDINGS].map(([kind,entry])=>[entry.asset,kind]));
   const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.08,h:1.18};

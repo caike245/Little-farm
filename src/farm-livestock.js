@@ -1,10 +1,10 @@
 const LIVESTOCK_COPY={
   "pt-BR":{
-    barn:"Curral de vacas",mill:"Triturador",cow:"Vaca",milk:"Balde de leite",feed:"Saco de ração",hay:"Feno",
+    barn:"Curral de vacas",mill:"Moinho",cow:"Vaca",milk:"Balde de leite",feed:"Saco de ração",hay:"Feno",
     barnInfo:"Abriga até 5 vacas. Cada vaca alimentada produz de 1 a 3 baldes de leite em 25 minutos.",
     millInfo:"Vença o Match 3 para transformar 1 milho em 3 a 5 sacos de ração na hora.",
     cowInfo:"Vai direto para o curral. Alimente com feno para começar a produzir leite.",
-    feedInfo:"Um saco alimenta o galinheiro inteiro. Também pode ser feito no triturador.",
+    feedInfo:"Um saco alimenta o galinheiro inteiro. Também pode ser feito no moinho.",
     milkInfo:"Recolhido no curral. Cada balde vale 100 moedas.",milkCategory:"Produto animal",feedCategory:"Alimento de animais",
     buy:"Comprar por {price} moedas",build:"Construir por {price} moedas",built:"Construído na sua fazenda",added:"Compra concluída!",
     level:"Libera no nível {level}",poor:"Moedas insuficientes.",clean:"Termine a limpeza inicial da fazenda.",space:"Não há espaço livre no mapa.",
@@ -12,17 +12,17 @@ const LIVESTOCK_COPY={
     noBarn:"Construa um curral de vacas primeiro.",full:"O curral está cheio.",empty:"Compre vacas na aba Animais da loja.",
     waiting:"Aguarde a produção ou recolha o que ficou pronto.",hungryHen:"Alimente as galinhas para iniciar a produção.",hungryCow:"Alimente as vacas para iniciar a produção.",
     noFeed:"Falta 1 saco de ração.",noHay:"Falta 1 feno. Compre sementes de feno na aba Sementes.",noCorn:"Falta 1 milho colhido. A semente de milho libera no nível 20.",
-    feedHens:"Jogar para alimentar o galinheiro",feedCows:"Jogar para alimentar o curral",grind:"Jogar para triturar milho",
+    feedHens:"Jogar para alimentar o galinheiro",feedCows:"Jogar para alimentar o curral",grind:"Jogar para moer milho",
     feedStock:"Ração no inventário: {n} · usa 1 por ciclo",hayStock:"Feno no inventário: {n} · usa 1 por ciclo",cornStock:"Milho no inventário: {n} · usa 1 por partida",
     cowCount:"{n}/5 vacas",milkWait:"Próximo leite em {time}",milkReady:"Baldes de leite prontos: {n}",milkMarker:"Leite pronto",
     collect:"Jogar para recolher todo o leite",collected:"Leite guardado no inventário.",close:"Fechar"
   },
   en:{
-    barn:"Cow barn",mill:"Feed mill",cow:"Cow",milk:"Bucket of milk",feed:"Bag of feed",hay:"Hay",
+    barn:"Cow barn",mill:"Windmill",cow:"Cow",milk:"Bucket of milk",feed:"Bag of feed",hay:"Hay",
     barnInfo:"Houses up to 5 cows. Each fed cow produces 1 to 3 buckets of milk in 25 minutes.",
     millInfo:"Win the Match 3 to turn 1 corn into 3 to 5 bags of feed instantly.",
     cowInfo:"Goes directly to the barn. Feed hay to start producing milk.",
-    feedInfo:"One bag feeds the whole coop. You can also make it in the feed mill.",
+    feedInfo:"One bag feeds the whole coop. You can also make it in the windmill.",
     milkInfo:"Collected in the barn. Each bucket is worth 100 coins.",milkCategory:"Animal product",feedCategory:"Animal feed",
     buy:"Buy for {price} coins",build:"Build for {price} coins",built:"Built on your farm",added:"Purchase complete!",
     level:"Unlocks at level {level}",poor:"Not enough coins.",clean:"Finish the initial farm cleanup.",space:"There is no free space on the map.",
@@ -36,11 +36,11 @@ const LIVESTOCK_COPY={
     collect:"Play to collect all milk",collected:"Milk stored in your inventory.",close:"Close"
   },
   zh:{
-    barn:"牛棚",mill:"饲料粉碎机",cow:"奶牛",milk:"牛奶桶",feed:"饲料袋",hay:"干草",
+    barn:"牛棚",mill:"风车磨坊",cow:"奶牛",milk:"牛奶桶",feed:"饲料袋",hay:"干草",
     barnInfo:"最多容纳 5 头牛。每头喂饱的牛可在 25 分钟内产 1 至 3 桶奶。",
     millInfo:"赢一局三消，用 1 根玉米立即制作 3 至 5 袋饲料。",
     cowInfo:"购买后直接入住牛棚。喂干草后才开始产奶。",
-    feedInfo:"一袋饲料可喂整个鸡舍，也可以用粉碎机制作。",
+    feedInfo:"一袋饲料可喂整个鸡舍，也可以用风车磨坊制作。",
     milkInfo:"从牛棚收取。每桶售价 100 金币。",milkCategory:"动物产品",feedCategory:"动物饲料",
     buy:"花费 {price} 金币购买",build:"花费 {price} 金币建造",built:"已在农场建造",added:"购买成功！",
     level:"{level} 级解锁",poor:"金币不足。",clean:"请先完成农场初始清理。",space:"地图上没有空地。",
@@ -58,7 +58,7 @@ const livestockText=(key,values={})=>((LIVESTOCK_COPY[language]||LIVESTOCK_COPY[
 const livestockArt=id=>({
   hen:"assets/farm-poultry/hen.webp",egg:"assets/farm-poultry/egg.webp",soil:"assets/game-sprites/tools/soil.webp",
   insect:"assets/game-sprites/tools/bug.webp",corn:"assets/game-sprites/crops/corn.webp",
-  gear:"assets/ui-painted/settings.webp",straw:"assets/farm-livestock/hay.webp"
+  mill:"assets/farm-painted/windmill.png",gear:"assets/ui-painted/settings.webp",straw:"assets/farm-livestock/hay.webp"
 })[id]||"assets/farm-livestock/"+id+".webp";
 const livestockRoll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
 const livestockCowCount=()=>farmState.poultry.cows.length;
