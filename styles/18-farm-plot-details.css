@@ -1,0 +1,49 @@
+.farm-plot-details {
+  width:min(392px,calc(100% - 26px));max-width:none;
+  padding:0;overflow:visible;border:0;background:none;color:#4a321f;
+}
+.farm-plot-details::backdrop {background:#10261cba;backdrop-filter:blur(3px)}
+.farm-plot-details .farm-plot-details-card {
+  width:100%;box-sizing:border-box;max-height:calc(100dvh - 30px);overflow:auto;
+}
+.farm-plot-details .seed-shop-close {
+  display:grid;place-items:center;padding:0;min-width:44px;min-height:44px;cursor:pointer;
+}
+.farm-plot-details [hidden] {display:none!important}
+.farm-plot-overview,.farm-plot-confirmation {display:grid;gap:9px}
+.farm-plot-hero {
+  display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center;
+  padding:7px 8px;border-radius:11px;border:1px solid #c3a463;
+  background:linear-gradient(155deg,#fff5da,#eacb91);
+}
+.farm-plot-produce-art {
+  width:58px;height:58px;padding:3px;box-sizing:border-box;object-fit:contain;
+  border-radius:10px;background:#f8dfad;box-shadow:inset 0 0 0 1px #b5986066;
+}
+.farm-plot-details h3 {margin:0;overflow-wrap:anywhere}
+.farm-plot-status {
+  margin:4px 0 0;color:#425e30;font:850 13px/1.2 system-ui,sans-serif;
+}
+.farm-plot-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.farm-plot-fact {
+  min-width:0;padding:7px 8px;border:1px solid #c6a16a;border-radius:8px;
+  background:#f8e4ba;text-align:left;overflow-wrap:anywhere;
+}
+.farm-plot-stat-wide {grid-column:1/-1}
+.farm-plot-fact dt {font:700 12px/1.2 system-ui,sans-serif;color:#654528}
+.farm-plot-fact dd {margin:3px 0 0;font:850 15px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.farm-plot-details .farm-plot-action {
+  min-height:44px;padding:8px;border:1px solid #8d653a;border-radius:9px;
+  background:linear-gradient(#f3dcad,#d7ad70);color:#442d17;
+  font:850 13px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+.farm-plot-details .farm-plot-harvest {
+  background:linear-gradient(#597843,#36503a);color:#fff5d2;border-color:#304a32;
+}
+.farm-plot-details .farm-plot-remove {
+  background:linear-gradient(#a6583d,#733728);color:#fff2d2;border-color:#64301e;
+}
+.farm-plot-details button:focus-visible {outline:2px solid #253e27;outline-offset:2px}
+.farm-plot-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.farm-plot-confirmation p,.farm-plot-error {margin:0;font:700 13px/1.4 system-ui,sans-serif}
+.farm-plot-error {color:#8b2c18;margin-top:7px}

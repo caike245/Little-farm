@@ -6,6 +6,7 @@ const objectArt={
   pine_tree:"tree-pine.png",maple_tree:"tree-broadleaf.png",flower_bush:"bush-flowering.png",stump:"stump.png",
   farmhouse:"farmhouse.png",wood_cabin:"cabin.png",red_barn:"barn.png",chicken_coop:"chicken-coop.png",
   well:"well.png",bridge:"bridge.png",pond:"pond.png",windmill:"windmill.png",
+  "campfire-pot":"campfire-pot.webp",
   fence_horizontal:"fence-horizontal.png",fence_vertical:"fence-vertical.png",gate:"gate.png",
   grass_a:"detail-grass-a.svg",grass_b:"detail-grass-b.svg",grass_clover:"detail-clover.svg",grass_flower:"detail-flower.svg"
 };
@@ -90,6 +91,7 @@ const carrotArts={sprout:"carrot-seedling",growing:"carrot-growing",ready:"carro
 function plantArt(id,stage,inBed){
   if(inBed&&id==="carrot")return "assets/crops/"+carrotArts[stage]+".webp?v=meadow-1";
   if(stage==="sprout")return "assets/field-crops/sprout.webp";
+  if(id==="wood-tree")return "assets/farm-painted/wood-tree.webp";
   if(stage==="growing"&&id==="carrot")return CROP_STAGE_SPRITES.carrotGrowing;
   return "assets/field-crops/"+id+"-"+stage+".webp";
 }
@@ -108,7 +110,7 @@ function makeSprites(map){
     const bedWidth=1.68;
     sprites.push({art:id==="carrot"?plantArt(id,stage,true):bedArt,x:bx,y:by,w:bedWidth,aspect:1.12,stretch:true});
     if(id&&id!=="carrot"){
-      const tree=CROP_BY_ID[id].perennial&&stage!=="sprout";
+      const tree=(id==="wood-tree"||CROP_BY_ID[id].perennial)&&stage!=="sprout";
       const width=bedWidth*(tree?.66:stage==="sprout"?.34:.44);
       sprites.push({art:plantArt(id,stage,false),x:bx+(bedWidth-width)/2,y:by,
         bedOffset:bedWidth/1.12*(tree?.57:.56),w:width,aspect:1,atBottom:true});

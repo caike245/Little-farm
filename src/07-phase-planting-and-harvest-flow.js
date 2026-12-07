@@ -60,7 +60,7 @@ function startCurrentPhase(){
     function startPlotCleaningRun(index){pendingCleanupDebris=null;pendingPlotClean=index;gameMode="cleanup";activePhase=1;activeTarget=null;activeKinds=debrisKinds.slice();pendingPlant=null;pendingHarvest=null;farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");createBoard();startMusic();}
 
     const FIELD_SPROUT_ART="assets/field-crops/sprout.webp";
-    const fieldRipeArt=cropId=>"assets/field-crops/"+cropId+"-ready.webp";
+    const fieldRipeArt=cropId=>cropId===FARM_WOOD_CROP?FARM_COOKING_ASSETS.tree:"assets/field-crops/"+cropId+"-ready.webp";
     const fieldTreeArt=cropId=>"assets/field-crops/"+cropId+"-growing.webp";
     const SEED_PACKS=Object.fromEntries(CROP_CATALOG.map(crop=>[crop.id,crop.seedPack||3]));
     const freeCropLayer=document.createElement("div");
@@ -156,9 +156,9 @@ function startCurrentPhase(){
         if(art){icon.hidden=false;icon.style.backgroundImage='url("'+art+'")';}
         button.classList.add("planted","crop-"+crop.id);
         button.classList.toggle("ready",ready);
-        button.classList.toggle("is-tree",crop.perennial&&!sproutStage);
+        button.classList.toggle("is-tree",(crop.perennial||crop.category==="wood")&&!sproutStage);
         button.classList.toggle("is-sprout",sproutStage);
-        label.textContent=plot.pendingYield?houseText("partial"):ready?farmHarvestLabel(production):(status+" · "+formatGrowthTime(remaining));
+        label.textContent=plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):(status+" · "+formatGrowthTime(remaining));
         button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
       });
     }
@@ -181,7 +181,7 @@ function startCurrentPhase(){
     function readyHarvestEntries(now=Date.now()){
       const entries=[];
       const take=(plant,ref)=>{
-        const crop=plant&&CROP_BY_ID[plant.crop];if(!crop)return;
+        const crop=plant&&CROP_BY_ID[plant.crop];if(!crop||crop.category==="wood")return;
         if(plant.pendingYield||now>=FarmWeather.growth(plant,crop,now).readyAt)
           entries.push({...ref,crop:crop.id,plant,remaining:!!plant.pendingYield});
       };
@@ -259,5 +259,6 @@ function startCurrentPhase(){
     function handleFieldCropTap(id){
       const plot=(farmState.fieldCrops||[]).find(entry=>entry.id===id);if(!plot)return;
       const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot;
+      if(crop.category==="wood"){harvestFarmWood({fieldId:id});return;}
       startHarvestRun({fieldId:id},crop.id);
     }

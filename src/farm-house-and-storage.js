@@ -19,7 +19,7 @@ function houseStageName(level){return (FARM_HOUSE_STAGE_NAMES[language]||FARM_HO
 function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(level).padStart(2,"0")+".webp";}
 function inventoryCapacity(level=farmState.houseLevel){return 10*2**level;}
 function inventoryQuantity(){
-  return [farmState.seeds,farmState.harvestInventory].reduce((total,items)=>total+Object.values(items||{}).reduce((sum,n)=>sum+n,0),0);
+  return [farmState.seeds,farmState.harvestInventory,farmState.cookedInventory].reduce((total,items)=>total+Object.values(items||{}).reduce((sum,n)=>sum+n,0),0);
 }
 function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity());}
 function inventoryCapacityText(){return houseText("capacity",{used:inventoryQuantity(),capacity:inventoryCapacity()});}
@@ -44,7 +44,7 @@ function storeHarvest(target,crop,quantity,limit=inventoryFree(),keepRemainder=f
   if(left>0)plant.pendingYield=left;
   else if(crop.perennial){
     const now=Date.now();
-    delete plant.pendingYield;plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
+    delete plant.pendingYield;plant.harvestCount=Math.min(Number.MAX_SAFE_INTEGER,(plant.harvestCount||0)+1);plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
   }else if(target.field)target.list.splice(target.index,1);
   else target.list[target.index]=null;
   return {count,left};

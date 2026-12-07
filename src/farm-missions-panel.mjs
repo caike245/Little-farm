@@ -13,6 +13,9 @@ const text = {
     match:"Vença {n} partidas de Combinar 3",matchOne:"Vença 1 partida de Combinar 3",clear:"Conclua {n} fases de limpeza",clearOne:"Conclua 1 fase de limpeza",
     seed:"Compre {n} pacotes de sementes",seedOne:"Compre 1 pacote de sementes",plant:"Plante {n} sementes",plantOne:"Plante 1 semente",harvestAny:"Colha {n} produtos",harvestAnyOne:"Colha 1 produto",
     level:"Alcance o nível {n}",expand:"Compre {n} expansões",expandOne:"Compre 1 expansão",house:"Reforme a casa {n} vezes",houseOne:"Reforme a casa 1 vez",decorate:"Salve {n} alterações no cenário",decorateOne:"Salve 1 alteração no cenário",
+    cook:"Prepare {n} unid. de {recipe}",deliverFood:"Entregue {n} unid. de {recipe}",
+    cookAny:"Prepare {n} pratos",cookAnyOne:"Prepare seu primeiro prato",deliverFoodAny:"Entregue {n} pratos em missões diárias",
+    cookInfo:"Só contam pratos preparados na fogueira enquanto esta missão estiver ativa.",
     progress:"{current} de {target}",reward:"Recompensa: {coins} moedas, {xp} XP."
   },
   en: {
@@ -27,6 +30,9 @@ const text = {
     match:"Win {n} Match-3 games",matchOne:"Win 1 Match-3 game",clear:"Complete {n} cleanup stages",clearOne:"Complete 1 cleanup stage",
     seed:"Buy {n} seed packs",seedOne:"Buy 1 seed pack",plant:"Plant {n} seeds",plantOne:"Plant 1 seed",harvestAny:"Harvest {n} produce",
     level:"Reach level {n}",expand:"Buy {n} expansions",expandOne:"Buy 1 expansion",house:"Upgrade your home {n} times",houseOne:"Upgrade your home once",decorate:"Save {n} edits to your farm",decorateOne:"Save 1 edit to your farm",
+    cook:"Cook {n}: {recipe}",deliverFood:"Deliver {n}: {recipe}",
+    cookAny:"Cook {n} dishes",cookAnyOne:"Cook your first dish",deliverFoodAny:"Deliver {n} dishes through daily missions",
+    cookInfo:"Only dishes cooked at the campfire while this mission is active count.",
     progress:"{current} of {target}",reward:"Reward: {coins} coins, {xp} XP."
   },
   zh: {
@@ -41,6 +47,9 @@ const text = {
     match:"赢得 {n} 局三消",clear:"完成 {n} 个清理关卡",
     seed:"购买 {n} 包种子",plant:"种植 {n} 颗种子",harvestAny:"收获 {n} 件农产品",
     level:"达到 {n} 级",expand:"购买 {n} 块扩展地",house:"升级房屋 {n} 次",decorate:"保存 {n} 次农场布置",
+    cook:"烹制 {n} 份{recipe}",deliverFood:"交付 {n} 份{recipe}",
+    cookAny:"烹制 {n} 份菜肴",cookAnyOne:"烹制你的第一份菜肴",deliverFoodAny:"在每日任务中交付 {n} 份菜肴",
+    cookInfo:"仅统计本任务期间在篝火处烹制的菜肴。",
     progress:"{current} / {target}",reward:"奖励：{coins} 金币，{xp} 经验。"
   }
 };
@@ -191,18 +200,23 @@ export function mountFarmMissions(){
   function missionCard(parent,goal){
     const target=Math.max(1,uint(goal.target)), count=Math.min(target,uint(goal.progress));
     const n=format(target),crop=goal.crop?(typeof cropName==="function"?cropName(goal.crop,lang()):goal.crop):"";
-    const title=t(target===1&&text[lang()][goal.kind+"One"]?goal.kind+"One":goal.kind,{n,crop});
+    const recipe=goal.recipe?(typeof farmCookingName==="function"?farmCookingName(goal.recipe):goal.recipe):"";
+    const title=t(target===1&&text[lang()][goal.kind+"One"]?goal.kind+"One":goal.kind,{n,crop,recipe});
     if(!title)return;
     const card=add(parent,"li","farm-mission-card");
     if(goal.claimed)card.dataset.state="claimed";
     else if(goal.ready)card.dataset.state="ready";
     const art=add(card,"div","farm-mission-art");
-    icon(art,kinds[goal.kind]||"star");
+    const isFood=["cook","cookAny","deliverFood","deliverFoodAny"].includes(goal.kind);
+    const dishArt=isFood?((goal.recipe&&typeof farmCookingArt==="function"?farmCookingArt(goal.recipe):null)||"assets/farm-painted/cooking-dish.webp"):null;
+    if(dishArt){
+      const img=add(art,"img","farm-ui-sprite");img.src=dishArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
+    }else icon(art,kinds[goal.kind]||"star");
     const summary=add(card,"div","farm-mission-summary");
     add(summary,"h3",null,title);
-    if(goal.kind==="deliver"||goal.kind==="harvest"){
-      add(summary,"p","farm-mission-description",t(goal.kind==="deliver"?"deliverInfo":"harvestInfo",{n}));
-    }
+    const delivery=goal.kind==="deliver"||goal.kind==="deliverFood";
+    const info=delivery?"deliverInfo":goal.kind==="harvest"?"harvestInfo":goal.kind==="cook"?"cookInfo":null;
+    if(info)add(summary,"p","farm-mission-description",t(info,{n}));
     const progressRow=add(card,"div","farm-mission-progress");
     const progress=add(progressRow,"progress");progress.max=target;progress.value=goal.claimed?target:count;
     const value=t("progress",{current:format(progress.value),target:n});
@@ -215,7 +229,7 @@ export function mountFarmMissions(){
     if(goal.claimed){const done=add(actions,"span","farm-mission-claimed");icon(done,"check");done.append(t("claimed"));}
     else if(goal.ready){
       const busy=pending.has(goal.id);
-      const take=button(actions,"seed-buy farm-mission-claim",busy?t("working"):goal.kind==="deliver"?t("deliverAction",{n}):t("claim"),()=>void claim(goal));
+      const take=button(actions,"seed-buy farm-mission-claim",busy?t("working"):delivery?t("deliverAction",{n}):t("claim"),()=>void claim(goal));
       take.disabled=busy;
     } else add(actions,"span","farm-mission-waiting",t("waiting"));
   }

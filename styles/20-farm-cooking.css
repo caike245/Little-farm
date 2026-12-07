@@ -1,0 +1,41 @@
+.farm-cooking-shop.house-shop-card{display:grid;grid-template-columns:clamp(56px,24%,100px) minmax(0,1fr);gap:.8rem;align-items:center;margin-top:.9rem}
+.farm-cooking-shop-art{width:100%;max-height:108px;object-fit:contain}
+.farm-cooking-shop h3,.farm-cooking-shop p{margin:0 0 .35rem}
+.farm-cooking-shop-status:empty,.farm-cooking-status:empty{display:none}
+.farm-cooking-built{color:#c3e6a3;font-size:.86rem}
+dialog.farm-cooking-dialog{width:min(38rem,calc(100% - 1rem));max-height:min(86dvh,46rem);padding:.85rem;overflow:hidden;color:#ffeaca;background:linear-gradient(155deg,#292b20,#182119 63%);border:1px solid #997046;border-radius:1.05rem;box-shadow:0 20px 80px #000b}
+dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
+.farm-cooking-dialog::backdrop{background:#0c140de0}
+.farm-cooking-heading{display:flex;gap:.65rem;align-items:center}
+.farm-cooking-heading-art{width:3.75rem;height:3.75rem;object-fit:contain;flex:none}
+.farm-cooking-title-wrap{flex:1;min-width:0}
+.farm-cooking-heading h2,.farm-cooking-heading p{margin:0}
+.farm-cooking-heading h2{font-size:clamp(1.05rem,4vw,1.55rem)}
+.farm-cooking-heading p,.farm-cooking-fuel span,.farm-cooking-reason{color:#e0cba3;font-size:.78rem}
+.farm-cooking-fuel,.farm-cooking-wood{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .6rem;background:#272b1e;border:1px solid #78633b;border-radius:.65rem;padding:.4rem .55rem}
+.farm-cooking-fuel img,.farm-cooking-wood img{width:1.6rem;height:1.6rem;object-fit:contain}
+.farm-cooking-wood[hidden]{display:none}
+.farm-cooking-fuel span{flex:1;min-width:9rem}
+.farm-cooking-tabs{display:flex;gap:.45rem}
+.farm-cooking-tabs button{flex:1;min-width:0}
+.farm-cooking-action{cursor:pointer;min-height:2.5rem;border:1px solid #a9793c;border-radius:.55rem;padding:.35rem .68rem;color:#fff1d6;background:#47311d;font:inherit;font-size:.82rem;font-weight:750}
+.farm-cooking-action:hover:not(:disabled),.farm-cooking-tabs button[aria-pressed=true]{background:#805528;color:#fff5db}
+.farm-cooking-action:focus-visible{outline:2px solid #ffca7c;outline-offset:2px}
+.farm-cooking-action:disabled{opacity:.55;cursor:not-allowed}
+.farm-cooking-close{min-width:2.5rem;font-size:1.2rem}
+.farm-cooking-list{overflow-y:auto;overscroll-behavior:contain;min-height:3rem;padding:.08rem .18rem .1rem;display:grid;align-content:start;gap:.42rem}
+.farm-cooking-recipe{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.48rem;background:#323325;border:1px solid #6b593b;border-radius:.65rem}
+.farm-cooking-dish{width:2.6rem;height:2.6rem;object-fit:contain}
+.farm-cooking-recipe h3,.farm-cooking-reason,.farm-cooking-status{margin:0}
+.farm-cooking-recipe h3{font-size:1rem;overflow-wrap:anywhere}
+.farm-cooking-ingredients{display:flex;flex-wrap:wrap;gap:.24rem;padding:0;margin:.27rem 0 0;list-style:none}
+.farm-cooking-ingredients li{display:inline-flex;align-items:center;gap:.18rem;background:#202921;border-radius:.35rem;padding:.15rem .27rem;color:#dceab8;font-size:.71rem}
+.farm-cooking-ingredients li.is-missing{color:#ffd0ae;background:#492e23}
+.farm-cooking-ingredients img{width:1rem;height:1rem;object-fit:contain}
+.farm-cooking-level,.farm-cooking-status{color:#ffcd89;font-size:.8rem}
+.farm-cooking-empty{margin:.8rem;text-align:center}
+@media(max-width:365px){
+ .farm-cooking-recipe{grid-template-columns:2.1rem minmax(0,1fr);gap:.36rem}
+ .farm-cooking-recipe>.farm-cooking-action,.farm-cooking-level{grid-column:2;justify-self:start}
+ .farm-cooking-dish{width:2.1rem;height:2.1rem}
+}

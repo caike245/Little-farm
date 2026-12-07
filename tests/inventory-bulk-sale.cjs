@@ -3,14 +3,27 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 
 const scripts=fs.readFileSync(new URL("../src/08-plots-shop-and-inventory.js", `file://${__filename}`),"utf8");
-const plan=scripts.slice(scripts.indexOf("    function allInventorySalePlan("),scripts.indexOf("    function inventorySaleAllowed("));
+const plan=scripts.slice(scripts.indexOf("    function inventoryStorageView("),scripts.indexOf("    function inventorySaleAllowed("));
 const commit=scripts.slice(scripts.indexOf("    function commitInventorySale("),scripts.indexOf("    function sellInventorySelection("));
+const handle=scripts.slice(0,scripts.indexOf("const SEED_MENU_COPY="));
 const summary={};
-const snapshot=()=>({seeds:{carrot:5,tomato:4},harvestInventory:{carrot:19,tomato:6},coins:110,missions:{earn:7}});
+const snapshot=()=>({
+  seeds:{carrot:5,tomato:4,"wood-tree":2},
+  harvestInventory:{carrot:19,tomato:6,"wood-tree":2},
+  cookedInventory:{"carrot-soup":3},wood:16,coins:110,missions:{earn:7},houseLevel:2,
+  clearedPlots:[true,true,true,false],plots:[null,{crop:"carrot"},{crop:"wood-tree"},null]
+});
+const catalog=[{id:"carrot",category:"vegetable",salePrice:3},{id:"tomato",category:"fruit",salePrice:5},{id:"wood-tree",category:"wood",salePrice:1}];
+const taps=[];
 const state=vm.createContext({
-  farmState:snapshot(),CROP_CATALOG:[{id:"carrot",salePrice:3},{id:"tomato",salePrice:5}],
-  inventorySalePrice:({crop,kind})=>kind==="seed"?2:crop.salePrice,
+  farmState:snapshot(),CROP_CATALOG:catalog,CROP_BY_ID:Object.fromEntries(catalog.map(c=>[c.id,c])),
+  seedResalePrice:()=>2,selectedInventoryUnits:new Map(),
+  FARM_HOUSE_MAX:10,INVENTORY_PAGE_SIZE:20,inventoryCapacity:(level=2)=>10*2**level,
+  farmCookingInventoryItems:()=>[{id:"carrot-soup",name:"Sopa de cenoura",amount:3}],
   farmQuantity:n=>n,inventoryText:(key,values)=>({key,...values}),inventoryNode:()=>summary,
+  openSeedPicker:i=>taps.push(["seed",i]),startHarvestRun:(i,crop)=>taps.push(["harvest",i,crop]),
+  openGrowingPlotDetails(i){taps.push(["details",i]);return state.isGrowing;},
+  harvestFarmWood:i=>taps.push(["wood",i]),
   structuredClone,
   addFarmMissionCoins(coins){state.farmState.coins+=coins;state.farmState.missions.earn+=coins;},
   persistFarmState(){return state.canSave;},
@@ -18,11 +31,20 @@ const state=vm.createContext({
   finishInventorySelection(notice){state.notice=notice;},
   canSave:true,paintCount:0
 });
-vm.runInContext(plan+commit,state);
+vm.runInContext(handle+plan+commit,state);
 const preview=()=>vm.runInContext("allInventorySalePlan()",state);
+const stackView=vm.runInContext("inventoryStorageView()",state);
+assert.equal(stackView.used,39);
+assert.equal(stackView.stacks.at(-1).item.id,"carrot-soup");
+assert.equal(stackView.pages,3);
 const sale=preview();
-assert.equal(sale.count,34);assert.equal(sale.seeds,9);assert.equal(sale.produce,25);assert.equal(sale.coins,105);
-assert.equal(sale.quantities.size,4);
+assert.equal(sale.count,25);assert.equal(sale.coins,87);
+assert.deepEqual(Array.from(sale.quantities.keys()),["produce:carrot","produce:tomato"]);
+state.farmState.seeds.carrot=6;
+state.farmState.wood=17;
+state.farmState.cookedInventory["carrot-soup"]=4;
+assert.equal(preview().signature,sale.signature);
+state.farmState=snapshot();
 state.farmState.harvestInventory.tomato=7;
 assert.notEqual(preview().signature,sale.signature);
 state.farmState.harvestInventory.tomato=6;
@@ -32,12 +54,30 @@ assert.deepEqual(state.farmState,snapshot());assert.equal(state.paintCount,0);
 assert.equal(summary.textContent.key,"sellSaveFailed");
 state.canSave=true;
 vm.runInContext("commitInventorySale(allInventorySalePlan())",state);
-assert.deepEqual(state.farmState,{seeds:{carrot:0,tomato:0},harvestInventory:{carrot:0,tomato:0},coins:215,missions:{earn:112}});
-assert.equal(state.notice.key,"sellDone");assert.equal(state.notice.count,34);assert.equal(preview().count,0);
-state.farmState.seeds.carrot=1;
+const completed=snapshot();
+completed.harvestInventory.carrot=0;completed.harvestInventory.tomato=0;
+completed.coins=197;completed.missions.earn=94;
+assert.deepEqual(state.farmState,completed);
+assert.equal(state.notice.key,"sellDone");assert.equal(state.notice.count,25);assert.equal(preview().count,0);
+
+// Seeds can still be sold deliberately through selection; wood/dishes cannot.
+state.selectedInventoryUnits.set("seed:wood-tree:0",{crop:catalog[2],kind:"seed",offset:0,price:2});
+assert.equal(vm.runInContext("inventorySalePlan().count",state),1);
+state.selectedInventoryUnits.set("produce:wood-tree:0",{crop:catalog[2],kind:"produce",offset:0,price:1});
+assert.equal(vm.runInContext("inventorySalePlan()",state),null);
+state.selectedInventoryUnits.clear();
+assert.equal(vm.runInContext('inventorySalePrice({kind:"dish"})',state),0);
+state.farmState.harvestInventory.carrot=1;
 state.farmState.coins=Number.MAX_SAFE_INTEGER;
 assert.equal(preview(),null);
 state.farmState.coins=110;
-state.farmState.seeds.carrot=1.5;
+state.farmState.harvestInventory.carrot=1.5;
 assert.equal(preview(),null);
-console.log("Inventory bulk sale: entire stacks, prices, revalidation signature, save rollback and integer guards OK.");
+
+state.isGrowing=true;
+vm.runInContext("handlePlotTap(3);handlePlotTap(0);handlePlotTap(1);handlePlotTap(2);",state);
+state.isGrowing=false;
+vm.runInContext("handlePlotTap(1);handlePlotTap(2);",state);
+assert.deepEqual(taps,[["seed",0],["details",1],["details",2],["details",1],["harvest",1,"carrot"],["details",2],["wood",2]]);
+assert.ok(scripts.includes('sellAll:"Vender todas as colheitas"'));
+console.log("Inventory bulk sale only sells produce, preserves other stock, checks stale totals and rolls back failed saves. Plot routes verified.");

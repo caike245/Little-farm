@@ -94,7 +94,10 @@ function renderMissionDetails(){
       const safePlots=plots.map(plot=>{
         if(!plot||!CROP_BY_ID[plot.crop])return null;
         const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now()),safe={crop:crop.id,plantedAt};
-        if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs);
+        if(crop.perennial){
+          safe.fruitReadyAt=Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs);
+          safe.harvestCount=farmCookingCount(plot.harvestCount);
+        }
         const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:plot.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
         const pending=normalizePendingYield(plot,crop);if(pending)safe.pendingYield=pending;
         return safe;
@@ -103,7 +106,10 @@ function renderMissionDetails(){
         if(!entry||!CROP_BY_ID[entry.crop])return [];
         const crop=CROP_BY_ID[entry.crop],plantedAt=Math.max(0,Number(entry.plantedAt)||Date.now());
         const safe={id:String(entry.id||`field-crop-${index}`).slice(0,80),x:Math.max(0,Math.min(100,Number(entry.x)||0)),y:Math.max(0,Math.min(100,Number(entry.y)||0)),crop:crop.id,plantedAt};
-        if(crop.perennial)safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
+        if(crop.perennial){
+          safe.fruitReadyAt=Math.max(plantedAt,Number(entry.fruitReadyAt)||plantedAt+crop.growthMs);
+          safe.harvestCount=farmCookingCount(entry.harvestCount);
+        }
         const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:entry.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
         const pending=normalizePendingYield(entry,crop);if(pending)safe.pendingYield=pending;
         return [safe];
@@ -125,7 +131,7 @@ function renderMissionDetails(){
         phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,
         debrisRemaining,unlockedRegions:unlocked,
         regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",
-        seeds,selectedCrop,
+        seeds,selectedCrop,wood:farmCookingCount(saved.wood),cookedInventory:normalizeFarmCookedInventory(saved.cookedInventory),
         plots:safePlots,clearedPlots,fieldCrops,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
       };
     }

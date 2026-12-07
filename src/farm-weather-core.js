@@ -49,7 +49,7 @@ const FarmWeather=(()=>{
   function growth(plant,crop,now=Date.now(),at=kindAt){
     const {plantedAt}=plant,amount=crop.growthMs;
     const nominal=Math.max(plantedAt+amount,crop.perennial?Number(plant.fruitReadyAt)||plantedAt+amount:0);
-    const cycle=cycleAt(plant,crop);
+    const cycle=crop.category==="wood"?null:cycleAt(plant,crop);
     if(cycle===null)return {elapsed:Math.min(amount,Math.max(0,now-plantedAt)),sproutAt:plantedAt+amount,readyAt:nominal,production:1};
     const credit=cycle-plantedAt;
     // Crop durations are bounded. A corrupt or very old timestamp never triggers a scan through months.

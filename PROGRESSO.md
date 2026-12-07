@@ -119,3 +119,11 @@ No ranking, a aba Nível exibe o nível do jogador e o olho ao lado do nome abre
 ### Conta Google e save de fazenda
 
 A integração com Firebase separa convidados de contas Google, guarda progresso e cenário numa revisão por jogador e pede uma escolha quando duas versões do save divergem. A configuração de produção fica desligada até o domínio e as regras do Firestore serem confirmados. Veja [FIREBASE.md](FIREBASE.md).
+
+## Canteiros, fogueira e culinária
+
+- Canteiros em produção agora exibem a cultura, tempo até ficar pronta, estimativa da próxima colheita e ciclos registrados. A opção de remover pede confirmação, não devolve a semente e não remove o canteiro.
+- **Vender todas as colheitas** vende frutas e legumes de todas as páginas. Sementes continuam disponíveis para venda individual; madeira e pratos ficam de fora da venda rápida.
+- A **Fogueira com panela** custa 500 moedas na aba Construções, depois da limpeza inicial. Ela é posicionada em um espaço livre de terra firme, pode ser movida no editor e aparece nas visitas sem interação.
+- A **Árvore para madeira** é uma semente extra do nível 10. Cresce em 10 minutos, sem variação climática, e rende 10–20 madeiras ao ser cortada. Madeira usa estoque de material separado, para não perder toras se os primeiros 10 espaços estiverem cheios.
+- São 68 receitas: três para cada uma das 20 frutas ou legumes, mais oito combinações de dois ingredientes. Cada prato consome ingredientes e uma madeira, com desbloqueio nunca anterior ao dos ingredientes. Pratos usam espaços do inventário e servem a missões diárias e permanentes. A rotação diária existente não muda no meio do dia ao liberar a culinária.

@@ -29,6 +29,10 @@
   ].concat([['fence_horizontal','Cerca horizontal'],['fence_vertical','Cerca vertical'],['gate','Portão']])
     .map(([id,label])=>({id,label,src:""}));
   const legacyBuildingIds=new Set(legacyBuildings.map(item=>item.id));
+  const CAMPFIRE_ASSET='campfire-pot',CAMPFIRE_ID='purchased-campfire';
+  const campfireNames={'pt-BR':'Fogueira com panela',en:'Campfire with pot',zh:'带锅篝火'};
+  const campfireName=()=>campfireNames[language]||campfireNames['pt-BR'];
+  const protectedBuilding=asset=>asset===CAMPFIRE_ASSET||legacyBuildingIds.has(asset);
   const details = [
     ['grass_a','Tufo de grama'],['grass_b','Tufo alto'],['grass_flower','Tufo florido'],['grass_clover','Tufo de trevo'],
   ].map(([id,label]) => ({id,label,src:`assets/sprites/terrain/${id}.png`}));
@@ -46,7 +50,8 @@
   };
   const LEGACY_DEFAULT_TILES_V2=['grass_a','grass_clover','grass_a','grass_flower','grass_a','water_tile','grass_clover','grass_a','grass_flower','grass_a','grass_clover','water_tile','grass_a','grass_b','grass_clover','grass_b','grass_a','water_tile','grass_flower','grass_clover','grass_b','grass_a','water_tile','water_tile','path_horizontal','path_horizontal','path_horizontal','grass_flower','water_tile','grass_flower','grass_clover','grass_a','grass_flower','water_tile','water_tile','grass_b','grass_a','grass_b','grass_a','water_tile','grass_flower','grass_clover','grass_flower','grass_clover','grass_b','water_tile','water_tile','water_tile','grass_a','grass_b','grass_a','grass_clover','grass_a','grass_flower'];
   const catalogs = {terrain,nature,details,cleanup};
-  const allAssets=[...Object.values(catalogs).flat(),...legacyBuildings];
+  const allAssets=[...Object.values(catalogs).flat(),...legacyBuildings,
+    {id:CAMPFIRE_ASSET,label:campfireNames['pt-BR'],src:'assets/farm-painted/campfire-pot.webp'}];
   const catalog = new Map(allAssets.map(item => [item.id,item]));
   const paintedSources={
     grass_a:'terrain-grass-short.webp',grass_b:'terrain-grass-varied.webp',grass_clover:'terrain-grass-clover.webp',grass_flower:'terrain-grass-flowers.webp',
@@ -174,6 +179,7 @@
       return {x:clamp(rawX*widthScale+offsetX,0,100),y:clamp(rawY*heightScale+offsetY,0,100)};
     });
     const safeObjects=[],seenIds=new Set();
+    let safeCampfire=null;
     value.objects.forEach((o,i)=>{
       if(!o)return;
       const debris=cleanupKinds.has(o.debris)?o.debris:null;
@@ -188,17 +194,21 @@
       }
       if(!catalog.has(asset))return;
       if(asset==='farmhouse'&&(o.id==='world-house'||o.stage==='cleared'))return;
+      if(asset===CAMPFIRE_ASSET&&(safeCampfire||o.id!==CAMPFIRE_ID||o.stage==='cleared'))return;
       let id=String(o.id||('world-'+i));
-      while(seenIds.has(id))id+='-'+i;
+      while(seenIds.has(id)||(id===CAMPFIRE_ID&&asset!==CAMPFIRE_ASSET))id+='-'+i;
       seenIds.add(id);
-      safeObjects.push({
+      const normalized={
         id,asset,
         x:clamp(x,0,Math.max(0,100-w)),y:clamp(y,0,Math.max(0,100-h)),
         w,h,z:clamp(Number(o.z)||1,1,99),
         ...(detailGroundArt[asset]&&o.groundProp?{groundProp:true}:{}),
         stage:o.stage==='cleared'?'cleared':'always',debris,
         cleanupAt:debris?clamp(Number.isFinite(Number(o.cleanupAt))?Number(o.cleanupAt):DEBRIS_CLEANUP_AT[debris],10,100):null
-      });
+      };
+      // Retain the one paid structure even if a legacy world hit the scenery limit.
+      if(asset===CAMPFIRE_ASSET)safeCampfire=normalized;
+      else safeObjects.push(normalized);
     });
     if(sourceVersion<2){
       const defaults=defaultState().objects.filter(object=>object.debris),byId=new Map(safeObjects.map(object=>[object.id,object]));
@@ -213,7 +223,8 @@
         }else{const copy={...defaultObject};safeObjects.push(copy);byId.set(copy.id,copy);}
       });
     }
-    safeObjects.splice(250);
+    safeObjects.splice(safeCampfire?249:250);
+    if(safeCampfire)safeObjects.push(safeCampfire);
     const fallback=homePosition(starterHouse),storedHouse=value.houseAnchor;
     const candidate=storedHouse&&Number.isFinite(storedHouse.x)&&Number.isFinite(storedHouse.y)
       ?{x:storedHouse.x*widthScale+offsetX,y:storedHouse.y*heightScale+offsetY}:fallback;
@@ -355,14 +366,15 @@
   const marker=document.createElement('span');marker.className='farm-placement-marker';
   placementLayer.append(ghost,marker);cameraWorld.append(footprintLayer,placementLayer);
   const FIT_COPY={
-    'pt-BR':{guide:'A área verde indica que cabe. A vermelha está bloqueada.',fits:'Cabe aqui',busy:'Espaço ocupado',land:'Fora do terreno liberado',water:'Canteiro precisa de terra ou grama'},
-    en:{guide:'Green means it fits. Red means the spot is blocked.',fits:'Fits here',busy:'Space occupied',land:'Outside unlocked land',water:'Garden beds need soil or grass'},
-    zh:{guide:'绿色表示可放置，红色表示不可放置。',fits:'可放在这里',busy:'空间已占用',land:'超出已解锁土地',water:'菜床需要泥土或草地'}
+    'pt-BR':{guide:'A área verde indica que cabe. A vermelha está bloqueada.',fits:'Cabe aqui',busy:'Espaço ocupado',land:'Fora do terreno liberado',water:'Canteiro precisa de terra ou grama',campwater:'A fogueira não pode ficar sobre água'},
+    en:{guide:'Green means it fits. Red means the spot is blocked.',fits:'Fits here',busy:'Space occupied',land:'Outside unlocked land',water:'Garden beds need soil or grass',campwater:'The campfire cannot stand over water'},
+    zh:{guide:'绿色表示可放置，红色表示不可放置。',fits:'可放在这里',busy:'空间已占用',land:'超出已解锁土地',water:'菜床需要泥土或草地',campwater:'篝火不能建在水上'}
   };
   const fitText=key=>(FIT_COPY[language]||FIT_COPY['pt-BR'])[key];
   const mapBox=(x,y,w,h)=>({x,y,w,h});
   const overlaps=(a,b)=>a.x<b.x+b.w-.001&&a.x+a.w>b.x+.001&&a.y<b.y+b.h-.001&&a.y+a.h>b.y+.001;
   const objectBox=o=>{
+    if(o.asset===CAMPFIRE_ASSET)return mapBox(o.x+o.w*.06,o.y+o.h*.16,o.w*.88,o.h*.79);
     const flat=!legacyBuildingIds.has(o.asset)||['bridge','pond','well'].includes(o.asset);
     const inset=flat?.04:.09,top=flat?.09:.35;
     return mapBox(o.x+o.w*inset,o.y+o.h*top,o.w*(1-2*inset),o.h*(.98-top));
@@ -414,6 +426,17 @@
     }
     return true;
   }
+  function overlappingTiles(box){
+    const tiles=[];
+    const left=Math.max(0,Math.floor(box.x*COLS/100+.00001));
+    const right=Math.min(COLS-1,Math.ceil((box.x+box.w)*COLS/100-.00001)-1);
+    const top=Math.max(0,Math.floor(box.y*ROWS/100+.00001));
+    const bottom=Math.min(ROWS-1,Math.ceil((box.y+box.h)*ROWS/100-.00001)-1);
+    for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++)tiles.push(row*COLS+col);
+    return tiles;
+  }
+  const campfireIn=(scene=state)=>scene.objects.find(object=>object.asset===CAMPFIRE_ASSET);
+  const hasCampfire=()=>!!campfireIn();
   function placementRule(box,except,kind,occupied=occupiedBoxes()){
     if(box.x<-.001||box.y<-.001||box.x+box.w>100.001||box.y+box.h>100.001)return 'land';
     const left=box.x*COLS/100-originX+.0001,right=(box.x+box.w)*COLS/100-originX-.0001;
@@ -421,6 +444,7 @@
     if(![[left,top],[right,top],[left,bottom],[right,bottom]].every(([x,y])=>isOwnedPoint(x,y))||
        boundaries().some(([a,b])=>edgeEntersRect(a,b,left,top,right,bottom)))return 'land';
     if(occupied.some(entry=>entry.id!==except&&overlaps(box,entry.box)))return 'busy';
+    if(kind==='campfire'&&overlappingTiles(box).some(index=>state.tiles[index]==='water_tile'))return 'campwater';
     if(kind==='bed'){
       const tile=state.tiles[Math.floor((box.y+box.h/2)*ROWS/100)*COLS+Math.floor((box.x+box.w/2)*COLS/100)];
       if(tile!=='soil'&&!tile?.startsWith('grass_'))return 'water';
@@ -737,6 +761,53 @@
     if(!pick)return false;
     state.plantingPlots[index]={x:pick.x*100/COLS,y:pick.y*100/ROWS};save();return true;
   }
+  function reserveCampfire(){
+    if(hasCampfire()||state.objects.length>=250||farmState.phase<=CLEANUP_PHASES||
+      !world.offsetWidth||!world.offsetHeight)return false;
+    const occupied=occupiedBoxes(),base=state;
+    // Prefer dry ground beside/in front of the house, then check other owned areas.
+    const anchor=state.houseAnchor,wx=1.08,hy=1.18;
+    const ax=anchor.x*COLS/100,ay=anchor.y*ROWS/100+.88;
+    const objectAt=(x,y)=>({id:CAMPFIRE_ID,asset:CAMPFIRE_ASSET,x:x*100/COLS,y:y*100/ROWS,w:wx*100/COLS,h:hy*100/ROWS,z:12,stage:'always',debris:null,cleanupAt:null});
+    let pick=null,best=Infinity;
+    const consider=(x,y)=>{
+      const distance=(x+wx/2-ax)**2+(y+hy/2-ay)**2;
+      if(distance>=best)return;
+      const candidate=objectAt(x,y);
+      if(placementRule(objectBox(candidate),null,'campfire',occupied)!=='fits')return;
+      best=distance;pick=candidate;
+    };
+    for(let y=Math.max(.04,ay-3.1);y<Math.min(ROWS-hy,ay+3.1);y+=.22)
+      for(let x=Math.max(.04,ax-3.1);x<Math.min(COLS-wx,ax+3.1);x+=.22)consider(x,y);
+    if(!pick)for(const polygon of land.owned){
+      const xs=polygon.map(([x])=>x+originX),ys=polygon.map(([,y])=>y+originY);
+      for(let y=Math.max(.03,Math.min(...ys));y<Math.min(ROWS-hy,Math.max(...ys));y+=.24)
+        for(let x=Math.max(.03,Math.min(...xs));x<Math.min(COLS-wx,Math.max(...xs));x+=.24)consider(x,y);
+    }
+    if(!pick)return false;
+    let previous,oldRaw,next=null;
+    return Object.freeze({
+      apply(){
+        if(next||state!==base||hasCampfire()||state.objects.length>=250||
+          placementRule(objectBox(pick),null,'campfire')!=='fits')throw new Error('Campfire position is no longer available');
+        previous=state;oldRaw=FarmSaveStore.get(STORAGE_KEY);
+        next={...previous,objects:[...previous.objects,pick]};
+        state=next;
+        try{FarmSaveStore.set(STORAGE_KEY,JSON.stringify(next),{quiet:true});}
+        catch(error){state=previous;next=null;throw error;}
+        return true;
+      },
+      rollback(){
+        if(!next||state!==next)return false;
+        state=previous;next=null;
+        if(oldRaw==null)FarmSaveStore.remove(STORAGE_KEY);
+        else FarmSaveStore.set(STORAGE_KEY,oldRaw,{quiet:true});
+        renderObjects();
+        return true;
+      },
+      refresh(){renderObjects();renderFootprints();}
+    });
+  }
   function buyLand(id){
     if(!land.offers.has(id)||!previewAvailable()||farmState.coins<landPrice())return false;
     const price=landPrice(),plots=[...farmState.landPlots,id],newLand=FarmLandZones.layout(farmState.landSides,plots);
@@ -775,6 +846,8 @@
   function renderObjects() {
     objectLayer.replaceChildren();cleanupLayer.replaceChildren();
     const editing=screen.classList.contains('is-world-editing');
+    const selectedCampfire=!!selectedObjectId&&campfireIn()?.id===selectedObjectId;
+    for(const button of panel.querySelectorAll('.world-editor-tools [data-action]'))button.disabled=selectedCampfire;
     const remaining=remainingDirectCleanup();
     const represented=new Set();
     // If an older imported world lost any of the starter props, draw only that prop
@@ -805,10 +878,24 @@
       if(!editing && isCropAsset(object.asset)) return;
       if(!editing && object.stage==='cleared' && phase<=10) return;
       if(!occupiesGround(object))return;
-      const sprite=document.createElement('img');
+      const interactiveCampfire=object.asset===CAMPFIRE_ASSET&&!editing;
+      const sprite=document.createElement(interactiveCampfire?'button':'img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
-      sprite.src=item.src; sprite.alt=''; sprite.draggable=false; sprite.dataset.objectId=object.id;
-      sprite.style.objectFit='contain';
+      const art=interactiveCampfire?document.createElement('img'):sprite;
+      art.src=item.src;art.alt='';art.draggable=false;
+      sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
+      if(interactiveCampfire){
+        sprite.type='button';sprite.classList.add('farm-campfire-button');
+        sprite.setAttribute('aria-label',campfireName());sprite.title=campfireName();sprite.append(art);
+        sprite.addEventListener('click',event=>{
+          event.stopPropagation();
+          if(!window.LittleFarmCanPlay?.()||screen.hidden||screen.inert||
+            screen.classList.contains('is-world-editing')||screen.classList.contains('screen-hidden')||
+            camera.panMode||(event.detail!==0&&performance.now()<suppressOfferClickUntil)||
+            document.querySelector('dialog[open],#overlay.show,#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show'))return;
+          window.openFarmCooking?.();
+        });
+      }
       if(legacyBuildingIds.has(object.asset))sprite.classList.add('is-legacy-building');
       sprite.style.left=`${object.x}%`; sprite.style.top=`${object.y}%`;
       sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
@@ -947,6 +1034,10 @@
     const index=tileIndexAt(point);
     const asset=selectedAsset==='water_bank'?'water_tile':selectedAsset;
     if(state.tiles[index]===asset) return false;
+    const campfire=campfireIn();
+    if(asset==='water_tile'&&campfire&&overlappingTiles(objectBox(campfire)).includes(index)){
+      say(fitText('campwater'));return false;
+    }
     state.tiles[index]=asset;
     renderTiles();
     return true;
@@ -957,11 +1048,13 @@
     const steps=Math.max(1,Math.ceil(span*2));
     const asset=selectedAsset==='water_bank'?'water_tile':selectedAsset;
     let changed=false;
+    const campfire=campfireIn(),campTiles=asset==='water_tile'&&campfire?new Set(overlappingTiles(objectBox(campfire))):null;
     for(let step=1;step<=steps;step++){
       const ratio=step/steps;
       const point={x:from.x+(to.x-from.x)*ratio,y:from.y+(to.y-from.y)*ratio};
       if(!isOwnedPercent(point.x,point.y))continue;
       const index=tileIndexAt(point);
+      if(campTiles?.has(index))continue;
       if(state.tiles[index]!==asset){state.tiles[index]=asset;changed=true;}
     }
     if(changed) renderTiles();
@@ -974,7 +1067,7 @@
       ...(category==='details'&&detailGroundArt[selectedAsset]?{groundProp:true}:{})};
   }
   function previewObject(object,except){
-    const box=objectBox(object),result=placementRule(box,except);
+    const box=objectBox(object),result=placementRule(box,except,object.asset===CAMPFIRE_ASSET?'campfire':null);
     showPlacement(box,result,object,catalog.get(object.asset)?.src);
     return result;
   }
@@ -1114,7 +1207,7 @@
     applyCamera();
   }
   screen.addEventListener('pointerdown',event=>{
-    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean');
+    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button');
     if(screen.classList.contains('is-world-editing')||event.button>0||(isMapUiTarget(event.target)&&!hasTap))return;
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -1171,7 +1264,7 @@
   screen.addEventListener('pointerup',finishFarmMapGesture,true);
   screen.addEventListener('pointercancel',finishFarmMapGesture,true);
   screen.addEventListener('wheel',event=>{
-    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean')))return;
+    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button')))return;
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
     const zoom=clamp(camera.zoom*ratio,minZoom(),3),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
@@ -1209,7 +1302,7 @@
   const finishCameraPointer=event=>{cameraPointers.delete(event.pointerId);if(cameraPointers.size<2)pinchStart=null;if(cameraDrag?.pointerId===event.pointerId)cameraDrag=null;};
   cameraViewport.addEventListener('pointerup',finishCameraPointer,true);
   cameraViewport.addEventListener('pointercancel',finishCameraPointer,true);
-  const holdObjectSelector='.farm-house-building,.plant-plot,.farm-field-crop';
+  const holdObjectSelector='.farm-house-building,.plant-plot,.farm-field-crop,.farm-campfire-button';
   function mayOpenEditorByHold(){
     return farmState.phase>CLEANUP_PHASES&&panel.hidden&&!screen.hidden&&!screen.inert&&
       !screen.classList.contains('screen-hidden')&&window.LittleFarmCanPlay?.()&&
@@ -1227,7 +1320,7 @@
     pick(event){
       if(!mayOpenEditorByHold()||event.target.closest('.farm-land-offer,.farm-debris-clean'))return null;
       const control=event.target.closest(holdObjectSelector);
-      if(control&&cameraWorld.contains(control)&&!control.hidden)return {control,fieldId:control.dataset.fieldCropId};
+      if(control&&cameraWorld.contains(control)&&!control.hidden)return {control,fieldId:control.dataset.fieldCropId,id:control.dataset.objectId};
       if(isMapUiTarget(event.target))return null;
       const point=positionFromEvent(event);
       if(!isOwnedPercent(point.x,point.y))return null;
@@ -1272,7 +1365,7 @@
   panel.querySelector('.world-editor-tools').addEventListener('click',event => {
     const action=event.target.closest('[data-action]')?.dataset.action;
     const object=state.objects.find(value => value.id===selectedObjectId);
-    if(!object||!action||legacyBuildingIds.has(object.asset))return;
+    if(!object||!action||protectedBuilding(object.asset))return;
     if(action==='smaller'||action==='larger'){
       const scale=action==='smaller'?.88:1.12;
       const next={...object,w:clamp(object.w*scale,3*BASE_COLS/COLS,55*BASE_COLS/COLS),h:clamp(object.h*scale,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS)};
@@ -1316,10 +1409,15 @@
       const imported=validState(parsed,state.plantingPlots);
       if(!imported) throw new Error('invalid');
       // Files can import scenery, not grant unpurchased construction stock.
-      const legacyObjects=state.objects.filter(object=>legacyBuildingIds.has(object.asset));
-      const protectedIds=new Set(legacyObjects.map(object=>object.id));
-      const removedNewBuildings=imported.objects.some(object=>legacyBuildingIds.has(object.asset)&&!protectedIds.has(object.id));
-      imported.objects=[...imported.objects.filter(object=>!legacyBuildingIds.has(object.asset)&&!protectedIds.has(object.id)),...legacyObjects];
+      const buildings=state.objects.filter(object=>protectedBuilding(object.asset));
+      const protectedIds=new Set(buildings.map(object=>object.id));
+      const removedNewBuildings=imported.objects.some(object=>protectedBuilding(object.asset)&&!protectedIds.has(object.id));
+      imported.objects=[...imported.objects.filter(object=>!protectedBuilding(object.asset)&&!protectedIds.has(object.id))
+        .slice(0,Math.max(0,250-buildings.length)),...buildings];
+      const fire=campfireIn(imported);
+      if(fire&&overlappingTiles(objectBox(fire)).some(index=>imported.tiles[index]==='water_tile')){
+        say(fitText('campwater'));return;
+      }
       const occupied=occupiedBoxes(imported);
       const previous=new Map(occupiedBoxes().map(entry=>[entry.id,entry.box]));
       const same=(a,b)=>a&&b&&['x','y','w','h'].every(key=>Math.abs(a[key]-b[key])<.00001);
@@ -1339,6 +1437,8 @@
     if(!screen.classList.contains('is-world-editing') || event.target.matches('input,textarea,select')) return;
     if(event.key==='Escape'){setEditing(false);farmSettingsButton.focus({preventScroll:true});}
     if((event.key==='Delete'||event.key==='Backspace') && selectedObjectId) {
+      const chosen=state.objects.find(object=>object.id===selectedObjectId);
+      if(chosen&&protectedBuilding(chosen.asset))return;
       hidePlacement();state.objects=state.objects.filter(object=>object.id!==selectedObjectId);selectedObjectId=null;renderObjects();save();
     }
   });
@@ -1376,11 +1476,15 @@
   resetCamera();localizeControls();redraw();window.updateFarmEditorAvailability();
   if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
-  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();refreshLandOffers();});
+  document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();renderObjects();refreshLandOffers();});
   function resetScenery(){
-    const beds=state.plantingPlots,house=state.houseAnchor,legacy=state.objects.filter(object=>legacyBuildingIds.has(object.asset));
+    const beds=state.plantingPlots,house=state.houseAnchor,buildings=state.objects.filter(object=>protectedBuilding(object.asset));
+    const oldTiles=state.tiles;
     state=defaultState();state.plantingPlots=beds;state.houseAnchor=house;
-    const defaults=state.objects;state.objects=[...legacy];
+    const defaults=state.objects;state.objects=[...buildings];
+    const fire=campfireIn();
+    if(fire)for(const index of overlappingTiles(objectBox(fire)))
+      if(state.tiles[index]==='water_tile')state.tiles[index]=oldTiles[index]!=='water_tile'&&oldTiles[index]||'grass_b';
     for(const object of defaults)if(!occupiesGround(object)||placementRule(objectBox(object))==='fits')state.objects.push(object);
     selectedObjectId=null;hidePlacement();redraw();savePlantingPlotPositions();save();
   }
@@ -1419,5 +1523,5 @@
     applyCamera();
     return target;
   }
-  window.LittleFarmWorld={loadAccountWorld,reserveBed,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  window.LittleFarmWorld={loadAccountWorld,reserveBed,reserveCampfire,hasCampfire,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

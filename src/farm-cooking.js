@@ -1,0 +1,218 @@
+/* Farm cooking uses the existing per-account save and coalesced online sync. */
+const FARM_COOK_COPY={
+  "pt-BR":{
+    title:"Fogueira com panela",shopInfo:"Cozinhe com suas colheitas. Cada prato usa 1 madeira.",build:"Construir · {price} moedas",built:"Construída na sua fazenda",builtToast:"Fogueira construída! Toque nela na fazenda para cozinhar.",noSpace:"Não há espaço livre. Libere um lugar em terra firme.",poor:"Faltam moedas para construir a fogueira.",clean:"Conclua a limpeza inicial para construir.",save:"Não foi possível salvar. Nenhum recurso foi gasto.",close:"Fechar",recipes:"Receitas liberadas",locked:"Próximos níveis",level:"Nível {n}",cook:"Cozinhar",wood:"Madeira",woodHint:"Plante a semente de árvore (nível 10). Ela cresce em 10 minutos e rende de 10 a 20 madeiras.",chop:"Cortar árvore",woodGain:"+{n} madeiras",woodFull:"Seu estoque de madeira está cheio.",details:"Use seus ingredientes e 1 madeira para preparar um prato.",noRecipes:"As primeiras receitas são liberadas no nível 10.",allUnlocked:"Todas as receitas foram liberadas.",notEnough:"Faltam ingredientes ou madeira.",noRoom:"Não há espaço no inventário para o prato.",cooked:"Preparado: {name}",food:"Prato preparado",foodInfo:"Prato feito na fogueira. Pode ser usado nas missões de culinária.",fuel:"1 madeira"
+  },
+  en:{
+    title:"Campfire with cooking pot",shopInfo:"Cook with your harvest. Each dish uses 1 wood.",build:"Build · {price} coins",built:"Built on your farm",builtToast:"Campfire built! Tap it on your farm to cook.",noSpace:"No free space. Clear a spot on dry land.",poor:"You need more coins to build the campfire.",clean:"Finish the initial cleanup to build.",save:"Could not save. No resources were spent.",close:"Close",recipes:"Unlocked recipes",locked:"Upcoming levels",level:"Level {n}",cook:"Cook",wood:"Wood",woodHint:"Plant a timber seed (level 10). It grows in 10 minutes and yields 10–20 wood.",chop:"Cut down tree",woodGain:"+{n} wood",woodFull:"Your wood stock is full.",details:"Use your ingredients and 1 wood to make a dish.",noRecipes:"Your first recipes unlock at level 10.",allUnlocked:"All recipes are unlocked.",notEnough:"You need more ingredients or wood.",noRoom:"There is no room in your inventory for the dish.",cooked:"Cooked: {name}",food:"Cooked dish",foodInfo:"A dish made at the campfire. Use it in cooking missions.",fuel:"1 wood"
+  },
+  zh:{
+    title:"篝火煮锅",shopInfo:"用收获的作物烹饪。每道菜消耗 1 根木材。",build:"建造 · {price} 金币",built:"已在农场建造",builtToast:"篝火已建好！点击农场中的篝火即可烹饪。",noSpace:"没有空地。请清理一片干燥地面。",poor:"金币不足，无法建造篝火。",clean:"请完成初始清理后再建造。",save:"无法保存，未消耗资源。",close:"关闭",recipes:"已解锁食谱",locked:"待解锁食谱",level:"{n} 级",cook:"烹饪",wood:"木材",woodHint:"种下木材树种子（10 级解锁），10 分钟后可获得 10–20 根木材。",chop:"砍树",woodGain:"+{n} 根木材",woodFull:"木材库存已满。",details:"使用食材和 1 根木材制作菜肴。",noRecipes:"首批食谱在 10 级解锁。",allUnlocked:"所有食谱均已解锁。",notEnough:"食材或木材不足。",noRoom:"背包没有多余空间存放菜肴。",cooked:"已制作：{name}",food:"已烹饪菜肴",foodInfo:"用篝火煮锅制作的菜肴，可用于烹饪任务。",fuel:"1 根木材"
+  }
+};
+function farmCookingText(key,values={}){
+  return ((FARM_COOK_COPY[language]||FARM_COOK_COPY["pt-BR"])[key]||key)
+    .replace(/\{(\w+)\}/g,(_,name)=>String(values[name]??""));
+}
+function hasFarmCampfire(){return window.LittleFarmWorld?.hasCampfire?.()===true;}
+function farmCookingCanPlay(){
+  return window.LittleFarmCanPlay?.()===true&&!shopBrowseOnly()&&
+    !farmScreen.classList.contains("is-world-editing")&&
+    !document.querySelector(".farm-visits-dialog[open], #farmLoginGate[open]");
+}
+function farmCookNode(parent,tag,className,text){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=text;
+  parent.append(node);return node;
+}
+function farmCookArt(parent,src,className=""){
+  const art=farmCookNode(parent,"img",className);
+  art.src=src;art.alt="";art.decoding="async";return art;
+}
+function farmCookButton(parent,text,action){
+  const button=farmCookNode(parent,"button","farm-cooking-action",text);
+  button.type="button";button.addEventListener("click",action);return button;
+}
+function purchaseFarmCampfire(){
+  if(!farmCookingCanPlay()||hasFarmCampfire())return "unavailable";
+  if(farmState.phase<=CLEANUP_PHASES)return "clean";
+  if(farmState.coins<FARM_CAMPFIRE_PRICE)return "poor";
+  const reservation=window.LittleFarmWorld?.reserveCampfire?.();
+  if(!reservation)return "noSpace";
+  const coins=farmState.coins;
+  try{
+    reservation.apply();
+    farmState.coins=coins-FARM_CAMPFIRE_PRICE;
+    if(!persistFarmState())throw new Error("Campfire purchase could not be saved");
+  }catch(_){
+    farmState.coins=coins;
+    try{reservation.rollback();}catch(error){console.warn("Campfire rollback could not persist",error);}
+    return "save";
+  }
+  reservation.refresh();updateFarmScreen();
+  return "ok";
+}
+function renderCookingShopCard(catalog){
+  const card=farmCookNode(catalog,"article","house-shop-card farm-cooking-shop");
+  farmCookArt(card,FARM_COOKING_ASSETS.fire,"farm-cooking-shop-art");
+  const info=farmCookNode(card,"div","farm-cooking-shop-info");
+  farmCookNode(info,"h3","",farmCookingText("title"));
+  farmCookNode(info,"p","",farmCookingText("shopInfo"));
+  if(hasFarmCampfire()){farmCookNode(info,"strong","farm-cooking-built",farmCookingText("built"));return;}
+  const button=farmCookButton(info,farmCookingText("build",{price:farmQuantity(FARM_CAMPFIRE_PRICE)}),()=>{
+    const result=purchaseFarmCampfire();
+    if(result==="ok"){updateSeedShop();showFarmToast(farmCookingText("builtToast"));}
+    else if(result!=="unavailable")status.textContent=farmCookingText(result);
+  });
+  const blocked=farmState.phase<=CLEANUP_PHASES?"clean":farmState.coins<FARM_CAMPFIRE_PRICE?"poor":null;
+  button.disabled=!!blocked||shopBrowseOnly();
+  const status=farmCookNode(info,"p","farm-cooking-shop-status",blocked?farmCookingText(blocked):"");
+  status.setAttribute("role","status");
+}
+function harvestFarmWood(ref){
+  if(!farmCookingCanPlay())return false;
+  const target=getHarvestTarget(typeof ref==="object"?ref:{plotIndex:ref},FARM_WOOD_CROP);
+  const plant=target?.list[target.index],crop=CROP_BY_ID[FARM_WOOD_CROP];
+  if(!plant||Date.now()<FarmWeather.growth(plant,crop).readyAt)return false;
+  const original=farmState.wood||0;
+  const amount=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+  if(original>Number.MAX_SAFE_INTEGER-amount){showFarmToast(farmCookingText("woodFull"));return false;}
+  farmState.wood=original+amount;
+  if(target.field)target.list.splice(target.index,1);
+  else target.list[target.index]=null;
+  if(!persistFarmState()){
+    farmState.wood=original;
+    if(target.field)target.list.splice(target.index,0,plant);
+    else target.list[target.index]=plant;
+    showFarmToast(farmCookingText("save"));return false;
+  }
+  updateFarmScreen();showFarmToast(farmCookingText("woodGain",{n:farmQuantity(amount)}));return true;
+}
+function farmRecipeBlock(recipe){
+  if(!recipe||levelFromXp(farmState.xp)<recipe.level)return "locked";
+  const costs=Object.entries(recipe.ingredients);
+  if(farmState.wood<1||costs.some(([crop,count])=>(farmState.harvestInventory[crop]||0)<count))return "notEnough";
+  const consumed=costs.reduce((sum,[,count])=>sum+count,0);
+  if(inventoryQuantity()+1-consumed>inventoryCapacity())return "noRoom";
+  return null;
+}
+function cookFarmRecipe(id){
+  if(!farmCookingCanPlay()||!hasFarmCampfire())return "unavailable";
+  const recipe=FARM_RECIPE_MAP.get(id),block=farmRecipeBlock(recipe);
+  if(block)return block;
+  const state=farmState;
+  const before={
+    wood:state.wood,
+    harvestInventory:{...state.harvestInventory},
+    cookedInventory:{...state.cookedInventory},
+    missions:structuredClone(state.missions)
+  };
+  try{
+    state.wood--;
+    for(const [crop,count] of Object.entries(recipe.ingredients))state.harvestInventory[crop]-=count;
+    state.cookedInventory[id]=(state.cookedInventory[id]||0)+1;
+    FarmMissionState.record("cook",1,id);
+    if(!persistFarmState())throw new Error("Dish could not be saved");
+  }catch(_){Object.assign(state,before);return "save";}
+  updateFarmScreen();
+  window.dispatchEvent(new Event("littlefarm-missions-change"));
+  return "ok";
+}
+function farmCookingInventoryItems(){
+  return FARM_RECIPES.flatMap(recipe=>{
+    const amount=farmState.cookedInventory?.[recipe.id]||0;
+    return amount?[{id:recipe.id,amount,name:farmCookingName(recipe.id),art:farmCookingArt(recipe.id),
+      category:farmCookingText("food"),description:farmCookingText("foodInfo")}]:[];
+  });
+}
+function renderFarmWoodInventory(){
+  const summary=document.getElementById("inventorySummary");
+  let badge=document.getElementById("farmInventoryWood");
+  if(!badge&&summary){
+    badge=document.createElement("p");badge.id="farmInventoryWood";badge.className="farm-cooking-wood";
+    summary.after(badge);
+  }
+  if(!badge)return;
+  const wood=farmState.wood||0;
+  badge.hidden=!wood&&levelFromXp(farmState.xp)<FARM_COOKING_START;
+  badge.replaceChildren();
+  farmCookArt(badge,FARM_COOKING_ASSETS.wood);
+  badge.append(farmCookingText("wood")+": "+farmQuantity(wood));
+}
+let farmCookingDialog=null,farmCookingShowLocks=false,farmCookingMessage="";
+function openFarmCooking(){
+  if(!farmCookingCanPlay()||!hasFarmCampfire())return false;
+  if(farmCookingDialog?.open)return true;
+  closeOtherMenus();
+  if(!farmCookingDialog){
+    const dialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-cooking-dialog");
+    dialog.id="farmCookingDialog";dialog.setAttribute("aria-labelledby","farmCookingTitle");
+    farmCookingDialog=dialog;
+  }
+  farmCookingShowLocks=false;farmCookingMessage="";renderFarmCooking();
+  farmCookingDialog.showModal();farmCookingDialog.querySelector(".farm-cooking-close")?.focus();return true;
+}
+function closeFarmCooking(){if(farmCookingDialog?.open)farmCookingDialog.close();}
+window.addEventListener("offline",closeFarmCooking);
+function renderFarmCooking(restoreRecipe=""){
+  const dialog=farmCookingDialog,level=levelFromXp(farmState.xp),oldScroll=dialog.querySelector(".farm-cooking-list")?.scrollTop||0;
+  dialog.replaceChildren();
+  const head=farmCookNode(dialog,"header","farm-cooking-heading");
+  farmCookArt(head,FARM_COOKING_ASSETS.fire,"farm-cooking-heading-art");
+  const heading=farmCookNode(head,"div","farm-cooking-title-wrap");
+  const title=farmCookNode(heading,"h2","",farmCookingText("title"));title.id="farmCookingTitle";
+  farmCookNode(heading,"p","",farmCookingText("details"));
+  const close=farmCookButton(head,"×",closeFarmCooking);
+  close.classList.add("farm-cooking-close");close.setAttribute("aria-label",farmCookingText("close"));
+  const fuel=farmCookNode(dialog,"div","farm-cooking-fuel");
+  farmCookArt(fuel,FARM_COOKING_ASSETS.wood);
+  farmCookNode(fuel,"strong","",farmCookingText("wood")+": "+farmQuantity(farmState.wood||0));
+  farmCookNode(fuel,"span","",farmCookingText("woodHint"));
+  const nav=farmCookNode(dialog,"div","farm-cooking-tabs");
+  for(const locked of [false,true]){
+    const button=farmCookButton(nav,farmCookingText(locked?"locked":"recipes"),()=>{
+      farmCookingShowLocks=locked;farmCookingMessage="";renderFarmCooking();
+      dialog.querySelector('[aria-pressed="true"]')?.focus();
+    });
+    button.setAttribute("aria-pressed",String(locked===farmCookingShowLocks));
+  }
+  const status=farmCookNode(dialog,"p","farm-cooking-status",farmCookingMessage);
+  status.setAttribute("role","status");
+  const list=farmCookNode(dialog,"section","farm-cooking-list");
+  list.setAttribute("aria-label",farmCookingText(farmCookingShowLocks?"locked":"recipes"));
+  const visible=FARM_RECIPES.filter(recipe=>(recipe.level>level)===farmCookingShowLocks);
+  if(!visible.length)farmCookNode(list,"p","farm-cooking-empty",farmCookingText(farmCookingShowLocks?"allUnlocked":"noRecipes"));
+  let restoreButton=null;
+  for(const recipe of visible){
+    const row=farmCookNode(list,"article","farm-cooking-recipe");
+    farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
+    const info=farmCookNode(row,"div","farm-cooking-recipe-info");
+    farmCookNode(info,"h3","",farmCookingName(recipe.id));
+    const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
+    for(const [crop,count] of Object.entries(recipe.ingredients)){
+      const held=farmState.harvestInventory[crop]||0,entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");
+      farmCookArt(entry,cropRasterSprite(crop));
+      entry.append(cropName(crop)+" "+farmQuantity(held)+"/"+farmQuantity(count));
+    }
+    const fuelChip=farmCookNode(ingredients,"li",farmState.wood<1?"is-missing":"");
+    farmCookArt(fuelChip,FARM_COOKING_ASSETS.wood);
+    fuelChip.append(farmCookingText("fuel"));
+    if(farmCookingShowLocks)farmCookNode(row,"b","farm-cooking-level",farmCookingText("level",{n:recipe.level}));
+    else {
+      const button=farmCookButton(row,farmCookingText("cook"),()=>{
+        const result=cookFarmRecipe(recipe.id);
+        if(result==="unavailable"){closeFarmCooking();return;}
+        farmCookingMessage=result==="ok"?farmCookingText("cooked",{name:farmCookingName(recipe.id)}):farmCookingText(result);
+        renderFarmCooking(recipe.id);
+      });
+      const block=farmRecipeBlock(recipe);
+      button.disabled=!!block;
+      button.setAttribute("aria-label",farmCookingText("cook")+" · "+farmCookingName(recipe.id));
+      if(block){const reason=farmCookNode(info,"p","farm-cooking-reason",farmCookingText(block));button.title=reason.textContent;}
+      if(recipe.id===restoreRecipe&&!button.disabled)restoreButton=button;
+    }
+  }
+  list.scrollTop=oldScroll;
+  if(restoreRecipe)(restoreButton||close).focus({preventScroll:true});
+}
