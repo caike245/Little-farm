@@ -99,7 +99,7 @@ function renderMissionDetails(){
           safe.harvestCount=farmCookingCount(plot.harvestCount);
         }
         const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:plot.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
-        const pending=normalizePendingYield(plot,crop);if(pending)safe.pendingYield=pending;
+        const pending=normalizePendingYield(plot,crop);if(pending){safe.pendingYield=pending;safe.pendingGold=normalizeFarmGoldCount(plot.pendingGold,pending);}
         return safe;
       });
       const fieldCrops=Array.isArray(saved.fieldCrops)?saved.fieldCrops.slice(0,200).flatMap((entry,index)=>{
@@ -111,7 +111,7 @@ function renderMissionDetails(){
           safe.harvestCount=farmCookingCount(entry.harvestCount);
         }
         const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:entry.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
-        const pending=normalizePendingYield(entry,crop);if(pending)safe.pendingYield=pending;
+        const pending=normalizePendingYield(entry,crop);if(pending){safe.pendingYield=pending;safe.pendingGold=normalizeFarmGoldCount(entry.pendingGold,pending);}
         return [safe];
       }):[];
       const clearedPlots=Array.from({length:bedCount},(_,i)=>(hadLegacyAllBeds&&i<12)||!!sourceBeds[i]||!!safePlots[i]);
@@ -133,7 +133,7 @@ function renderMissionDetails(){
         debrisRemaining,unlockedRegions:unlocked,
         regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",
         seeds,selectedCrop,wood:farmCookingCount(saved.wood),cookedInventory:normalizeFarmCookedInventory(saved.cookedInventory),
-        cookingJob:normalizeFarmCookingJob(saved.cookingJob),poultry:normalizePoultry(saved.poultry),
+        goldenInventory:normalizeFarmGold(saved.goldenInventory),cookingJob:normalizeFarmCookingJob(saved.cookingJob),poultry:normalizePoultry(saved.poultry),
         plots:safePlots,clearedPlots,fieldCrops,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
       };
     }

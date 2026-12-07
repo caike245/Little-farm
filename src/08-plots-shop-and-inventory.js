@@ -147,6 +147,12 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         name:farmCookingText("wood"),category:farmCookingText("material"),
         art:FARM_COOKING_ASSETS.wood,description:farmCookingText("woodHint")
       }});
+      if(Object.keys(farmState.goldenInventory||{}).length){
+        for(const [kind,id] of farmGoldEntries()){
+          const amount=farmGoldStock(kind,id);
+          if(amount)addStack({kind:"gold",amount,item:goldenInventoryItem(kind,id)});
+        }
+      }
       const capacity=inventoryCapacity(),accessible=Math.max(used,capacity);
       // Show available capacity plus a short preview of the next renovation.
       const slots=farmState.houseLevel<FARM_HOUSE_MAX?
@@ -154,8 +160,17 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       return {stacks,used,capacity,slots};
     }
     function isInventoryHarvestCrop(crop){return crop?.category==="fruit"||crop?.category==="vegetable";}
-    function inventorySaleItemId({crop,item,kind}){return ["dish","egg","milk","feed","flour"].includes(kind)?item?.id:crop?.id;}
+    function goldenInventoryItem(kind,id){
+      const key=farmGoldKey(kind,id);
+      const name=kind==="produce"?cropName(id):kind==="dish"?farmCookingName(id):kind==="egg"?poultryText("egg"):kind==="wood"?farmCookingText("wood"):livestockText(kind);
+      const art=kind==="produce"?cropRasterSprite(id,"produce"):kind==="dish"?farmCookingArt(id):kind==="egg"?poultryArt("egg"):kind==="wood"?FARM_COOKING_ASSETS.wood:livestockArt(kind);
+      const normalPrice=inventorySalePrice({kind,crop:kind==="produce"?CROP_BY_ID[id]:null,item:{id}});
+      const description=(kind==="egg"?farmGoldText("egg"):farmGoldText("base"))+" "+farmGoldText(kind==="wood"?"wood":"price");
+      return {id:key,name:farmGoldText("name",{name}),art,category:farmGoldText("category"),description,price:normalPrice*FARM_GOLD_MULTIPLIER};
+    }
+    function inventorySaleItemId({crop,item,kind}){return ["gold","dish","egg","milk","feed","flour"].includes(kind)?item?.id:crop?.id;}
     function inventorySalePrice({crop,item,kind}){
+      if(kind==="gold")return item?.price||0;
       if(kind==="seed"&&crop)return seedResalePrice(crop);
       if(kind==="egg")return POULTRY_EGG_PRICE;
       if(kind==="milk")return LIVESTOCK_MILK_PRICE;
@@ -165,7 +180,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       return kind==="produce"&&isInventoryHarvestCrop(crop)?crop.salePrice:0;
     }
     function inventoryHasSellableItems(){
-      return ["egg","milk","feed","flour"].some(kind=>inventoryStock(kind)>0)||CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0||
+      return Object.keys(farmState.goldenInventory||{}).some(id=>id!=="wood:"&&farmState.goldenInventory[id]>0)||["egg","milk","feed","flour"].some(kind=>inventoryStock(kind)>0)||CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0||
         (isInventoryHarvestCrop(crop)&&(farmState.harvestInventory?.[crop.id]||0)>0))||
         Object.entries(farmState.cookedInventory||{}).some(([id,count])=>count>0&&FARM_RECIPE_MAP.get(id)?.salePrice>0);
     }
@@ -174,7 +189,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       let count=0,coins=0;
       for(const unit of selectedInventoryUnits.values()){
         const {kind,offset,price,count:stackAmount}=unit,id=inventorySaleItemId(unit);
-        const inventory=kind==="seed"?farmState.seeds:kind==="dish"?farmState.cookedInventory:kind==="produce"?farmState.harvestInventory:["egg","milk","feed","flour"].includes(kind)?farmState.poultry.items:null;
+        const inventory=kind==="gold"?farmState.goldenInventory:kind==="seed"?farmState.seeds:kind==="dish"?farmState.cookedInventory:kind==="produce"?farmState.harvestInventory:["egg","milk","feed","flour"].includes(kind)?farmState.poultry.items:null;
         const held=inventory?.[id]||0;
         if(!(price>0)||!id||!Number.isSafeInteger(offset)||offset<0||offset%FARM_STACK_SIZE
           ||offset>=held||!Number.isSafeInteger(stackAmount)||stackAmount<1||stackAmount>Math.min(FARM_STACK_SIZE,held-offset)
@@ -192,18 +207,25 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       return JSON.stringify(Array.from(quantities,([key,entry])=>[key,entry.count,entry.price]).sort(([a],[b])=>a.localeCompare(b)));
     }
     function allInventorySalePlan(){
-      const quantities=new Map(),inventory=farmState.harvestInventory;
+      const quantities=new Map();
       let count=0,coins=0;
-      // Only raw fruit and vegetables are sold, across the entire inventory.
+      // Only raw fruit and vegetables, including their rare counterparts.
       for(const crop of CROP_CATALOG){
         if(!isInventoryHarvestCrop(crop))continue;
-        const amount=inventory?.[crop.id]??0;
-        if(!Number.isSafeInteger(amount)||amount<0)return null;
-        if(!amount)continue;
-        const price=inventorySalePrice({crop,kind:"produce"}),value=amount*price;
-        if(!Number.isSafeInteger(value)||value<=0)return null;
-        quantities.set("produce:"+crop.id,{inventory,id:crop.id,count:amount,price});
-        count+=amount;coins+=value;
+        const rareKey="produce:"+crop.id;
+        for(const [kind,id,inventory,price] of [
+          ["produce",crop.id,farmState.harvestInventory,crop.salePrice],
+          ["gold",rareKey,farmState.goldenInventory,crop.salePrice*FARM_GOLD_MULTIPLIER]
+        ]){
+          const amount=inventory?.[id]??0;
+          if(!Number.isSafeInteger(amount)||amount<0)return null;
+          if(!amount)continue;
+          const value=amount*price;
+          if(!Number.isSafeInteger(value)||value<=0)return null;
+          const name=kind==="gold"?farmGoldText("name",{name:cropName(crop.id)}):undefined;
+          quantities.set(kind+":"+id,{inventory,id,count:amount,price,name});
+          count+=amount;coins+=value;
+        }
       }
       if(![count,coins,farmState.coins+coins].every(Number.isSafeInteger))return null;
       return {quantities,count,coins,signature:inventorySaleSignature(quantities)};
@@ -244,9 +266,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         labels.set(unit.kind+":"+inventorySaleItemId(unit),inventoryItemName(unit)+" · "+inventoryItemCategory(unit));
       }
       list.replaceChildren();
-      for(const [key,{id,count,price}] of plan.quantities){
+      for(const [key,{id,count,price,name}] of plan.quantities){
         const row=document.createElement("li"),item=document.createElement("span"),value=document.createElement("strong");
-        item.textContent=(labels.get(key)||cropName(id))+" ×"+farmQuantity(count);
+        item.textContent=(labels.get(key)||name||cropName(id))+" ×"+farmQuantity(count);
         value.textContent=inventoryConfirmText("rowTotal",{coins:farmQuantity(price*count)});
         row.append(item,value);list.append(row);
       }
@@ -361,7 +383,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function commitInventorySale(totals){
       const balance=farmState.coins,missions=structuredClone(farmState.missions);
       const stacks=Array.from(totals.quantities.values(),({inventory,id,count})=>({inventory,id,count,amount:inventory[id]}));
-      for(const {inventory,id,count} of stacks)inventory[id]-=count;
+      for(const {inventory,id,count} of stacks){
+        inventory[id]-=count;
+        if(inventory===farmState.goldenInventory&&!inventory[id])delete inventory[id];
+      }
       addFarmMissionCoins(totals.coins);
       if(!persistFarmState()){
         for(const {inventory,id,amount} of stacks)inventory[id]=amount;
@@ -384,7 +409,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const img=document.createElement("img");
       img.alt="";img.draggable=false;
       img.src=item?item.art:kind==="seed"?seedPacketSprite(crop.id):cropRasterSprite(crop.id,"produce");
-      return img;
+      return kind==="gold"?decorateFarmGold(img):img;
     }
     function showInventoryDetail(slot,stack){
       inventoryDetailSlot=slot;inventoryDetailScroll=inventoryNode("inventoryScroll").scrollTop;
@@ -445,6 +470,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const stack=stacks.find(entry=>slot<entry.end),state=stack?"item":slot<capacity?"empty":"locked";
       const cell=document.createElement("li");
       cell.className="inventory-slot inventory-slot--"+state;
+      if(stack?.kind==="gold")cell.classList.add("inventory-slot--gold");
       cell.dataset.inventoryCell=slot;
       cell.setAttribute("aria-posinset",String(slot+1));cell.setAttribute("aria-setsize",String(slots));
       if(stack){

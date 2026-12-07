@@ -127,7 +127,7 @@ const COOK_MATCH_COPY={
       if(poultry&&finished&&pendingPoultryPuzzle?.result){
         const key=pendingPoultryPuzzle.result;
         document.getElementById("resultTitle").textContent=poultry.copy(key);
-        document.getElementById("resultText").textContent=poultry.copy(key+"Info");
+        document.getElementById("resultText").textContent=poultry.copy(key+"Info")+(pendingPoultryPuzzle.golden?" · "+farmGoldText("found"):"");
         document.getElementById("playAgain").textContent=resultWon?poultry.copy("back"):GAME_COPY[language].retry;
       }
       updateFarmScreen();

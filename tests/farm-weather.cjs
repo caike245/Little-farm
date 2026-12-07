@@ -35,7 +35,7 @@ for(const [qty,production] of [[1,.2],[4,.8],[5,.5],[5,1],[2,.5],[5,.2]]){
  assert.equal(total/100,qty*production);
 }
 const store=vm.createContext({farmState:{seeds:{},harvestInventory:{},houseLevel:0,plots:[{crop:"carrot"}]},FarmMissionState:{record(){}}});
-vm.runInContext(fs.readFileSync("src/farm-house-and-storage.js","utf8"),store);
+vm.runInContext(fs.readFileSync("src/farm-gold.js","utf8")+"\n"+fs.readFileSync("src/farm-house-and-storage.js","utf8"),store);
 const got=vm.runInContext('storeHarvest({list:farmState.plots,index:0,field:false},{id:"carrot"},0);farmState.plots[0]',store);
 assert.equal(got,null);
 console.log("Weather: weights, slots, mixed rates, crop maturity, legacy saves, regrowth, zero yields, stochastic rounding");

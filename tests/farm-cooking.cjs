@@ -20,7 +20,8 @@ ctx.window.LittleFarmWorld={
 };
 const run=js=>vm.runInContext(js,ctx);
 run(catalog+"\nconst CROP_BY_ID=Object.fromEntries(CROP_CATALOG.map(c=>[c.id,c]));\n"+
-  ["farm-weather-core.js","farm-cooking-recipes.js","farm-house-and-storage.js","farm-cooking.js"].map(read).join("\n"));
+  ["farm-gold.js","farm-weather-core.js","farm-cooking-recipes.js","farm-house-and-storage.js","farm-cooking.js"].map(read).join("\n"));
+run("Math.random=()=>.5");
 assert.equal(run("CROP_BY_ID.watermelon.unlockLevel"),95);
 assert.equal(run("CROP_BY_ID['wood-tree'].unlockLevel"),10);
 assert.equal(run("CROP_BY_ID['wood-tree'].growthMs"),600000);
@@ -99,7 +100,7 @@ assert.equal(run("collectFarmCookedDish(farmState.cookingJob.readyAt)"),"ok");
 assert.equal(run("inventoryQuantity()"),10);
 ctx.farmState.harvestInventory={carrot:9,tomato:9,apple:70};ctx.farmState.wood=0;ctx.farmState.cookedInventory={};
 assert.equal(run("inventoryFree()"),1);
-assert.deepEqual(Array.from(run("inventoryBatchAllowance([{crop:CROP_BY_ID.carrot,quantity:8},{crop:CROP_BY_ID.tomato,quantity:8}])")),[8,1]);
+assert.deepEqual(Array.from(run("inventoryBatchAllowance([{crop:CROP_BY_ID.carrot,quantity:8},{crop:CROP_BY_ID.tomato,quantity:8}]).map(x=>x.normal)")),[8,1]);
 ctx.farmState.houseLevel=2;
 ctx.farmState.xp=20;
 ctx.farmState.harvestInventory={carrot:0,tomato:2,blueberry:4};
@@ -140,3 +141,10 @@ ctx.canSave=true;
 assert.equal(run("commitFarmCookPuzzleWin('farm-banana-cake',1000)"),"ok");
 assert.deepEqual(Array.from(run('[farmState.wood,farmState.poultry.items.egg,farmState.poultry.items.flour,farmState.harvestInventory.banana]')),[1,0,0,0]);
 assert.ok(run('farmState.cookingJob.readyAt>=301000'));
+
+run('farmState.wood=0;farmState.goldenInventory={"wood:":1};farmState.cookingJob=null;farmState.harvestInventory.carrot=3;Math.random=()=>0');
+assert.equal(run("commitFarmCookPuzzleWin('carrot-soup',1000)"),"ok");
+assert.equal(run('farmGoldStock("wood")'),0);
+assert.equal(run("normalizeFarmCookingJob(farmState.cookingJob,1000).gold"),1);
+assert.equal(run("collectFarmCookedDish(farmState.cookingJob.readyAt)"),"ok");
+assert.equal(run('farmGoldStock("dish","carrot-soup")'),1);

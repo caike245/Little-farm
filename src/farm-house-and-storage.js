@@ -21,6 +21,7 @@ function inventoryCapacity(level=farmState.houseLevel){return 10*2**level;}
 const FARM_STACK_SIZE=10;
 function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}
 function inventoryStock(kind,id){
+  if(kind==="gold")return farmState.goldenInventory?.[id]||0;
   if(kind==="wood")return farmState.wood||0;
   if(["egg","milk","feed","flour"].includes(kind))return farmState.poultry?.items[kind]||0;
   const items=kind==="seed"?farmState.seeds:kind==="produce"?farmState.harvestInventory:farmState.cookedInventory;
@@ -31,7 +32,7 @@ function inventoryQuantity(){
   const produce=Object.entries(farmState.harvestInventory||{}).flatMap(([id,amount])=>
     CROP_BY_ID[id]?.category==="vegetable"||CROP_BY_ID[id]?.category==="fruit"?[amount]:[]);
   const dishes=Object.values(farmState.cookedInventory||{});
-  return [...seeds,...produce,...dishes,farmState.wood,...Object.values(farmState.poultry?.items||{})].reduce((slots,count)=>slots+inventoryStackCount(count),0);
+  return [...seeds,...produce,...dishes,...Object.values(farmState.goldenInventory||{}),farmState.wood,...Object.values(farmState.poultry?.items||{})].reduce((slots,count)=>slots+inventoryStackCount(count),0);
 }
 function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity());}
 function inventorySpaceFor(kind,id){
@@ -49,18 +50,21 @@ function inventoryCanApply(changes){
   return next<=Math.max(inventoryCapacity(),used);
 }
 function inventoryBatchAllowance(preparations){
-  const allowed=preparations.map(()=>0),added=new Map();
+  const allowed=preparations.map(()=>({normal:0,gold:0})),added=new Map();
   let free=inventoryFree();
-  // Round-robin allocation still spreads a limited harvest across beds; each
-  // crop can fill its own partially empty stack without using a fresh slot.
+  // Spread limited inventory space across beds. Golden and ordinary units never stack together.
   for(let changed=true;changed;){
     changed=false;
-    preparations.forEach(({crop,quantity},i)=>{
-      if(allowed[i]>=quantity)return;
-      const current=inventoryStock("produce",crop.id)+(added.get(crop.id)||0);
-      if(current>=Number.MAX_SAFE_INTEGER)return;
-      if(current%FARM_STACK_SIZE===0){if(!free)return;free--;}
-      allowed[i]++;added.set(crop.id,(added.get(crop.id)||0)+1);changed=true;
+    preparations.forEach(({crop,quantity,gold=0},i)=>{
+      for(const [variant,maximum,kind,id] of [
+        ["gold",gold,"gold",farmGoldKey("produce",crop.id)],["normal",quantity-gold,"produce",crop.id]
+      ]){
+        if(allowed[i][variant]>=maximum)continue;
+        const key=kind+":"+id,current=inventoryStock(kind,id)+(added.get(key)||0);
+        if(current>=Number.MAX_SAFE_INTEGER)continue;
+        if(current%FARM_STACK_SIZE===0){if(!free)continue;free--;}
+        allowed[i][variant]++;added.set(key,(added.get(key)||0)+1);changed=true;break;
+      }
     });
   }
   return allowed;
@@ -76,19 +80,25 @@ function getHarvestTarget(ref,cropId){
   if(!Number.isInteger(ref.plotIndex)||farmState.plots[ref.plotIndex]?.crop!==cropId)return null;
   return {list:farmState.plots,index:ref.plotIndex,field:false};
 }
-function storeHarvest(target,crop,quantity,limit=Infinity,keepRemainder=false){
-  const count=Math.min(quantity,inventorySpaceFor("produce",crop.id),limit);
-  if(count<=0&&quantity>0&&!keepRemainder)return {count:0,left:quantity};
-  const left=quantity-count,plant=target.list[target.index];
+function farmHarvestHasRoom(crop,plant){
+  const normal=inventorySpaceFor("produce",crop.id),gold=inventorySpaceFor("gold",farmGoldKey("produce",crop.id));
+  return plant?.pendingYield?((plant.pendingGold||0)<plant.pendingYield&&normal>0)||((plant.pendingGold||0)>0&&gold>0):normal>0;
+}
+function storeHarvest(target,crop,quantity,allowance=null,preparedGold=null){
+  const plant=target.list[target.index];
+  const gold=preparedGold??(plant.pendingYield?plant.pendingGold||0:rollFarmGold(quantity));
+  const allot=allowance??inventoryBatchAllowance([{crop,quantity,gold}])[0];
+  const {normal:ordinary,gold:rare}=allot;
+  const count=ordinary+rare,left=quantity-count;
   if(count>0){
-    farmState.harvestInventory[crop.id]=(farmState.harvestInventory[crop.id]||0)+count;
+    creditFarmOutput("produce",crop.id,count,rare,farmState.harvestInventory,crop.id);
     FarmMissionState.record("harvest",count,crop.id);
   }
-  if(left>0)plant.pendingYield=left;
+  if(left>0){plant.pendingYield=left;plant.pendingGold=gold-rare;}
   else if(crop.perennial){
     const now=Date.now();
-    delete plant.pendingYield;plant.harvestCount=Math.min(Number.MAX_SAFE_INTEGER,(plant.harvestCount||0)+1);plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
+    delete plant.pendingYield;delete plant.pendingGold;plant.harvestCount=Math.min(Number.MAX_SAFE_INTEGER,(plant.harvestCount||0)+1);plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
   }else if(target.field)target.list.splice(target.index,1);
   else target.list[target.index]=null;
-  return {count,left};
+  return {count,left,gold:rare};
 }

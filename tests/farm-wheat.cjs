@@ -9,7 +9,8 @@ const ctx=vm.createContext({
   FarmMissionState:{record(...args){events.push(args);}}
 });
 const evaluate=s=>vm.runInContext(s,ctx);
-evaluate(["00-config-and-sprite-data","03-sprite-renderers","farm-weather-core","farm-house-and-storage"].map(source).join("\n"));
+evaluate(["00-config-and-sprite-data","03-sprite-renderers","farm-weather-core","farm-gold","farm-house-and-storage"].map(source).join("\n"));
+evaluate("Math.random=()=>.5");
 assert.equal(evaluate("CROP_BY_ID.wheat.unlockLevel"),25);
 assert.equal(evaluate("CROP_BY_ID.corn.unlockLevel"),20);
 assert.equal(evaluate("CROP_BY_ID.banana.unlockLevel"),25);

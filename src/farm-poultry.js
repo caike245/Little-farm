@@ -62,6 +62,9 @@ const poultryUnlocked=kind=>levelFromXp(farmState.xp)>=poultryLevel(kind);
 const poultryUsedCoop=()=>farmState.poultry.flock.length+farmState.poultry.incubation.length;
 const poultryReadyEggs=(now=Date.now())=>farmState.poultry.flock.reduce((n,readyAt,i)=>
   n+(readyAt>0&&readyAt<=now?farmState.poultry.henYield[i]:0),0);
+const poultryReadyGoldEggs=(now=Date.now())=>farmState.poultry.flock.reduce((n,time,i)=>
+  n+(time>0&&time<=now?(farmState.poultry.henGoldenYield[i]||0):0),0);
+const poultryHenName=index=>farmState.poultry.henGolden[index]?farmGoldText("hen"):poultryText("hen");
 const poultryReadyChicks=(now=Date.now())=>farmState.poultry.incubation.filter(readyAt=>readyAt<=now).length;
 function poultryBuildBlock(kind){
   if(!poultryUnlocked(kind))return "level";
@@ -94,49 +97,63 @@ function poultryHenBlock(){
   return farmState.coins<POULTRY_HEN_PRICE?"poor":null;
 }
 function poultryTransaction(change){
-  const before=structuredClone(farmState.poultry),coins=farmState.coins,harvestInventory={...farmState.harvestInventory};
+  const before=structuredClone(farmState.poultry),coins=farmState.coins,harvestInventory={...farmState.harvestInventory},goldenInventory=farmState.goldenInventory?{...farmState.goldenInventory}:undefined;
   change(farmState.poultry);
-  if(!persistFarmState()){farmState.poultry=before;farmState.coins=coins;farmState.harvestInventory=harvestInventory;return "save";}
+  if(!persistFarmState()){farmState.poultry=before;farmState.coins=coins;farmState.harvestInventory=harvestInventory;if(goldenInventory)farmState.goldenInventory=goldenInventory;else delete farmState.goldenInventory;return "save";}
   updateFarmScreen();return "ok";
 }
 function buyPoultryHen(){
   const block=poultryHenBlock();if(block)return block;
-  return poultryTransaction(({flock,henYield})=>{farmState.coins-=POULTRY_HEN_PRICE;flock.push(0);henYield.push(0);});
+  return poultryTransaction(({flock,henYield,henGolden,henGoldenYield})=>{farmState.coins-=POULTRY_HEN_PRICE;flock.push(0);henYield.push(0);henGolden.push(false);henGoldenYield.push(0);});
 }
 function poultryEggCollectionBlock(now=Date.now()){
   if(!poultryCanPlay()||!poultryOwned("coop"))return "unavailable";
   const ready=poultryReadyEggs(now);
   if(!ready)return "unavailable";
-  return inventorySpaceFor("egg")<ready?"inventory":null;
+  return farmCanStoreOutput("egg",null,ready,poultryReadyGoldEggs(now))?null:"inventory";
 }
 const poultryCanCollectEggs=()=>!poultryEggCollectionBlock();
 function commitPoultryEggCollection(now=Date.now()){
   const block=poultryEggCollectionBlock(now);if(block)return block;
-  return poultryTransaction(({flock,henYield,items})=>{
+  const gold=poultryReadyGoldEggs(now);
+  const result=poultryTransaction(({flock,henYield,henGoldenYield,items})=>{
     flock.forEach((time,index)=>{
       if(!time||time>now)return;
-      items.egg+=henYield[index];henYield[index]=0;flock[index]=0;
+      creditFarmOutput("egg",null,henYield[index],henGoldenYield[index]||0,items,"egg");henYield[index]=0;henGoldenYield[index]=0;flock[index]=0;
     }); // A victory collects the ready output of the whole coop.
   });
+  return result==="ok"&&gold?"gold":result;
 }
-function poultryIncubationBlock(){
+function poultryIncubationBlock(eggKind="egg"){
   if(!poultryCanPlay()||!poultryUnlocked("incubator")||!poultryOwned("incubator"))return "unavailable";
   if(!poultryOwned("coop"))return "noCoop";
   if(farmState.poultry.incubation.length>=POULTRY_INCUBATOR_LIMIT)return "busy";
   if(poultryUsedCoop()>=POULTRY_COOP_LIMIT)return "full";
-  return inventoryStock("egg")<1?"noEgg":null;
+  return (eggKind==="gold"?farmGoldStock("egg"):inventoryStock("egg"))<1?"noEgg":null;
 }
-const poultryCanIncubate=()=>!poultryIncubationBlock();
-function commitPoultryIncubation(now=Date.now()){
-  const block=poultryIncubationBlock();if(block)return block;
-  return poultryTransaction(({incubation,items})=>{items.egg--;incubation.push(now+POULTRY_INCUBATE_MS);});
+const poultryCanIncubate=eggKind=>!poultryIncubationBlock(eggKind);
+function commitPoultryIncubation(now=Date.now(),eggKind="egg"){
+  if(eggKind!=="egg"&&eggKind!=="gold")return "unavailable";
+  const block=poultryIncubationBlock(eggKind);if(block)return block;
+  const goldEgg=eggKind==="gold";
+  return poultryTransaction(({incubation,incubationGolden,incubationGoldEgg,items})=>{
+    if(goldEgg)changeFarmGold("egg",null,-1);else items.egg--;
+    incubation.push(now+POULTRY_INCUBATE_MS);
+    incubationGoldEgg.push(goldEgg);
+    incubationGolden.push(rollFarmGold(1,goldEgg?GOLD_EGG_HATCH_ROLL:FARM_GOLD_ROLL)>0);
+  });
 }
 function hatchPoultryEgg(index,now=Date.now()){
   const {flock,incubation}=farmState.poultry;
   if(!poultryCanPlay()||!poultryOwned("coop")||!poultryOwned("incubator")||
      !Number.isInteger(index)||!incubation[index]||incubation[index]>now)return "unavailable";
   if(flock.length>=POULTRY_COOP_LIMIT)return "full";
-  return poultryTransaction(state=>{state.incubation.splice(index,1);state.flock.push(0);state.henYield.push(0);});
+  const golden=farmState.poultry.incubationGolden[index]===true;
+  const result=poultryTransaction(state=>{
+    state.incubation.splice(index,1);state.incubationGolden.splice(index,1);state.incubationGoldEgg.splice(index,1);
+    state.flock.push(0);state.henYield.push(0);state.henGolden.push(golden);state.henGoldenYield.push(0);
+  });
+  return result==="ok"&&golden?"gold":result;
 }
 
 function poultryShopCard(parent,kind,block,price,onBuy){
@@ -197,10 +214,19 @@ function renderPoultryDialog(){
     list.classList.add("farm-poultry-flock");
     Array.from({length:POULTRY_COOP_LIMIT},(_,i)=>{
       const slot=farmCookNode(list,"span","farm-poultry-perch");
-      if(i<flock.length){farmCookArt(slot,poultryArt("hen"));slot.title=poultryText("hen");}
+      if(i<flock.length){
+        const golden=farmState.poultry.henGolden[i];
+        decorateFarmGold(farmCookArt(slot,poultryArt("hen")),!!golden);
+        slot.title=golden?farmGoldText("hen")+" · "+farmGoldText("henInfo"):poultryHenName(i);
+      }
       else if(i<flock.length+incubation.length){farmCookArt(slot,poultryArt("chick"));slot.classList.add("is-reserved");slot.title=poultryText("chick");}
       else {slot.textContent="·";slot.title=poultryText("empty");}
     });
+    if(farmState.poultry.henGolden.some(Boolean)){
+      const rare=farmCookNode(body,"details","farm-gold-hen-info");
+      farmCookNode(rare,"summary","",farmGoldText("hen"));
+      farmCookNode(rare,"p","",farmGoldText("henInfo"));
+    }
     if(incubation.length)farmCookNode(body,"p","",poultryText("reserved",{n:incubation.length}));
     farmCookNode(body,"p","farm-poultry-coop-timer");
     renderHenFeedAction(body);
@@ -208,6 +234,7 @@ function renderPoultryDialog(){
       if(poultryCanCollectEggs()&&!startPoultryEggCollectionPuzzle())syncPoultryDialog(Date.now());
     });
     collect.id="poultryCollectEgg";
+    renderLivestockRemoval(body,"coop",renderPoultryDialog);
   }else{
     for(let i=0;i<POULTRY_INCUBATOR_LIMIT;i++){
       const row=farmCookNode(list,"article","farm-poultry-slot");
@@ -218,15 +245,22 @@ function renderPoultryDialog(){
       if(incubation[i]){
         const hatch=farmCookButton(row,poultryText("hatch"),()=>{
           const result=hatchPoultryEgg(i);
-          if(result==="ok"){renderPoultryDialog();showFarmToast(poultryText("hatched"));}
+          if(result==="ok"||result==="gold"){renderPoultryDialog();showFarmToast(result==="gold"?farmGoldText("hatched"):poultryText("hatched"));}
           else poultryDialog.querySelector(".farm-poultry-action-status").textContent=poultryText(result);
         });
         hatch.classList.add("farm-poultry-hatch");
       }else row.classList.add("is-empty");
     }
-    farmCookNode(body,"p","",poultryText("eggStock",{n:inventoryStock("egg")}));
+    const picker=farmCookNode(body,"label","farm-gold-egg-choice",poultryText("egg"));
+    const choice=farmCookNode(picker,"select","");choice.id="poultryEggChoice";
+    for(const [kind,amount] of [["egg",inventoryStock("egg")],["gold",farmGoldStock("egg")]]){
+      const option=farmCookNode(choice,"option","",farmGoldText(kind==="egg"?"pickNormal":"pick",{n:farmQuantity(amount)}));
+      option.value=kind;option.disabled=!amount;
+    }
+    choice.value=!inventoryStock("egg")&&farmGoldStock("egg")?"gold":"egg";
+    choice.addEventListener("change",()=>syncPoultryDialog(Date.now()));
     const start=farmCookButton(body,poultryText("playIncubate"),()=>{
-      if(poultryCanIncubate()&&!startPoultryIncubationPuzzle())syncPoultryDialog(Date.now());
+      if(poultryCanIncubate(choice.value)&&!startPoultryIncubationPuzzle(choice.value))syncPoultryDialog(Date.now());
     });
     start.id="poultryStartIncubation";
   }
@@ -255,9 +289,14 @@ function syncPoultryDialog(now,rendering=false){
       row.querySelector(".farm-poultry-slot-timer").textContent=time?(ready?poultryText("ready"):poultryText("wait",{time:formatGrowthTime(time-now)})):poultryText("empty");
       const image=row.querySelector("img"),art=poultryArt(ready?"chick":"egg");
       if(image.getAttribute("src")!==art)image.src=art;
+      decorateFarmGold(image,!!(time&&(ready?farmState.poultry.incubationGolden[i]:farmState.poultry.incubationGoldEgg[i])));
+      if(ready&&farmState.poultry.incubationGolden[i]){
+        row.querySelector(".farm-poultry-slot-timer").textContent=farmGoldText("chick");
+        row.title=farmGoldText("henInfo");
+      }else row.removeAttribute("title");
       if(hatch){hatch.hidden=!ready;hatch.disabled=!ready;}
     });
-    const blocked=poultryIncubationBlock(),start=poultryDialog.querySelector("#poultryStartIncubation");
+    const blocked=poultryIncubationBlock(poultryDialog.querySelector("#poultryEggChoice").value),start=poultryDialog.querySelector("#poultryStartIncubation");
     start.disabled=!!blocked;
     const note=blocked?poultryText(blocked):"";
     if(status.textContent!==note)status.textContent=note;
@@ -268,7 +307,7 @@ function syncPoultryMap(now=Date.now()){
   for(const building of document.querySelectorAll(".farm-poultry-button[data-poultry-kind]")){
     const kind=building.dataset.poultryKind,coop=kind==="coop",count=coop?eggs:chicks;
     if(coop){
-      const visible=Math.min(3,farmState.poultry.flock.length);
+      const visible=farmState.poultry.flock.length;
       let flock=building.querySelector(".farm-poultry-map-flock");
       if(visible&&!flock){
         flock=farmCookNode(building,"span","farm-poultry-map-flock");
@@ -279,11 +318,13 @@ function syncPoultryMap(now=Date.now()){
         for(let i=0;i<visible;i++)farmCookArt(flock,poultryArt("hen"));
       }
     }
+    if(coop)Array.from(building.querySelectorAll(".farm-poultry-map-flock img")).forEach((img,i)=>decorateFarmGold(img,!!farmState.poultry.henGolden[i]));
     let marker=building.querySelector(".farm-poultry-ready");
     if(!marker){
       marker=farmCookNode(building,"span","farm-poultry-ready");marker.setAttribute("aria-hidden","true");
       farmCookArt(marker,poultryArt(coop?"egg":"chick"));farmCookNode(marker,"b","");
     }
+    decorateFarmGold(marker.querySelector("img"),coop?poultryReadyGoldEggs(now)>0:farmState.poultry.incubation.some((t,i)=>t<=now&&farmState.poultry.incubationGolden[i]));
     const note=poultryText(coop?"mapEgg":"mapChick");
     marker.hidden=!count;marker.lastElementChild.textContent=count?note+" · "+count:"";
     const label=poultryText(kind)+(count?" · "+note+" · "+count:"");

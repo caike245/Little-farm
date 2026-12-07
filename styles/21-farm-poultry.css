@@ -141,3 +141,21 @@ dialog.farm-poultry-dialog{
   .farm-cow-leg,.farm-cow-torso{display:none!important}
   .farm-cow-body .farm-cow-still{display:block}
 }
+
+/* Retain the painted sprite's contours while giving rare output a golden finish. */
+.farm-golden-art { filter: sepia(1) saturate(3.1) hue-rotate(352deg) brightness(1.27) drop-shadow(0 0 3px #ffbb27); }
+.inventory-slot--gold { border-color: #d89b2f; box-shadow: inset 0 0 12px #f7c24f55; }
+.farm-gold-egg-choice { display: grid; gap: .4rem; margin-block: .5rem; }
+.farm-gold-egg-choice select { width: 100%; min-height: 2.5rem; padding: .3rem; font: inherit; }
+.farm-livestock-removal{padding:.4rem .5rem;border:1px solid #8c754463;border-radius:.55rem}
+.farm-livestock-removal summary{cursor:pointer;min-height:44px;align-content:center;color:#ffe4ad;font-weight:800}
+.farm-livestock-removal-list{display:grid;gap:.38rem;margin-top:.2rem}
+.farm-livestock-removal-row{display:grid;align-items:center;grid-template-columns:1.9rem minmax(0,1fr) minmax(6.7rem,auto);gap:.38rem}
+.farm-livestock-removal-row img{width:100%;height:1.9rem;object-fit:contain}
+.farm-livestock-removal-row strong{font-size:.82rem;overflow-wrap:anywhere}
+.farm-livestock-removal-row .farm-cooking-action{min-height:44px;padding:.25rem;font-size:.79rem}
+.farm-livestock-removal-row .farm-livestock-golden-preview{filter:sepia(1) saturate(2.8) brightness(1.12) drop-shadow(0 0 .18rem #ffda65)}
+.farm-poultry-map-flock img:nth-child(4){left:32%;bottom:3%;width:18%;animation-delay:-1.5s}
+.farm-poultry-map-flock img:nth-child(5){left:71%;bottom:0%;width:17%;animation-delay:-2.6s}
+.farm-poultry-map-flock img.farm-golden-art,
+#farmScreen.is-night .farm-poultry-map-flock img.farm-golden-art { filter: sepia(1) saturate(3.1) hue-rotate(352deg) brightness(1.17) drop-shadow(0 0 3px #ffbb27); }

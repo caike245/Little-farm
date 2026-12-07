@@ -115,5 +115,5 @@ function normalizeFarmCookedInventory(saved){
 function normalizeFarmCookingJob(raw,now=Date.now()){
   const recipe=FARM_RECIPE_MAP.get(raw?.id),readyAt=raw?.readyAt;
   if(!recipe||!Number.isSafeInteger(readyAt)||readyAt<1)return null;
-  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000)};
+  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(raw.gold===1?{gold:1}:{})};
 }

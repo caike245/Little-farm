@@ -3,7 +3,7 @@ const read=name=>fs.readFileSync("src/"+name+".js","utf8");
 let now=2_000_000_000_000;const ctx=vm.createContext({structuredClone,Date:{now:()=>now}});
 const run=script=>vm.runInContext(script,ctx);
 run([
-  read("farm-poultry-state"),
+  read("farm-gold"),read("farm-poultry-state"),
   read("farm-house-and-storage").split("function inventoryBatchAllowance(")[0],
   read("farm-poultry").split("function renderPoultryBuildingCards(")[0].split("function renderPoultryBuildingCards")[0].split("function renderPoultryShopCard(")[0],
   read("farm-livestock").split("function renderLivestockShopCard(")[0],
@@ -67,8 +67,17 @@ assert.equal(run('inventoryStock("flour")'),0);
 assert.equal(run('save=true;livestockPuzzleCommit("mill-flour")'),"ok");
 assert.equal(run("farmState.harvestInventory.wheat"),4);
 assert.equal(run('inventoryStock("flour")'),6);
-assert.equal(run('Math.random=()=>0;prepare("mill-flour");livestockPuzzleCommit("mill-flour")'),"ok");
-assert.equal(run('inventoryStock("flour")'),10);
+assert.equal(run('Math.random=()=>0;prepare("mill-flour");livestockPuzzleCommit("mill-flour")'),"gold");
+assert.equal(run('inventoryStock("flour")'),6);
+assert.equal(run('farmGoldStock("flour")'),4);
 assert.equal(run("farmState.harvestInventory.wheat"),0);
-assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).items.flour"),10);
+assert.equal(run("normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).items.flour"),6);
 console.log("Livestock transactions: one ration/hay per building, win-only, rollback, instant 3–5 bags, timed yields, sale prices and legacy-save normalization.");
+
+// Same roll: 5% produces a golden egg only for the golden hen.
+run('farmState.poultry.flock=[0,0];farmState.poultry.henGolden=[false,true];farmState.poultry.items.feed=1;Math.random=()=>.05;prepare("feed-hens")');
+assert.equal(run('livestockPuzzleCommit("feed-hens")'),"ok");
+assert.deepEqual(Array.from(run('farmState.poultry.henGoldenYield')),[0,1]);
+run('gameMode="cleanup"');
+assert.equal(run('commitPoultryEggCollection(Date.now()+POULTRY_LAY_MS)'),"gold");
+assert.equal(run('farmGoldStock("egg")'),1);

@@ -68,6 +68,7 @@ const livestockArt=id=>({
 })[id]||"assets/farm-livestock/"+id+".webp";
 const livestockRoll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
 const livestockCowCount=()=>farmState.poultry.cows.length;
+const livestockReadyGoldMilk=(now=Date.now())=>farmState.poultry.cows.reduce((n,cow)=>n+(cow.readyAt&&cow.readyAt<=now?(cow.gold||0):0),0);
 const livestockReadyMilk=(now=Date.now())=>farmState.poultry.cows.reduce((n,cow)=>n+(cow.readyAt&&cow.readyAt<=now?cow.amount:0),0);
 function livestockCowBlock(){
   if(!poultryUnlocked("barn"))return "level";
@@ -79,6 +80,104 @@ function livestockCowBlock(){
 function buyLivestockCow(){
   const block=livestockCowBlock();if(block)return block;
   return poultryTransaction(({cows})=>{farmState.coins-=LIVESTOCK_COW_PRICE;cows.push({readyAt:0,amount:0});});
+}
+const LIVESTOCK_REMOVAL_COPY={
+  "pt-BR":{manage:"Remover animal",animal:"{name} {number}",choose:"Remover por {price} moedas",title:"Remover {animal}?",
+    refund:"Você recebe {price} moedas, metade do valor de mercado.",lost:"Os produtos desta produção ainda não recolhidos serão perdidos.",confirm:"Confirmar retirada",
+    cancel:"Cancelar",done:"Animal removido. Você recebeu {price} moedas.",goldenHen:"Galinha de ouro"},
+  en:{manage:"Remove animal",animal:"{name} {number}",choose:"Remove for {price} coins",title:"Remove {animal}?",
+    refund:"You get {price} coins, half the market value.",lost:"This animal’s uncollected production will be lost.",confirm:"Confirm removal",
+    cancel:"Cancel",done:"Animal removed. You received {price} coins.",goldenHen:"Golden hen"},
+  zh:{manage:"移出动物",animal:"{name} {number}",choose:"移出并领取 {price} 金币",title:"移出{animal}？",
+    refund:"将获得 {price} 金币，即市价的一半。",lost:"该动物尚未收取的本轮产物将丢失。",confirm:"确认移出",
+    cancel:"取消",done:"已移出动物，获得 {price} 金币。",goldenHen:"金母鸡"}
+};
+const livestockRemovalText=(key,values={})=>(LIVESTOCK_REMOVAL_COPY[language]||LIVESTOCK_REMOVAL_COPY["pt-BR"])[key]
+  .replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
+function livestockRemovalPlan(kind,index){
+  if(!["coop","barn"].includes(kind)||!Number.isInteger(index)||index<0||
+    !poultryCanPlay()||shopBrowseOnly()||!poultryOwned(kind))return null;
+  const {flock,cows,henGolden,henYield,henGoldenYield}=farmState.poultry;
+  const hen=kind==="coop",list=hen?flock:cows;
+  if(index>=list.length)return null;
+  const entry=list[index],golden=hen&&henGolden?.[index]===true;
+  const market=hen?POULTRY_HEN_PRICE*(golden?FARM_GOLD_MULTIPLIER:1):LIVESTOCK_COW_PRICE;
+  if(!Number.isSafeInteger(farmState.coins+Math.floor(market/2)))return null;
+  return {kind,index,entry,list,uid:window.LittleFarmProfileUid,state:farmState,
+    golden,readyAt:hen?entry:entry.readyAt,amount:hen?henYield[index]:entry.amount,
+    goldenAmount:hen?henGoldenYield?.[index]:undefined,refund:Math.floor(market/2)};
+}
+function removeLivestockAnimal(expected){
+  if(!expected)return "unavailable";
+  const current=livestockRemovalPlan(expected.kind,expected.index);
+  if(!current||["state","uid","entry","list","golden","readyAt","amount","goldenAmount","refund"]
+    .some(key=>current[key]!==expected[key]))return "unavailable";
+  return poultryTransaction(state=>{
+    if(current.kind==="coop"){
+      for(const field of ["flock","henYield","henGolden","henGoldenYield"])state[field]?.splice(current.index,1);
+    }else state.cows.splice(current.index,1);
+    farmState.coins+=current.refund;
+  });
+}
+function renderLivestockRemoval(parent,kind,rerender){
+  const count=(kind==="coop"?farmState.poultry.flock:farmState.poultry.cows).length;
+  if(!count)return;
+  const details=farmCookNode(parent,"details","farm-livestock-removal");
+  farmCookNode(details,"summary","",livestockRemovalText("manage"));
+  const list=farmCookNode(details,"div","farm-livestock-removal-list");
+  for(let index=0;index<count;index++){
+    const plan=livestockRemovalPlan(kind,index);
+    if(!plan)continue;
+    const hen=kind==="coop",row=farmCookNode(list,"div","farm-livestock-removal-row");
+    const art=farmCookArt(row,hen?poultryArt("hen"):livestockArt("cow"));
+    if(plan.golden)art.classList.add("farm-livestock-golden-preview");
+    const name=plan.golden?livestockRemovalText("goldenHen"):hen?poultryText("hen"):livestockText("cow");
+    const animal=livestockRemovalText("animal",{name,number:index+1});
+    farmCookNode(row,"strong","",animal);
+    const price=farmQuantity(plan.refund);
+    const label=livestockRemovalText("choose",{price});
+    const remove=farmCookButton(row,label,()=>{
+      const current=livestockRemovalPlan(kind,index);
+      if(!current||current.list!==plan.list||current.entry!==plan.entry||current.golden!==plan.golden)return;
+      const owner=parent.closest("dialog"),restore=owner.querySelector(".farm-cooking-close");
+      const dialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-livestock-removal-confirm");
+      dialog.setAttribute("aria-labelledby","farmLivestockRemovalTitle");
+      farmCookNode(dialog,"h2","",livestockRemovalText("title",{animal})).id="farmLivestockRemovalTitle";
+      farmCookNode(dialog,"p","",livestockRemovalText("refund",{price}));
+      if(current.readyAt)farmCookNode(dialog,"p","",livestockRemovalText("lost"));
+      const error=farmCookNode(dialog,"p","farm-livestock-action-error");
+      error.setAttribute("role","status");
+      const actions=farmCookNode(dialog,"div","farm-account-buttons");
+      const cancel=farmCookButton(actions,livestockRemovalText("cancel"),()=>dialog.close());
+      cancel.autofocus=true;
+      const confirm=farmCookButton(actions,livestockRemovalText("confirm"),()=>{
+        const result=owner.open?removeLivestockAnimal(current):"unavailable";
+        if(result==="ok"){
+          dialog.close();
+          rerender();
+          const next=owner.querySelector(".farm-livestock-removal");
+          if(next){next.open=true;next.querySelector("summary").focus({preventScroll:true});}
+          else owner.querySelector(".farm-cooking-close")?.focus({preventScroll:true});
+          showFarmToast(livestockRemovalText("done",{price}));
+        }else{
+          error.textContent=livestockText(result);
+          // A failed write restores a cloned snapshot; reopen to obtain a fresh plan.
+          confirm.disabled=true;
+          if(result==="save"){rerender();const next=owner.querySelector(".farm-livestock-removal");if(next)next.open=true;}
+        }
+      });
+      const closeForParent=()=>{if(dialog.open)dialog.close();};
+      owner.addEventListener("close",closeForParent,{once:true});
+      dialog.addEventListener("close",()=>{
+        owner.removeEventListener("close",closeForParent);dialog.remove();
+        if(owner.open&&(!document.activeElement||document.activeElement===document.body)){
+          (remove.isConnected?remove:owner.querySelector(".farm-livestock-removal summary")||restore)?.focus({preventScroll:true});
+        }
+      },{once:true});
+      dialog.showModal();cancel.focus();
+    });
+    remove.setAttribute("aria-label",animal+" · "+label);
+  }
 }
 function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
@@ -95,9 +194,9 @@ function livestockPuzzleBlock(mode,now=Date.now()){
   }
   if(mode==="collect-milk"){
     if(!poultryOwned("barn")||!poultryUnlocked("barn"))return "unavailable";
-    const ready=livestockReadyMilk();
+    const ready=livestockReadyMilk(now);
     if(!ready)return "unavailable";
-    return inventorySpaceFor("milk")<ready?"inventory":null;
+    return farmCanStoreOutput("milk",null,ready,livestockReadyGoldMilk(now))?null:"inventory";
   }
   if(mode==="mill-flour"){
     if(!poultryOwned("mill")||levelFromXp(farmState.xp)<MILL_FLOUR_LEVEL)return "level";
@@ -117,24 +216,37 @@ function livestockPuzzleCommit(mode){
      pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
      !missionComplete()||!shopBrowseOnly())return "unavailable";
   const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
-  return poultryTransaction(poultry=>{
+  const milling=mode==="mill-feed"||mode==="mill-flour";
+  const product=mode==="mill-feed"?"feed":"flour";
+  const amount=milling?(product==="feed"?livestockRoll(3,5):livestockRoll(MILL_FLOUR_MIN,MILL_FLOUR_MAX)):0;
+  const rare=milling?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
+  if(milling&&!inventoryCanApply([
+    ["produce",product==="feed"?"corn":"wheat",product==="feed"?-1:-MILL_FLOUR_WHEAT],
+    ...farmOutputChanges(product,null,amount,rare)
+  ]))return "inventory";
+  const result=poultryTransaction(poultry=>{
     if(mode==="feed-hens"){
       poultry.items.feed--;poultry.flock=poultry.flock.map(()=>now+POULTRY_LAY_MS);
       poultry.henYield=poultry.flock.map(()=>livestockRoll(1,2));
+      poultry.henGoldenYield=poultry.henYield.map((n,i)=>rollFarmGold(n,poultry.henGolden[i]?GOLD_HEN_EGG_ROLL:FARM_GOLD_ROLL));
     }else if(mode==="feed-cows"){
-      farmState.harvestInventory.hay--;poultry.cows=poultry.cows.map(()=>({readyAt:now+LIVESTOCK_MILK_MS,amount:livestockRoll(1,3)}));
+      farmState.harvestInventory.hay--;poultry.cows=poultry.cows.map(()=>{
+        const amount=livestockRoll(1,3),gold=rollFarmGold(amount);
+        return {readyAt:now+LIVESTOCK_MILK_MS,amount,...(gold?{gold}:{})};
+      });
     }else if(mode==="mill-feed"){
-      farmState.harvestInventory.corn--;poultry.items.feed+=livestockRoll(3,5);
+      farmState.harvestInventory.corn--;creditFarmOutput("feed",null,amount,rare,poultry.items,"feed");
     }else if(mode==="mill-flour"){
       farmState.harvestInventory.wheat-=MILL_FLOUR_WHEAT;
-      poultry.items.flour+=livestockRoll(MILL_FLOUR_MIN,MILL_FLOUR_MAX);
+      creditFarmOutput("flour",null,amount,rare,poultry.items,"flour");
     }else if(mode==="collect-milk"){
       for(const cow of poultry.cows){
         if(!cow.readyAt||cow.readyAt>now)continue;
-        poultry.items.milk+=cow.amount;cow.amount=0;cow.readyAt=0;
+        creditFarmOutput("milk",null,cow.amount,cow.gold||0,poultry.items,"milk");cow.amount=0;cow.readyAt=0;delete cow.gold;
       }
     }
   });
+  return result==="ok"&&rare?"gold":result;
 }
 function renderLivestockShopCard(parent,kind,price,level,block,onBuy,building=false){
   const card=farmCookNode(parent,"article","house-shop-card farm-cooking-shop farm-poultry-shop");
@@ -234,6 +346,7 @@ function renderLivestockDialog(){
     renderLivestockPuzzleButton(body,"feed-cows","feedCows");
     const collect=renderLivestockPuzzleButton(body,"collect-milk","collect");
     collect.id="livestockCollectMilk";
+    renderLivestockRemoval(body,"barn",renderLivestockDialog);
   }else{
     for(const recipe of LIVESTOCK_MILL_RECIPES)renderLivestockMillRecipe(body,recipe);
   }
@@ -290,6 +403,7 @@ function syncLivestockMap(now=Date.now()){
       badge=farmCookNode(building,"span","farm-poultry-ready");badge.setAttribute("aria-hidden","true");
       farmCookArt(badge,livestockArt("milk"));farmCookNode(badge,"b","");
     }
+    decorateFarmGold(badge.querySelector("img"),livestockReadyGoldMilk(now)>0);
     badge.hidden=!count;badge.lastElementChild.textContent=count?livestockText("milkMarker")+" · "+count:"";
     building.setAttribute("aria-label",livestockText("barn")+(count?" · "+livestockText("milkMarker")+" · "+count:""));
   }

@@ -356,16 +356,16 @@ function renderStoveDialog(){
   close.classList.add("farm-cooking-close");close.setAttribute("aria-label",interiorText("close"));
   const fuel=farmCookNode(dialog,"div","farm-cooking-fuel");
   farmCookArt(fuel,FARM_COOKING_ASSETS.wood);
-  farmCookNode(fuel,"strong","",interiorText("fuel",{n:farmQuantity(inventoryStock("wood"))}));
+  farmCookNode(fuel,"strong","",interiorText("fuel",{n:farmQuantity(farmCookingWood())}));
   if(job){
     const row=farmCookNode(dialog,"div","farm-cooking-job");
-    farmCookArt(row,farmCookingArt(job.recipeId));
+    decorateFarmGold(farmCookArt(row,farmCookingArt(job.recipeId)),!!job.gold&&Date.now()>=job.readyAt);
     const info=farmCookNode(row,"div","");
     farmCookNode(info,"strong","",farmCookingName(job.recipeId)+" ×4");
     farmCookNode(info,"div","farm-cooking-job-time").id="interiorStoveTimer";
     roomButton(row,interiorText("collect"),()=>{
       const result=stoveCollect();
-      stoveMessage=interiorText(result==="ok"?"collected":result);renderStoveDialog();
+      stoveMessage=interiorText(result==="ok"||result==="gold"?"collected":result)+(result==="gold"?" · "+farmGoldText("found"):"");renderStoveDialog();
     },"interiorStoveCollect");
   }
   farmCookNode(dialog,"p","farm-cooking-status",stoveMessage).setAttribute("role","status");
@@ -406,11 +406,13 @@ function syncFarmStoveVisuals(now=Date.now()){
       burners.dataset.recipe=recipe;burners.replaceChildren();
       if(recipe)for(let i=0;i<HOUSE_STOVE_BATCH;i++)farmCookArt(burners,farmCookingArt(recipe));
     }
+    Array.from(burners.children).forEach((image,i)=>decorateFarmGold(image,ready&&i<(job.gold||0)));
     const badge=stove.querySelector(".interior-ready");badge.hidden=!ready;badge.textContent=ready?interiorText("ready"):"";
   }
   if(stoveDialog){
     const time=stoveDialog.querySelector("#interiorStoveTimer"),collect=stoveDialog.querySelector("#interiorStoveCollect");
     if(time&&job){
+      decorateFarmGold(stoveDialog.querySelector(".farm-cooking-job img"),ready&&!!job.gold);
       time.textContent=ready?interiorText("ready"):interiorText("working",{time:formatGrowthTime(job.readyAt-now)});
       collect.disabled=!ready;
     }

@@ -1,6 +1,6 @@
 const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slop"];
     const POULTRY_MATCH_RULES={
-      incubate:{kinds:["incubate-egg","incubate-incubator","incubate-cold","incubate-heat","incubate-chick","incubate-cracked"],weights:[23,17,17,17,17,9],goal:12,danger:"incubate-cracked",copy:key=>incubationMatchText(key),commit:()=>commitPoultryIncubation()},
+      incubate:{kinds:["incubate-egg","incubate-incubator","incubate-cold","incubate-heat","incubate-chick","incubate-cracked"],weights:[23,17,17,17,17,9],goal:12,danger:"incubate-cracked",copy:key=>incubationMatchText(key),commit:()=>commitPoultryIncubation(Date.now(),pendingPoultryPuzzle.eggKind)},
       "collect-egg":{kinds:["egg-gath-egg","egg-gath-corn","egg-gath-worm","egg-gath-nest","egg-gath-hen"],weights:[27,21,21,21,10],goal:9,danger:"egg-gath-hen",copy:key=>eggCollectionMatchText(key),commit:()=>commitPoultryEggCollection()}
     };
     let pendingCook=null,pendingPoultryPuzzle=null;
@@ -657,10 +657,10 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         resultTitle=cookingMatchText(key);resultText=cookingMatchText(key+"Info");
       }else if(poultry){
         const outcome=won&&reason!=="poultry-danger"&&missionComplete()?poultry.commit():null;
-        won=resultWon=outcome==="ok";
+        won=resultWon=outcome==="ok"||outcome==="gold";
         const key=won?"success":outcome?"fail":reason==="poultry-danger"?"bad":"lost";
-        pendingPoultryPuzzle.result=key;
-        resultTitle=poultry.copy(key);resultText=poultry.copy(key+"Info");
+        pendingPoultryPuzzle.result=key;pendingPoultryPuzzle.golden=outcome==="gold";
+        resultTitle=poultry.copy(key);resultText=poultry.copy(key+"Info")+(outcome==="gold"?" · "+farmGoldText("found"):"");
       }else if(won&&gameMode==="cleanup"){
         FarmMissionState.record("match");
         if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
@@ -709,7 +709,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }else if(gameMode==="harvest"){
         const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
         const target=won&&crop?getHarvestTarget(pendingHarvest,crop.id):null;
-        if(target&&inventorySpaceFor("produce",crop.id)>0){
+        if(target&&farmHarvestHasRoom(crop,target.list[target.index])){
           const base=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
           const {production}=FarmWeather.growth(target.list[target.index],crop);
           const quantity=FarmWeather.adjustedYield(base,production);
@@ -719,6 +719,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           const message=harvest.left?houseText("left",{count:harvest.left})
             :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));
           resultText=quantity===0?farmWeatherText("noYield"):message+" · +"+harvestedCount+" "+(language==="en"?(harvestedCount===1?"item in inventory":"items in inventory"):language==="zh"?"个已存入背包":harvestedCount===1?"unidade no inventário":"unidades no inventário");
+          if(harvest.gold)resultText+=" · "+farmGoldText("found");
           if(production<1&&quantity>0){
             const impact=farmWeatherText("yieldImpact").replace("{n}",String(Math.round((1-production)*100)));
             resultText+=" · "+impact;

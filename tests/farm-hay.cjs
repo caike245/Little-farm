@@ -12,7 +12,8 @@ const ctx=vm.createContext({
 });
 const evaluate=s=>vm.runInContext(s,ctx);
 evaluate(catalog+"\nconst CROP_BY_ID=Object.fromEntries(CROP_CATALOG.map(c=>[c.id,c]));\n"+
- source("03-sprite-renderers")+"\n"+source("farm-weather-core")+"\n"+source("farm-house-and-storage"));
+ source("farm-gold")+"\n"+source("03-sprite-renderers")+"\n"+source("farm-weather-core")+"\n"+source("farm-house-and-storage"));
+evaluate("Math.random=()=>.5");
 assert.equal(evaluate("CROP_BY_ID.corn.unlockLevel"),20);
 assert.equal(evaluate("CROP_BY_ID.watermelon.unlockLevel"),95);
 assert.equal(evaluate("CROP_BY_ID.hay.unlockLevel"),20);
@@ -32,3 +33,11 @@ assert.equal(evaluate('inventoryStock("produce","hay")'),4);
 assert.equal(evaluate('inventoryQuantity()'),2);
 assert.deepEqual(events,[["harvest",4,"hay"]]);
 console.log("Hay: fixed level 20, five-seed pack, 90-second natural growth, ordinary harvest and inventory storage.");
+
+state.seeds={hay:90};state.harvestInventory={};state.goldenInventory={};state.plots=[{crop:"hay",plantedAt:1000}];
+assert.equal(evaluate('storeHarvest(getHarvestTarget({plotIndex:0},"hay"),CROP_BY_ID.hay,3,null,1).left'),2);
+assert.equal(evaluate('farmGoldStock("produce","hay")'),1);
+assert.equal(state.plots[0].pendingGold,0);
+state.seeds.hay=80;
+assert.equal(evaluate('storeHarvest(getHarvestTarget({plotIndex:0},"hay"),CROP_BY_ID.hay,2).count'),2);
+assert.equal(evaluate('farmGoldStock("produce","hay")'),1,"A split harvest must not roll again.");

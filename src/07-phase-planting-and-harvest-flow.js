@@ -185,7 +185,7 @@ function startCurrentPhase(){
       if(gameMode!=="cook"&&!pendingCook)return;
       pendingCook=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
     }
-    function startPoultryIncubationPuzzle(){return startPoultryPuzzle("incubate",poultryCanIncubate);}
+    function startPoultryIncubationPuzzle(eggKind="egg"){return startPoultryPuzzle("incubate",()=>poultryCanIncubate(eggKind),eggKind);}
     function startPoultryEggCollectionPuzzle(){return startPoultryPuzzle("collect-egg",poultryCanCollectEggs);}
     function startLivestockPuzzle(mode){
       if(!livestockMatchRule(mode))return false;
@@ -195,13 +195,13 @@ function startCurrentPhase(){
       if(livestockMatchRule())cancelPoultryPuzzle(gameMode);
       else if(pendingPoultryPuzzle&&livestockMatchRule(pendingPoultryPuzzle.mode))cancelPoultryPuzzle(pendingPoultryPuzzle.mode);
     }
-    function startPoultryPuzzle(mode,canStart){
+    function startPoultryPuzzle(mode,canStart,eggKind){
       if(!canStart()||farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
       if(livestockMatchRule(mode))closeLivestockForPuzzle();
       else closePoultryDialog();
       closeOtherMenus();
       pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
-      pendingPoultryPuzzle={mode,state:farmState,uid:window.LittleFarmProfileUid};
+      pendingPoultryPuzzle={mode,eggKind,state:farmState,uid:window.LittleFarmProfileUid};
       gameMode=mode;
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();return true;
@@ -245,33 +245,33 @@ function startCurrentPhase(){
       FarmHarvestBatchUI.syncFarm(count);
     }
     function putBatchHarvest(entries){
-      if(!entries.some(entry=>inventorySpaceFor("produce",entry.crop)>0))return null;
+      if(!entries.some(entry=>farmHarvestHasRoom(CROP_BY_ID[entry.crop],entry.plant)))return null;
       const preparations=[];
       for(const entry of entries){
         const crop=CROP_BY_ID[entry.crop],target=getHarvestTarget(entry,entry.crop);
         if(!crop||target?.list[target.index]!==entry.plant)return null;
         const raw=entry.plant.pendingYield||crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
         const quantity=entry.plant.pendingYield?raw:FarmWeather.adjustedYield(raw,FarmWeather.growth(entry.plant,crop).production);
-        preparations.push({entry,crop,quantity});
+        preparations.push({entry,crop,quantity,gold:entry.plant.pendingYield?entry.plant.pendingGold||0:rollFarmGold(quantity)});
       }
       const allowance=inventoryBatchAllowance(preparations);
-      let stored=0,left=0;
-      preparations.forEach(({entry,crop,quantity},i)=>{
+      let stored=0,left=0,rare=0;
+      preparations.forEach(({entry,crop,quantity,gold},i)=>{
         const target=getHarvestTarget(entry,crop.id);
-        const result=storeHarvest(target,crop,quantity,allowance[i],true);
-        stored+=result.count;left+=result.left;
+        const result=storeHarvest(target,crop,quantity,allowance[i],gold);
+        stored+=result.count;left+=result.left;rare+=result.gold;
       });
-      return {stored,left};
+      return {stored,left,gold:rare};
     }
-    function batchHarvestMessage({stored,left}){
+    function batchHarvestMessage({stored,left,gold}){
       return stored||left?FarmBatchHarvest.text("stored",language,{n:stored})+
-        (left?" · "+FarmBatchHarvest.text("left",language,{n:left}):""):FarmBatchHarvest.text("zero",language);
+        (gold?" · "+farmGoldText("found"):"")+(left?" · "+FarmBatchHarvest.text("left",language,{n:left}):""):FarmBatchHarvest.text("zero",language);
     }
     function startHarvestAll(){
       if(!window.LittleFarmCanPlay?.()||farmState.phase<=CLEANUP_PHASES||farmScreen.classList.contains("screen-hidden")
         ||farmScreen.classList.contains("is-world-editing")||document.querySelector("dialog[open],#overlay.show"))return false;
       const entries=readyHarvestEntries();if(entries.length<2)return false;
-      if(!entries.some(entry=>inventorySpaceFor("produce",entry.crop)>0)){showFarmToast(houseText("full"));openInventory();return false;}
+      if(!entries.some(entry=>farmHarvestHasRoom(CROP_BY_ID[entry.crop],entry.plant))){showFarmToast(houseText("full"));openInventory();return false;}
       const goals=FarmBatchHarvest.goals(entries),kinds=Object.keys(goals);
       if(!kinds.length){
         const result=putBatchHarvest(entries);
@@ -289,10 +289,10 @@ function startCurrentPhase(){
       if(!crop||!target)return;
       const plant=target.list[target.index];
       if(!cropReadyToHarvest(plant,crop))return;
-      if(inventorySpaceFor("produce",crop.id)===0){showFarmToast(houseText("full"));openInventory();return;}
+      if(!farmHarvestHasRoom(crop,plant)){showFarmToast(houseText("full"));openInventory();return;}
       if(plant.pendingYield){
         const harvest=storeHarvest(target,crop,plant.pendingYield);saveFarmState();
-        showFarmToast("+ "+harvest.count+" · "+(harvest.left?houseText("left",{count:harvest.left}):inventoryCapacityText()));return;
+        showFarmToast("+ "+harvest.count+" · "+(harvest.gold?farmGoldText("found")+" · ":"")+(harvest.left?houseText("left",{count:harvest.left}):inventoryCapacityText()));return;
       }
       beginFarmPuzzle("harvest",cropId,index);
     }

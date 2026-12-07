@@ -3,7 +3,7 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const read=name=>fs.readFileSync("src/"+name+".js","utf8");
 const context=vm.createContext({console,structuredClone});
-vm.runInContext(read("farm-poultry-state")+read("farm-poultry").split("function poultryShopCard(")[0]+
+vm.runInContext(read("farm-gold")+read("farm-poultry-state")+read("farm-poultry").split("function poultryShopCard(")[0]+
   read("farm-house-and-storage").split("function inventoryBatchAllowance(")[0]+`
   const CLEANUP_PHASES=10, CROP_BY_ID={}, language="pt-BR";
   const document={getElementById:()=>({classList:{contains:()=>false}})};
@@ -23,6 +23,7 @@ vm.runInContext(read("farm-poultry-state")+read("farm-poultry").split("function 
 `,context);
 const run=code=>vm.runInContext(code,context);
 const now=Date.now();
+run("Math.random=()=>.5");
 assert.equal(run('POULTRY_LAY_MS'),24*60_000);
 assert.equal(run('POULTRY_INCUBATE_MS'),21*60_000);
 assert.equal(run('buildings={};farmState.xp=19;purchasePoultryBuilding("coop")'),"level");
@@ -65,3 +66,19 @@ assert.equal(run('normalizePoultry({items:{egg:-1}}).items.egg'),0);
 assert.equal(run('POULTRY_EGG_PRICE'),33);
 assert.equal(run('normalizePoultry({flock:[1]}).henYield[0]'),1,'legacy eggs remain available');
 console.log("Poultry: unlocks, pricing, rollback, timers, inventory capacity, three slots and five hens verified.");
+
+assert.equal(run("rollFarmGold(3,FARM_GOLD_ROLL,()=>.009999)"),3);
+assert.equal(run("rollFarmGold(3,FARM_GOLD_ROLL,()=>.01)"),0);
+assert.equal(run("rollFarmGold(1,GOLD_HEN_EGG_ROLL,()=>.10)"),0);
+assert.equal(run("rollFarmGold(1,GOLD_EGG_HATCH_ROLL,()=>.50)"),0);
+run('farmState.poultry=normalizePoultry({flock:[0],items:{egg:2}});farmState.goldenInventory={"egg:":2};Math.random=()=>.49');
+assert.equal(run('commitPoultryIncubation('+now+',"gold")'),"ok");
+assert.equal(run('commitPoultryIncubation('+now+',"egg")'),"ok");
+assert.equal(run('farmGoldStock("egg")'),1);
+assert.equal(run('inventoryStock("egg")'),1);
+run('farmState.poultry=normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry)))');
+assert.deepEqual(Array.from(run("farmState.poultry.incubationGolden")),[true,false]);
+assert.equal(run('hatchPoultryEgg(0,'+now+'+POULTRY_INCUBATE_MS)'),"gold");
+assert.equal(run('farmState.poultry.henGolden.at(-1)'),true);
+assert.equal(run('hatchPoultryEgg(0,'+now+'+POULTRY_INCUBATE_MS)'),"ok");
+assert.equal(run('farmState.poultry.henGolden.at(-1)'),false);

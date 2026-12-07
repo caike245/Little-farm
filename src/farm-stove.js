@@ -7,9 +7,10 @@ function normalizeFarmStove(raw,houseLevel,now=Date.now()){
   const candidate=purchased?houseMigrateStovePosition(raw.position,raw.layoutVersion):null;
   const position=purchased&&houseCanPlaceStove(candidate,houseLevel)?candidate:null;
   const recipe=purchased&&FARM_RECIPE_MAP.get(raw.job?.recipeId),readyAt=raw?.job?.readyAt;
+  const gold=normalizeFarmGoldCount(raw?.job?.gold,HOUSE_STOVE_BATCH);
   // Preserve a valid paid-for job even if its placement needs to be corrected.
   const job=recipe&&Number.isSafeInteger(readyAt)&&readyAt>0?
-    {recipeId:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000)}:null;
+    {recipeId:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(gold?{gold}:{})}:null;
   return {purchased,position,job,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
 }
 function stovePurchase(){
@@ -45,7 +46,7 @@ function stoveRecipeBlock(recipe,fromWonPuzzle=false){
   if(farmState.stove.job)return "busy";
   if(!farmRecipeHasIngredients(recipe,HOUSE_STOVE_BATCH))
     return "ingredients";
-  if(farmState.wood<HOUSE_STOVE_BATCH)return "wood";
+  if(farmCookingWood()<HOUSE_STOVE_BATCH)return "wood";
   return null;
 }
 function commitFarmStovePuzzleWin(id,now=Date.now()){
@@ -57,11 +58,12 @@ function commitFarmStovePuzzleWin(id,now=Date.now()){
   const readyAt=now+recipe.prepSeconds*1000;
   if(!Number.isSafeInteger(now)||now<1||!Number.isSafeInteger(readyAt))return "unavailable";
   const state=farmState;
-  const before={wood:state.wood,stove:state.stove};
-  state.wood-=HOUSE_STOVE_BATCH;
+  const before={stove:state.stove};
+  const restoreWood=debitFarmCookingWood(state,HOUSE_STOVE_BATCH);
   const restoreIngredients=farmRecipeDebit(state,recipe,HOUSE_STOVE_BATCH);
-  state.stove={...state.stove,job:{recipeId:recipe.id,readyAt}};
-  if(!persistFarmState()){restoreIngredients();Object.assign(state,before);return "save";}
+  const gold=rollFarmGold(HOUSE_STOVE_BATCH);
+  state.stove={...state.stove,job:{recipeId:recipe.id,readyAt,...(gold?{gold}:{})}};
+  if(!persistFarmState()){restoreIngredients();restoreWood();Object.assign(state,before);return "save";}
   updateFarmScreen();return "ok";
 }
 function stoveCollect(now=Date.now()){
@@ -69,13 +71,14 @@ function stoveCollect(now=Date.now()){
   const state=farmState,job=state.stove.job;
   if(!job||now<job.readyAt)return "wait";
   const id=job.recipeId;
-  if(inventorySpaceFor("dish",id)<HOUSE_STOVE_BATCH)return "inventory";
+  const gold=job.gold||0;
+  if(!farmCanStoreOutput("dish",id,HOUSE_STOVE_BATCH,gold))return "inventory";
   const before={cookedInventory:{...state.cookedInventory},missions:structuredClone(state.missions),stove:state.stove};
-  state.cookedInventory[id]=(state.cookedInventory[id]||0)+HOUSE_STOVE_BATCH;
+  creditFarmOutput("dish",id,HOUSE_STOVE_BATCH,gold,state.cookedInventory,id);
   state.stove={...state.stove,job:null};
   FarmMissionState.record("cook",HOUSE_STOVE_BATCH,id);
-  if(!persistFarmState()){Object.assign(state,before);return "save";}
+  if(!persistFarmState()){changeFarmGold("dish",id,-gold);Object.assign(state,before);return "save";}
   updateFarmScreen();
   window.dispatchEvent(new Event("littlefarm-missions-change"));
-  return "ok";
+  return gold?"gold":"ok";
 }

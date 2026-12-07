@@ -34,7 +34,7 @@ const state=vm.createContext({
   finishInventorySelection(notice){state.notice=notice;},
   canSave:true,paintCount:0
 });
-vm.runInContext(handle+plan+commit,state);
+vm.runInContext(fs.readFileSync("src/farm-gold.js","utf8")+handle+plan+commit,state);
 const preview=()=>vm.runInContext("allInventorySalePlan()",state);
 const stackView=vm.runInContext("inventoryStorageView()",state);
 assert.equal(stackView.used,9);
@@ -106,3 +106,9 @@ vm.runInContext("handlePlotTap(1);handlePlotTap(2);",state);
 assert.deepEqual(taps,[["seed",0],["details",1],["details",2],["details",1],["harvest",1,"carrot"],["details",2],["wood",2]]);
 assert.ok(scripts.includes('sellAll:"Vender todas as colheitas"'));
 console.log("Inventory bulk sale only sells produce, preserves other stock, checks stale totals and rolls back failed saves. Plot routes verified.");
+
+state.farmState=snapshot();state.farmState.goldenInventory={"produce:carrot":2,"egg:":2,"wood:":1};state.cropName=id=>id;state.language="pt-BR";
+const rareSale=preview();
+assert.equal(rareSale.quantities.get("gold:produce:carrot").price,30);
+assert.equal(rareSale.coins,147);
+assert.equal(rareSale.quantities.has("gold:egg:"),false);

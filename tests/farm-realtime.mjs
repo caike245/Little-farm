@@ -6,6 +6,10 @@ assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:3,...base}).snaps
 const richer={...original,progress:{...original.progress,coins:301}};
 const next=packFarmSnapshot(stringify(richer));
 assert.deepEqual(farmSavePatch(base,next,4),{revision:4,updatedAt:{".sv":"timestamp"},"progress/coins":301});
+const goldState={...richer,progress:{...richer.progress,goldenInventory:{"egg:":1,"produce:carrot":2}}};
+const goldWire=packFarmSnapshot(stringify(goldState));
+assert.deepEqual(farmSavePatch(next,goldWire,5),{revision:5,updatedAt:{".sv":"timestamp"},"progress/goldenInventory":'{"egg:":1,"produce:carrot":2}'});
+assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:5,...goldWire}).snapshot),goldState);
 const noWorld=packFarmSnapshot(stringify({progress:{schemaVersion:1,xp:5},world:null}));
 assert.deepEqual(farmSavePatch(base,noWorld,4),{revision:4,updatedAt:{".sv":"timestamp"},"progress/coins":null,"progress/plots":null,"progress/missions":null,"progress/wood":null,world:null});
 assert.throws(()=>unpackFarmSave({version:1,revision:2,progress:{plots:"not-json"}}),{code:"bad-save"});
