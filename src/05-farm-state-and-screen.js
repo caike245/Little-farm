@@ -19,6 +19,7 @@ function renderCleanupScene(){
       window.updateFreeFieldCrops?.();
       window.renderFarmHouse?.();
       refreshHarvestAll();
+      if(typeof syncPoultryMap==="function")syncPoultryMap();
     }
     function showFarmToast(message){
       const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");
@@ -31,13 +32,13 @@ function renderCleanupScene(){
       catch(error){console.warn("Little Farm could not save progress",error);return false;}
     }
     function saveFarmState(){persistFarmState();updateFarmScreen();}
-    function renderCookingMatchDetails(){
+    function renderPreparationMatchDetails(danger,warning){
       const detail=document.getElementById("missionDetail");
       detail.hidden=false;detail.classList.remove("is-harvest","is-plant");
       const hint=document.createElement("span");
       hint.className="cook-danger-hint";
-      const art=document.createElement("img");art.src=tileSpriteUri({type:"cook-slop"});art.alt="";
-      hint.append(art,cookingMatchText("warn"));detail.replaceChildren(hint);
+      const art=document.createElement("img");art.src=tileSpriteUri({type:danger});art.alt="";
+      hint.append(art,warning);detail.replaceChildren(hint);
     }
     function updateHud(){
       updateProgressHud();
@@ -47,18 +48,21 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
       puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
-      const cook=gameMode==="cook";
-      puzzleScreen.classList.toggle("mode-cook",cook);
+      const cook=gameMode==="cook",poultry=poultryMatchRule();
+      puzzleScreen.classList.toggle("mode-cook",cook||!!poultry);
+      puzzleScreen.classList.toggle("mode-incubate",gameMode==="incubate");
+      puzzleScreen.classList.toggle("mode-collect-egg",gameMode==="collect-egg");
+      if(poultry)document.getElementById("phaseChip").textContent=poultry.copy("title");
       if(cook)document.getElementById("phaseChip").textContent=cookingMatchText("title")+" · "+farmCookingName(pendingCook?.recipeId);
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
-      document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
+      document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):poultry?poultry.copy("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
       if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
-      const goalKey=cook?"cook:"+pendingCook?.recipeId:batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":egg":batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
-        if(cook){
-          const art=document.createElement("img");art.src=farmCookingArt(pendingCook?.recipeId);art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";goalIcon.replaceChildren(art);
+        if(cook||poultry){
+          const art=document.createElement("img");art.src=cook?farmCookingArt(pendingCook?.recipeId):poultryArt("egg");art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";goalIcon.replaceChildren(art);
         }else if(batch){
           goalIcon.innerHTML=farmSprite("inventory","farm-ui-sprite");
         }else if(gameMode==="plant"||gameMode==="harvest"){
@@ -75,7 +79,9 @@ function renderCleanupScene(){
           goalIcon.replaceChildren(pile);
         }
       }
-      if(cook)renderCookingMatchDetails();else renderMissionDetails();
+      if(cook)renderPreparationMatchDetails("cook-slop",cookingMatchText("warn"));
+      else if(poultry)renderPreparationMatchDetails(poultry.danger,poultry.copy("warn"));
+      else renderMissionDetails();
       if(typeof FarmHarvestBatchUI!=="undefined")FarmHarvestBatchUI.syncPuzzle(batch?.goals||null,batch?.progress||null);
       const moveChip = document.getElementById("moveChip");
       moveChip.classList.toggle("is-low", moves <= 5);

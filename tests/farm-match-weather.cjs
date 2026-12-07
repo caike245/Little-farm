@@ -40,7 +40,7 @@ console.log("Harvest weather pieces: +1 type at 14%, less crop/tool space, corre
  const source=name=>fs.readFileSync("src/"+name,"utf8");
  const slice=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
  const board=source("06-puzzle-board-input-and-combos.js"),config=source("00-config-and-sprite-data.js");
- const program=source("farm-match-weather.js")+
+ const program=board.slice(0,board.indexOf("    function newPuzzleTile("))+source("farm-match-weather.js")+
    config.match(/const GAME_RASTER_SPRITES=\{.*?;(?=\n)/)[0]+
    source("03-sprite-renderers.js").match(/function farmRasterSprite[^\n]+/)[0]+
    slice(source("04-language-and-ui-helpers.js"),"function tileSpriteUri","    function tileLabel")+

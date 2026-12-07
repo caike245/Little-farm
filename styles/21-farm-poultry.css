@@ -1,0 +1,54 @@
+#seedShop .shop-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#seedShop .shop-tab{font-size:clamp(8.5px,2.85vw,13px);padding-inline:1px}
+#seedShop #animalsCatalog[hidden]{display:none!important}
+
+#farmScreen .farm-object-sprite.farm-poultry-button{
+  appearance:none;display:block;pointer-events:auto;touch-action:none;cursor:pointer;
+  margin:0;padding:0;border:0;border-radius:18%;background:transparent;box-shadow:none;
+  min-width:0;min-height:0;font-size:0;overflow:visible
+}
+#farmScreen .farm-poultry-button>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#farmScreen .farm-poultry-button:focus-visible{outline:2px solid #fff0b8;outline-offset:3px}
+#farmScreen.is-night .farm-poultry-button>img{filter:brightness(.74) saturate(.86)}
+.farm-poultry-ready{
+  position:absolute;left:50%;top:5%;translate:-50% -100%;pointer-events:none;white-space:nowrap;
+  display:flex;align-items:center;gap:.28rem;padding:.15rem .36rem;border-radius:2rem;
+  border:1px solid #fff1a4;background:linear-gradient(#fff9bd,#e7bb62);
+  color:#503415;font:800 clamp(7px,2.3vw,12px)/1 system-ui,sans-serif;box-shadow:0 2px 4px #271c19a6
+}
+.farm-poultry-ready[hidden]{display:none}
+.farm-poultry-ready img{width:1rem;height:1rem;object-fit:contain}
+
+dialog.farm-poultry-dialog{
+  box-sizing:border-box;width:min(34rem,calc(100% - 1rem));max-height:88dvh;margin:auto;padding:.85rem;
+  color:#ffeaca;background:linear-gradient(155deg,#292b20,#182119 63%);border:1px solid #997046;
+  border-radius:1.05rem;box-shadow:0 20px 80px #000b;overflow-y:auto;overscroll-behavior:contain
+}
+.farm-poultry-dialog::backdrop{background:#0c140de0}
+.farm-poultry-dialog .farm-cooking-heading{margin-bottom:.65rem}
+.farm-poultry-heading-art{width:clamp(2.25rem,13vw,4.25rem);aspect-ratio:1;object-fit:contain;flex:none}
+.farm-poultry-body,.farm-poultry-slots{display:grid;gap:.42rem}
+.farm-poultry-body p{margin:0;color:#eddbb2;font-size:.81rem}
+.farm-poultry-body .farm-poultry-action-status{color:#ffcc8f}
+.farm-poultry-action-status:empty{display:none}
+.farm-poultry-flock{grid-template-columns:repeat(5,minmax(0,1fr));gap:.26rem}
+.farm-poultry-perch{display:grid;place-items:center;border:1px solid #9b7843;border-radius:.45rem;aspect-ratio:1.15;background:#3c3d2b}
+.farm-poultry-perch.is-reserved{opacity:.7;border-style:dashed}
+.farm-poultry-perch img{width:85%;max-height:2.6rem;object-fit:contain}
+.farm-poultry-slot{display:grid;align-items:center;grid-template-columns:2.15rem minmax(0,1fr) auto;gap:.38rem;
+  padding:.36rem;background:#3d3829;border:1px solid #896c42;border-radius:.65rem}
+.farm-poultry-slot img{width:100%;height:2.05rem;object-fit:contain}
+.farm-poultry-slot.is-empty img{opacity:.32}
+.farm-poultry-slot strong{font-size:.89rem}
+.farm-poultry-slot-timer,.farm-poultry-coop-timer{font-variant-numeric:tabular-nums}
+.farm-poultry-hatch[hidden]{display:none}
+.farm-poultry-map-flock{position:absolute;inset:0;pointer-events:none}
+.farm-poultry-map-flock img{
+  position:absolute;display:block;object-fit:contain;width:23%;height:auto;opacity:.96;
+  filter:drop-shadow(0 2px 1px #32241375);bottom:5%;left:11%;animation:poultry-peck 3.1s ease-in-out infinite
+}
+.farm-poultry-map-flock img:nth-child(2){left:auto;right:9%;bottom:10%;scale:-1 1;animation-delay:-1.1s}
+.farm-poultry-map-flock img:nth-child(3){left:49%;bottom:1%;width:19%;animation-delay:-2.1s}
+#farmScreen.is-night .farm-poultry-map-flock img{filter:brightness(.72) drop-shadow(0 2px 1px #32241375)}
+@keyframes poultry-peck{0%,48%,75%,100%{rotate:0deg;translate:0 0} 57%,65%{rotate:-10deg;translate:0 1px}}
+@media(prefers-reduced-motion:reduce){.farm-poultry-map-flock img{animation:none}}

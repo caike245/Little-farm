@@ -3,13 +3,17 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'../src/farm-world-editor.js'),'utf8');
-const section=(start,end)=>src.slice(src.indexOf(start),src.indexOf(end));
+const section=(start,end)=>{
+  const from=src.indexOf(start),to=src.indexOf(end,from);
+  assert.ok(from>=0&&to>from,'world fixture section '+start);
+  return src.slice(from,to);
+};
 const rawWorldKey='littleFarm.spriteWorld.v1';
 const storage=new Map([[rawWorldKey,'previous-world']]);
 let failSave=false;
 const window={};
 const context=vm.createContext({
-  window, STORAGE_KEY:rawWorldKey, CLEANUP_PHASES:10, CAMPFIRE_ASSET:'campfire-pot', CAMPFIRE_ID:'purchased-campfire',
+  window, STORAGE_KEY:rawWorldKey, CLEANUP_PHASES:10, legacyBuildingIds:new Set(),
   BASE_COLS:6, BASE_ROWS:9, COLS:6, ROWS:9, originX:0, originY:0,
   world:{offsetWidth:390,offsetHeight:844}, farmState:{phase:11}, FARM_HOUSE_MAX:10,
   land:{owned:[[[0,0],[6,0],[6,9],[0,9]]]},
@@ -22,8 +26,8 @@ const context=vm.createContext({
     set:(k,v,opts)=>{assert.equal(opts.quiet,true);if(failSave)throw new Error('storage failed');storage.set(k,v);}
   }
 });
-vm.runInContext(section('  const mapBox=','  function setBox(')+section('  function reserveCampfire(){','  function buyLand(id){')+
-  'window.api={reserveCampfire,hasCampfire,placementRule,objectBox,overlappingTiles};',context);
+vm.runInContext(section('  const CAMPFIRE_ASSET=','  const details =')+section('  const mapBox=','  function setBox(')+section('  const reserveCampfire=','  function buyLand(id){')+
+  'window.api={reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,placementRule,objectBox,overlappingTiles,paidFootprintTiles};',context);
 const api=window.api;
 assert.equal(api.hasCampfire(),false);
 const first=api.reserveCampfire();
@@ -55,12 +59,38 @@ failSave=false;
 const purchase=api.reserveCampfire();
 purchase.apply();
 let box=api.objectBox(context.state.objects[0]);
-assert.equal(api.placementRule(box,'object:purchased-campfire','campfire'),'fits');
-assert.equal(api.placementRule(box,null,'campfire'),'busy');
+assert.equal(api.placementRule(box,'object:purchased-campfire','dry-building'),'fits');
+assert.equal(api.placementRule(box,null,'dry-building'),'busy');
 const [index]=api.overlappingTiles(box);
 context.state.tiles[index]='water_tile';
-assert.equal(api.placementRule(box,'object:purchased-campfire','campfire'),'campwater');
-console.log('Campfire: free dry owned placement; one reservation; quiet snapshot; stale state and rollback guards');
+assert.equal(api.placementRule(box,'object:purchased-campfire','dry-building'),'campwater');
+const coop=api.reservePoultryBuilding('coop');
+assert.ok(coop);
+assert.equal(coop.apply(),true);
+assert.equal(api.hasPoultryBuilding('coop'),true);
+assert.equal(api.reservePoultryBuilding('coop'),false);
+assert.equal(api.reservePoultryBuilding('unknown'),false);
+const staleIncubator=api.reservePoultryBuilding('incubator');
+assert.ok(staleIncubator);
+const incubator=api.reservePoultryBuilding('incubator');
+assert.equal(incubator.apply(),true);
+assert.throws(()=>staleIncubator.apply(),/no longer available/);
+assert.equal(api.hasPoultryBuilding('incubator'),true);
+assert.equal(incubator.rollback(),true);
+assert.equal(api.hasPoultryBuilding('incubator'),false);
+assert.equal(api.hasPoultryBuilding('coop'),true);
+assert.equal(api.reservePoultryBuilding('incubator').apply(),true);
+for(const object of context.state.objects.slice(1)){
+  const occupied=api.objectBox(object),owned='object:'+object.id;
+  assert.equal(api.placementRule(occupied,owned,'poultry-building'),'fits');
+  assert.equal(api.placementRule(occupied,null,'poultry-building'),'busy');
+  const [tile]=api.overlappingTiles(occupied);
+  assert.ok(api.paidFootprintTiles(context.state).has(tile));
+  context.state.tiles[tile]='water_tile';
+  assert.equal(api.placementRule(occupied,owned,'poultry-building'),'campwater');
+  context.state.tiles[tile]='grass_b';
+}
+console.log('Campfire and poultry buildings: free dry owned placement; one reservation; quiet snapshot; stale state and rollback guards');
 (async()=>{
   const {exportVisit,parseVisit}=await import('../src/farm-visit-scene.mjs');
   const mature={crop:'wood-tree',plantedAt:1234567};
@@ -70,12 +100,13 @@ console.log('Campfire: free dry owned placement; one reservation; quiet snapshot
   globalThis.CLEANUP_PHASES=10;
   globalThis.FarmLandZones={layout:()=>context.land};
   globalThis.farmState={phase:11,plots:[mature],clearedPlots:[true],fieldCrops:[],houseLevel:0,
-    cookedInventory:{'secret-recipe':340},wood:999};
+    cookedInventory:{'secret-recipe':340},wood:999,poultry:{eggs:42,queue:[1234567890]}};
   globalThis.window={LittleFarmWorld:{getState:()=>({...context.state,cols:6,rows:9,originX:0,originY:0,
     plantingPlots:[{x:12,y:67}]})}};
   const raw=exportVisit(),visit=parseVisit(raw);
-  assert.equal(visit.objects.filter(x=>x[0]==='campfire-pot').length,1);
+  assert.deepEqual(visit.objects.map(x=>x[0]),['campfire-pot','poultry-coop','poultry-incubator']);
+  assert.ok(!raw.includes('"eggs"')&&!raw.includes('"queue"')&&!raw.includes('1234567890'));
   assert.deepEqual(visit.beds[0],[12,67,'wood-tree','ready']);
   assert.ok(!raw.includes('cookedInventory')&&!raw.includes('secret-recipe')&&!raw.includes('plantedAt')&&!raw.includes('"wood"'));
-  console.log('Campfire and mature wood tree render as public scenery without cooking or harvest data');
+  console.log('Public campfire, coop, incubator and mature wood tree do not expose cooking, incubation or harvest data');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -13,14 +13,12 @@ A fazenda começa sem construções, cultivos ou animais. Galinheiro, curral, po
 
 Canteiros vazios usam sprite de canteiro, cenoura e maçã usam artes completas de cada estágio, e as demais culturas usam ilustrações em área segura. O salvamento mantém moedas, XP, inventário, cultura selecionada e os horários dos 12 índices de canteiro; os índices bloqueados continuam reservados para preservar saves antigos.
 
-## Animais e construções futuras
-Animais ainda dependem de abrigo pronto e de uma ação explícita de resgate/aquisição. Produtos animais só entram no Match-3 quando houver animal alojado e produção disponível. Derrota não remove animal nem construção.
-
-| Espécie | Abrigo planejado | Produto planejado |
-|---|---|---|
-| Galinha | Galinheiro construído | Ovo |
-| Vaca | Curral/estábulo construído | Leite |
-| Porco | Chiqueiro construído | A definir |
+## Galinhas e ovos
+- Nível 15: o Galinheiro Pequeno custa 1.000 moedas e abriga até 5 galinhas. A aba Animais vende galinhas por 100 moedas cada, desde que haja lugar no galinheiro.
+- Cada galinha põe um ovo em 24 minutos e o mantém no ninho até a coleta. Para recolher um ovo, vença o Match 3 com ovo, galinha, milho, minhoca e ninho; três galinhas encerram a rodada sem perder o ovo. Os ovos ocupam o inventário em pilhas de 10 e podem ser vendidos individualmente.
+- Nível 20: a Incubadora de Ovos custa 500 moedas e tem três espaços independentes. Para incubar um ovo, vença o Match 3 com ovo, incubadora, frio, calor, ovo rachado e pintinho. Três ovos rachados encerram a tentativa sem gastar o ovo. Cada ovo em incubação reserva uma vaga no galinheiro e pode chocar após 21 minutos.
+- As duas construções mostram avisos quando há ovos no ninho ou pintinhos para chocar. Os horários são salvos com a fazenda, sem escritas periódicas.
+- Curral, leite e chiqueiro continuam planejados.
 
 ## Arte
 O cenário usa `assets/farm-yard-v2.webp` e `assets/farm-sites-atlas.webp`. As imagens de canteiro estão em `assets/crops/`; todas as artes raster mantêm seus arquivos-fonte para edição. Construções e animais entram somente depois de seus desbloqueios.

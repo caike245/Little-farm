@@ -18,7 +18,7 @@ const taps=[];
 const state=vm.createContext({
   farmState:snapshot(),CROP_CATALOG:catalog,CROP_BY_ID:Object.fromEntries(catalog.map(c=>[c.id,c])),
   seedResalePrice:()=>2,selectedInventoryUnits:new Map(),
-  FARM_STACK_SIZE:10,inventoryStackCount:n=>Math.ceil(n/10),inventoryStock:()=>state.farmState.wood,
+  FARM_STACK_SIZE:10,inventoryStackCount:n=>Math.ceil(n/10),inventoryStock:(kind)=>kind==="wood"?state.farmState.wood:state.farmState.poultry?.items.egg||0,
   FARM_RECIPE_MAP:new Map([["carrot-soup",{salePrice:11}]]),
   FARM_COOKING_ASSETS:{wood:"wood.webp"},farmCookingText:key=>key,
   FARM_HOUSE_MAX:10,INVENTORY_PAGE_SIZE:20,inventoryCapacity:(level=2)=>10*2**level,
@@ -65,7 +65,7 @@ completed.coins=197;completed.missions.earn=94;
 assert.deepEqual(state.farmState,completed);
 assert.equal(state.notice.key,"sellDone");assert.equal(state.notice.count,25);assert.equal(preview().count,0);
 
-// Seeds can still be sold deliberately through selection; wood/dishes cannot.
+// Seeds can still be sold deliberately through selection; wood cannot.
 state.selectedInventoryUnits.set("seed:wood-tree:0",{crop:catalog[2],kind:"seed",offset:0,count:2,price:2});
 assert.equal(vm.runInContext("inventorySalePlan().count",state),2);
 state.selectedInventoryUnits.set("produce:wood-tree:0",{crop:catalog[2],kind:"produce",offset:0,count:2,price:1});

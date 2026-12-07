@@ -10,6 +10,11 @@ const objectArt={
   fence_horizontal:"fence-horizontal.png",fence_vertical:"fence-vertical.png",gate:"gate.png",
   grass_a:"detail-grass-a.svg",grass_b:"detail-grass-b.svg",grass_clover:"detail-clover.svg",grass_flower:"detail-flower.svg"
 };
+const poultryArtPaths=new Map([
+  ["poultry-coop","assets/farm-poultry/coop.webp"],
+  ["poultry-incubator","assets/farm-poultry/incubator.webp"]
+]);
+const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
 const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);
 const stages=new Set(["sprout","growing","ready"]);
 const finite=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -32,7 +37,7 @@ export function exportVisit(){
     t:s.tiles.map(id=>tileCodes[id]??0).join(""),
     lots:land.owned.map(poly=>poly.map(([x,y])=>[q(x+s.originX),q(y+s.originY)])),
     house:[q(s.houseAnchor.x),q(s.houseAnchor.y),clamp(Math.trunc(farmState.houseLevel)||0,0,10)],
-    objects:s.objects.filter(o=>Object.hasOwn(objectArt,o.asset)&&!o.debris&&(o.stage!=="cleared"||farmState.phase>CLEANUP_PHASES)).slice(0,400)
+    objects:s.objects.filter(o=>allowedObject(o.asset)&&!o.debris&&(o.stage!=="cleared"||farmState.phase>CLEANUP_PHASES)).slice(0,400)
       .map(o=>[o.asset,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)]),
     beds:s.plantingPlots.slice(0,500).flatMap((p,i)=>p&&farmState.clearedPlots[i]?[[q(p.x),q(p.y),...cropStage(farmState.plots[i],now)]]:[]),
     origin:[s.originX,s.originY],
@@ -73,7 +78,7 @@ export function parseVisit(raw){
   const coord=(n,max)=>Number.isInteger(n)&&finite(n,0,max)?n:0;
   return {
     cols:c,rows:r,tiles,lots:validLots,house,originX:coord(scene.origin?.[0],c),originY:coord(scene.origin?.[1],r),
-    objects:objects.filter(o=>validObject(o,id=>Object.hasOwn(objectArt,id))),
+    objects:objects.filter(o=>validObject(o,allowedObject)),
     beds:beds.filter(pos).map(validCrop),
     fields:Array.isArray(scene.fields)?scene.fields.slice(0,200).filter(pos).map(validCrop).filter(b=>b[2]):[],
     debris:Array.isArray(scene.debris)?scene.debris.slice(0,24).filter(o=>validObject(o,id=>debrisIds.has(id))):[]
@@ -98,7 +103,7 @@ function plantArt(id,stage,inBed){
 function makeSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
-  const pre=objects.map(([id,x,y,w,h,z])=>({art:root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z}));
+  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z}));
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;

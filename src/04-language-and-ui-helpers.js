@@ -4,7 +4,20 @@ const COOK_MATCH_COPY={
       zh:{title:"烹饪",goal:"消除菜品棋子",warn:"消除三个紫色糊糊会结束本次尝试。",wood:"木柴",fire:"火焰",pan:"锅",slop:"紫色糊糊",start:"消除菜品棋子，但不要让三个紫色糊糊连成一线。",success:"开始烹饪！",successInfo:"回到篝火查看剩余时间，并在完成后领取菜品。",bad:"紫色糊糊！",badInfo:"你消除了三个紫色糊糊。未消耗任何食材或木柴。",lost:"步数用完了",lostInfo:"请再试一次。未消耗任何食材或木柴。",fail:"无法开始烹饪",failInfo:"再次尝试前请检查篝火和食材。未消耗任何食材或木柴。",back:"返回篝火"}
     };
     function cookingMatchText(key){return (COOK_MATCH_COPY[language]||COOK_MATCH_COPY["pt-BR"])[key];}
+    const INCUBATION_MATCH_COPY={
+      "pt-BR":{title:"Incubação",goal:"Junte ovos",warn:"Juntar três ovos rachados encerra a tentativa.",egg:"Ovo",incubator:"Incubadora",cold:"Temperatura fria",heat:"Temperatura quente",cracked:"Ovo rachado",chick:"Pintinho",start:"Junte os ovos inteiros sem combinar três ovos rachados.",success:"Incubação iniciada!",successInfo:"O ovo vai eclodir em 21 minutos. Acompanhe pela incubadora.",bad:"Ovos rachados!",badInfo:"Você juntou três ovos rachados. Nenhum ovo do inventário foi gasto.",lost:"Fim das jogadas",lostInfo:"Tente novamente. Nenhum ovo do inventário foi gasto.",fail:"Não deu para incubar",failInfo:"Confira se ainda há um ovo e uma vaga para incubar. Nenhum ovo do inventário foi gasto.",back:"Voltar à incubadora"},
+      en:{title:"Incubation",goal:"Match eggs",warn:"Matching three cracked eggs ends the attempt.",egg:"Egg",incubator:"Incubator",cold:"Cold temperature",heat:"Hot temperature",cracked:"Cracked egg",chick:"Chick",start:"Match whole eggs without matching three cracked eggs.",success:"Incubation started!",successInfo:"The egg will hatch in 21 minutes. Check the timer at the incubator.",bad:"Cracked eggs!",badInfo:"You matched three cracked eggs. No inventory eggs were used.",lost:"Out of moves",lostInfo:"Try again. No inventory eggs were used.",fail:"Couldn't start incubation",failInfo:"Check that you still have an egg and space to incubate it. No inventory eggs were used.",back:"Back to the incubator"},
+      zh:{title:"孵化",goal:"消除鸡蛋",warn:"消除三个裂蛋会结束本次尝试。",egg:"鸡蛋",incubator:"孵化器",cold:"低温",heat:"高温",cracked:"裂蛋",chick:"小鸡",start:"消除完整鸡蛋，但不要让三个裂蛋连成一线。",success:"开始孵化！",successInfo:"鸡蛋将在21分钟后孵化。可在孵化器中查看剩余时间。",bad:"裂蛋！",badInfo:"你消除了三个裂蛋。未消耗背包中的鸡蛋。",lost:"步数用完了",lostInfo:"请再试一次。未消耗背包中的鸡蛋。",fail:"无法开始孵化",failInfo:"请检查背包中是否有鸡蛋，孵化器是否有空位。未消耗背包中的鸡蛋。",back:"返回孵化器"}
+    };
+    function incubationMatchText(key){return (INCUBATION_MATCH_COPY[language]||INCUBATION_MATCH_COPY["pt-BR"])[key];}
+    const EGG_COLLECTION_MATCH_COPY={
+      "pt-BR":{title:"Coleta de ovos",goal:"Junte ovos",warn:"Juntar três galinhas encerra a tentativa.",egg:"Ovo",hen:"Galinha",corn:"Milho",worm:"Minhoca",nest:"Ninho",start:"Junte os ovos sem combinar três galinhas.",success:"Ovos recolhidos!",successInfo:"Os ovos recolhidos estão no seu inventário.",bad:"As galinhas se assustaram!",badInfo:"Você juntou três galinhas. Os ovos continuam no galinheiro.",lost:"Fim das jogadas",lostInfo:"Tente novamente. Os ovos continuam no galinheiro.",fail:"Não deu para recolher os ovos",failInfo:"Confira o galinheiro e o espaço no inventário antes de tentar novamente.",back:"Voltar ao galinheiro"},
+      en:{title:"Collect eggs",goal:"Match eggs",warn:"Matching three hens ends the attempt.",egg:"Egg",hen:"Hen",corn:"Corn",worm:"Worm",nest:"Nest",start:"Match eggs without matching three hens.",success:"Eggs collected!",successInfo:"The eggs you collected are in your inventory.",bad:"You startled the hens!",badInfo:"You matched three hens. The eggs are still in the coop.",lost:"Out of moves",lostInfo:"Try again. The eggs are still in the coop.",fail:"Couldn't collect eggs",failInfo:"Check the coop and inventory space before trying again.",back:"Back to the coop"},
+      zh:{title:"收集鸡蛋",goal:"消除鸡蛋",warn:"消除三只母鸡会结束本次尝试。",egg:"鸡蛋",hen:"母鸡",corn:"玉米",worm:"蚯蚓",nest:"鸡窝",start:"消除鸡蛋，但不要让三只母鸡连成一线。",success:"已收集鸡蛋！",successInfo:"收集的鸡蛋已放入背包。",bad:"母鸡被吓到了！",badInfo:"你消除了三只母鸡。鸡蛋仍在鸡舍里。",lost:"步数用完了",lostInfo:"请再试一次。鸡蛋仍在鸡舍里。",fail:"无法收集鸡蛋",failInfo:"请检查鸡舍和背包空间，然后重试。",back:"返回鸡舍"}
+    };
+    function eggCollectionMatchText(key){return (EGG_COLLECTION_MATCH_COPY[language]||EGG_COLLECTION_MATCH_COPY["pt-BR"])[key];}
     function tileSpriteUri(item){
+      if(poultryMatchRule())return poultryArt(item.type.slice(9));
       if(gameMode==="cook"){
         if(item.type==="cook-dish")return farmCookingArt(pendingCook?.recipeId);
         if(item.type==="cook-wood")return FARM_COOKING_ASSETS.wood;
@@ -20,6 +33,7 @@ const COOK_MATCH_COPY={
     }
     function tileLabel(itemOrType){
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
+      if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));
       if(gameMode==="cleanup")return cleanupText("pieces")[type]||type;
       if(gameMode==="plant")return type==="seed"?gameText("seed")+" de "+cropName(activeCropId):GAME_COPY[language].typeNames[type]||type;
@@ -31,7 +45,11 @@ const COOK_MATCH_COPY={
       return Object.hasOwn(CROP_BY_ID,type)?cropName(type):GAME_COPY[language].typeNames[type]||type;
     }
 
-    function setStatus(key){ statusKey=key;statusEl.textContent = gameMode==="cook"&&key==="start"?cookingMatchText("start"):t(key); }
+    function setStatus(key){
+      statusKey=key;
+      const copy=gameMode==="cook"?cookingMatchText:poultryMatchRule()?.copy;
+      statusEl.textContent=key==="start"&&copy?copy(key):t(key);
+    }
     function updateAudioLabels(){
       musicToggle.setAttribute("aria-label",musicEnabled?t("musicOn"):t("musicOff"));musicToggle.setAttribute("title",musicEnabled?t("musicOn"):t("musicOff"));
       soundToggle.setAttribute("aria-label",soundEnabled?t("effectsOn"):t("effectsOff"));soundToggle.setAttribute("title",soundEnabled?t("effectsOn"):t("effectsOff"));
@@ -81,6 +99,13 @@ const COOK_MATCH_COPY={
         document.getElementById("resultTitle").textContent=cookingMatchText(key);
         document.getElementById("resultText").textContent=cookingMatchText(key+"Info");
         document.getElementById("playAgain").textContent=resultWon?cookingMatchText("back"):GAME_COPY[language].retry;
+      }
+      const poultry=poultryMatchRule();
+      if(poultry&&finished&&pendingPoultryPuzzle?.result){
+        const key=pendingPoultryPuzzle.result;
+        document.getElementById("resultTitle").textContent=poultry.copy(key);
+        document.getElementById("resultText").textContent=poultry.copy(key+"Info");
+        document.getElementById("playAgain").textContent=resultWon?poultry.copy("back"):GAME_COPY[language].retry;
       }
       updateFarmScreen();
       if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();

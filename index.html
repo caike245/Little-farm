@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="styles/18-farm-plot-details.css?v=1">
   <link rel="stylesheet" href="styles/19-farm-campfire-world.css?v=ready-marker-1">
   <link rel="stylesheet" href="styles/20-farm-cooking.css?v=timed-cook-1">
+  <link rel="stylesheet" href="styles/21-farm-poultry.css?v=1">
 </head>
 <body>
   <dialog id="farmLoginGate" class="guest-gate" aria-labelledby="farmLoginTitle">
@@ -106,11 +107,12 @@
     <section class="seed-shop-card">
       <header class="seed-shop-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="shop" ><h2 id="seedShopTitle">Loja de sementes</h2><button class="seed-shop-close" id="closeSeedShop" type="button" aria-label="Fechar loja"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></header>
       <button class="shop-inventory-link" id="shopInventoryButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="inventory" ><span class="shop-inventory-label">Inventário</span></button>
-      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true" aria-controls="seedCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="seed" ><span id="shopBuyTabLabel">Comprar</span></button><button class="shop-tab" id="shopAuctionTab" type="button" role="tab" disabled aria-disabled="true" title="Em breve" aria-selected="false" aria-controls="auctionCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin" ><span id="shopAuctionTabLabel">Leilão</span></button><button class="shop-tab" id="shopBuildTab" type="button" role="tab" aria-selected="false" aria-controls="buildCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="construction" ><span id="shopBuildTabLabel">Construções</span></button></nav>
+      <nav class="shop-tabs" role="tablist" aria-label="Seções da loja"><button class="shop-tab active" id="shopBuyTab" type="button" role="tab" aria-selected="true" aria-controls="seedCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="seed" ><span id="shopBuyTabLabel">Comprar</span></button><button class="shop-tab" id="shopAuctionTab" type="button" role="tab" disabled aria-disabled="true" title="Em breve" aria-selected="false" aria-controls="auctionCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin" ><span id="shopAuctionTabLabel">Leilão</span></button><button class="shop-tab" id="shopBuildTab" type="button" role="tab" aria-selected="false" aria-controls="buildCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="construction" ><span id="shopBuildTabLabel">Construções</span></button><button class="shop-tab" id="shopAnimalsTab" type="button" role="tab" aria-selected="false" aria-controls="animalsCatalog"><img class="farm-ui-sprite" alt="" src="assets/farm-poultry/hen.webp"><span id="shopAnimalsTabLabel">Animais</span></button></nav>
       <p class="seed-inventory" id="seedInventory"></p>
       <div class="seed-catalog" id="seedCatalog" role="tabpanel" aria-labelledby="shopBuyTab"></div>
       <div class="sell-catalog" id="auctionCatalog" role="tabpanel" aria-labelledby="shopAuctionTab" hidden></div>
       <div class="build-catalog" id="buildCatalog" role="tabpanel" aria-labelledby="shopBuildTab" hidden></div>
+      <div class="build-catalog" id="animalsCatalog" role="tabpanel" aria-labelledby="shopAnimalsTab" hidden></div>
       <p class="seed-shop-note" id="seedShopNote"></p>
     </section>
   </div>
@@ -216,20 +218,22 @@
 <script src="src/farm-batch-harvest.js?v=2"></script>
 <script src="src/00-config-and-sprite-data.js?v=cooking-1"></script>
 <script src="src/farm-cooking-recipes.js?v=dish-prices-1"></script>
-<script src="src/farm-house-and-storage.js?v=stacks-1"></script>
+<script src="src/farm-poultry-state.js?v=1"></script>
+<script src="src/farm-house-and-storage.js?v=poultry-1"></script>
 <script src="src/farm-missions-core.js?v=cooking-1"></script>
-<script src="src/01-farm-progression-and-map.js?v=timed-cook-1"></script>
+<script src="src/01-farm-progression-and-map.js?v=poultry-1"></script>
 <script src="src/02-audio.js?v=batch-1"></script>
 <script src="src/03-sprite-renderers.js?v=cooking-1"></script>
-<script src="src/04-language-and-ui-helpers.js?v=timed-cook-1"></script>
-<script src="src/05-farm-state-and-screen.js?v=timed-cook-1"></script>
-<script src="src/06-puzzle-board-input-and-combos.js?v=timed-cook-1"></script>
-<script src="src/07-phase-planting-and-harvest-flow.js?v=timed-cook-1"></script>
+<script src="src/04-language-and-ui-helpers.js?v=poultry-1"></script>
+<script src="src/05-farm-state-and-screen.js?v=poultry-1"></script>
+<script src="src/06-puzzle-board-input-and-combos.js?v=poultry-1"></script>
+<script src="src/07-phase-planting-and-harvest-flow.js?v=poultry-1"></script>
 <script src="src/farm-batch-ui.js?v=1"></script>
 <script src="src/farm-plot-details.js?v=1"></script>
 <script src="src/farm-cooking.js?v=ready-marker-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=dish-prices-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=timed-cook-1"></script>
+<script src="src/farm-poultry.js?v=1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=poultry-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=poultry-1"></script>
 
 
 
@@ -263,9 +267,9 @@
 <script src="src/farm-terrain-painter.js?v=river-1"></script>
 <script src="src/farm-weather-surface.js?v=1"></script>
 <script src="src/farm-long-press.js?v=1"></script>
-<script src="src/farm-world-editor.js?v=fire-motion-1"></script>
+<script src="src/farm-world-editor.js?v=poultry-1"></script>
 <script src="src/farm-weather-view.js?v=1"></script>
-<script type="module" src="src/farm-account.mjs?v=cooking-1"></script>
+<script type="module" src="src/farm-account.mjs?v=poultry-1"></script>
 <script type="module" src="src/farm-missions-panel.mjs?v=badge-1"></script>
 
 

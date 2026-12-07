@@ -3,7 +3,7 @@ const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 
 const puzzle=readFileSync('src/06-puzzle-board-input-and-combos.js','utf8');
-const resolver=puzzle.slice(puzzle.indexOf('    async function resolveBoard('),puzzle.indexOf('    function shuffleBoard('));
+const resolver=puzzle.slice(0,puzzle.indexOf('    function newPuzzleTile('))+puzzle.slice(puzzle.indexOf('    async function resolveBoard('),puzzle.indexOf('    function shuffleBoard('));
 const progress=readFileSync('src/01-farm-progression-and-map.js','utf8');
 const normalization=progress.slice(progress.indexOf('    const normalizeBestCombo='),progress.indexOf('    function normalizeFarmSave('));
 const match=()=>new Map([[0,{}]]);

@@ -22,6 +22,7 @@ const FARM_STACK_SIZE=10;
 function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}
 function inventoryStock(kind,id){
   if(kind==="wood")return farmState.wood||0;
+  if(kind==="egg")return farmState.poultry?.items.egg||0;
   const items=kind==="seed"?farmState.seeds:kind==="produce"?farmState.harvestInventory:farmState.cookedInventory;
   return items?.[id]||0;
 }
@@ -30,7 +31,7 @@ function inventoryQuantity(){
   const produce=Object.entries(farmState.harvestInventory||{}).flatMap(([id,amount])=>
     CROP_BY_ID[id]?.category==="vegetable"||CROP_BY_ID[id]?.category==="fruit"?[amount]:[]);
   const dishes=Object.values(farmState.cookedInventory||{});
-  return [...seeds,...produce,...dishes,farmState.wood].reduce((slots,count)=>slots+inventoryStackCount(count),0);
+  return [...seeds,...produce,...dishes,farmState.wood,farmState.poultry?.items.egg].reduce((slots,count)=>slots+inventoryStackCount(count),0);
 }
 function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity());}
 function inventorySpaceFor(kind,id){

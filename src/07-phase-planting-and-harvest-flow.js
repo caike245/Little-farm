@@ -176,6 +176,23 @@ function startCurrentPhase(){
       if(gameMode!=="cook"&&!pendingCook)return;
       pendingCook=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
     }
+    function startPoultryIncubationPuzzle(){return startPoultryPuzzle("incubate",poultryCanIncubate);}
+    function startPoultryEggCollectionPuzzle(){return startPoultryPuzzle("collect-egg",poultryCanCollectEggs);}
+    function startPoultryPuzzle(mode,canStart){
+      if(!canStart()||farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
+      closePoultryDialog();closeOtherMenus();
+      pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
+      pendingPoultryPuzzle={mode,state:farmState,uid:window.LittleFarmProfileUid};
+      gameMode=mode;
+      farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
+      createBoard();startMusic();return true;
+    }
+    function cancelPoultryIncubationPuzzle(){cancelPoultryPuzzle("incubate");}
+    function cancelPoultryEggCollectionPuzzle(){cancelPoultryPuzzle("collect-egg");}
+    function cancelPoultryPuzzle(mode){
+      if(gameMode!==mode&&pendingPoultryPuzzle?.mode!==mode)return;
+      pendingPoultryPuzzle=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
+    }
     function beginFarmPuzzle(mode,cropId,plotIndex){
       pendingCleanupDebris=null;gameMode=mode;activeCropId=cropId;
       pendingPlant=mode==="plant"?(typeof plotIndex==="object"?{field:true,x:plotIndex.x,y:plotIndex.y,crop:cropId}:{plotIndex,crop:cropId}):null;
