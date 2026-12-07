@@ -11,7 +11,8 @@
       board:"Árvore de habilidades",balance:"Suas moedas",current:"Atual",next:"Próximo",level:"Nv.",owned:"Ativo",unowned:"Não adquirido",limit:"Nível máximo",buy:"Comprar por",confirm:"Confirmar compra",cancel:"Cancelar",missing:"Faltam {n} moedas.",success:"Habilidade comprada.",changed:"A compra não foi concluída. Confira seu saldo e tente novamente.",
       stats:["{n} espaço(s) a mais","{n}% de redução","{n}% mais curto","+{n}% em moedas","+{n}% de XP","+{n} p.p. de chance","+{n}% de chance","Sem Match-3"],
       bag:["Inventário","Espaço no inventário","Ganha um espaço adicional por nível, além dos espaços das reformas."],
-      directPlant:["Plantio direto","Plantio sem Match-3","Planta direto as culturas de colheita única, como cenoura e árvore para madeira. O plantio consome sementes normalmente."],
+      directPlant:["Plantio","Plantio sem Match-3","Planta direto as culturas de colheita única, como cenoura e árvore para madeira. O plantio consome sementes normalmente."],
+      directFeed:["Alimentar","Alimentação direta","Alimenta o galinheiro ou o curral sem Match-3. Continua gastando uma ração ou um feno por ciclo. O minijogo de coleta não muda."],
       climate:["Clima","Proteção climática","Reduz as perdas e os atrasos causados pelo clima ruim. O efeito positivo da chuva continua igual."],
       itemTime:["Produção","Produção mais rápida","Encurta o tempo de crescimento das plantas, produção de ovos e leite e incubação."],
       sale:["Vendas","Mais moedas nas vendas","Ganha mais moedas vendendo itens do inventário. A parte fracionária do bônus fica para as próximas vendas."],
@@ -29,7 +30,8 @@
       board:"Skill tree",balance:"Your coins",current:"Current",next:"Next",level:"Lv.",owned:"Active",unowned:"Not purchased",limit:"Maximum level",buy:"Buy for",confirm:"Confirm purchase",cancel:"Cancel",missing:"You need {n} more coins.",success:"Skill purchased.",changed:"The purchase did not go through. Check your balance and try again.",
       stats:["{n} extra slot(s)","{n}% reduction","{n}% less time","+{n}% coins","+{n}% XP","+{n} pp chance","+{n}% chance","No Match-3"],
       bag:["Inventory","Inventory space","Gain one extra slot per level, on top of slots from house upgrades."],
-      directPlant:["Direct sowing","Plant without Match-3","Sow single-harvest crops like carrots and lumber trees directly. Planting still uses seeds."],
+      directPlant:["Sowing","Plant without Match-3","Sow single-harvest crops like carrots and lumber trees directly. Planting still uses seeds."],
+      directFeed:["Feeding","Direct feeding","Feed the coop or barn without Match-3. Each cycle still costs one feed or hay. Collection still uses Match-3."],
       climate:["Weather","Weather protection","Reduces losses and slowdowns caused by bad weather. The rain bonus is unchanged."],
       itemTime:["Production","Faster production","Shortens crop growth, egg and milk production, and incubation."],
       sale:["Sales","More coins from sales","Earn more coins from inventory sales. Fractional bonuses carry over to future sales."],
@@ -48,6 +50,7 @@
       stats:["额外 {n} 格","减少 {n}%","缩短 {n}%","+{n}% 金币","+{n}% 经验","+{n} 个百分点","+{n}% 概率","无需三消"],
       bag:["背包","背包空间","每级增加一格背包空间，不影响房屋翻修提供的空间。"],
       directPlant:["直接播种","无需三消即可种植","胡萝卜、木材树等单次收获作物可以直接播种，仍然消耗种子。"],
+      directFeed:["直接喂养","直接喂养","喂养鸡舍或牛棚无需三消。每个周期仍消耗一份饲料或干草，收集方式不变。"],
       climate:["天气","天气防护","减少恶劣天气造成的损失和减速，不改变雨天带来的增益。"],
       itemTime:["生产","加快生产","缩短作物生长、产蛋、产奶和孵化时间。"],
       sale:["出售","出售获得更多金币","出售背包物品时获得额外金币；不足一枚的部分会累积到之后的出售。"],
@@ -62,7 +65,7 @@
     }
   };
   const art={
-    bag:["inventory",0],directPlant:["seed",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
+    bag:["inventory",0],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
     xp:["star",4],gold:["combo",5],cookTime:["assets/farm-painted/campfire-pot.webp",2],spareIngredient:["shop",6],
     extraCrop:["assets/field-crops/carrot-ready.webp",6],extraDish:["construction",6],extraEgg:["assets/farm-poultry/egg.webp",6],extraMilk:["assets/farm-livestock/milk.webp",6]
   };
@@ -105,7 +108,7 @@
   function nodeDefinitions(){return FarmSkillTree.defs;}
   function stat(id,level){
     const t=defaults(),i=art[id][1];
-    if(id==="directPlant")return level?t.stats[i]:t.unowned;
+    if(i===7)return level?t.stats[i]:t.unowned;
     if(i===5)level=Math.round(level)*.1;
     return t.stats[i].replace("{n}",format(level));
   }
@@ -123,6 +126,11 @@
     const width=Math.max(318,branches.length*84+18);
     const step=80,left=(width-step*(branches.length-1))/2;
     const positions=new Map([["bag",{x:width/2,y:43}],["directPlant",{x:width/2-100,y:43}]]);
+    if(data.has("directFeed")){
+      positions.set("bag",{x:width/2+78,y:43});
+      positions.set("directPlant",{x:width/2-8,y:43});
+      positions.set("directFeed",{x:width/2-88,y:43});
+    }
     function grow(id,column,row){
       positions.set(id,{x:left+column*step,y:row*78+43});
       for(const child of visible)if(child.requires===id)grow(child.id,column,row+1);
@@ -146,9 +154,9 @@
       node.dataset.skill=id;node.dataset.branch=def.group;
       node.style.left=(point.x/width*100)+"%";node.style.top=point.y+"px";
       node.setAttribute("aria-pressed",String(selected===id));node.classList.toggle("unlocked",level>0);
-      node.setAttribute("aria-label",t[id][1]+" · "+(id==="directPlant"?(level?t.owned:t.unowned):t.level+" "+level));
+      node.setAttribute("aria-label",t[id][1]+" · "+(def.max===1?(level?t.owned:t.unowned):t.level+" "+level));
       image(node,art[id][0]);add(node,"span","farm-skill-label",label);
-      add(node,"b","farm-skill-level",id==="directPlant"?(level?"✓":"↗"):String(level));
+      add(node,"b","farm-skill-level",def.max===1?(level?"✓":"↗"):String(level));
     }
   }
   function drawDetail(message=""){
@@ -164,7 +172,7 @@
     };
     const binary=def.max===1;
     field(t.current,binary?(level?t.owned:t.unowned):t.level+" "+level+" · "+stat(def.id,level));
-    if(cost===null){field(t.next,t.limit);return;}
+    if(cost===null){field(t.next,binary?t.owned:t.limit);return;}
     field(t.next,binary?stat(def.id,1):t.level+" "+(level+1)+" · "+stat(def.id,level+1));
     function costButton(cls,caption,onClick){
       const b=button(controls,cls,onClick);

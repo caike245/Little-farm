@@ -58,3 +58,5 @@ Missões fica no quarto espaço da barra inferior. O botão **Mais (⋯)** abre 
 - Animais: 1% de chance por nível de um ovo a mais por galinha ou um leite a mais por vaca.
 
 As compras salvam saldo e nível da habilidade na mesma alteração de progresso no Realtime Database. Não há consultas extras para abrir a árvore. A árvore não entra no perfil público.
+
+Após comprar Plantio Direto, o nó vizinho de Alimentação Direta é revelado. Custa 20.000 moedas uma única vez e dispensa o Match-3 para alimentar o galinheiro ou o curral, inclusive ao escolher alimentar de novo após uma coleta. Continua gastando uma ração ou um feno por ciclo. Os tempos, os bônus de produção e o Match-3 de coleta não mudam.

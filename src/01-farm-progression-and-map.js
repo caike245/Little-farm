@@ -50,7 +50,7 @@ function renderMissionDetails(){
     }
     const FARM_SAVE_KEY="littleFarmProgressV2";
     const FARM_BACKUP_KEY="littleFarmProgressV2_backup";
-    const normalizePendingYield=(plant,crop)=>Math.min(crop.maxHarvest,Math.max(0,Math.floor(Number(plant.pendingYield)||0)));
+    const normalizePendingYield=(plant,crop)=>Math.min(crop.maxHarvest+1,Math.max(0,Math.floor(Number(plant.pendingYield)||0)));
     const normalizeBestCombo=value=>Number.isSafeInteger(value)&&value>=2?value:0;
     const FARM_RENAME_COST=10000;
     function normalizeFarmPlayerName(raw){

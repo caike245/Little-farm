@@ -3,6 +3,7 @@ const FarmSkillTree=(()=>{
   const defs=Object.freeze([
     {id:"bag",group:"storage",requires:null,base:200,max:20},
     {id:"directPlant",group:"shortcut",requires:null,base:10000,max:1},
+    {id:"directFeed",group:"shortcut",requires:"directPlant",base:20000,max:1},
     {id:"climate",group:"farm",requires:"bag",base:350,max:20},
     {id:"itemTime",group:"farm",requires:"climate",base:500,max:20},
     {id:"extraCrop",group:"farm",requires:"itemTime",base:700,max:20},

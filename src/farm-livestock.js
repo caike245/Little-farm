@@ -16,7 +16,7 @@ const LIVESTOCK_COPY={
     noBarn:"Construa um curral de vacas primeiro.",full:"O curral está cheio.",empty:"Compre vacas na aba Animais da loja.",
     waiting:"Aguarde a produção ou recolha o que ficou pronto.",hungryHen:"Alimente as galinhas para iniciar a produção.",hungryCow:"Alimente as vacas para iniciar a produção.",
     noFeed:"Falta 1 saco de ração. Faça ração no moinho.",noHay:"Falta 1 feno. Compre sementes de feno na aba Sementes.",noCorn:"Falta 1 milho colhido. A semente de milho libera no nível 20.",
-    feedHens:"Jogar para alimentar o galinheiro",feedCows:"Jogar para alimentar o curral",grind:"Jogar para fazer ração",
+    feedHens:"Jogar para alimentar o galinheiro",feedCows:"Jogar para alimentar o curral",directHens:"Alimentar o galinheiro",directCows:"Alimentar o curral",directFed:"Animais alimentados. A produção começou.",grind:"Jogar para fazer ração",
     feedStock:"Ração no inventário: {n} · usa 1 por ciclo",hayStock:"Feno no inventário: {n} · usa 1 por ciclo",cornStock:"Milho: {n} · usa 1 para produzir de 3 a 5 sacos de ração",
     cowCount:"{n}/5 vacas",milkWait:"Próximo leite em {time}",milkReady:"Baldes de leite prontos: {n}",milkMarker:"Leite pronto",
     collect:"Jogar para recolher todo o leite",collected:"Leite guardado no inventário.",close:"Fechar"
@@ -38,7 +38,7 @@ const LIVESTOCK_COPY={
     noBarn:"Build a cow barn first.",full:"The cow barn is full.",empty:"Buy cows in the Animals section of the shop.",
     waiting:"Wait for production or collect what is ready.",hungryHen:"Feed the hens to start production.",hungryCow:"Feed the cows to start production.",
     noFeed:"You need 1 bag of feed. Make it in the windmill.",noHay:"You need 1 hay. Buy hay seeds in the Seeds section.",noCorn:"You need 1 harvested corn. Corn seeds unlock at level 20.",
-    feedHens:"Play to feed the coop",feedCows:"Play to feed the barn",grind:"Play to make feed",
+    feedHens:"Play to feed the coop",feedCows:"Play to feed the barn",directHens:"Feed the coop",directCows:"Feed the barn",directFed:"Animals fed. Production has started.",grind:"Play to make feed",
     feedStock:"Feed in inventory: {n} · uses 1 per cycle",hayStock:"Hay in inventory: {n} · uses 1 per cycle",cornStock:"Corn: {n} · uses 1 to make 3 to 5 bags of feed",
     cowCount:"{n}/5 cows",milkWait:"Next milk in {time}",milkReady:"Buckets of milk ready: {n}",milkMarker:"Milk ready",
     collect:"Play to collect all milk",collected:"Milk stored in your inventory.",close:"Close"
@@ -60,7 +60,7 @@ const LIVESTOCK_COPY={
     noBarn:"请先建造牛棚。",full:"牛棚已满。",empty:"可在商店的动物页购买奶牛。",
     waiting:"请等待生产完成或收取已完成的产品。",hungryHen:"请喂养母鸡后再开始生产。",hungryCow:"请喂养奶牛后再开始生产。",
     noFeed:"需要 1 袋饲料。可在风车磨坊制作。",noHay:"需要 1 份干草。可到种子页购买干草种子。",noCorn:"需要 1 根收获的玉米。玉米种子在 20 级解锁。",
-    feedHens:"玩三消喂养鸡舍",feedCows:"玩三消喂养牛棚",grind:"玩三消制作饲料",
+    feedHens:"玩三消喂养鸡舍",feedCows:"玩三消喂养牛棚",directHens:"喂养鸡舍",directCows:"喂养牛棚",directFed:"已喂养动物，生产开始。",grind:"玩三消制作饲料",
     feedStock:"背包饲料：{n} · 每轮消耗 1 袋",hayStock:"背包干草：{n} · 每轮消耗 1 份",cornStock:"玉米：{n} · 使用 1 根玉米制作 3 至 5 袋饲料",
     cowCount:"{n}/5 头奶牛",milkWait:"下一次产奶：{time}",milkReady:"可收取牛奶：{n} 桶",milkMarker:"牛奶可收取",
     collect:"玩三消收取所有牛奶",collected:"牛奶已放入背包。",close:"关闭"
@@ -220,19 +220,13 @@ function livestockPuzzleBlock(mode,now=Date.now()){
   return "unavailable";
 }
 const livestockPuzzleCanStart=mode=>!shopBrowseOnly()&&!livestockPuzzleBlock(mode);
-function livestockPuzzleCommit(mode){
-  if(gameMode!==mode||pendingPoultryPuzzle?.mode!==mode||pendingPoultryPuzzle.state!==farmState||
-     pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
-     !missionComplete()||!shopBrowseOnly())return "unavailable";
-  const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
-  const mill=livestockMillRecipe(mode);
-  const amount=mill?livestockRoll(mill.min,mill.max):0;
-  const rare=mill?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
-  if(mill&&!inventoryCanApply([
-    ["produce",mill.ingredient,-mill.quantity],
-    ...farmOutputChanges(mill.item,null,amount,rare)
-  ]))return "inventory";
-  const result=poultryTransaction(poultry=>{
+const livestockFeedMode=mode=>mode==="feed-hens"||mode==="feed-cows";
+function livestockDirectFeedingActive(mode){
+  return livestockFeedMode(mode)&&typeof farmSkillLevel==="function"&&farmSkillLevel("directFeed")>0;
+}
+function applyLivestockFeed(mode,now){
+  // Both entry points use the same transaction, costs and output rolls.
+  return poultryTransaction(poultry=>{
     if(mode==="feed-hens"){
       poultry.items.feed--;poultry.flock=poultry.flock.map(()=>now+farmAnimalProductionMs(POULTRY_LAY_MS));
       poultry.henYield=poultry.flock.map(()=>livestockRoll(1,2)+Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraEgg")));
@@ -242,7 +236,44 @@ function livestockPuzzleCommit(mode){
         const amount=livestockRoll(1,3)+Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraMilk")),gold=rollFarmGold(amount);
         return {readyAt:now+farmAnimalProductionMs(LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})};
       });
-    }else if(mill){
+    }
+  });
+}
+function livestockDirectFeed(mode,now=Date.now()){
+  if(!livestockDirectFeedingActive(mode)||shopBrowseOnly()||
+     document.querySelector?.("#farmVisitsDialog[open],#farmSkillsDialog[open],.farm-interior-view"))return "unavailable";
+  const block=livestockPuzzleBlock(mode,now);
+  return block||applyLivestockFeed(mode,now);
+}
+function finishLivestockDirectFeed(mode){
+  const result=livestockDirectFeed(mode);
+  const dialog=mode==="feed-hens"?poultryDialog:livestockDialog;
+  if(result==="ok"){
+    if(dialog?.open){
+      if(mode==="feed-hens")renderPoultryDialog();else renderLivestockDialog();
+      dialog.querySelector(".farm-cooking-close")?.focus({preventScroll:true});
+    }else showFarmToast(livestockText("directFed"));
+  }
+  const note=dialog?.open?dialog.querySelector(".farm-livestock-action-error,.farm-poultry-action-status"):null;
+  if(note)note.textContent=livestockText(result==="ok"?"directFed":result);
+  else if(result!=="ok")showFarmToast(livestockText(result));
+  return result==="ok";
+}
+function livestockPuzzleCommit(mode){
+  if(gameMode!==mode||pendingPoultryPuzzle?.mode!==mode||pendingPoultryPuzzle.state!==farmState||
+     pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
+     !missionComplete()||!shopBrowseOnly())return "unavailable";
+  const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
+  if(livestockFeedMode(mode))return applyLivestockFeed(mode,now);
+  const mill=livestockMillRecipe(mode);
+  const amount=mill?livestockRoll(mill.min,mill.max):0;
+  const rare=mill?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
+  if(mill&&!inventoryCanApply([
+    ["produce",mill.ingredient,-mill.quantity],
+    ...farmOutputChanges(mill.item,null,amount,rare)
+  ]))return "inventory";
+  const result=poultryTransaction(poultry=>{
+    if(mill){
       farmState.harvestInventory[mill.ingredient]-=mill.quantity;
       creditFarmOutput(mill.item,null,amount,rare,poultry.items,mill.item);
     }else if(mode==="collect-milk"){
@@ -280,7 +311,8 @@ function renderLivestockAnimalCards(parent){
   renderLivestockShopCard(parent,"cow",LIVESTOCK_COW_PRICE,POULTRY_BUILDINGS.barn.level,livestockCowBlock(),buyLivestockCow);
 }
 function renderLivestockPuzzleButton(parent,mode,key){
-  const button=farmCookButton(parent,livestockText(key),()=>{if(livestockPuzzleCanStart(mode))startLivestockPuzzle(mode);});
+  const label=livestockDirectFeedingActive(mode)?(mode==="feed-hens"?"directHens":"directCows"):key;
+  const button=farmCookButton(parent,livestockText(label),()=>{if(livestockPuzzleCanStart(mode))startLivestockPuzzle(mode);});
   button.dataset.livestockPuzzle=mode;return button;
 }
 function syncLivestockPuzzleButton(parent,mode){

@@ -186,6 +186,10 @@ function startCurrentPhase(){
     function startPoultryEggCollectionPuzzle(){return startPoultryPuzzle("collect-egg",poultryCanCollectEggs);}
     function startLivestockPuzzle(mode){
       if(!livestockMatchRule(mode))return false;
+      if(typeof livestockDirectFeedingActive==="function"&&livestockDirectFeedingActive(mode)){
+        if(farmScreen.classList.contains("screen-hidden"))return false;
+        return finishLivestockDirectFeed(mode);
+      }
       return startPoultryPuzzle(mode,()=>livestockPuzzleCanStart(mode));
     }
     function cancelLivestockPuzzle(){
