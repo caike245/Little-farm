@@ -460,6 +460,17 @@
   const findPaidBuilding=(asset,scene=state)=>scene.objects.find(object=>object.asset===asset);
   const hasCampfire=()=>!!findPaidBuilding(CAMPFIRE_ASSET);
   const hasPoultryBuilding=kind=>POULTRY_BUILDINGS.has(kind)&&!!findPaidBuilding(POULTRY_BUILDINGS.get(kind).asset);
+  function cowPasture(objectId){
+    const barn=findPaidBuilding(POULTRY_BUILDINGS.get('barn').asset);
+    if(!barn||barn.id!==objectId)return [];
+    const obstacles=occupiedBoxes();
+    return FarmCowRoaming.pasture((x,y)=>{
+      const padX=barn.w*.075,padY=barn.h*.027;
+      const feet=mapBox(barn.x+barn.w*x/100-padX,barn.y+barn.h*y/100-padY,padX*2,padY*2);
+      return placementRule(feet,null,'cow',obstacles)==='fits'&&
+        overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
+    });
+  }
   const paidFootprintTiles=scene=>new Set(scene.objects.filter(o=>paidByAsset.has(o.asset)).flatMap(o=>overlappingTiles(objectBox(o))));
   function placementRule(box,except,kind,occupied=occupiedBoxes()){
     if(box.x<-.001||box.y<-.001||box.x+box.w>100.001||box.y+box.h>100.001)return 'land';
@@ -1614,5 +1625,5 @@
     applyCamera();
     return target;
   }
-  window.LittleFarmWorld={loadAccountWorld,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  window.LittleFarmWorld={loadAccountWorld,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,cowPasture,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

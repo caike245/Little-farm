@@ -90,9 +90,8 @@ dialog.farm-poultry-dialog{
 .farm-livestock-button .farm-poultry-ready{z-index:3}
 .farm-livestock-map-herd,.farm-cow-walk{position:absolute;inset:0;pointer-events:none}
 .farm-cow-walk{
-  z-index:2;translate:32% 108%;--cow-lap:29s;
-  animation:cow-orbit var(--cow-lap) linear var(--cow-delay) infinite,
-            cow-depth var(--cow-lap) steps(1,end) var(--cow-delay) infinite
+  z-index:2;translate:var(--cow-x,50%) var(--cow-y,99%);
+  transition:translate var(--cow-trip,0ms) linear;
 }
 .farm-cow-shadow{
   position:absolute;left:0;top:0;width:20%;height:7%;translate:-50% -55%;
@@ -101,11 +100,12 @@ dialog.farm-poultry-dialog{
 .farm-cow-body{
   position:absolute;left:0;top:0;width:26%;translate:-50% -91%;
   transform-origin:50% 88%;
-  animation:cow-facing var(--cow-lap) steps(1,end) var(--cow-delay) infinite
+  transform:scaleX(var(--cow-facing,1))
 }
 .farm-cow-body{aspect-ratio:1}
 .farm-cow-body img{position:absolute;inset:0;display:block;width:100%;height:auto}
-.farm-cow-body .farm-cow-still{display:none}
+.farm-cow-walk:not([data-walking]) :is(.farm-cow-leg,.farm-cow-torso),
+.farm-cow-walk[data-walking] .farm-cow-still{display:none}
 .farm-cow-torso{
   /* Keep the original painted body, udder and tail; each hoof is animated separately. */
   clip-path:polygon(0 0,100% 0,100% 62%,77% 62%,73% 63%,64% 62%,61% 64%,52% 64%,51% 63%,41% 64%,39% 72%,24% 71%,23% 65%,12% 65%,11% 72%,0 73%);
@@ -132,17 +132,6 @@ dialog.farm-poultry-dialog{
   clip-path:polygon(52% 57%,64% 57%,64% 63%,62% 73%,64% 92%,50% 92%,51% 73%)
 }
 #farmScreen.is-night .farm-cow-body img{filter:brightness(.74) saturate(.86)}
-@keyframes cow-orbit{
-  0%,100%{translate:32% 108%}
-  6.6%{translate:11% 107%} 11%{translate:-2% 100%} 15.2%{translate:-9% 87%}
-  20.2%{translate:-12% 69%} 24.4%{translate:-8% 54%} 28.5%{translate:1% 43%}
-  34.5%{translate:19% 36%} 42.3%{translate:44% 33%} 50.4%{translate:70% 34%}
-  57.2%{translate:91% 40%} 62.5%{translate:105% 51%} 67.5%{translate:111% 68%}
-  71.9%{translate:113% 84%} 76.1%{translate:107% 98%} 80.9%{translate:93% 105%}
-  88.8%{translate:68% 109%} 95.6%{translate:46% 109%}
-}
-@keyframes cow-depth{0%,71.9%,100%{z-index:2} 22%{z-index:0}}
-@keyframes cow-facing{0%,71.9%,100%{transform:scaleX(-1)} 20.2%{transform:scaleX(1)}}
 @keyframes cow-hoof-step{
   /* Stance: move the hoof back along the ground. Swing: lift, pass and plant it. */
   0%,100%{transform:rotate(-10deg)}
@@ -156,10 +145,10 @@ dialog.farm-poultry-dialog{
   25%,75%{transform:translateY(-1.25%)}
 }
 @media(prefers-reduced-motion:reduce){
-  .farm-cow-walk{animation:none;translate:var(--cow-rest-x) var(--cow-rest-y)}
+  .farm-cow-walk{transition:none;translate:var(--cow-rest-x) var(--cow-rest-y)}
   .farm-cow-body,.farm-cow-body img{animation:none}
   .farm-cow-leg,.farm-cow-torso{display:none!important}
-  .farm-cow-body .farm-cow-still{display:block}
+  .farm-cow-walk .farm-cow-body .farm-cow-still{display:block}
 }
 
 /* Retain the painted sprite's contours while giving rare output a golden finish. */

@@ -478,6 +478,62 @@ function syncLivestockDialog(now,rendering=false){
   const value=notice&&notice!=="unavailable"&&notice!=="waiting"?livestockText(notice):"";
   if(note.textContent!==value)note.textContent=value;
 }
+const cowPastures=new WeakMap(),cowRoamers=new WeakMap();
+const cowReducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function cowMayWalk(cow){
+  const screen=cow.closest("#farmScreen");
+  return !!screen&&cow.isConnected&&!document.hidden&&!cowReducedMotion.matches&&
+    !screen.matches('.is-night,.screen-hidden,[hidden],[data-weather="rain"],[data-weather="snow"]')&&
+    !document.body.classList.contains("farm-interior-view");
+}
+function cowMoveTo(cow,point,ms=0){
+  cow.style.setProperty("--cow-trip",ms+"ms");
+  cow.style.setProperty("--cow-x",point.x+"%");
+  cow.style.setProperty("--cow-y",point.y+"%");
+}
+function stopCowWalk(cow,route){
+  clearTimeout(route.timer);route.timer=null;route.active=false;
+  delete cow.dataset.walking;
+  cowMoveTo(cow,route.home);
+  route.point=route.home;route.prev=null;
+}
+function cowNextLeg(cow,route){
+  route.timer=null;
+  if(!cowMayWalk(cow)){stopCowWalk(cow,route);return;}
+  const peers=new Set([...cow.parentElement.children].filter(other=>other!==cow)
+    .map(other=>cowRoamers.get(other)?.point).filter(Boolean));
+  const from=route.point,to=FarmCowRoaming.choose(from,route.prev,peers);
+  if(!to){route.active=false;return;}
+  const ms=FarmCowRoaming.duration(from,to);
+  const sideways=to.x-from.x;
+  if(Math.abs(sideways)>6)cow.style.setProperty("--cow-facing",sideways<0?"-1":"1");
+  cow.dataset.walking="true";
+  cowMoveTo(cow,to,ms);
+  route.prev=from;route.point=to;
+  route.timer=setTimeout(()=>{
+    if(!cowMayWalk(cow)){stopCowWalk(cow,route);return;}
+    delete cow.dataset.walking;
+    const rest=Math.random()<.55?650+Math.random()*2900:150+Math.random()*420;
+    route.timer=setTimeout(()=>cowNextLeg(cow,route),rest);
+  },ms);
+}
+function syncCowRoaming(cow,herd,points,index){
+  let route=cowRoamers.get(cow);
+  if(!route){
+    const used=new Set([...herd.children].map(other=>cowRoamers.get(other)?.home).filter(Boolean));
+    const home=FarmCowRoaming.start(points,index,used);
+    route={home,point:home,prev:null,timer:null,active:false};cowRoamers.set(cow,route);
+    cowMoveTo(cow,home);
+    cow.style.setProperty("--cow-rest-x",home.x+"%");
+    cow.style.setProperty("--cow-rest-y",home.y+"%");
+    cow.style.setProperty("--cow-facing",index%2?"-1":"1");
+  }
+  if(!cowMayWalk(cow)){
+    if(route.active)stopCowWalk(cow,route);
+  }else if(!route.active&&route.home.edges.length){
+    route.active=true;route.timer=setTimeout(()=>cowNextLeg(cow,route),450+index*260+Math.random()*1450);
+  }
+}
 function syncLivestockMap(now=Date.now()){
   const count=livestockReadyMilk(now);
   for(const building of document.querySelectorAll('.farm-livestock-button[data-livestock-kind="barn"]')){
@@ -487,13 +543,14 @@ function syncLivestockMap(now=Date.now()){
       herd=farmCookNode(building,"span","farm-livestock-map-herd");herd.setAttribute("aria-hidden","true");
     }
     if(herd&&herd.childElementCount!==wanted){
-      while(herd.childElementCount>wanted)herd.lastElementChild.remove();
+      while(herd.childElementCount>wanted){
+        const cow=herd.lastElementChild,route=cowRoamers.get(cow);
+        if(route)stopCowWalk(cow,route);
+        cow.remove();
+      }
       for(let i=herd.childElementCount;i<wanted;i++){
         const cow=farmCookNode(herd,"span","farm-cow-walk");
-        cow.style.setProperty("--cow-delay",(-i*5.8)+"s");
         cow.style.setProperty("--cow-step-delay",(-i*.17)+"s");
-        cow.style.setProperty("--cow-rest-x",(8+i*21)+"%");
-        cow.style.setProperty("--cow-rest-y",(i%2?106:99)+"%");
         farmCookNode(cow,"span","farm-cow-shadow");
         const body=farmCookNode(cow,"span","farm-cow-body");
         const art=livestockArt("cow");
@@ -506,6 +563,14 @@ function syncLivestockMap(now=Date.now()){
         farmCookArt(sleeping,livestockArt("cow-sleep"),"farm-cow-sleep-art").draggable=false;
         farmCookNode(sleeping,"span","farm-sleep-z","zzz");
       }
+    }
+    if(herd?.childElementCount){
+      let pasture=cowPastures.get(building);
+      if(!pasture){
+        pasture=window.LittleFarmWorld?.cowPasture?.(building.dataset.objectId)||[];
+        cowPastures.set(building,pasture);
+      }
+      for(const [index,cow] of Array.from(herd.children).entries())syncCowRoaming(cow,herd,pasture,index);
     }
     let badge=building.querySelector(".farm-poultry-ready");
     if(!badge){

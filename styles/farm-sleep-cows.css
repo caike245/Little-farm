@@ -1,6 +1,6 @@
 .farm-cow-sleep { display:none }
 #farmScreen.is-night .farm-cow-walk {
-  animation:none;
+  transition:none;
   translate:var(--cow-rest-x) var(--cow-rest-y);
 }
 #farmScreen.is-night .farm-cow-body { display:none;animation:none }
