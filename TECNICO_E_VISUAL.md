@@ -13,3 +13,5 @@ Testes: navegador mobile via hospedagem HTTPS (GitHub Pages proposto). Publicaç
 ### Canteiros quadrados de terra arada
 
 Cada canteiro tem uma única planta e uma base raster pintada sem moldura de madeira. A base é quadrada e serve de alvo de toque e área de colisão. As copas e as folhas altas ficam em uma camada visual que não recebe toques. Canteiros novos procuram encaixar nas bordas dos existentes; no modo edição, arrastar perto de uma borda válida encaixa os quadrados sem sobreposição. A mudança não migra posições nem adiciona campos, leituras ou gravações de salvamento. Visitas, loja e tutorial usam a mesma arte de terra.
+
+A borda visível tem recorte orgânico e uma face frontal escura pintada, sem ampliar a base. A câmera externa limita a ampliação a 1,65× e conserva pelo menos 0,60× do tamanho base nas expansões; ainda é possível arrastar o mapa para chegar a todas as áreas liberadas. O terreno usa um limite de seis milhões de pixels para reduzir o custo de renderização.

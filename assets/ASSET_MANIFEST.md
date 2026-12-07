@@ -2,6 +2,7 @@
 
 | Asset | Uso | Fonte e licença | Processamento | QA |
 |---|---|---|---|---|
+| `crops/bed-raised.webp` | Solo pintado com relevo sutil e bordas orgânicas | Revisão da arte do canteiro com OpenAI ImageGen | WebP 320×320 com transparência; o quadrado de interação permanece igual | Fazenda, visita, loja e tutorial |
 | `crops/bed-square.webp` | Solo pintado dos canteiros (vazio ou plantado) | Recorte do quadrado vazio da prévia aprovada, gerada com OpenAI ImageGen | WebP 320×320; sem madeira; cultivo renderizado separadamente | Verificado com árvores, milho e hortaliças no navegador |
 | `crops/bed-empty.webp` | Canteiro vazio após a limpeza | Gerado para este projeto com OpenAI ImageGen; arte original | Recorte por transparência do quadrante superior esquerdo; PNG mestre e WebP 512×512 | Alpha real; testado sobre o campo do jogo |
 | `crops/carrot-seedling.webp` | Cenoura recém-plantada | Gerado para este projeto com OpenAI ImageGen; arte original | Recorte por transparência do quadrante superior direito; PNG mestre e WebP 512×512 | Alpha real; testado sobre o campo do jogo |

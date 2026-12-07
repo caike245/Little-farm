@@ -696,15 +696,21 @@
   function borderPeek(width,height){
     return previewAvailable()?{x:clamp(width*.10,28,44),y:clamp(height*.12,62,105)}:{x:0,y:0};
   }
+  // Keep crops legible on expanded maps and avoid oversized terrain renders.
+  const MAX_MAP_ZOOM=1.65;
+  const zoomInButton=panel.querySelector('[data-camera="in"]'),zoomOutButton=panel.querySelector('[data-camera="out"]');
   const minZoom=()=>{
     const {width,height}=viewportSize(),peek=borderPeek(width,height);
-    return Math.min(1,Math.max(.04,Math.min((width-2*peek.x)/(cameraWorld.offsetWidth||width),(height-2*peek.y)/(cameraWorld.offsetHeight||height))));
+    return Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(cameraWorld.offsetWidth||width),(height-2*peek.y)/(cameraWorld.offsetHeight||height))));
   };
+  const limitZoom=value=>clamp(value,minZoom(),MAX_MAP_ZOOM);
   const cameraLimit=(position,viewport,start,end)=>{
     return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
   };
   const applyCamera=()=>{
-    camera.zoom=clamp(camera.zoom,minZoom(),3);
+    camera.zoom=limitZoom(camera.zoom);
+    zoomInButton.disabled=camera.zoom>=MAX_MAP_ZOOM-.001;
+    zoomOutButton.disabled=camera.zoom<=minZoom()+.001;
     const {width,height}=viewportSize(),peek=borderPeek(width,height);
     const unitX=cameraWorld.offsetWidth*camera.zoom/COLS,unitY=cameraWorld.offsetHeight*camera.zoom/ROWS;
     if(!unitX||!unitY)return;
@@ -739,7 +745,7 @@
   };
   function zoomCamera(action){
     if(action==='reset'){resetCamera();return;}
-    const bounds=screen.getBoundingClientRect(),ratio=action==='in'?1.2:1/1.2,nextZoom=clamp(camera.zoom*ratio,minZoom(),3);
+    const bounds=screen.getBoundingClientRect(),ratio=action==='in'?1.2:1/1.2,nextZoom=limitZoom(camera.zoom*ratio);
     camera.x=bounds.width/2-(bounds.width/2-camera.x)*(nextZoom/camera.zoom);
     camera.y=bounds.height/2-(bounds.height/2-camera.y)*(nextZoom/camera.zoom);
     camera.zoom=nextZoom;applyCamera();
@@ -887,7 +893,11 @@
   // Rebuild the shared painter only when layout, zoom or texture changes.
   function renderTiles(){
     if(!terrainContext||!terrainLayer.offsetWidth||!terrainLayer.offsetHeight)return;
-    const rect=terrainLayer.getBoundingClientRect(),pixelRatio=Math.min(2,window.devicePixelRatio||1);
+    const rect=terrainLayer.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    // Cap both dimensions and total pixels; downscale both axes together.
+    const pixelRatio=Math.min(2,window.devicePixelRatio||1,4096/rect.width,3072/rect.height,
+      Math.sqrt(6000000/(rect.width*rect.height)));
     const width=Math.min(4096,Math.max(COLS,Math.round(rect.width*pixelRatio)));
     const height=Math.min(3072,Math.max(ROWS,Math.round(rect.height*pixelRatio)));
     if(terrainCanvas.width!==width)terrainCanvas.width=width;
@@ -1310,7 +1320,7 @@
       const bounds=screen.getBoundingClientRect(),startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top;
       const currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
       const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
-      const zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),minZoom(),3);
+      const zoom=limitZoom(pinchStart.zoom*distance/Math.max(1,pinchStart.distance));
       camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;
       camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
       camera.zoom=zoom;applyCamera();event.preventDefault();return;
@@ -1346,7 +1356,7 @@
   screen.addEventListener('wheel',event=>{
     if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button')))return;
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
-    const zoom=clamp(camera.zoom*ratio,minZoom(),3),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
+    const zoom=limitZoom(camera.zoom*ratio),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
     camera.zoom=zoom;applyCamera();event.preventDefault();
   },{capture:true,passive:false});
@@ -1372,7 +1382,7 @@
     if(pinchStart&&cameraPointers.size>=2){
       const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
       const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
-      const bounds=screen.getBoundingClientRect(),zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),minZoom(),3);
+      const bounds=screen.getBoundingClientRect(),zoom=limitZoom(pinchStart.zoom*distance/Math.max(1,pinchStart.distance));
       const startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top,currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
       camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
       camera.zoom=zoom;applyCamera();event.preventDefault();return;

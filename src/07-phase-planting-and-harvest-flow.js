@@ -101,7 +101,7 @@ function startCurrentPhase(){
     }
     window.updateFreeFieldCrops=updateFreeFieldCrops;
     // Existing field crops stay harvestable, but new planting starts from a garden bed.
-    const GARDEN_BED_ART={empty:"assets/crops/bed-square.webp"};
+    const GARDEN_BED_ART={empty:"assets/crops/bed-raised.webp"};
     const tallBedCrop=crop=>crop.perennial||crop.category==="wood"||crop.id==="corn"||crop.id==="sugarcane";
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");

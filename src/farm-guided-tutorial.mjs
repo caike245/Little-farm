@@ -308,7 +308,7 @@ export function startGuidedTutorial({onDone}={}){
       step("seed",null,()=>{
         step("harvest",null,settings,{group:4,demo:"harvest",image:cropArt});
       },{group:3,demo:"seed",image:typeof seedPacketSprite==="function"?seedPacketSprite("carrot"):undefined});
-    },{group:3,demo:"bed",image:"assets/crops/bed-square.webp"});
+    },{group:3,demo:"bed",image:"assets/crops/bed-raised.webp"});
   }
   function settings(){
     if(ownsShop){id("seedShop")?.classList.remove("show");ownsShop=false;}

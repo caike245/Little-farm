@@ -98,7 +98,7 @@ function loadImage(src){
   }));
   return images.get(src);
 }
-const bedArt="assets/crops/bed-square.webp";
+const bedArt="assets/crops/bed-raised.webp";
 function plantArt(id,stage){
   if(stage==="sprout")return "assets/field-crops/sprout.webp";
   if(id==="wood-tree")return "assets/farm-painted/wood-tree.webp";
@@ -148,7 +148,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     poly.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
   }
   const mistArt=root+"exploration-mist.webp";
-  let alive=true,drawFrame=0,unitX=1,unitY=1,zoom=1,min=1,max=3,left=0,top=0,w=0,h=0;
+  let alive=true,drawFrame=0,unitX=1,unitY=1,zoom=1,min=1,max=1.65,left=0,top=0,w=0,h=0;
   const abort=new AbortController(),listen=(el,type,cb,opts={})=>el.addEventListener(type,cb,{...opts,signal:abort.signal});
   function schedule(){
     if(!alive||drawFrame)return;
@@ -160,7 +160,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
   function draw(){
     if(!w||!h)return;
     const mapW=map.cols*unitX,mapH=map.rows*unitY;
-    const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(8500000/(mapW*mapH)));
+    const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(6000000/(mapW*mapH)));
     canvas.width=Math.max(2,Math.round(mapW*ratio));canvas.height=Math.max(2,Math.round(mapH*ratio));
     ctx.setTransform(canvas.width/map.cols,0,0,canvas.height/map.rows,0,0);
     ctx.fillStyle="#14262c";ctx.fillRect(0,0,map.cols,map.rows);
@@ -202,8 +202,8 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     if(!newW||!newH||w===newW&&h===newH)return;
     const centered=w?[(w/2-left)/(unitX*zoom),(h/2-top)/(unitY*zoom)]:null;
     w=newW;h=newH;unitX=Math.min(w,620)*1.12/6;unitY=unitX*clamp(h/(unitX*9),1.02,1.55);
-    min=Math.max(.025,Math.min(w/((bounds.right-bounds.left)*unitX),h/((bounds.bottom-bounds.top)*unitY)));
-    max=Math.max(2.8,min*2.4);zoom=clamp(zoom,min,max);
+    min=clamp(Math.min(w/((bounds.right-bounds.left)*unitX),h/((bounds.bottom-bounds.top)*unitY)),.60,1);
+    zoom=clamp(zoom,min,max);
     canvas.style.width=map.cols*unitX+"px";canvas.style.height=map.rows*unitY+"px";
     if(centered){left=w/2-centered[0]*unitX*zoom;top=h/2-centered[1]*unitY*zoom;position();}
     else focusHouse();

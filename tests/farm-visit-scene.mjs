@@ -38,7 +38,7 @@ const bedScene=parseVisit(JSON.stringify({...old,
   beds:[[10,50,"apple","ready"],[35,40,"carrot","ready"],[60,40,"corn","ready"],[60,57,null]]
 }));
 const bedSprites=makeVisitSprites(bedScene);
-const soil=bedSprites.filter(s=>s.art.endsWith("bed-square.webp"));
+const soil=bedSprites.filter(s=>s.art.endsWith("bed-raised.webp"));
 assert.equal(soil.length,4);
 assert.ok(soil.every(s=>s.aspect===1&&s.w===1.5&&s.stretch));
 assert.equal(soil[1].x-soil[0].x,1.5);

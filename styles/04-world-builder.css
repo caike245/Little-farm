@@ -26,14 +26,14 @@
 #farmScreen.is-wild .planting-grid{display:none!important}
 #farmScreen.is-wild .farm-sprite-world{background:#75ad49}
 #farmScreen.is-cleared #plantingGrid .plant-plot{
-  background-image:url("../assets/crops/bed-square.webp")!important;background-position:center!important;background-size:contain!important;
+  background-image:url("../assets/crops/bed-raised.webp")!important;background-position:center!important;background-size:contain!important;
   background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important
 }
 #farmScreen.is-cleared #plantingGrid .plant-plot:before{display:none!important}
-#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/crops/bed-square.webp")!important}
+#farmScreen.is-cleared #plantingGrid .plant-plot.planted{background-image:url("../assets/crops/bed-raised.webp")!important}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot,
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted{
-  background-image:url("../assets/crops/bed-square.webp")!important;background-position:center!important;
+  background-image:url("../assets/crops/bed-raised.webp")!important;background-position:center!important;
   background-size:contain!important;background-repeat:no-repeat!important
 }
 #farmScreen.is-world-editing .farm-sprite-world{z-index:18;pointer-events:auto;touch-action:none;cursor:crosshair}
@@ -428,6 +428,7 @@ body main#farmScreen.app.farm-home #startGameButton {
 #farmScreen.is-world-editing .farm-edit-workspace .farm-field-crop{pointer-events:none!important}
 #farmScreen .world-editor-camera-tools{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:5px}
 #farmScreen .world-editor-camera-tools button{min-width:44px;min-height:44px;padding:0;border:1px solid #7a532c;border-radius:10px;background:linear-gradient(#fff2c7,#e9bd73);color:#53391e;font:900 20px/1 system-ui;box-shadow:0 2px #704623;touch-action:manipulation}
+#farmScreen .world-editor-camera-tools button:disabled{opacity:.48;cursor:default}
 #farmScreen .world-editor-camera-tools button[aria-pressed="true"]{background:linear-gradient(#8acb66,#4c9a50);color:#fff}
 #farmScreen .farm-edit-viewport.is-camera-panning{cursor:grab}
 #farmScreen .farm-edit-viewport.is-camera-panning:active{cursor:grabbing}
