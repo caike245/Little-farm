@@ -74,11 +74,13 @@
 
 #farmScreen .farm-campfire-button {overflow:visible}
 #farmScreen .farm-campfire-button .farm-campfire-ready {
-  position:absolute;z-index:2;left:50%;bottom:88%;transform:translateX(-50%);
-  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;pointer-events:none;
-  padding:3px 7px 3px 4px;border:1px solid #fff1ad;border-radius:99px;
+  position:absolute;z-index:2;left:50%;bottom:8%;transform:translateX(-50%);
+  width:max-content;max-width:94%;box-sizing:border-box;
+  display:inline-flex;align-items:center;gap:3px;white-space:nowrap;pointer-events:none;
+  padding:2px 5px 2px 3px;border:1px solid #fff1ad;border-radius:99px;
   color:#4b2b19;background:linear-gradient(#fff7ce,#edbc6e);
   font:800 10px/1.1 system-ui,sans-serif;text-shadow:none;box-shadow:0 2px 5px #301c0f8c;
 }
 #farmScreen .farm-campfire-ready[hidden] {display:none}
-#farmScreen .farm-campfire-button .farm-campfire-ready img {width:19px;height:19px}
+#farmScreen .farm-campfire-button .farm-campfire-ready img {width:15px;height:15px;flex:none}
+#farmScreen .farm-campfire-button .farm-campfire-ready>span {min-width:0;white-space:normal;text-align:center;overflow-wrap:anywhere}

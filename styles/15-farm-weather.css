@@ -129,3 +129,6 @@
   #farmScreen .farm-snow-canopy,#farmScreen.has-farm-weather[data-weather="wind"] [data-weather-canopy],
   #farmScreen .farm-weather-puddle::before,#farmScreen .farm-weather-puddle::after { animation:none!important }
 }
+
+/* Animals shelter indoors during precipitation; collection stays available. */
+#farmScreen:is([data-weather="rain"],[data-weather="snow"]) :is(.farm-poultry-map-flock,.farm-livestock-map-herd) { display:none }
