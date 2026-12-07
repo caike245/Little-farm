@@ -111,9 +111,10 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 .interior-stove-ghost{
   position:absolute;left:calc(var(--stove-col) * 10%);top:calc(var(--stove-row) * 12.5%);
   width:20%;height:25%;object-fit:contain;object-position:center bottom;z-index:3;
-  opacity:.65;pointer-events:none
+  opacity:.65;pointer-events:auto;cursor:grab
 }
 .interior-stove-ghost[hidden]{display:none}
 .interior-stove.invalid-placement,.interior-stove-ghost.invalid-placement{opacity:.48;filter:sepia(.4) saturate(2)}
 .placing .interior-cell.preview-good,.placing .interior-cell.hint-good{background:#9ed65572;border-color:#d8f297}
 .placing .interior-cell.preview-bad,.placing .interior-cell.hint-bad{background:#b947427d;border-color:#ff9a72}
+.interior-header .farm-cooking-action,.interior-edit-tools .farm-cooking-action,.interior-zoom .farm-cooking-action{touch-action:manipulation}

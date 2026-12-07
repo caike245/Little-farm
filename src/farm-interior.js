@@ -145,7 +145,10 @@ function restoreFarmInteriorAfterPuzzle(openStove=false){
 }
 function enterHouseEditor(move=false){
   if(!interiorCanOpen()||!houseRoom||houseRoom.hidden)return;
-  housePlacing=true;houseDraft=move?{position:farmState.stove.position}:null;
+  const stove=farmState.stove;
+  housePlacing=true;
+  // An installed stove is draggable as soon as the editor opens.
+  houseDraft=stove?.purchased&&(move||Number.isInteger(stove.position))?{position:stove.position}:null;
   renderFarmInterior();
 }
 function updateStovePlacementPreview(index){
@@ -169,11 +172,16 @@ function updateStovePlacementPreview(index){
     }
   }
   const pending=houseRoom.querySelector("#houseApplyChanges"),note=houseRoom.querySelector(".interior-message");
-  pending.disabled=!valid;
-  note.textContent=interiorText(index===null?"placeHint":valid?"fits":"position");
+  pending.disabled=!houseEditorCanSave();
+  note.textContent=interiorText(index===null||index===farmState.stove.position?"placeHint":valid?"fits":"position");
+}
+function houseEditorCanSave(){
+  if(!houseDraft)return houseFloorDraft!==null;
+  const at=houseDraft.position;
+  return houseCanPlaceStove(at,farmState.houseLevel)&&(houseFloorDraft!==null||at!==farmState.stove.position);
 }
 function commitHouseEditor(){
-  if(!interiorCanOpen()||!housePlacing)return;
+  if(!interiorCanOpen()||!housePlacing||!houseEditorCanSave())return;
   if(houseDraft&&farmState.stove?.purchased){
     // Position and texture are saved as one user-confirmed edit.
     const at=houseDraft.position,level=farmState.houseLevel,state=farmState;
@@ -240,13 +248,19 @@ function renderFarmInterior(){
     const marker=farmCookNode(appliance,"span","interior-ready");marker.setAttribute("aria-hidden","true");
   }else if(houseDraft){
     const ghost=farmCookArt(floor,interiorArt("stove"),"interior-stove-ghost");
-    ghost.setAttribute("aria-hidden","true");ghost.hidden=true;
+    ghost.setAttribute("aria-hidden","true");ghost.dataset.dragStove="true";ghost.hidden=true;
   }
   houseCameraControls=mountHouseCamera(viewport,scenery,houseCamera,{
     holdStove:()=>enterHouseEditor(true),
-    dragStove:(x,y)=>{
-      if(!houseDraft)return;
-      const box=floor.getBoundingClientRect(),c=Math.floor((x-box.left)/(box.width/HOUSE_INTERIOR_COLS)),r=Math.floor((y-box.top)/(box.height/HOUSE_INTERIOR_ROWS));
+    grabStove:(stove,x,y)=>{
+      const box=floor.getBoundingClientRect(),object=stove.getBoundingClientRect();
+      return {col:(x-object.left)/(box.width/HOUSE_INTERIOR_COLS),row:(y-object.top)/(box.height/HOUSE_INTERIOR_ROWS)};
+    },
+    dragStove:(x,y,grip)=>{
+      if(!houseDraft||!grip)return;
+      const box=floor.getBoundingClientRect();
+      const c=Math.round((x-box.left)/(box.width/HOUSE_INTERIOR_COLS)-grip.col);
+      const r=Math.round((y-box.top)/(box.height/HOUSE_INTERIOR_ROWS)-grip.row);
       updateStovePlacementPreview(c>=0&&c<HOUSE_INTERIOR_COLS&&r>=0&&r<HOUSE_INTERIOR_ROWS?r*HOUSE_INTERIOR_COLS+c:null);
     }
   });
@@ -274,10 +288,10 @@ function renderFarmInterior(){
       if(select.options[select.selectedIndex]?.disabled)return;
       houseFloorDraft=select.value;
       floor.dataset.wood=select.value;
-      houseRoom.querySelector("#houseApplyChanges").disabled=!!houseDraft&&!houseCanPlaceStove(houseDraft.position,level);
+      houseRoom.querySelector("#houseApplyChanges").disabled=!houseEditorCanSave();
     });
     const apply=roomButton(tools,interiorText("apply"),commitHouseEditor,"houseApplyChanges");
-    apply.disabled=houseDraft?!houseCanPlaceStove(houseDraft.position,level):houseFloorDraft===null;
+    apply.disabled=!houseEditorCanSave();
     roomButton(tools,interiorText("cancel"),()=>{resetHouseEditor();houseFloorDraft=null;renderFarmInterior();},"houseCancelEdit");
   }else{
     roomButton(tools,interiorText("edit"),()=>enterHouseEditor(false),"houseEditor");

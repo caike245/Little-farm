@@ -30,8 +30,10 @@ function mountHouseCamera(viewport,world,camera,events){
     if(event.button!==0&&event.pointerType!=="touch")return;
     points.set(event.pointerId,xy(event));
     if(points.size===1){
-      dragged=false;mode=event.target.closest("[data-drag-stove]")?"object":"camera";
-      base={...xy(event),cameraX:camera.x,cameraY:camera.y,pointer:event.pointerId};
+      const stove=event.target.closest("[data-drag-stove]");
+      dragged=false;mode=stove?"object":"camera";
+      base={...xy(event),cameraX:camera.x,cameraY:camera.y,pointer:event.pointerId,
+        grip:stove?events.grabStove?.(stove,event.clientX,event.clientY):null};
       if(event.target.closest(".interior-stove")&&mode==="camera")hold=setTimeout(()=>{
         suppressUntil=performance.now()+600;events.holdStove?.();
       },520);
@@ -53,20 +55,24 @@ function mountHouseCamera(viewport,world,camera,events){
     const dx=event.clientX-base.x,dy=event.clientY-base.y;
     if(!dragged&&Math.hypot(dx,dy)<7)return;
     if(!dragged){dragged=true;clearHold();viewport.setPointerCapture(event.pointerId);}
-    if(mode==="object"){events.dragStove?.(event.clientX,event.clientY);return;}
+    if(mode==="object"){events.dragStove?.(event.clientX,event.clientY,base?.grip);return;}
     camera.x=base.cameraX+dx;camera.y=base.cameraY+dy;layout();
   });
   function release(event){
     if(!points.delete(event.pointerId))return;
     clearHold();
     if(dragged){suppressUntil=performance.now()+320;
-      if(mode==="object"&&event.type==="pointerup")events.dragStove?.(event.clientX,event.clientY);
+      if(mode==="object"&&event.type==="pointerup")events.dragStove?.(event.clientX,event.clientY,base?.grip);
     }
     if(!points.size){mode="";base=null;dragged=false;}
   }
   viewport.addEventListener("pointerup",release);
   viewport.addEventListener("pointercancel",release);
-  viewport.addEventListener("lostpointercapture",release);
+  viewport.addEventListener("lostpointercapture",event=>{
+    // Touch starts with implicit capture on the pressed object. Its capture
+    // loss bubbles during transfer to the viewport; the drag is still active.
+    if(event.target===viewport)release(event);
+  });
   viewport.addEventListener("pointerout",event=>{
     if(!viewport.contains(event.relatedTarget)&&!viewport.hasPointerCapture(event.pointerId))release(event);
   });
@@ -74,6 +80,7 @@ function mountHouseCamera(viewport,world,camera,events){
     if(event.detail!==0&&performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
   },true);
   viewport.addEventListener("contextmenu",event=>event.preventDefault());
+  viewport.addEventListener("dragstart",event=>event.preventDefault());
   viewport.addEventListener("wheel",event=>{
     event.preventDefault();const view=rect();zoom(camera.scale*(event.deltaY>0?.89:1.12),event.clientX-view.left,event.clientY-view.top);
   },{passive:false});
