@@ -145,7 +145,17 @@
     const a=walk.distances[i-1],b=walk.distances[i];
     return lerp(walk.samples[i-1],walk.samples[i],b>a?(length-a)/(b-a):0);
   }
-  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint});
+  const shelterWeather=kind=>kind==="rain"||kind==="snow";
+  // Upper stair tread in each painted house image. The porch changes sides as the house grows.
+  const PORCH_TREADS=[
+    [.660,.858],[.654,.856],[.659,.858],[.656,.858],[.665,.858],[.665,.859],
+    [.673,.858],[.699,.856],[.676,.856],[.592,.849],[.650,.847]
+  ];
+  function porchTread(level){
+    const [x,y]=PORCH_TREADS[Math.min(10,Math.max(0,Math.trunc(Number(level)||0)))];
+    return {x,y};
+  }
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint,shelterWeather,porchTread});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.FarmEllieStory=api;
 })(globalThis);

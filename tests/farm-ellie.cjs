@@ -54,3 +54,13 @@ for(let i=0;i<75;i++){
 assert.ok(curved>10,"Ellie usually follows several steps with rounded corners");
 assert.equal(story.languageCopy("pt-BR").dismiss,"Dispensar dica");
 console.log("Ellie: eased starts and stops, rounded paths with tested collision bounds, and localized dismissal.");
+
+for(const weather of ["rain","snow"])assert.equal(story.shelterWeather(weather),true);
+for(const weather of ["sun","wind","heat",undefined])assert.equal(story.shelterWeather(weather),false);
+for(let level=0;level<=10;level++){
+  const seat=story.porchTread(level);
+  assert.ok(seat.x>.57&&seat.x<.72&&seat.y>.83&&seat.y<.88);
+}
+assert.notDeepEqual(story.porchTread(8),story.porchTread(9),"renovated porch has its own anchor");
+assert.deepEqual(story.porchTread(undefined),story.porchTread(0));
+console.log("Ellie: weather shelter for rain and snow, with a tread calibrated to every house stage.");

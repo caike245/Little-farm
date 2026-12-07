@@ -45,6 +45,7 @@
     const stepArt=add(sprite,"img","farm-ellie-sprite ellie-pass");stepArt.alt="";stepArt.draggable=false;
     const oppositeArt=add(sprite,"img","farm-ellie-sprite ellie-opposite");oppositeArt.alt="";oppositeArt.draggable=false;
     const idleArt=add(sprite,"img","farm-ellie-sprite ellie-idle");idleArt.alt="";idleArt.draggable=false;
+    const seatArt=add(sprite,"img","farm-ellie-sprite ellie-seated");seatArt.alt="";seatArt.draggable=false;
     const dismissed=new Set();
     const bubble=button(actor,"farm-ellie-bubble","",event=>{
       event.stopPropagation();
@@ -99,7 +100,7 @@
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
-      view=null,width=0,height=0,lastTurn=0,
+      view=null,width=0,height=0,lastTurn=0,seated=false,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
@@ -188,6 +189,7 @@
       skin=stage;image.src=art(stage);
       const base="assets/farm-ellie/ellie-"+stage;
       stepArt.src=base+"-step.webp";oppositeArt.src=base+"-opposite.webp";idleArt.src=base+"-idle.webp";
+      seatArt.src=base+"-seated.webp";
       if(menuPortrait.getAttribute("src")!==base+"-idle.webp")menuPortrait.src=base+"-idle.webp";
       actor.dataset.look=String(stage);
     }
@@ -201,6 +203,7 @@
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
         stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;priorLevel=-1;priorClean=null;
+        seated=false;actor.classList.remove("seated");
         tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
       visibleBefore=true;
@@ -215,12 +218,29 @@
       width=worldWidth;height=worldHeight;
       const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
       if(stamp!==worldStamp){stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;}
-      const location=at(ts);
-      if(location&&!g.allowed(location.x,location.y)){stopWalk(ts);point=null;placementRetry=0;}
-      if(!point&&ts>=placementRetry){
-        point=story.findDrySpot(g.anchor,g.allowed);
-        placementRetry=ts+2500;
-        if(point){draw(point);pauseUntil=ts+900;}
+      const badWeather=story.shelterWeather(screen.dataset.weather);
+      if(badWeather){
+        if(!seated){
+          stopWalk(ts);seated=true;
+          actor.classList.add("seated");actor.classList.remove("facing-right");
+        }
+        // This location intentionally rests on the upper stair, inside the walker's house exclusion.
+        if(!point||point.x!==g.seat.x||point.y!==g.seat.y){point=g.seat;draw(point);}
+      }else{
+        if(seated){
+          seated=false;actor.classList.remove("seated");
+          const belowStairs={x:g.seat.x,y:g.seat.y+.16};
+          point=story.findDrySpot(belowStairs,g.allowed)||story.findDrySpot(g.anchor,g.allowed);
+          placementRetry=ts+1800;
+          if(point){draw(point);pauseUntil=ts+620;}
+        }
+        const location=at(ts);
+        if(location&&!g.allowed(location.x,location.y)){stopWalk(ts);point=null;placementRetry=0;}
+        if(!point&&ts>=placementRetry){
+          point=story.findDrySpot(g.anchor,g.allowed);
+          placementRetry=ts+2500;
+          if(point){draw(point);pauseUntil=ts+900;}
+        }
       }
       if(!point){actor.hidden=true;return;}
       actor.hidden=false;
@@ -240,7 +260,7 @@
         else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
         else {const available=tips.filter(key=>!dismissed.has(key));say(available[tipQueue++%available.length],ts);}
       }
-      if(!walk&&ts>=pauseUntil&&!reduce.matches){
+      if(!seated&&!walk&&ts>=pauseUntil&&!reduce.matches){
         const path=story.buildWalk(point,g.anchor,g.allowed);
         if(path){
           const lead=story.walkPoint(path,.12);
@@ -253,6 +273,7 @@
       if(!bubble.hidden)positionBubble(at(ts));
     }
     localize();setInterval(tick,500);document.addEventListener("visibilitychange",tick);
+    new MutationObserver(tick).observe(screen,{attributes:true,attributeFilter:["data-weather"]});
     reduce.addEventListener?.("change",()=>{if(reduce.matches)stopWalk(performance.now());});
   };
 })();

@@ -49,6 +49,14 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 }
 .farm-ellie.speech-below .farm-ellie-bubble{bottom:auto;top:10px;transform-origin:50% 0}
 .farm-ellie.speech-below .farm-ellie-bubble::after{bottom:auto;top:-5px;transform:rotate(225deg);background:#fff7dc}
+/* The seated image is pinned by its hips to the upper tread rather than the feet. */
+.farm-ellie.seated .farm-ellie-hit{left:calc(var(--ellie-height)*-.085);bottom:calc(var(--ellie-height)*-.25);animation:ellie-settle .22s ease-out}
+.farm-ellie.seated .ellie-idle{opacity:0}
+.farm-ellie.seated .ellie-seated{opacity:1}
+.farm-ellie.seated .farm-ellie-shadow{bottom:-5px;opacity:.26}
+.farm-ellie.seated:not(.speech-below) .farm-ellie-bubble{bottom:calc(var(--ellie-height)*.50 + 8px)}
+.farm-ellie.seated.speech-below .farm-ellie-bubble{top:calc(var(--ellie-height)*.25 + 8px)}
+@keyframes ellie-settle{from{transform:translateY(-3px)}to{transform:translateY(0)}}
 #settingsOverlay #farmEditorSetting:not([hidden]){gap:7px}
 .farm-ellie-dialog{
   width:min(434px,calc(100vw - 22px));max-height:calc(100dvh - 24px);overflow:auto;
@@ -83,4 +91,5 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 @media(prefers-reduced-motion:reduce){
   .farm-ellie.walking .farm-ellie-hit,.farm-ellie.walking .farm-ellie-sprite{animation:none}
   .farm-ellie.walking .ellie-idle{opacity:1}
+  .farm-ellie.seated .farm-ellie-hit{animation:none}
 }

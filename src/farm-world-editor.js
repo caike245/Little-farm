@@ -1607,7 +1607,12 @@
       // Use the house silhouette above its small footing, so Ellie never walks across the roof.
       obstacles.push({id:'ellie-roof',box:houseArtworkBox(here,farmState.houseLevel)});
       const padX=12/COLS,padY=8/ROWS;
-      return {cols:COLS,rows:ROWS,anchor,allowed:(x,y)=>{
+      const mapWidth=cameraWorld.offsetWidth||1,mapHeight=cameraWorld.offsetHeight||1;
+      const artWidth=homeHouse.offsetWidth,artHeight=artWidth*(280/304); // object-fit: contain, center bottom
+      const tread=FarmEllieStory.porchTread(farmState.houseLevel);
+      const seat={x:anchor.x+(tread.x-.5)*artWidth/mapWidth*COLS,
+        y:anchor.y-(1-tread.y)*artHeight/mapHeight*ROWS};
+      return {cols:COLS,rows:ROWS,anchor,seat,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
         return placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
