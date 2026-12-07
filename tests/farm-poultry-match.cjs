@@ -5,6 +5,7 @@ const puzzle=fs.readFileSync('src/06-puzzle-board-input-and-combos.js','utf8');
 const flow=fs.readFileSync('src/07-phase-planting-and-harvest-flow.js','utf8');
 const pick=(src,from,to)=>src.slice(src.indexOf(from),src.indexOf(to));
 const code=[
+  fs.readFileSync("src/farm-match-runs.js","utf8"),
   puzzle.slice(0,puzzle.indexOf('    function render(fallDistances')),
   pick(puzzle,'    async function playSwap(','    function showCombo('),
   pick(puzzle,'    function connectedGroups(','    function showGoldenCoinPopup('),

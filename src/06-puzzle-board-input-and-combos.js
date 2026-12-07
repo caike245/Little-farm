@@ -112,31 +112,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       return out;
     }
     function newPuzzleGrid(){return gameMode==="harvest"?randomHarvestBoard():randomInitialBoard();}
-    function findMatches(){
-      const cells = new Map();
-      const addRun = (indices, direction) => {
-        if(indices.length < 3) return;
-        for(const i of indices){
-          if(!cells.has(i)) cells.set(i,{dirs:new Set(),runs:[]});
-          const entry=cells.get(i); entry.dirs.add(direction); entry.runs.push(indices.length);
-        }
-      };
-      for(let r=0;r<SIZE;r++){
-        let start=0;
-        for(let c=1;c<=SIZE;c++){
-          if(c<SIZE && grid[at(r,c)].type===grid[at(r,start)].type) continue;
-          addRun(Array.from({length:c-start},(_,n)=>at(r,start+n)),"h"); start=c;
-        }
-      }
-      for(let c=0;c<SIZE;c++){
-        let start=0;
-        for(let r=1;r<=SIZE;r++){
-          if(r<SIZE && grid[at(r,c)].type===grid[at(start,c)].type) continue;
-          addRun(Array.from({length:r-start},(_,n)=>at(start+n,c)),"v"); start=r;
-        }
-      }
-      return cells;
-    }
+    function findMatches(){return farmMatchRuns(grid,SIZE);}
     function adjacent(a,b){ return Math.abs(rowOf(a)-rowOf(b))+Math.abs(colOf(a)-colOf(b))===1; }
     function swapInGrid(a,b){ const tmp=grid[a]; grid[a]=grid[b]; grid[b]=tmp; }
     function playableMatch(matches){

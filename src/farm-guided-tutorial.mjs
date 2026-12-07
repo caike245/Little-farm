@@ -1,67 +1,7 @@
 const words={
-  "pt-BR":{
-    tutorial:"Tutorial guiado",skip:"Pular tutorial",finish:"Concluir tutorial",practice:"Treino · não altera sua fazenda",
-    clear:["Comece pela limpeza","Toque em Limpar, no entulho destacado, para abrir a partida de limpeza."],
-    find:["Encontre o entulho","Vamos aproximar a câmera da primeira área disponível."],
-    demoFirst:["Faça uma troca de teste","Toque na cenoura destacada. Este tabuleiro de treino não muda seu progresso."],
-    demoSecond:["Alinhe três cenouras","Toque na peça vizinha destacada para trocar as duas."],
-    demoDone:["Três cenouras em linha","A combinação está pronta! Toque em Continuar para conhecer a loja."],
-    continue:"Continuar",
-    first:["Escolha a primeira peça","Toque na peça destacada. A próxima será a vizinha que fecha uma linha de três iguais."],
-    second:["Complete a combinação","Toque na segunda peça destacada para fazer a troca."],
-    swapping:["Veja o que acontece","As peças iguais somem e novas peças descem. Na partida normal, acompanhe o objetivo e o número de movimentos no topo."],
-    back:["Volte para a fazenda","Agora toque no botão destacado para voltar. Vamos conhecer a loja."],
-    shop:["Abra a Loja","Toque na Loja, no menu de baixo."],
-    packet:["Confira as sementes","Toque na opção destacada para conhecê-la. No jogo normal, comprar um pacote custa moedas e o pacote vai ao Inventário."],
-    closeShop:["Volte ao mapa","Toque no X da Loja. Nenhuma moeda foi gasta no tutorial."],
-    bed:["Escolha um canteiro","No treino abaixo, toque no canteiro vazio. Na fazenda, você poderá plantar quando tiver um canteiro livre."],
-    seed:["Escolha uma semente","Toque no pacote de cenoura do treino. No jogo, vença a partida de plantio para usar a semente. A habilidade de plantio direto pula essa partida para culturas de uma só colheita."],
-    harvest:["Colha quando amadurecer","Toque na cenoura pronta do treino. No jogo, a colheita abre o Match-3 e o produto vai para o Inventário."],
-    done:["Tudo pronto!","Você pode refazer o tutorial em Missões. A partir daqui, jogue no seu ritmo."],
-    demos:{bed:"Canteiro vazio",seed:"Pacote de cenoura",harvest:"Cenoura pronta",hold:"Segure a árvore"}
-  },
-  en:{
-    tutorial:"Guided tutorial",skip:"Skip tutorial",finish:"Finish tutorial",practice:"Practice · does not change your farm",
-    clear:["Start clearing the farm","Tap Clear on the highlighted debris to start a clearing puzzle."],
-    find:["Find the debris","The camera will move to the first available area."],
-    demoFirst:["Practice a swap","Tap the highlighted carrot. This practice board does not change your progress."],
-    demoSecond:["Line up three carrots","Tap the highlighted neighbor to swap the two pieces."],
-    demoDone:["Three carrots in a row","You made a match! Tap Continue to check out the shop."],
-    continue:"Continue",
-    first:["Choose the first piece","Tap the highlighted piece. Next, you’ll pick its neighbor to make a row of three."],
-    second:["Complete the match","Tap the second highlighted piece to swap them."],
-    swapping:["See what happens","The matching pieces vanish and new ones fall. In a normal puzzle, check the goal and the number of moves at the top."],
-    back:["Return to the farm","Tap the highlighted button to go back. Next, visit the shop."],
-    shop:["Open the Shop","Tap Shop in the bottom menu."],
-    packet:["Check the seeds","Tap the highlighted option to see where to buy seeds. In normal play, packs cost coins and go to your Inventory."],
-    closeShop:["Return to the map","Tap the Shop’s X. You haven’t spent any coins in this tutorial."],
-    bed:["Choose a garden bed","Tap the empty practice bed. On the farm you can plant once you have an empty garden bed."],
-    seed:["Choose a seed","Tap the practice carrot pack. In the game, win the planting puzzle to use the seed. The direct planting skill skips that puzzle for single-harvest crops."],
-    harvest:["Harvest a ripe crop","Tap the ripe practice carrot. In the game, harvesting opens a puzzle and puts the produce in your Inventory."],
-    done:["You’re ready!","You can replay the tutorial under Missions. From here, play at your own pace."],
-    demos:{bed:"Empty garden bed",seed:"Carrot seed pack",harvest:"Ripe carrot",hold:"Hold the tree"}
-  },
-  zh:{
-    tutorial:"互动教程",skip:"跳过教程",finish:"完成教程",practice:"练习 · 不会更改你的农场",
-    clear:["开始清理农场","点击高亮杂物的“清理”按钮，开始清理关卡。"],
-    find:["找到杂物","镜头将移到第一个可用区域。"],
-    demoFirst:["练习交换","点击高亮的胡萝卜。练习棋盘不会改变你的进度。"],
-    demoSecond:["将三个胡萝卜排成一行","点击相邻的高亮棋子即可交换。"],
-    demoDone:["三个胡萝卜排成一行","配对完成！点击继续了解商店。"],
-    continue:"继续",
-    first:["选择第一个棋子","点击高亮的棋子。接下来选择相邻棋子，凑齐三个相同的棋子。"],
-    second:["完成消除","点击第二个高亮的棋子来交换。"],
-    swapping:["观察消除","配对的棋子会消失，新棋子会落下。正式关卡中记得查看顶部的目标和剩余步数。"],
-    back:["返回农场","点击高亮按钮返回农场。下一步去商店。"],
-    shop:["打开商店","点击底部菜单中的商店。"],
-    packet:["看看种子","点击高亮选项了解购买位置。正式游戏中，种子包需用金币购买，并会放进背包。"],
-    closeShop:["返回地图","点击商店的关闭按钮。本教程不会消耗金币。"],
-    bed:["选择菜床","点击下方练习用的空菜床。农场有空菜床时就可以种植。"],
-    seed:["选择种子","点击练习用的胡萝卜种子包。正式种植时先完成种植关卡。获得直接种植技能后，只收获一次的作物可以跳过这个关卡。"],
-    harvest:["收获成熟作物","点击练习用的成熟胡萝卜。正式收获时会进入三消关卡，收获物会放进背包。"],
-    done:["准备好了！","你可以在任务菜单重新观看教程。现在可以按自己的节奏游玩。"],
-    demos:{bed:"空菜床",seed:"胡萝卜种子包",harvest:"成熟胡萝卜",hold:"长按树木"}
-  }
+  "pt-BR":{title:"Guias da fazenda",close:"Fechar",next:"Continuar",hold:"Segure a árvore"},
+  en:{title:"Farm guides",close:"Close",next:"Continue",hold:"Hold the tree"},
+  zh:{title:"农场指南",close:"关闭",next:"继续",hold:"长按树木"}
 };
 
 const lessons=[
@@ -79,8 +19,8 @@ const lessons=[
 ];
 const chapterWords={
   "pt-BR":{
-    menu:["Escolha seu guia","Reveja o básico ou aprenda um assunto. Os guias avançados são só treino: não compram, vendem nem salvam nada."],
-    basic:"Primeiros passos",skills:"Habilidades e aprimoramentos",harvest:"Cultivo, clima e colheita",cooking:"Cozinha e itens de ouro",
+    menu:["Conheça outros recursos","Quer aprender o básico na prática? Abra a Fazenda de treino na aba Tutorial. Estes guias são para consulta."],
+    skills:"Habilidades e aprimoramentos",harvest:"Cultivo, clima e colheita",cooking:"Cozinha e itens de ouro",
     animals:"Moinho e animais",farm:"Missões, ranking e editor",done:["Guia concluído!","Nada mudou na sua fazenda. Escolha outro guia ou volte a jogar."],
     back:"Voltar aos guias",steps:"Passo {n} de {total}",
     more:["Abra Mais → Habilidades","No menu inferior da fazenda, toque em … (Mais) e depois em Habilidades. Aqui você só está treinando."],
@@ -107,8 +47,8 @@ const chapterWords={
     nickname:["Escolha seu nome no ranking","O nome do jogador pode ser alterado em Configurações. A primeira troca é grátis; as seguintes custam 10.000 moedas. Você pode manter seu nome atual."]
   },
   en:{
-    menu:["Choose a guide","Review the basics or pick a topic. Advanced guides are practice only: they never buy, sell, or save anything."],
-    basic:"Getting started",skills:"Skills and upgrades",harvest:"Growing, weather, and harvesting",cooking:"Cooking and golden items",
+    menu:["Explore more features","For hands-on basics, open the Practice farm in the Tutorial tab. These guides are here for reference."],
+    skills:"Skills and upgrades",harvest:"Growing, weather, and harvesting",cooking:"Cooking and golden items",
     animals:"The windmill and animals",farm:"Missions, rankings, and editing",done:["Guide complete!","Nothing changed on your farm. Try another guide or return to the game."],
     back:"Back to guides",steps:"Step {n} of {total}",
     more:["Open More → Skills","Tap … (More) in the farm’s bottom menu, then Skills. This guide is practice only."],
@@ -135,8 +75,8 @@ const chapterWords={
     nickname:["Choose your ranking name","Change your player name in Settings. Your first change is free; later changes cost 10,000 coins. Keeping your current name is fine."]
   },
   zh:{
-    menu:["选择指南","复习基础操作或选择一个主题。进阶指南仅供练习，不会购买、出售或保存任何内容。"],
-    basic:"入门操作",skills:"技能与强化",harvest:"种植、天气与收获",cooking:"烹饪与黄金物品",animals:"磨坊与动物",farm:"任务、排行榜与编辑",
+    menu:["了解更多功能","想动手练习基础操作，请在教程页打开练习农场。本指南用于查阅。"],
+    skills:"技能与强化",harvest:"种植、天气与收获",cooking:"烹饪与黄金物品",animals:"磨坊与动物",farm:"任务、排行榜与编辑",
     done:["指南完成！","你的农场没有变化。可以选择其他指南或返回游戏。"],back:"返回指南",steps:"第 {n} 步，共 {total} 步",
     more:["打开更多 → 技能","点击农场底部菜单中的 …（更多），然后选择技能。本指南仅供练习。"],
     skillMap:["探索技能地图","拖动地图，点击节点查看效果和价格。路径随机生成并保存。购买节点后会显示该路径的下一个节点。"],
@@ -166,316 +106,60 @@ const chapterWords={
 const add=(parent,tag,cls,text)=>{
   const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;parent.append(el);return el;
 };
-const id=name=>document.getElementById(name);
-const by=selector=>document.querySelector(selector);
-const shown=element=>{
-  if(!element?.isConnected||!element.getClientRects().length||getComputedStyle(element).visibility==="hidden")return false;
-  const r=element.getBoundingClientRect();
-  return r.width>=8&&r.height>=8&&r.right>10&&r.bottom>10&&r.left<innerWidth-10&&r.top<innerHeight-10;
-};
-const puzzleOpen=()=>!!id("puzzleScreen")&&!id("puzzleScreen").classList.contains("screen-hidden");
-const anyModal=()=>!!by("dialog[open]");
-const permitted=()=>navigator.onLine!==false&&typeof window.LittleFarmCanPlay==="function"&&window.LittleFarmCanPlay();
 let current=null;
-
-export function stopGuidedTutorial(outcome="interrupted"){
-  current?.stop(outcome);
-}
-
-export function startGuidedTutorial({onDone,initial=false}={}){
-  if(current||!permitted()||anyModal()||puzzleOpen())return false;
-  const copy=words[typeof language==="string"?language:"pt-BR"]||words["pt-BR"];
-  const chapters=chapterWords[typeof language==="string"?language:"pt-BR"]||chapterWords["pt-BR"];
-  const previousFocus=document.activeElement,ac=new AbortController(),signal=ac.signal;
-  const changedRoots=new Set();
-  const layer=add(document.body,"div","farm-guided-tutorial");
-  layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label",copy.tutorial);
-  const proxy=add(layer,"button","farm-guided-target");
-  proxy.type="button";proxy.hidden=true;
-  const card=add(layer,"section","farm-guided-card");
-  const header=add(card,"div","farm-guided-header");
-  add(header,"strong","farm-guided-kicker",copy.tutorial);
-  const skip=add(header,"button","farm-guided-skip",copy.skip);skip.type="button";
-  const live=add(card,"div","farm-guided-live");live.setAttribute("aria-live","polite");live.setAttribute("aria-atomic","true");
-  const title=add(live,"h2","farm-guided-title"),detail=add(live,"p","farm-guided-detail");
-  const outline=add(card,"div","farm-guided-chapters");outline.hidden=true;
-  const progressLabel=add(card,"p","farm-guided-chapter-progress");progressLabel.hidden=true;
-  const practice=add(card,"div","farm-guided-practice");
-  const practiceLabel=add(practice,"p","farm-guided-practice-label",copy.practice);
-  const demoBoard=add(practice,"div","farm-guided-demo-board");demoBoard.hidden=true;
-  const action=add(practice,"button","farm-guided-action");action.type="button";
-  const actionIcon=add(action,"img","farm-guided-action-icon");actionIcon.alt="";actionIcon.draggable=false;
-  const actionLabel=add(action,"span","farm-guided-action-label");
-  let target=null,activate=null,forwarding=null,state="",ownsPuzzle=false,ownsShop=false,frame=0,startedWait=0,group=0,lastFrame=0,lastLayout="";
-
-  const cleanup=()=>{
-    ac.abort();cancelAnimationFrame(frame);current=null;layer.remove();
-    for(const node of changedRoots)node.inert=false;
-    changedRoots.clear();
-    if(ownsPuzzle&&puzzleOpen()){
-      if(typeof returnToFarm==="function")returnToFarm();
-    }
-    if(ownsShop)id("seedShop")?.classList.remove("show");
-  };
-  const stop=outcome=>{
+export function stopGuidedTutorial(){current?.();}
+export function startGuidedTutorial(){
+  if(current||window.LittleFarmCanPlay?.()!==true||document.querySelector("dialog[open]")||
+    !document.getElementById("puzzleScreen")?.classList.contains("screen-hidden"))return false;
+  const locale=typeof language==="string"&&Object.hasOwn(words,language)?language:"pt-BR";
+  const copy=words[locale],chapters=chapterWords[locale],ac=new AbortController(),{signal}=ac;
+  const previous=document.activeElement,dialog=add(document.body,"dialog","farm-guide-dialog");
+  const card=add(dialog,"section","farm-guide-card");
+  const header=add(card,"header","farm-guided-header");add(header,"strong","farm-guided-kicker",copy.title);
+  const close=add(header,"button","farm-guided-skip",copy.close);close.type="button";
+  const title=add(card,"h2","farm-guided-title");title.id="farmGuideTitle";dialog.setAttribute("aria-labelledby",title.id);
+  const content=add(card,"div","farm-guide-content"),text=add(content,"p","farm-guided-detail");
+  const choices=add(content,"div","farm-guided-chapters");
+  const progress=add(content,"p","farm-guided-chapter-progress");
+  const wrapper=add(content,"div","farm-guided-practice");
+  const next=add(wrapper,"button","farm-guided-action");next.type="button";
+  const art=add(next,"img","farm-guided-action-icon");art.alt="";art.draggable=false;
+  const label=add(next,"span","farm-guided-action-label");
+  let hold=false,advance=()=>{};
+  const stop=()=>{
     if(!current)return;
-    cleanup();
-    if(permitted()&&!anyModal()){
-      const focus=shown(previousFocus)?previousFocus:id("farmMissionsButton");
-      focus?.focus({preventScroll:true});
-    }
-    if(typeof onDone==="function")onDone(outcome);
+    current=null;ac.abort();if(dialog.open)dialog.close();dialog.remove();
+    const target=previous?.isConnected&&previous.getClientRects().length?previous:document.getElementById("farmMissionsButton");
+    target?.focus({preventScroll:true});
   };
-  current={stop};
-
-  function guardRoots(){
-    for(const node of document.body.children){
-      if(node===layer||node.inert||node.matches("script,style,link,template,dialog"))continue;
-      node.inert=true;changedRoots.add(node);
+  current=stop;
+  function menu(){
+    hold=false;wrapper.hidden=true;progress.hidden=true;choices.hidden=false;choices.replaceChildren();
+    [title.textContent,text.textContent]=chapters.menu;
+    for(const lesson of lessons){
+      const pick=add(choices,"button","farm-guided-chapter",chapters[lesson.id]);pick.type="button";pick.onclick=()=>show(lesson,0);
     }
+    choices.firstChild?.focus({preventScroll:true});
   }
-  const forward=element=>{
-    if(!element?.isConnected||element.disabled)return;
-    forwarding=element;
-    try{element.click();}finally{forwarding=null;}
-  };
-  const focusFirst=()=>{
-    if(!outline.hidden){outline.querySelector("button")?.focus({preventScroll:true});return;}
-    (proxy.hidden?(demoBoard.querySelector("button:not([disabled])")||(practice.hidden||action.hidden?skip:action)):proxy).focus({preventScroll:true});};
-  function layout(){
-    const r=target?.getBoundingClientRect(),s=layer.getBoundingClientRect();
-    const highlight=shown(target);
-    const key=[highlight,s.width,s.height,r?.x,r?.y,r?.width,r?.height].join(":");
-    if(key===lastLayout)return;
-    lastLayout=key;
-    proxy.hidden=!highlight;
-    layer.classList.toggle("has-target",highlight);
-    const width=s.width,height=s.height,gap=10;
-    if(!highlight){
-      card.style.top="";
-      card.style.bottom="";
-      card.style.maxHeight=Math.max(105,height-28)+"px";
-      return;
-    }
-    // Clip targets to the actual viewport before creating their focusable proxy.
-    const left=Math.max(3,r.left-s.left-3),right=Math.min(width-3,r.right-s.left+3);
-    const top=Math.max(4,r.top-s.top-3),bottom=Math.min(height-4,r.bottom-s.top+3);
-    proxy.style.cssText="left:"+left+"px;top:"+top+"px;width:"+Math.max(0,right-left)+"px;height:"+Math.max(0,bottom-top)+"px;";
-    // Always place the card on the roomier side of the target, leaving its entire hit area exposed.
-    const above=top-gap,below=height-bottom-gap;
-    if(above>=below){
-      card.style.top="";card.style.bottom=(height-top+gap)+"px";
-      card.style.maxHeight=Math.max(100,above-8)+"px";
-    }else{
-      card.style.bottom="";card.style.top=(bottom+gap)+"px";
-      card.style.maxHeight=Math.max(100,below-8)+"px";
-    }
+  function show(lesson,index){
+    const step=lesson.steps[index];hold=step?.[0]==="edit";
+    choices.hidden=true;wrapper.hidden=false;progress.hidden=!step;art.hidden=!step;
+    [title.textContent,text.textContent]=step?chapters[step[0]]:chapters.done;
+    if(step)art.src=step[1];
+    progress.textContent=chapters.steps.replace("{n}",String(index+1)).replace("{total}",String(lesson.steps.length));
+    label.textContent=!step?chapters.back:hold?copy.hold:copy.next;
+    next.classList.toggle("is-farm-hold",hold);next.classList.remove("is-holding");
+    advance=step?()=>show(lesson,index+1):menu;
+    next.focus({preventScroll:true});
   }
-  function step(key,element,fn,opts={}){
-    state=key;target=element;activate=fn;
-    layer.dataset.stage=key;layer.dataset.guideStep=key;
-    if(element)proxy.dataset.guideTarget=element.id||element.dataset.cleanDebris||element.dataset.index||element.className;
-    else delete proxy.dataset.guideTarget;
-    if(opts.group!==undefined)group=opts.group;
-    card.scrollTop=0;
-    header.dataset.index=String(group);
-    outline.hidden=true;progressLabel.hidden=true;
-    const line=opts.copy||copy[key];
-    title.textContent=line[0];detail.textContent=line[1];
-    proxy.setAttribute("aria-label",opts.label||element?.getAttribute("aria-label")||element?.getAttribute("title")||element?.textContent.trim()||line[0]);
-    practice.hidden=!opts.demo&&!opts.finish&&!opts.inline&&!opts.demoBoard;
-    practiceLabel.hidden=!opts.demo&&!opts.demoBoard;
-    demoBoard.hidden=!opts.demoBoard;
-    if(opts.demoBoard)drawDemoBoard(opts.demoBoard);else demoBoard.replaceChildren();
-    action.hidden=practice.hidden||(opts.demoBoard&&opts.demoBoard!=="done");
-    action.classList.toggle("is-primary",!!opts.finish);
-    action.classList.toggle("is-farm-hold",opts.demo==="hold");
-    actionIcon.hidden=!opts.image;
-    if(opts.image)actionIcon.src=opts.image;
-    actionLabel.textContent=opts.finish?copy.finish:(opts.label||copy.demos[opts.demo]||line[0]);
-    layout();focusFirst();
-  }
-
-  function chooseChapter(){
-    step("chapters",null,null,{copy:chapters.menu,group:0});
-    outline.replaceChildren();outline.hidden=false;
-    const choice=(label,fn)=>{
-      const button=add(outline,"button","farm-guided-chapter",label);
-      button.type="button";button.onclick=()=>{if(permitted())fn();};
-    };
-    choice(chapters.basic,()=>begin());
-    for(const lesson of lessons)choice(chapters[lesson.id],()=>guide(lesson,0));
-    focusFirst();
-  }
-  function guide(lesson,index){
-    if(index>=lesson.steps.length){
-      step(lesson.id+"-done",null,chooseChapter,{copy:chapters.done,inline:true,label:chapters.back});
-      return;
-    }
-    const [key,image]=lesson.steps[index];
-    const hold=key==="edit";
-    step(hold?"hold":lesson.id+"-"+key,null,()=>guide(lesson,index+1),
-      {copy:chapters[key],demo:hold?"hold":"advanced",image,label:hold?copy.demos.hold:copy.continue});
-    progressLabel.textContent=chapters.steps.replace("{n}",String(index+1)).replace("{total}",String(lesson.steps.length));
-    progressLabel.hidden=false;
-  }
-
-  function begin(centered=false){
-    const debris=[...document.querySelectorAll(".farm-debris-clean[data-clean-debris]")].find(shown);
-    if(debris){
-      step("clear",debris,()=>openPuzzle(debris),{group:1});
-      return;
-    }
-    if(!centered&&typeof window.LittleFarmWorld?.focusCleanup==="function"&&window.LittleFarmWorld.focusCleanup()){
-      step("find",null,null,{group:1});startedWait=performance.now();return;
-    }
-    demoMatch();
-  }
-  function openPuzzle(element){
-    forward(element);
-    if(!puzzleOpen()){demoMatch();return;}
-    ownsPuzzle=true;
-    const pair=findPair();
-    if(!pair){backToFarm();return;}
-    const tile=index=>document.querySelector("#board .tile[data-index=\""+index+"\"]");
-    const a=tile(pair[0]),b=tile(pair[1]);
-    if(!shown(a)||!shown(b)){backToFarm();return;}
-    step("first",a,()=>{
-      forward(a);
-      step("second",b,()=>{
-        forward(b);startedWait=performance.now();step("swapping",null,null);
-      });
-    });
-  }
-  function findPair(){
-    if(typeof grid==="undefined"||!Array.isArray(grid)||typeof findMatches!=="function"||typeof swapInGrid!=="function")return null;
-    for(let i=0;i<grid.length;i++)for(const j of [i+1,i+SIZE]){
-      if(j>=grid.length||!adjacent(i,j))continue;
-      swapInGrid(i,j);
-      try{
-        const matches=findMatches();
-        if(matches.size>0&&(!matches.has(i)||grid[i].type!=="bug")&&(!matches.has(j)||grid[j].type!=="bug"))return [i,j];
-      }finally{swapInGrid(i,j);}
-    }
-    return null;
-  }
-  function backToFarm(){
-    const done=id("overlay")?.classList.contains("show");
-    const back=done?id("goFarmButton"):(shown(id("backToFarm"))?id("backToFarm"):id("giveUpButton"));
-    if(shown(back)){
-      step("back",back,()=>{
-        forward(back);
-        if(puzzleOpen()&&typeof returnToFarm==="function")returnToFarm();
-        ownsPuzzle=false;shop();
-      });
-    }else{
-      step("back",null,()=>{
-        if(typeof returnToFarm==="function")returnToFarm();
-        ownsPuzzle=false;shop();
-      },{inline:true});
-    }
-  }
-  function drawDemoBoard(stage){
-    demoBoard.replaceChildren();
-    const art=stage==="done"?["carrot","carrot","carrot","tomato","tomato","blueberry"]
-      :["carrot","tomato","carrot","tomato","carrot","blueberry"];
-    const selected=stage==="first"?4:stage==="second"?1:-1;
-    for(let i=0;i<art.length;i++){
-      const tile=add(demoBoard,"button","farm-guided-demo-tile");
-      tile.type="button";tile.disabled=i!==selected;
-      tile.setAttribute("aria-label",selected===i?(stage==="first"?copy.demoFirst[0]:copy.demoSecond[0]):(typeof cropName==="function"?cropName(art[i]):art[i]));
-      const img=add(tile,"img");img.alt="";img.draggable=false;img.src="assets/game-sprites/crops/"+art[i]+".webp";
-      if(i===selected)tile.onclick=()=>{if(permitted())activate?.();};
-      if((stage==="second"&&i===4)||(stage==="done"&&i<3))tile.classList.add("is-selected");
-    }
-  }
-  function demoMatch(){
-    step("demoFirst",null,()=>{
-      step("demoSecond",null,()=>{
-        step("demoDone",null,shop,{demoBoard:"done",label:copy.continue});
-      },{demoBoard:"second"});
-    },{group:1,demoBoard:"first"});
-  }
-  function shop(){
-    const button=id("farmShopButton");
-    if(!shown(button)){bed();return;}
-    step("shop",button,()=>{
-      ownsShop=true;forward(button);
-      const option=by("#seedCatalog .seed-buy")||id("shopBuyTab");
-      if(option&&!shown(option))option.scrollIntoView({block:"nearest"});
-      if(shown(option))step("packet",option,closeShop,{group:2,label:copy.packet[0]});
-      else closeShop();
-    },{group:2});
-  }
-  function closeShop(){
-    const close=id("closeSeedShop");
-    if(!shown(close)){bed();return;}
-    step("closeShop",close,()=>{forward(close);ownsShop=false;bed();});
-  }
-  const cropArt="assets/field-crops/carrot-ready.webp";
-  function bed(){
-    step("bed",null,()=>{
-      step("seed",null,()=>{
-        step("harvest",null,finishBasic,{group:4,demo:"harvest",image:cropArt});
-      },{group:3,demo:"seed",image:typeof seedPacketSprite==="function"?seedPacketSprite("carrot"):undefined});
-    },{group:3,demo:"bed",image:"assets/crops/bed-raised.webp"});
-  }
-  function finishBasic(){
-    step("done",null,()=>stop("finish"),{group:4,finish:true});
-  }
-
-  skip.addEventListener("click",()=>stop("skip"),{signal});
-  proxy.addEventListener("click",()=>{if(shown(target)&&permitted())activate?.();},{signal});
-  FarmLongPress.bind(action,{
-    pick:()=>state==="hold"&&permitted(),signal,
-    press:active=>action.classList.toggle("is-holding",active),
-    hold:()=>{if(state!=="hold"||!permitted())return false;activate?.();return true;}
-  });
-  action.style.setProperty("--farm-hold-time",FarmLongPress.duration+"ms");
-  action.addEventListener("click",event=>{
-    if(state==="hold"&&(event.detail>0||event.pointerType))return;
-    if(permitted())activate?.(); // Keyboard and assistive activation is the accessible alternative.
-  },{signal});
-
-  function block(event){
-    if(event.type==="click"&&event.target===forwarding)return;
-    const inside=event.target instanceof Node&&layer.contains(event.target);
-    if(inside&&event.type==="keydown"){
-      if(event.key==="Tab"){
-        event.preventDefault();
-        const available=[proxy,skip,action,...outline.querySelectorAll("button"),...demoBoard.querySelectorAll("button:not([disabled])")].filter(el=>shown(el)&&!el.hidden);
-        const at=available.indexOf(document.activeElement);
-        available[(at+(event.shiftKey?-1:1)+available.length)%available.length]?.focus({preventScroll:true});
-      }else if(event.key==="Escape")stop("skip");
-      else return;
-      event.stopImmediatePropagation();return;
-    }
-    if(inside&&event.type!=="contextmenu")return;
-    if(event.cancelable)event.preventDefault();
-    event.stopImmediatePropagation();
-    if(event.type==="focusin"&&permitted()&&!anyModal())focusFirst();
-  }
-  for(const event of ["click","auxclick","dblclick","pointerdown","pointerup","pointermove","mousedown","mouseup","touchstart","touchmove","touchend","wheel","keydown","keyup","focusin","submit","contextmenu"]){
-    window.addEventListener(event,block,{capture:true,passive:false,signal});
-  }
-  for(const event of ["keydown","keyup","click","pointerdown","pointerup","touchstart","touchend"]){
-    layer.addEventListener(event,ev=>ev.stopPropagation(),{signal});
-  }
-  window.addEventListener("offline",()=>stop("interrupted"),{signal});
-  window.addEventListener("pagehide",()=>stop("interrupted"),{signal});
-
-  function tick(now){
-    if(!permitted()||anyModal()){stop("interrupted");return;}
-    if(now-lastFrame>48){
-      lastFrame=now;guardRoots();
-      if(state==="swapping"&&now-startedWait>250&&(typeof busy==="undefined"||!busy||now-startedWait>15000))backToFarm();
-      if(state==="find"&&(now-startedWait>500||[...document.querySelectorAll(".farm-debris-clean[data-clean-debris]")].some(shown)))begin(true);
-      layout();
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  guardRoots();
-  if(initial||typeof onDone==="function")begin();else chooseChapter();
-  frame=requestAnimationFrame(tick);
+  close.addEventListener("click",stop,{signal});
+  dialog.addEventListener("cancel",e=>{e.preventDefault();stop();},{signal});
+  dialog.addEventListener("close",stop,{signal});
+  window.addEventListener("offline",stop,{signal});
+  FarmLongPress.bind(next,{signal,pick:()=>hold,press:active=>next.classList.toggle("is-holding",active),
+    hold:()=>{if(!hold)return false;advance();return true;}});
+  next.style.setProperty("--farm-hold-time",FarmLongPress.duration+"ms");
+  next.addEventListener("click",e=>{if(!hold||(!e.detail&&!e.pointerType))advance();},{signal});
+  dialog.showModal();menu();
   return true;
 }

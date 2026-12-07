@@ -44,7 +44,7 @@ console.log("Harvest weather pieces: +1 type at 14%, less crop/tool space, corre
    config.match(/const GAME_RASTER_SPRITES=\{.*?;(?=\n)/)[0]+
    source("03-sprite-renderers.js").match(/function farmRasterSprite[^\n]+/)[0]+
    slice(source("04-language-and-ui-helpers.js"),"function tileSpriteUri","    function tileLabel")+
-   slice(board,"    function findMatches(){","    function adjacent(")+
+   source("farm-match-runs.js")+slice(board,"    function findMatches(){","    function adjacent(")+
    slice(board,"    async function playSwap","    function showCombo");
  const grid=["bug","bug","coin","gloves","scissors","coin","bug","carrot","gloves","package","carrot","scissors","coin","gloves","scissors","package"].map(type=>({type}));
  const hits=[],result=[];

@@ -1,57 +1,3 @@
-.farm-guided-tutorial {
-  position:fixed;
-  inset:0;
-  z-index:12000;
-  isolation:isolate;
-  overflow:hidden;
-  overscroll-behavior:contain;
-  touch-action:manipulation;
-}
-.farm-guided-tutorial:not(.has-target) {
-  background:rgba(23,43,28,.74);
-}
-.farm-guided-tutorial [hidden] { display:none!important; }
-.farm-guided-target {
-  position:absolute;
-  z-index:1;
-  padding:0;
-  border:3px solid #fff1a0;
-  border-radius:12px;
-  outline:1px solid #9b6a2d;
-  background:transparent;
-  box-shadow:0 0 0 200vmax rgba(21,40,26,.72),0 0 21px #ffdf7f;
-  cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-}
-.farm-guided-target:focus-visible {
-  border-color:#fffbea;
-  outline:3px solid #ffe39d;
-  outline-offset:2px;
-}
-.farm-guided-card {
-  position:absolute;
-  z-index:2;
-  left:50%;
-  bottom:max(16px,env(safe-area-inset-bottom,0px));
-  transform:translateX(-50%);
-  display:grid;
-  gap:7px;
-  box-sizing:border-box;
-  width:min(386px,calc(100% - 22px));
-  background:linear-gradient(156deg,#fff4d6,#efcf95 84%);
-  border:3px solid #ffe6a4;
-  border-radius:17px;
-  box-shadow:inset 0 0 0 2px #b67e4599,0 6px #57371f,0 16px 36px #112318a8;
-  color:#50351f;
-  padding:10px 11px 12px;
-  overflow:auto;
-  overscroll-behavior:contain;
-}
-.farm-guided-tutorial:not(.has-target) .farm-guided-card {
-  bottom:auto;
-  top:50%;
-  transform:translate(-50%,-50%);
-}
 .farm-guided-header {
   position:sticky;
   z-index:1;
@@ -72,7 +18,7 @@
   text-transform:uppercase;
   letter-spacing:.05em;
 }
-.farm-guided-skip,.farm-guided-action,.farm-guided-demo-tile {
+.farm-guided-skip,.farm-guided-action {
   min-height:44px;
   border-radius:10px;
   font:800 13px/1.2 system-ui,sans-serif;
@@ -86,7 +32,7 @@
   border:1px solid #b2834e;
   box-shadow:0 2px #9b6838;
 }
-.farm-guided-skip:focus-visible,.farm-guided-action:focus-visible,.farm-guided-demo-tile:focus-visible {
+.farm-guided-skip:focus-visible,.farm-guided-action:focus-visible:focus-visible {
   outline:3px solid #6c4321;
   outline-offset:1px;
 }
@@ -108,12 +54,6 @@
   border:1px solid #cfac73;
   border-radius:11px;
 }
-.farm-guided-practice-label {
-  color:#775233;
-  margin:0;
-  text-align:center;
-  font:750 11px/1.2 system-ui,sans-serif;
-}
 .farm-guided-action {
   display:flex;
   align-items:center;
@@ -125,42 +65,7 @@
   background:linear-gradient(#fff5d4,#e7c784);
   box-shadow:0 2px #ad7946;
 }
-.farm-guided-action.is-primary {
-  border-color:#4a682c;
-  background:linear-gradient(#e2edb1,#a2c46d);
-  color:#314320;
-  box-shadow:0 2px #496929;
-}
 .farm-guided-action-icon { width:57px;height:46px;object-fit:contain; }
-.farm-guided-action.is-farm-paint .farm-guided-action-icon {
-  width:64px;
-  border-radius:6px;
-  object-fit:cover;
-}
-.farm-guided-demo-board {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(42px,58px));
-  gap:4px;
-  justify-content:center;
-}
-.farm-guided-demo-tile {
-  box-sizing:border-box;
-  display:grid;
-  place-items:center;
-  min-width:42px;
-  padding:3px;
-  background:linear-gradient(#fff3d3,#eac78a);
-  border:2px solid #ba8f53;
-}
-.farm-guided-demo-tile:not(:disabled) {
-  background:#fbefb0;
-  border-color:#5a7731;
-  box-shadow:0 0 0 2px #78994f99;
-}
-.farm-guided-demo-tile:disabled { cursor:default; }
-.farm-guided-demo-tile.is-selected { background:#e2ecaf;border-color:#8caa56; }
-.farm-guided-demo-tile img { width:36px;height:36px;max-width:100%;object-fit:contain;pointer-events:none; }
-
 .farm-guided-action.is-farm-hold { position:relative;isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-touch-callout:none }
 .farm-guided-action.is-farm-hold::before {
   content:"";position:absolute;inset:0;z-index:-1;background:#aad27285;
@@ -182,3 +87,14 @@
 .farm-guided-chapter:first-child { background:linear-gradient(#e6efbf,#b6cb85);border-color:#7f995b;color:#354728; }
 .farm-guided-chapter:focus-visible { outline:3px solid #6c4321;outline-offset:1px; }
 .farm-guided-chapter-progress { margin:1px 0;color:#775233;font:800 11px/1.25 system-ui,sans-serif; }
+
+.farm-training-dialog{box-sizing:border-box;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#25412b;overflow:hidden;color:#392518}
+.farm-training-dialog::backdrop,.farm-guide-dialog::backdrop{background:#15291bc2}
+.farm-training-dialog iframe{width:100%;height:100%;border:0;display:block;background:#25412b}
+.farm-training-dialog [hidden],.farm-guide-dialog [hidden]{display:none!important}
+.farm-training-fallback{display:grid;justify-items:center;gap:8px;margin:min(25vh,200px) auto 0;padding:12px;width:min(94%,340px);background:#fff2c8;border:2px solid #d8af68;border-radius:12px}
+.farm-training-fallback p{margin:0;text-align:center;line-height:1.4}
+.farm-tutorial-options{display:grid;gap:8px}
+.farm-guide-dialog{width:min(386px,calc(100% - 22px));max-height:calc(100dvh - 30px);border:3px solid #ffe6a4;border-radius:17px;background:linear-gradient(156deg,#fff4d6,#efcf95 84%);color:#50351f;padding:10px 11px 12px}
+.farm-guide-card,.farm-guide-content{display:grid;gap:8px}
+.farm-guide-dialog .farm-guided-header{position:static;margin:0}
