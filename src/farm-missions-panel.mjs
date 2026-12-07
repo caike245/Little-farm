@@ -2,7 +2,7 @@ import {startGuidedTutorial,stopGuidedTutorial} from "./farm-guided-tutorial.mjs
 
 const text = {
   "pt-BR": {
-    missions:"Missões",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
+    missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Iniciar tutorial",guideHelp:"Siga os destaques na tela para aprender a jogar. Você pode pular a qualquer momento.",
     sections:"Seções das missões",refresh:"Novas missões em {time}",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
@@ -19,7 +19,7 @@ const text = {
     progress:"{current} de {target}",reward:"Recompensa: {coins} moedas, {xp} XP."
   },
   en: {
-    missions:"Missions",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
+    missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Start tutorial",guideHelp:"Follow the highlights on screen to learn how to play. You can skip at any time.",
     sections:"Mission sections",refresh:"New missions at {time}",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
@@ -36,7 +36,7 @@ const text = {
     progress:"{current} of {target}",reward:"Reward: {coins} coins, {xp} XP."
   },
   zh: {
-    missions:"任务",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
+    missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"开始教程",guideHelp:"按照屏幕上的高亮提示学习操作。你可以随时跳过。",
     sections:"任务分类",refresh:"新任务刷新时间：{time}",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
@@ -83,6 +83,7 @@ export function mountFarmMissions(){
   if(mounted)return mounted;
   const trigger=document.getElementById("farmMissionsButton");
   if(!trigger)return null;
+  const badge=document.getElementById("farmMissionsReadyCount");
   const dialog=add(document.body,"dialog","farm-visits-dialog farm-missions-dialog");
   dialog.id="farmMissionsDialog";dialog.setAttribute("aria-labelledby","farmMissionsTitle");
   const panel=add(dialog,"section","seed-shop-card farm-visits-panel farm-missions-panel");
@@ -99,9 +100,29 @@ export function mountFarmMissions(){
   body.id="farmMissionsBody";
   const buttons=new Map();
   const pending=new Set();
-  let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0;
+  let selected="daily",timer=0,queued=false,run=0,nudgeTimer=0,badgeTimer=0,badgeQueued=false;
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
+  function refreshBadge(){
+    clearTimeout(badgeTimer);badgeTimer=0;
+    const api=window.LittleFarmMissions;
+    const daily=api&&canOpen()&&window.LittleFarmCanPlay?.()===true?api.daily():null;
+    const count=daily?[...daily.goals,...api.account()].filter(goal=>goal.ready&&!goal.claimed).length:0;
+    if(badge){
+      badge.textContent=count?format(count):"";
+      badge.hidden=count===0;
+    }
+    const name=t("missions"),summary=count?t(count===1?"badgeAriaOne":"badgeAria",{n:format(count)}):"";
+    trigger.setAttribute("aria-label",summary?name+" · "+summary:name);
+    if(daily&&Number.isFinite(daily.nextReset)){
+      const wait=Math.max(70,Math.min(2147483000,daily.nextReset-Date.now()+70));
+      badgeTimer=setTimeout(refreshBadge,wait);
+    }
+  }
+  function queueBadge(){
+    if(badgeQueued)return;
+    badgeQueued=true;queueMicrotask(()=>{badgeQueued=false;refreshBadge();});
+  }
   const afterClose=()=>{
     clearTimeout(timer);clearTimeout(nudgeTimer);timer=0;nudgeTimer=0;
     ++run;
@@ -148,7 +169,7 @@ export function mountFarmMissions(){
     }
     const triggerLabel=trigger.querySelector("span");
     if(triggerLabel) triggerLabel.textContent=t("missions");
-    trigger.setAttribute("aria-label",t("missions"));
+    queueBadge();
     body.setAttribute("role","tabpanel");body.setAttribute("aria-labelledby",buttons.get(selected).tab.id);
   }
 
@@ -262,14 +283,20 @@ export function mountFarmMissions(){
   }
 
   trigger.addEventListener("click",()=>show("daily"));
+  window.FarmSaveStore?.onWrite(queueBadge);
+  const loginGate=document.getElementById("farmLoginGate");
+  if(loginGate)new MutationObserver(queueBadge).observe(loginGate,{attributes:true,attributeFilter:["open"]});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)queueBadge();});
+  window.addEventListener("online",queueBadge);
   window.addEventListener("littlefarm-missions-change",()=>{
+    queueBadge();
     if(queued||!dialog.open||selected==="tutorial")return;
     queued=true;queueMicrotask(()=>{queued=false;if(dialog.open&&selected!=="tutorial")draw();});
   });
   document.getElementById("languageSelect")?.addEventListener("change",()=>{
     if(dialog.open)draw();else localize();
   });
-  window.addEventListener("offline",closeMissions);
+  window.addEventListener("offline",()=>{closeMissions();queueBadge();});
   mounted={openTutorial,close:closeMissions};
   window.openFarmTutorial=openTutorial;
   window.closeFarmMissions=closeMissions;

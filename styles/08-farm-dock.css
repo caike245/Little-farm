@@ -95,7 +95,7 @@ body #farmDock .dock-tab span { align-self:center;max-width:100%;text-align:cent
 #farmScreen #farmProfileSettingsButton .farm-ui-sprite { width:26px;height:26px;pointer-events:none }
 #farmScreen #farmProfileSettingsButton:focus-visible { outline:2px solid var(--nav-gold);outline-offset:1px }
 #farmScreen #farmProfileSettingsButton[aria-pressed="true"] { background:linear-gradient(#697e48,#476343);border-color:#f0cf8c }
-body #farmDock #farmInventoryCount {
+body #farmDock :is(#farmInventoryCount,#farmMissionsReadyCount) {
   position:absolute;top:4px;right:max(2px,calc(50% - 23px));
   display:grid;place-items:center;padding:0 3px;min-width:17px;height:17px;
   border:1px solid #f3cf8f;border-radius:99px;background:#a55034;color:#fff3d7;
@@ -160,3 +160,5 @@ body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay .seed-shop-card,#se
 #farmScreen.app.farm-home #homeFarmLevel[data-digits="2"],#puzzleScreen.app #gameFarmLevel[data-digits="2"] { font-size:11px }
 #farmScreen.app.farm-home #homeFarmLevel[data-digits="3"],#puzzleScreen.app #gameFarmLevel[data-digits="3"] { font-size:9px }
 #farmScreen.app.farm-home #homeFarmLevel:is([data-digits="4"],[data-digits="5"]),#puzzleScreen.app #gameFarmLevel:is([data-digits="4"],[data-digits="5"]) { font-size:7px }
+
+body #farmDock #farmMissionsReadyCount[hidden] { display:none }
