@@ -1,9 +1,17 @@
-function randomInitialBoard(){
+const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slop"];
+    let pendingCook=null;
+    function newPuzzleTile(){
+      if(gameMode!=="cook")return tile();
+      const roll=Math.random();
+      const type=COOK_MATCH_KINDS[roll<.28?0:roll<.49?1:roll<.70?2:roll<.91?3:4];
+      return tile(type,"",false);
+    }
+    function randomInitialBoard(){
       const out = Array(SIZE*SIZE).fill(null);
       for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
         let piece, tries=0;
         do{
-          piece=tile(randomKind()); tries++;
+          piece=gameMode==="cook"?newPuzzleTile():tile(randomKind()); tries++;
           const horizontal = c>=2 && out[at(r,c-1)].type===piece.type && out[at(r,c-2)].type===piece.type;
           const vertical = r>=2 && out[at(r-1,c)].type===piece.type && out[at(r-2,c)].type===piece.type;
           if(!horizontal && !vertical) break;
@@ -85,7 +93,8 @@ function randomInitialBoard(){
     function adjacent(a,b){ return Math.abs(rowOf(a)-rowOf(b))+Math.abs(colOf(a)-colOf(b))===1; }
     function swapInGrid(a,b){ const tmp=grid[a]; grid[a]=grid[b]; grid[b]=tmp; }
     function playableMatch(matches){
-      return matches.size>0&&(gameMode!=="harvest"||![...matches.keys()].some(i=>grid[i].type==="bug"));
+      const danger=gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":null;
+      return matches.size>0&&(!danger||![...matches.keys()].some(i=>grid[i].type===danger));
     }
     function harvestCropType(item){return item.type==="goldenCrop"?item.cropId||activeCropId:item.type;}
     function hasAvailableMove(requiredType=null,forBatchGoal=false){
@@ -105,6 +114,7 @@ function randomInitialBoard(){
     let boardRunId=0,matchWeatherKind="sun";
     function renderMatchWeather(){
       const badge=document.getElementById("matchWeatherBadge");
+      badge.hidden=gameMode==="cook";if(badge.hidden)return;
       const [name,part]=FarmMatchWeather.info(matchWeatherKind,language);
       const label=gameMode==="harvest"&&part?name+" · "+part:name;
       badge.querySelector("b").textContent=label;
@@ -123,6 +133,10 @@ function randomInitialBoard(){
         }else GOAL=8+Math.min(6,pendingPlotClean);
       }
       else if(gameMode==="plant"){activePhase=11;activeTarget=null;activeKinds=PLANT_KINDS.slice();GOAL=recipeTotal();missionProgress={seed:0,soil:0,water:0,manure:0};}
+      else if(gameMode==="cook"){
+        activePhase=11;activeTarget=null;activeKinds=COOK_MATCH_KINDS.slice();GOAL=12;missionProgress={};
+        if(pendingCook)delete pendingCook.result;
+      }
       else{
         activePhase=11;activeTarget=activeCropId;
         const batch=pendingHarvest?.batch;
@@ -131,16 +145,17 @@ function randomInitialBoard(){
         GOAL=batch?Object.values(batch.goals).reduce((sum,value)=>sum+value,0):HARVEST_GOAL;
         missionProgress={};harvestBugHit=false;
       }
-      matchWeatherKind=(gameMode==="harvest"&&pendingHarvest?.weather)||FarmWeather.kindAt(Date.now());
+      matchWeatherKind=gameMode==="cook"?"sun":(gameMode==="harvest"&&pendingHarvest?.weather)||FarmWeather.kindAt(Date.now());
       puzzleScreen.dataset.matchWeather=matchWeatherKind;
       const weatherPiece=gameMode==="harvest"&&FarmMatchWeather.piece(matchWeatherKind);
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       if(weatherPiece)activeKinds.push(weatherPiece);
       quitRun=false;
       do{grid=newPuzzleGrid();}
-      while(findMatches().size||!hasAvailableMove(gameMode==="cleanup"?pendingCleanupDebris:null,!!batch)||
+      while(findMatches().size||!hasAvailableMove(gameMode==="cleanup"?pendingCleanupDebris:gameMode==="cook"?"cook-dish":null,!!batch)||
         (weatherPiece&&grid.filter(item=>item.type===weatherPiece).length<3)||
         (gameMode==="harvest"&&grid.filter(item=>item.type==="bug").length<3)||
+        (gameMode==="cook"&&COOK_MATCH_KINDS.some(type=>grid.filter(item=>item.type===type).length<(type==="cook-slop"?3:1)))||
         (batch&&Object.keys(batch.goals).some(id=>!grid.some(item=>item.type===id))));
       selected=-1;moves=START_MOVES-(gameMode==="cleanup"&&pendingPlotClean!==null?Math.floor(pendingPlotClean/2):0)+(batch?FarmBatchHarvest.addMoves(batch.goals):0);
       collected=0;busy=false;finished=false;
@@ -340,15 +355,17 @@ function randomInitialBoard(){
           return;
         }
         moves--;updateHud();setStatus("good");
-        if(gameMode==="harvest"&&[...matches.keys()].some(i=>grid[i].type==="bug")){
-          for(const i of matches.keys())if(grid[i].type==="bug")boardEl.children[i]?.classList.add("bug-hit");
+        const danger=gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":null;
+        const lossReason=gameMode==="cook"?"slop":"bug";
+        if(danger&&[...matches.keys()].some(i=>grid[i].type===danger)){
+          for(const i of matches.keys())if(grid[i].type===danger)boardEl.children[i]?.classList.add("bug-hit");
           playTone(164.81,.35,.12,"sawtooth");await sleep(260);
-          if(!cancelled())finish(false,"bug");
+          if(!cancelled())finish(false,lossReason);
           return;
         }
         const resolved=await resolveBoard(matches,b,cancelled);
         if(cancelled())return;
-        if(!resolved){finish(false,"bug");return;}
+        if(!resolved){finish(false,lossReason);return;}
         if(missionComplete()){finish(true);return;}
         if(moves<=0){finish(false);return;}
         if(!hasAvailableMove(null,gameMode==="harvest"&&!!pendingHarvest?.batch))shuffleBoard();
@@ -356,7 +373,7 @@ function randomInitialBoard(){
       }catch(error){
         console.error("Match-3 move failed",error);
         if(!cancelled()&&!finished){
-          grid=grid.map(item=>item||tile());
+          grid=grid.map(item=>item||newPuzzleTile());
           if(findMatches().size||!hasAvailableMove())shuffleBoard();
           else{render();updateHud();setStatus("continue");}
         }
@@ -473,8 +490,11 @@ function randomInitialBoard(){
       // Let the chain finish naturally; each animated step yields and can be cancelled.
       while(matchMap.size){
         if(cancelled())return false;
-        if(gameMode==="harvest"&&[...matchMap.keys()].some(i=>grid[i].type==="bug")){
-          harvestBugHit=true;playTone(164.81,.35,.12,"sawtooth");await sleep(260);return false;
+        const danger=gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":null;
+        if(danger&&[...matchMap.keys()].some(i=>grid[i].type===danger)){
+          if(gameMode==="harvest")harvestBugHit=true;
+          if(gameMode==="cook")for(const i of matchMap.keys())if(grid[i].type===danger)boardEl.children[i]?.classList.add("bug-hit");
+          playTone(164.81,.35,.12,"sawtooth");await sleep(260);return false;
         }
         loops++;
         if(loops>=2)showCombo(loops);
@@ -500,19 +520,20 @@ function randomInitialBoard(){
             const batch=pendingHarvest?.batch,type=harvestCropType(item);
             if(batch?FarmBatchHarvest.record(batch,type):type===activeCropId)collected=Math.min(GOAL,collected+1);
           }
+          else if(gameMode==="cook"&&item.type==="cook-dish")collected=Math.min(GOAL,collected+1);
           if(collected>before)flySprite(boardButtons[i],gameMode==="plant"?document.querySelector('#missionDetail [data-kind="'+item.type+'"]'):goalIcon,tileSpriteUri(item));
           if(boardButtons[i])boardButtons[i].classList.add("clearing");
         }
-        grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
+        if(gameMode!=="cook")grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
         playClearSound(clearSet.size,loops);
         updateHud(); await sleep(340);
         if(cancelled())return false;
         for(const i of clearSet)grid[i]=null;
-        if(gameMode!=="harvest")activeKinds=gameMode==="cleanup"&&pendingCleanupDebris?directCleanupKinds(pendingCleanupDebris):getUnlockedKinds();
+        if(gameMode!=="harvest"&&gameMode!=="cook")activeKinds=gameMode==="cleanup"&&pendingCleanupDebris?directCleanupKinds(pendingCleanupDebris):getUnlockedKinds();
         for(let c=0;c<SIZE;c++){
           const survivors=[];
           for(let r=SIZE-1;r>=0;r--){const item=grid[at(r,c)];if(item)survivors.push(item);}
-          for(let r=SIZE-1;r>=0;r--){grid[at(r,c)]=survivors[SIZE-1-r]||tile();}
+          for(let r=SIZE-1;r>=0;r--){grid[at(r,c)]=survivors[SIZE-1-r]||(gameMode==="cook"?newPuzzleTile():tile());}
         }
         const fallDistances=new Map();
         grid.forEach((item,i)=>{
@@ -527,8 +548,10 @@ function randomInitialBoard(){
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
       for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
       // The ranking counts a completed cascade from one swap, not a partial or cancelled move.
-      if(loops>=2&&loops>farmState.bestCombo)farmState.bestCombo=loops;
-      persistFarmState();
+      if(gameMode!=="cook"){
+        if(loops>=2&&loops>farmState.bestCombo)farmState.bestCombo=loops;
+        persistFarmState();
+      }
       return true;
     }
     function shuffleBoard(){
@@ -542,7 +565,7 @@ function randomInitialBoard(){
         for(let i=grid.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[grid[i],grid[j]]=[grid[j],grid[i]];}
         guard++;
       }
-      if(gameMode==="harvest"&&!valid()){
+      if((gameMode==="harvest"||gameMode==="cook")&&!valid()){
         do{grid=newPuzzleGrid();}while(!valid());
       }
       render();setStatus("noMoves");
@@ -561,10 +584,17 @@ function randomInitialBoard(){
       motion.onfinish=()=>icon.remove();
     }
     function finish(won,reason="moves"){
+      if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||puzzleScreen.classList.contains("screen-hidden")))return;
       if(won&&gameMode==="cleanup"&&pendingCleanupDebris&&(activePhase!==farmState.phase||!(remainingDirectCleanup()[pendingCleanupDebris]>0)))won=false;
       finished=true;resultWon=won;resultFirstWin=false;const completedPhase=activePhase;overlay.classList.add("show");
       let rewardCoins=0,rewardXp=0,harvestedCount=0,resultTitle="",resultText="";
-      if(won&&gameMode==="cleanup"){
+      if(gameMode==="cook"){
+        const outcome=won&&reason!=="slop"&&missionComplete()?commitFarmCookPuzzleWin(pendingCook.recipeId):null;
+        won=resultWon=outcome==="ok";
+        const key=won?"success":outcome?"fail":reason==="slop"?"bad":"lost";
+        pendingCook.result=key;
+        resultTitle=cookingMatchText(key);resultText=cookingMatchText(key+"Info");
+      }else if(won&&gameMode==="cleanup"){
         FarmMissionState.record("match");
         if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
         else{
@@ -632,20 +662,23 @@ function randomInitialBoard(){
           resultText=target?houseText("full"):(reason==="bug"?GAME_COPY[language].bugLossText:GAME_COPY[language].movesLossText);
         }
       }
-      farmReward=won&&!pendingHarvest?.batch?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
-      const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won;
+      farmReward=won&&gameMode!=="cook"&&!pendingHarvest?.batch?{mode:gameMode,index:gameMode==="cleanup"?pendingPlotClean:gameMode==="plant"?pendingPlant?.plotIndex:pendingHarvest?.plotIndex,fieldId:gameMode==="plant"?pendingPlant?.fieldId:gameMode==="harvest"?pendingHarvest?.fieldId:null,count:harvestedCount,crop:activeCropId}:null;
+      const rewardEl=document.getElementById("resultRewards");rewardEl.hidden=!won||gameMode==="cook";
       rewardEl.replaceChildren();
-      if(won){
+      if(won&&gameMode!=="cook"){
         if(rewardCoins){
           const coins=document.createElement("span");coins.innerHTML=farmSprite("coin","farm-ui-sprite inline-ui-sprite");
           coins.append(" + "+farmQuantity(rewardCoins));coins.setAttribute("aria-label",(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins+": "+rewardCoins);rewardEl.append(coins);
         }
         const xp=document.createElement("span");xp.textContent="+ "+farmQuantity(rewardXp)+" XP";rewardEl.append(xp);
       }
-      document.getElementById("resultArt").innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
+      const resultArt=document.getElementById("resultArt");
+      if(gameMode==="cook"&&(won||reason==="slop")){
+        const art=document.createElement("img");art.src=tileSpriteUri({type:won?"cook-dish":"cook-slop"});art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";resultArt.replaceChildren(art);
+      }else resultArt.innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
       document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
       document.getElementById("resultText").textContent=resultText||(!won&&gameMode==="cleanup"&&pendingCleanupDebris?directCleanupText("lost"):cleanupText(won?"winText":"loseText"));
-      document.getElementById("playAgain").textContent=won?(gameMode==="cleanup"?(pendingCleanupDebris?directCleanupText("farm"):pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
+      document.getElementById("playAgain").textContent=won?(gameMode==="cook"?cookingMatchText("back"):gameMode==="cleanup"?(pendingCleanupDebris?directCleanupText("farm"):pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
       setStatus(won?"goalReached":"outOfMoves");
       document.getElementById("closeResult").hidden=won;
       if(won){document.body.classList.add("farm-view");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();

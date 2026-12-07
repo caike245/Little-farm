@@ -57,3 +57,17 @@
   .farm-campfire-art .farm-campfire-embers,
   .farm-campfire-art.is-cooking .farm-campfire-pan {animation:none}
 }
+
+.farm-campfire-art.is-preparing .farm-campfire-pan {
+  transform-origin:50% 40%;animation:farm-campfire-simmer 2.8s ease-in-out infinite
+}
+@keyframes farm-campfire-simmer {
+  0%,45%,100% {transform:rotate(0)}
+  10% {transform:rotate(4deg) translateY(-1%)}
+  20% {transform:rotate(-4deg) translateY(.6%)}
+  31% {transform:rotate(2deg)}
+  39% {transform:rotate(-1.5deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .farm-campfire-art.is-preparing .farm-campfire-pan {animation:none}
+}

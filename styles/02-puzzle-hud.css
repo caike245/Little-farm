@@ -151,3 +151,7 @@ html:lang(pt-BR) #hintLabel,html:lang(pt-BR) #restartLabel{opacity:0!important}
 #puzzleScreen.app #giveUpButton{width:23%!important;left:38.5%!important}
 #puzzleScreen.app.mode-harvest #missionDetail{grid-template-columns:1fr 1fr}
 #puzzleScreen.app.mode-harvest #missionDetail span:first-child,#puzzleScreen.app.mode-harvest #missionDetail span:nth-child(2){display:none!important}
+#puzzleScreen.mode-cook #matchWeatherBadge[hidden]{display:none!important}
+#puzzleScreen.app.mode-cook #missionDetail:not([hidden]){grid-template-columns:minmax(0,1fr)!important;padding:2px 5px!important}
+#puzzleScreen.app.mode-cook #missionDetail .cook-danger-hint{gap:.4em!important;font-size:clamp(8px,2.55cqw,13px)!important;text-wrap:balance}
+#puzzleScreen.mode-cook .cook-danger-hint img{flex:none;width:21px;width:clamp(15px,5.5cqw,28px);height:auto;object-fit:contain}

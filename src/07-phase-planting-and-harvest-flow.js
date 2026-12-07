@@ -162,6 +162,20 @@ function startCurrentPhase(){
         button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
       });
     }
+    function startFarmCookingPuzzle(recipeId){
+      if(!FARM_RECIPE_MAP.has(recipeId)||!farmCookingCanPlay()||!hasFarmCampfire()||
+        farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
+      closeFarmCooking();closeOtherMenus();
+      pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
+      pendingCook={recipeId,state:farmState};
+      gameMode="cook";
+      farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
+      createBoard();startMusic();return true;
+    }
+    function cancelFarmCookingPuzzle(){
+      if(gameMode!=="cook"&&!pendingCook)return;
+      pendingCook=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
+    }
     function beginFarmPuzzle(mode,cropId,plotIndex){
       pendingCleanupDebris=null;gameMode=mode;activeCropId=cropId;
       pendingPlant=mode==="plant"?(typeof plotIndex==="object"?{field:true,x:plotIndex.x,y:plotIndex.y,crop:cropId}:{plotIndex,crop:cropId}):null;

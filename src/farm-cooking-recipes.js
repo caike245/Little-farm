@@ -42,7 +42,8 @@ const FARM_MIXED_DISHES = [
 ];
 function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0){
   const level=Math.max(FARM_COOKING_START,...Object.keys(ingredients).map(crop=>CROP_BY_ID[crop].unlockLevel))+levelOffset;
-  return Object.freeze({id,level,kind,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
+  const prepSeconds=25+level+8*Object.values(ingredients).reduce((total,count)=>total+count,0)+(kind==="mixed"?14:0);
+  return Object.freeze({id,level,prepSeconds,kind,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
 }
 const FARM_RECIPES=Object.freeze([
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
@@ -66,4 +67,10 @@ function normalizeFarmCookedInventory(saved){
   return Object.fromEntries(FARM_RECIPES.flatMap(({id})=>{
     const n=farmCookingCount(saved?.[id]);return n?[[id,n]]:[];
   }));
+}
+
+function normalizeFarmCookingJob(raw,now=Date.now()){
+  const recipe=FARM_RECIPE_MAP.get(raw?.id),readyAt=raw?.readyAt;
+  if(!recipe||!Number.isSafeInteger(readyAt)||readyAt<1)return null;
+  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000)};
 }

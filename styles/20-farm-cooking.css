@@ -42,3 +42,10 @@ dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
 @media(max-height:560px){
   #seedShop:has(#shopBuildTab[aria-selected="true"]) :is(#shopInventoryButton,#seedInventory){display:none}
 }
+
+.farm-cooking-job {
+  display:grid;grid-template-columns:2.55rem minmax(0,1fr) auto;align-items:center;gap:.5rem;
+  padding:.45rem;background:#443521;border:1px solid #b48650;border-radius:.65rem
+}
+.farm-cooking-job img {width:2.55rem;height:2.55rem;object-fit:contain}
+.farm-cooking-job-time {font-size:.8rem;color:#ffcd89;font-variant-numeric:tabular-nums}

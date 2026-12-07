@@ -132,6 +132,7 @@ function renderMissionDetails(){
         debrisRemaining,unlockedRegions:unlocked,
         regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",
         seeds,selectedCrop,wood:farmCookingCount(saved.wood),cookedInventory:normalizeFarmCookedInventory(saved.cookedInventory),
+        cookingJob:normalizeFarmCookingJob(saved.cookingJob),
         plots:safePlots,clearedPlots,fieldCrops,harvestInventory:Object.fromEntries(CROP_CATALOG.map(c=>[c.id,Math.max(0,Math.floor(Number(saved.harvestInventory?.[c.id])||0))]))
       };
     }

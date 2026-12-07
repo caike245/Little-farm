@@ -63,7 +63,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     applyLanguage();
     createBoard();updateFarmScreen();
     window.applyFarmAccountSave=(snapshot)=>{
-      closeFarmCooking();
+      closeFarmCooking();cancelFarmCookingPuzzle();
       farmState=normalizeFarmSave(snapshot.progress);
       selectedSeedCrop=farmState.selectedCrop;
       gameMode="cleanup";pendingPlant=null;pendingHarvest=null;pendingPlotClean=null;pendingCleanupDebris=null;farmReward=null;

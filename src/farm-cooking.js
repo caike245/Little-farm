@@ -95,11 +95,18 @@ function harvestFarmWood(ref){
   showFarmToast(farmCookingText("woodGain",{n:farmQuantity(amount)})+(left?" · "+houseText("left",{count:left}):""));return true;
 }
 
+const FARM_TIMED_COOK_COPY={
+  "pt-BR":{prepare:"Jogar para preparar",time:"Preparo: {time}",puzzleHelp:"Vença o match-3 para iniciar o preparo. Perder não gasta ingredientes.",busy:"Já tem um prato na panela.",waiting:"Preparando · {time}",ready:"Prato pronto",collect:"Recolher prato",collected:"Recolhido: {name}",still:"O prato ainda está no fogo.",save:"Não foi possível salvar. O preparo foi preservado."},
+  en:{prepare:"Play to cook",time:"Prep: {time}",puzzleHelp:"Win the match-3 to start cooking. Losing does not use ingredients.",busy:"There is already a dish in the pot.",waiting:"Cooking · {time}",ready:"Dish ready",collect:"Collect dish",collected:"Collected: {name}",still:"The dish is still cooking.",save:"Could not save. Your cooking progress was kept."},
+  zh:{prepare:"挑战后烹饪",time:"制作时间：{time}",puzzleHelp:"完成三消即可开始制作。失败不会消耗食材。",busy:"锅里已经有一道菜。",waiting:"制作中 · {time}",ready:"菜肴已完成",collect:"领取菜肴",collected:"已领取：{name}",still:"这道菜仍在制作中。",save:"无法保存，烹饪进度已保留。"}
+};
+function timedCookText(key,values={}){
+  const line=(FARM_TIMED_COOK_COPY[language]||FARM_TIMED_COOK_COPY["pt-BR"])[key];
+  return line?line.replace(/\{(\w+)\}/g,(_,name)=>values[name]??""):farmCookingText(key,values);
+}
 function farmRecipeBlock(recipe){
   if(!recipe||levelFromXp(farmState.xp)<recipe.level)return "locked";
-  const costs=Object.entries(recipe.ingredients);
-  if(farmState.wood<1||costs.some(([crop,count])=>(farmState.harvestInventory[crop]||0)<count))return "notEnough";
-  if(!inventoryCanApply([...costs.map(([crop,count])=>["produce",crop,-count]),["wood",null,-1],["dish",recipe.id,1]]))return "noRoom";
+  if(farmState.wood<1||Object.entries(recipe.ingredients).some(([crop,count])=>(farmState.harvestInventory[crop]||0)<count))return "notEnough";
   return null;
 }
 function farmCookingMenuRecipes(level,showLocks=false){
@@ -107,25 +114,32 @@ function farmCookingMenuRecipes(level,showLocks=false){
     .map(recipe=>({recipe,block:showLocks?"locked":farmRecipeBlock(recipe)}))
     .sort((a,b)=>Number(!!a.block)-Number(!!b.block)||a.recipe.level-b.recipe.level);
 }
-function cookFarmRecipe(id){
-  if(!farmCookingCanPlay()||!hasFarmCampfire())return "unavailable";
+// Call only from the successful cooking puzzle result. A loss has not reserved anything.
+function commitFarmCookPuzzleWin(id,now=Date.now()){
+  if(window.LittleFarmCanPlay?.()!==true||!hasFarmCampfire())return "unavailable";
+  if(farmState.cookingJob)return "busy";
   const recipe=FARM_RECIPE_MAP.get(id),block=farmRecipeBlock(recipe);
   if(block)return block;
-  const state=farmState;
-  const before={
-    wood:state.wood,
-    harvestInventory:{...state.harvestInventory},
-    cookedInventory:{...state.cookedInventory},
-    missions:structuredClone(state.missions)
-  };
-  try{
-    state.wood--;
-    for(const [crop,count] of Object.entries(recipe.ingredients))state.harvestInventory[crop]-=count;
-    state.cookedInventory[id]=(state.cookedInventory[id]||0)+1;
-    FarmMissionState.record("cook",1,id);
-    if(!persistFarmState())throw new Error("Dish could not be saved");
-  }catch(_){Object.assign(state,before);return "save";}
-  updateFarmScreen();
+  const state=farmState,wood=state.wood,previous=state.cookingJob,oldStock={...state.harvestInventory};
+  state.wood--;
+  for(const [crop,count] of Object.entries(recipe.ingredients))state.harvestInventory[crop]-=count;
+  state.cookingJob={id,readyAt:now+recipe.prepSeconds*1000};
+  if(!persistFarmState()){
+    state.wood=wood;state.harvestInventory=oldStock;state.cookingJob=previous;return "save";
+  }
+  updateFarmScreen();syncFarmCookingTimer();return "ok";
+}
+function collectFarmCookedDish(now=Date.now()){
+  if(!farmCookingCanPlay()||!hasFarmCampfire())return "unavailable";
+  const state=farmState,job=state.cookingJob;
+  if(!job||now<job.readyAt)return "still";
+  if(inventorySpaceFor("dish",job.id)<1)return "noRoom";
+  const before={cookedInventory:{...state.cookedInventory},missions:structuredClone(state.missions),cookingJob:job};
+  state.cookedInventory[job.id]=(state.cookedInventory[job.id]||0)+1;
+  state.cookingJob=null;
+  FarmMissionState.record("cook",1,job.id);
+  if(!persistFarmState()){Object.assign(state,before);return "save";}
+  updateFarmScreen();syncFarmCookingTimer();
   window.dispatchEvent(new Event("littlefarm-missions-change"));
   return "ok";
 }
@@ -140,6 +154,7 @@ function farmCookingInventoryItems(){
 function farmCampfireArt(parent,extraClass=""){
   const art=farmCookNode(parent,"span",("farm-campfire-art "+extraClass).trim());
   art.setAttribute("aria-hidden","true");
+  art.classList.toggle("is-preparing",!!farmState.cookingJob&&Date.now()<farmState.cookingJob.readyAt);
   for(const layer of ["frame","flames","pan"]){
     const image=farmCookArt(art,"assets/farm-painted/campfire-"+layer+".webp","farm-campfire-"+layer);
     image.draggable=false;
@@ -147,19 +162,16 @@ function farmCampfireArt(parent,extraClass=""){
   farmCookNode(art,"span","farm-campfire-embers");
   return art;
 }
-let campfireCookingTimer;
-function animateFarmCooking(){
-  const arts=[...document.querySelectorAll(".farm-campfire-art")];
-  if(!arts.length)return;
-  clearTimeout(campfireCookingTimer);
-  for(const art of arts)art.classList.remove("is-cooking");
-  // Restart the single animation on consecutive successful recipes.
-  void arts[0].offsetWidth;
-  for(const art of arts)art.classList.add("is-cooking");
-  campfireCookingTimer=setTimeout(()=>{
-    for(const art of document.querySelectorAll(".farm-campfire-art"))art.classList.remove("is-cooking");
-  },790);
+function syncFarmCookingTimer(now=Date.now()){
+  const job=farmState.cookingJob,preparing=!!job&&now<job.readyAt;
+  for(const art of document.querySelectorAll(".farm-campfire-art"))art.classList.toggle("is-preparing",preparing);
+  if(!job||!farmCookingDialog?.open)return;
+  const timer=farmCookingDialog.querySelector(".farm-cooking-job-time");
+  const collect=farmCookingDialog.querySelector(".farm-cooking-job-collect");
+  if(timer)timer.textContent=preparing?timedCookText("waiting",{time:formatGrowthTime(job.readyAt-now)}):timedCookText("ready");
+  if(collect)collect.disabled=preparing;
 }
+window.addEventListener("DOMContentLoaded",()=>setInterval(()=>syncFarmCookingTimer(),1000));
 let farmCookingDialog=null,farmCookingShowLocks=false,farmCookingMessage="";
 function openFarmCooking(){
   if(!farmCookingCanPlay()||!hasFarmCampfire())return false;
@@ -171,7 +183,7 @@ function openFarmCooking(){
     farmCookingDialog=dialog;
   }
   farmCookingShowLocks=false;farmCookingMessage="";renderFarmCooking();
-  farmCookingDialog.showModal();farmCookingDialog.querySelector(".farm-cooking-close")?.focus();return true;
+  farmCookingDialog.showModal();syncFarmCookingTimer();farmCookingDialog.querySelector(".farm-cooking-close")?.focus();return true;
 }
 function closeFarmCooking(){if(farmCookingDialog?.open)farmCookingDialog.close();}
 window.addEventListener("offline",closeFarmCooking);
@@ -182,13 +194,29 @@ function renderFarmCooking(restoreRecipe=""){
   farmCampfireArt(head,"farm-cooking-heading-art");
   const heading=farmCookNode(head,"div","farm-cooking-title-wrap");
   const title=farmCookNode(heading,"h2","",farmCookingText("title"));title.id="farmCookingTitle";
-  farmCookNode(heading,"p","",farmCookingText("details"));
+  farmCookNode(heading,"p","",timedCookText("puzzleHelp"));
   const close=farmCookButton(head,"×",closeFarmCooking);
   close.classList.add("farm-cooking-close");close.setAttribute("aria-label",farmCookingText("close"));
   const fuel=farmCookNode(dialog,"div","farm-cooking-fuel");
   farmCookArt(fuel,FARM_COOKING_ASSETS.wood);
   farmCookNode(fuel,"strong","",farmCookingText("wood")+": "+farmQuantity(farmState.wood||0));
   farmCookNode(fuel,"span","",farmCookingText("woodHint"));
+  const job=farmState.cookingJob;
+  if(job){
+    const card=farmCookNode(dialog,"section","farm-cooking-job");
+    farmCookArt(card,farmCookingArt(job.id));
+    const info=farmCookNode(card,"div");
+    farmCookNode(info,"strong","",farmCookingName(job.id));
+    const preparing=job.readyAt>Date.now();
+    farmCookNode(info,"div","farm-cooking-job-time",preparing?timedCookText("waiting",{time:formatGrowthTime(job.readyAt-Date.now())}):timedCookText("ready"));
+    const collect=farmCookButton(card,timedCookText("collect"),()=>{
+      const result=collectFarmCookedDish();
+      farmCookingMessage=result==="ok"?timedCookText("collected",{name:farmCookingName(job.id)}):timedCookText(result);
+      renderFarmCooking();
+    });
+    collect.classList.add("farm-cooking-job-collect");
+    collect.disabled=preparing;
+  }
   const nav=farmCookNode(dialog,"div","farm-cooking-tabs");
   for(const locked of [false,true]){
     const button=farmCookButton(nav,farmCookingText(locked?"locked":"recipes"),()=>{
@@ -209,6 +237,7 @@ function renderFarmCooking(restoreRecipe=""){
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
+    farmCookNode(info,"p","farm-cooking-reason",timedCookText("time",{time:formatGrowthTime(recipe.prepSeconds*1000)}));
     const ingredients=farmCookNode(info,"ul","farm-cooking-ingredients");
     for(const [crop,count] of Object.entries(recipe.ingredients)){
       const held=farmState.harvestInventory[crop]||0,entry=farmCookNode(ingredients,"li",held<count?"is-missing":"");
@@ -220,16 +249,14 @@ function renderFarmCooking(restoreRecipe=""){
     fuelChip.append(farmCookingText("fuel"));
     if(farmCookingShowLocks)farmCookNode(row,"b","farm-cooking-level",farmCookingText("level",{n:recipe.level}));
     else {
-      const button=farmCookButton(row,farmCookingText("cook"),()=>{
-        const result=cookFarmRecipe(recipe.id);
-        if(result==="unavailable"){closeFarmCooking();return;}
-        farmCookingMessage=result==="ok"?farmCookingText("cooked",{name:farmCookingName(recipe.id)}):farmCookingText(result);
-        renderFarmCooking(recipe.id);
-        if(result==="ok")animateFarmCooking();
+      const button=farmCookButton(row,timedCookText("prepare"),()=>{
+        if(!farmCookingCanPlay()||farmState.cookingJob||farmRecipeBlock(recipe))return;
+        closeFarmCooking();
+        if(!startFarmCookingPuzzle(recipe.id))openFarmCooking();
       });
-      button.disabled=!!block;
-      button.setAttribute("aria-label",farmCookingText("cook")+" · "+farmCookingName(recipe.id));
-      if(block){const reason=farmCookNode(info,"p","farm-cooking-reason",farmCookingText(block));button.title=reason.textContent;}
+      button.disabled=!!block||!!job;
+      button.setAttribute("aria-label",timedCookText("prepare")+" · "+farmCookingName(recipe.id));
+      if(block){const reason=farmCookNode(info,"p","farm-cooking-reason",timedCookText(block));button.title=reason.textContent;}
       if(recipe.id===restoreRecipe&&!button.disabled)restoreButton=button;
     }
   }

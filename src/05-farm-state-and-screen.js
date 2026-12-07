@@ -31,6 +31,14 @@ function renderCleanupScene(){
       catch(error){console.warn("Little Farm could not save progress",error);return false;}
     }
     function saveFarmState(){persistFarmState();updateFarmScreen();}
+    function renderCookingMatchDetails(){
+      const detail=document.getElementById("missionDetail");
+      detail.hidden=false;detail.classList.remove("is-harvest","is-plant");
+      const hint=document.createElement("span");
+      hint.className="cook-danger-hint";
+      const art=document.createElement("img");art.src=tileSpriteUri({type:"cook-slop"});art.alt="";
+      hint.append(art,cookingMatchText("warn"));detail.replaceChildren(hint);
+    }
     function updateHud(){
       updateProgressHud();
       goalCurrentEl.textContent="×"+Math.max(0,GOAL-collected);document.getElementById("goalTotal").textContent="";goalProgressEl.style.width=Math.min(100,collected/GOAL*100)+"%";movesEl.textContent=moves;
@@ -39,14 +47,19 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
       puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
+      const cook=gameMode==="cook";
+      puzzleScreen.classList.toggle("mode-cook",cook);
+      if(cook)document.getElementById("phaseChip").textContent=cookingMatchText("title")+" · "+farmCookingName(pendingCook?.recipeId);
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
-      document.querySelector(".goal-count").setAttribute("aria-label",(batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
+      document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
       if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
-      const goalKey=batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const goalKey=cook?"cook:"+pendingCook?.recipeId:batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
-        if(batch){
+        if(cook){
+          const art=document.createElement("img");art.src=farmCookingArt(pendingCook?.recipeId);art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";goalIcon.replaceChildren(art);
+        }else if(batch){
           goalIcon.innerHTML=farmSprite("inventory","farm-ui-sprite");
         }else if(gameMode==="plant"||gameMode==="harvest"){
           goalIcon.innerHTML='<span class="produce-icon"></span>';
@@ -62,7 +75,7 @@ function renderCleanupScene(){
           goalIcon.replaceChildren(pile);
         }
       }
-      renderMissionDetails();
+      if(cook)renderCookingMatchDetails();else renderMissionDetails();
       if(typeof FarmHarvestBatchUI!=="undefined")FarmHarvestBatchUI.syncPuzzle(batch?.goals||null,batch?.progress||null);
       const moveChip = document.getElementById("moveChip");
       moveChip.classList.toggle("is-low", moves <= 5);
