@@ -131,6 +131,30 @@ function farmCookingInventoryItems(){
       category:farmCookingText("food"),description:farmCookingText("foodInfo")}]:[];
   });
 }
+// Use the same layered art on the map and in the cooking dialog.
+function farmCampfireArt(parent,extraClass=""){
+  const art=farmCookNode(parent,"span",("farm-campfire-art "+extraClass).trim());
+  art.setAttribute("aria-hidden","true");
+  for(const layer of ["frame","flames","pan"]){
+    const image=farmCookArt(art,"assets/farm-painted/campfire-"+layer+".webp","farm-campfire-"+layer);
+    image.draggable=false;
+  }
+  farmCookNode(art,"span","farm-campfire-embers");
+  return art;
+}
+let campfireCookingTimer;
+function animateFarmCooking(){
+  const arts=[...document.querySelectorAll(".farm-campfire-art")];
+  if(!arts.length)return;
+  clearTimeout(campfireCookingTimer);
+  for(const art of arts)art.classList.remove("is-cooking");
+  // Restart the single animation on consecutive successful recipes.
+  void arts[0].offsetWidth;
+  for(const art of arts)art.classList.add("is-cooking");
+  campfireCookingTimer=setTimeout(()=>{
+    for(const art of document.querySelectorAll(".farm-campfire-art"))art.classList.remove("is-cooking");
+  },790);
+}
 let farmCookingDialog=null,farmCookingShowLocks=false,farmCookingMessage="";
 function openFarmCooking(){
   if(!farmCookingCanPlay()||!hasFarmCampfire())return false;
@@ -150,7 +174,7 @@ function renderFarmCooking(restoreRecipe=""){
   const dialog=farmCookingDialog,level=levelFromXp(farmState.xp),oldScroll=dialog.querySelector(".farm-cooking-list")?.scrollTop||0;
   dialog.replaceChildren();
   const head=farmCookNode(dialog,"header","farm-cooking-heading");
-  farmCookArt(head,FARM_COOKING_ASSETS.fire,"farm-cooking-heading-art");
+  farmCampfireArt(head,"farm-cooking-heading-art");
   const heading=farmCookNode(head,"div","farm-cooking-title-wrap");
   const title=farmCookNode(heading,"h2","",farmCookingText("title"));title.id="farmCookingTitle";
   farmCookNode(heading,"p","",farmCookingText("details"));
@@ -196,6 +220,7 @@ function renderFarmCooking(restoreRecipe=""){
         if(result==="unavailable"){closeFarmCooking();return;}
         farmCookingMessage=result==="ok"?farmCookingText("cooked",{name:farmCookingName(recipe.id)}):farmCookingText(result);
         renderFarmCooking(recipe.id);
+        if(result==="ok")animateFarmCooking();
       });
       const block=farmRecipeBlock(recipe);
       button.disabled=!!block;

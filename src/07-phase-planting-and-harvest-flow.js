@@ -239,7 +239,7 @@ function startCurrentPhase(){
       if(!crop||!target)return;
       const plant=target.list[target.index];
       if(!cropReadyToHarvest(plant,crop))return;
-      if(inventorySpaceFor("produce",crop.id)===0){showFarmToast(houseText("full"));openSeedShop("sell");return;}
+      if(inventorySpaceFor("produce",crop.id)===0){showFarmToast(houseText("full"));openInventory();return;}
       if(plant.pendingYield){
         const harvest=storeHarvest(target,crop,plant.pendingYield);saveFarmState();
         showFarmToast("+ "+harvest.count+" · "+(harvest.left?houseText("left",{count:harvest.left}):inventoryCapacityText()));return;

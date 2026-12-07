@@ -15,8 +15,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     let shopTab="buy";
     function shopBrowseOnly(){return !puzzleScreen.classList.contains("screen-hidden");}
     function setShopTab(tab){
-      shopTab=["buy","sell","build"].includes(tab)?tab:"buy";
-      for(const [key,tabId,catalogId] of [["buy","shopBuyTab","seedCatalog"],["sell","shopSellTab","sellCatalog"],["build","shopBuildTab","buildCatalog"]]){
+      shopTab=["buy","build"].includes(tab)?tab:"buy";
+      for(const [key,tabId,catalogId] of [["buy","shopBuyTab","seedCatalog"],["auction","shopAuctionTab","auctionCatalog"],["build","shopBuildTab","buildCatalog"]]){
         const selected=shopTab===key,button=document.getElementById(tabId);
         button.classList.toggle("active",selected);button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1;
         document.getElementById(catalogId).hidden=!selected;
@@ -28,28 +28,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         if(card)card.scrollTop=0;
       }
     }
-    function sellSeeds(cropId,requested){
-      if(shopBrowseOnly())return;
-      const crop=CROP_BY_ID[cropId],count=Math.min(requested,farmState.seeds[cropId]||0);
-      if(!crop||!Number.isInteger(count)||count<=0)return;
-      farmState.seeds[cropId]-=count;
-      addFarmMissionCoins(count*seedResalePrice(crop));saveFarmState();updateSeedShop();
-    }
     function seedResalePrice(crop){return Math.max(1,Math.floor(crop.price/(SEED_PACKS[crop.id]*2)));}
-    function renderSeedResale(catalog,copy){
-      const held=CROP_CATALOG.filter(crop=>(farmState.seeds[crop.id]||0)>0);
-      if(!held.length)return;
-      const heading=document.createElement("h3");heading.className="seed-resale-title";heading.textContent=houseText("seed");catalog.append(heading);
-      for(const crop of held){
-        const amount=farmState.seeds[crop.id],row=document.createElement("article");row.className="sell-card seed-resale-row";row.dataset.seed=crop.id;
-        const art=document.createElement("span");art.className="sell-art";art.style.backgroundImage='url("'+seedPacketSprite(crop.id)+'")';
-        const details=document.createElement("div");details.className="sell-details";
-        const title=document.createElement("b"),rate=document.createElement("small"),button=document.createElement("button");
-        title.textContent=cropName(crop.id)+" × "+amount;rate.textContent=houseText("seedRate",{price:seedResalePrice(crop)});
-        button.type="button";button.className="seed-buy";button.textContent=copy.one;button.addEventListener("click",()=>sellSeeds(crop.id,1));
-        details.append(title,rate);row.append(art,details,button);catalog.append(row);
-      }
-    }
     function buyHouseUpgrade(level){
       if(shopBrowseOnly())return;
       if(level!==farmState.houseLevel||level>=FARM_HOUSE_MAX||farmState.coins<nextHouseCost())return;
@@ -83,15 +62,6 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(buy.disabled)status.textContent=houseText("insufficient",{missing:cost-farmState.coins});
       card.append(status);
     }
-    function renderSellCatalog(){
-      const catalog=document.getElementById("sellCatalog"),copy=SHOP_COPY[language]||SHOP_COPY["pt-BR"];catalog.replaceChildren();
-      const available=CROP_CATALOG.filter(crop=>isInventoryHarvestCrop(crop)&&(farmState.harvestInventory?.[crop.id]||0)>0);
-      if(!available.length){const empty=document.createElement("div");empty.className="sell-empty";empty.textContent=copy.empty;catalog.appendChild(empty);}
-      for(const crop of available){const amount=farmState.harvestInventory[crop.id],card=document.createElement("article");card.className="sell-card";const art=document.createElement("span");art.className="sell-art";art.style.backgroundImage='url("'+cropRasterSprite(crop.id,"produce")+'")';const details=document.createElement("div");details.className="sell-details";const title=document.createElement("h3");title.textContent=cropName(crop.id);const info=document.createElement("p");info.textContent=copy.quantity+": "+amount+" · "+copy.unit.replace("{price}",crop.salePrice);const actions=document.createElement("div");actions.className="sell-actions";const one=document.createElement("button");one.type="button";one.textContent=copy.one;const all=document.createElement("button");all.type="button";all.textContent=copy.all;one.addEventListener("click",()=>sellProduce(crop.id,1));all.addEventListener("click",()=>sellProduce(crop.id,amount));actions.append(one,all);details.append(title,info,actions);card.append(art,details);catalog.appendChild(card);}
-      renderSeedResale(catalog,copy);
-    }
-    function sellProduce(cropId,requested){
-      if(shopBrowseOnly())return;const crop=CROP_BY_ID[cropId],count=Math.min(Math.max(0,Math.floor(Number(requested)||0)),farmState.harvestInventory?.[cropId]||0);if(!isInventoryHarvestCrop(crop)||!count)return;const earned=count*crop.salePrice;farmState.harvestInventory[cropId]-=count;addFarmMissionCoins(earned);saveFarmState();updateSeedShop();document.getElementById("farmCoinCount").textContent=farmState.coins;document.getElementById("gameCoinCount").textContent=farmState.coins;showFarmToast((SHOP_COPY[language]||SHOP_COPY["pt-BR"]).sold+" · +"+farmQuantity(earned)+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase());}
     let selectedSeedCrop=farmState.selectedCrop||"carrot";
     let seedPickerPlotIndex=null;
     function closeOtherMenus(exceptId){
@@ -125,9 +95,15 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       en:{sellAll:"Sell all harvests",sellAllQuestion:"Sell all harvests?",sellAllDetails:"You will sell {count} harvested items from every page for {coins} coins. Seeds, wood and dishes will be kept.",sellAllChanged:"Your inventory changed. Check the amounts and try again.",sellSaveFailed:"Could not save. No items were sold."},
       zh:{sellAll:"出售所有收成",sellAllQuestion:"出售所有收成？",sellAllDetails:"将出售所有页面上的 {count} 件收获物，获得 {coins} 金币。种子、木材和菜肴将保留。",sellAllChanged:"背包内容已变化，请确认各项数量后重试。",sellSaveFailed:"无法保存。未出售任何物品。"}
     };
+    const SALE_QUANTITY_COPY={
+      "pt-BR":{auction:"Leilão",soon:"Em breve",quantity:"Quantidade a vender",quantityTotal:"{count} selecionados · {coins} moedas",zero:"0 · Não vender esta pilha",include:"Aplicar quantidade"},
+      en:{auction:"Auction",soon:"Coming soon",quantity:"Quantity to sell",quantityTotal:"{count} selected · {coins} coins",zero:"0 · Do not sell this stack",include:"Apply quantity"},
+      zh:{auction:"拍卖",soon:"即将推出",quantity:"出售数量",quantityTotal:"已选 {count} 件 · {coins} 金币",zero:"0 · 不出售这堆物品",include:"应用数量"}
+    };
     function inventoryText(key,values={}){
       const copy=(INVENTORY_COPY[language]||INVENTORY_COPY["pt-BR"])[key]
-        ??(BULK_SALE_COPY[language]||BULK_SALE_COPY["pt-BR"])[key];
+        ??(BULK_SALE_COPY[language]||BULK_SALE_COPY["pt-BR"])[key]
+        ??(SALE_QUANTITY_COPY[language]||SALE_QUANTITY_COPY["pt-BR"])[key];
       return copy.replace(/\{(\w+)\}/g,(_,name)=>values[name]);
     }
     let inventoryPage=0,inventoryDetailSlot=null,inventorySelling=false,inventorySaleNotice="";
@@ -182,7 +158,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         const inventory=kind==="seed"?farmState.seeds:farmState.harvestInventory;
         const held=crop&&inventory?.[crop.id]||0;
         if(!(price>0)||!crop||!["seed","produce"].includes(kind)||!Number.isSafeInteger(offset)||offset<0||offset%FARM_STACK_SIZE
-          ||offset>=held||stackAmount!==Math.min(FARM_STACK_SIZE,held-offset)||price!==inventorySalePrice({crop,kind}))return null;
+          ||offset>=held||!Number.isSafeInteger(stackAmount)||stackAmount<1||stackAmount>Math.min(FARM_STACK_SIZE,held-offset)
+          ||price!==inventorySalePrice({crop,kind}))return null;
         const key=kind+":"+crop.id,entry=quantities.get(key)||{inventory,id:crop.id,count:0};
         entry.count+=stackAmount;
         if(entry.count>held)return null;
@@ -278,13 +255,60 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       button.closest(".inventory-slot")?.classList.toggle("inventory-slot--selected",selected);
       button.querySelector(".inventory-selection-mark").hidden=!selected;
     }
-    function toggleInventoryUnit(button,unit){
-      const {crop,kind,offset}=unit,key=kind+":"+crop.id+":"+offset;
-      const selected=!selectedInventoryUnits.has(key);
-      if(selected)selectedInventoryUnits.set(key,unit);else selectedInventoryUnits.delete(key);
-      markInventoryUnit(button,selected);
-      updateInventorySaleControls();
+    const inventoryQuantityDialog=document.createElement("dialog");
+    inventoryQuantityDialog.className="farm-account-dialog inventory-quantity-dialog";
+    inventoryQuantityDialog.setAttribute("aria-labelledby","inventorySaleQuantityTitle");
+    inventoryQuantityDialog.innerHTML='<h2 id="inventorySaleQuantityTitle"></h2><label for="inventorySaleQuantityValue" id="inventorySaleQuantityLabel"></label><select id="inventorySaleQuantityValue"></select><p id="inventorySaleQuantityTotal" role="status"></p><div class="farm-account-buttons"><button type="button" id="inventorySaleQuantityCancel"></button><button type="button" id="inventorySaleQuantityApply"></button></div>';
+    document.body.append(inventoryQuantityDialog);
+    let pendingInventoryQuantity=null;
+    function closeInventoryQuantity(){
+      pendingInventoryQuantity=null;
+      if(inventoryQuantityDialog.open)inventoryQuantityDialog.close();
     }
+    function updateInventoryQuantityTotal(){
+      if(!pendingInventoryQuantity)return;
+      const count=Number(inventoryNode("inventorySaleQuantityValue").value);
+      inventoryNode("inventorySaleQuantityTotal").textContent=inventoryText("quantityTotal",{
+        count:farmQuantity(count),coins:farmQuantity(count*pendingInventoryQuantity.unit.price)
+      });
+    }
+    function openInventoryQuantity(button,unit){
+      if(!inventorySaleAllowed()||inventoryQuantityDialog.open||inventoryBulkDialog.open)return;
+      const {crop,kind,offset}=unit,key=kind+":"+crop.id+":"+offset;
+      const select=inventoryNode("inventorySaleQuantityValue");
+      select.replaceChildren();
+      for(let n=0;n<=unit.count;n++){
+        const option=document.createElement("option");
+        option.value=String(n);option.textContent=n?farmQuantity(n):inventoryText("zero");
+        select.append(option);
+      }
+      select.value=String(Math.min(unit.count,selectedInventoryUnits.get(key)?.count||1));
+      pendingInventoryQuantity={state:farmState,unit,key,button};
+      inventoryNode("inventorySaleQuantityTitle").textContent=inventoryItemName(unit)+" · "+inventoryItemCategory(unit);
+      inventoryNode("inventorySaleQuantityLabel").textContent=inventoryText("quantity");
+      inventoryNode("inventorySaleQuantityCancel").textContent=inventoryText("sellCancel");
+      inventoryNode("inventorySaleQuantityApply").textContent=inventoryText("include");
+      updateInventoryQuantityTotal();
+      inventoryQuantityDialog.showModal();select.focus();
+    }
+    function applyInventoryQuantity(){
+      const pending=pendingInventoryQuantity,count=Number(inventoryNode("inventorySaleQuantityValue").value);
+      closeInventoryQuantity();
+      if(!pending||!inventorySaleAllowed()||pending.state!==farmState)return;
+      const {unit,key,button}=pending,held=inventoryStock(unit.kind,unit.crop.id);
+      if(!Number.isInteger(count)||count<0||count>unit.count||unit.count!==Math.min(FARM_STACK_SIZE,held-unit.offset)
+        ||unit.price!==inventorySalePrice(unit)){
+        selectedInventoryUnits.delete(key);renderInventory();
+        inventoryNode("inventorySellSummary").textContent=inventoryText("sellChanged");return;
+      }
+      if(count)selectedInventoryUnits.set(key,{...unit,count});else selectedInventoryUnits.delete(key);
+      markInventoryUnit(button,count>0);updateInventorySaleControls();button.focus({preventScroll:true});
+    }
+    inventoryNode("inventorySaleQuantityValue").addEventListener("change",updateInventoryQuantityTotal);
+    inventoryNode("inventorySaleQuantityCancel").addEventListener("click",closeInventoryQuantity);
+    inventoryNode("inventorySaleQuantityApply").addEventListener("click",applyInventoryQuantity);
+    inventoryQuantityDialog.addEventListener("cancel",event=>{event.preventDefault();closeInventoryQuantity();});
+    window.addEventListener("offline",closeInventoryQuantity);
     function finishInventorySelection(notice=""){
       inventorySelling=false;selectedInventoryUnits.clear();inventorySaleNotice=notice;
       renderInventory();inventoryNode("inventoryShopButton").focus();
@@ -387,7 +411,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
             button.setAttribute("aria-label",label+" · "+inventoryText("sellUnit",{price:farmQuantity(unit.price*unit.count)}));
             button.insertAdjacentHTML("beforeend",farmSprite("check","farm-ui-sprite inventory-selection-mark"));
             markInventoryUnit(button,selectedInventoryUnits.has(unit.kind+":"+unit.crop.id+":"+unit.offset));
-            button.addEventListener("click",()=>toggleInventoryUnit(button,unit));
+            button.addEventListener("click",()=>openInventoryQuantity(button,unit));
           }else if(inventorySelling)button.disabled=true;
           else button.addEventListener("click",()=>showInventoryDetail(slot,stack));
         }else{
@@ -409,7 +433,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function closeInventory(restoreFocus=true){
       const overlay=inventoryNode("farmInventory");
       if(!overlay.classList.contains("show"))return;
-      closeInventoryBulkSale();
+      closeInventoryBulkSale();closeInventoryQuantity();
       overlay.classList.remove("show");hideInventoryDetail();
       inventorySelling=false;inventorySaleNotice="";selectedInventoryUnits.clear();
       if(restoreFocus)inventoryNode("farmInventoryButton").focus();
@@ -454,7 +478,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     }
     function updateSeedShop(){
       const catalog=document.getElementById("seedCatalog"),level=levelFromXp(farmState.xp),shopCopy=SHOP_COPY[language]||SHOP_COPY["pt-BR"];
-      document.getElementById("shopBuyTabLabel").textContent=shopCopy.buy;document.getElementById("shopSellTabLabel").textContent=shopCopy.sell;document.getElementById("shopBuildTabLabel").textContent=houseText("tab");
+      document.getElementById("shopBuyTabLabel").textContent=shopCopy.buy;document.getElementById("shopAuctionTabLabel").textContent=inventoryText("auction");document.getElementById("shopAuctionTab").title=inventoryText("soon");document.getElementById("shopBuildTabLabel").textContent=houseText("tab");
       document.getElementById("seedShopTitle").textContent=houseText("shop");
       document.getElementById("seedInventory").textContent=inventoryCapacityText();
       catalog.replaceChildren();
@@ -497,9 +521,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         en:"Finish the round to buy or sell.",
         zh:"请在本局结束后购买或出售。"
       })[language]:gameText("shopNote");
-      renderSellCatalog();renderBuildCatalog();
+      renderBuildCatalog();
       setShopTab(shopTab);
-      if(readOnly)document.querySelectorAll("#seedCatalog button,#sellCatalog button,#buildCatalog button").forEach(button=>button.disabled=true);
+      if(readOnly)document.querySelectorAll("#seedCatalog button,#buildCatalog button").forEach(button=>button.disabled=true);
     }
     function openSeedShop(tab="buy"){closeOtherMenus("seedShop");selectedSeedCrop=farmState.selectedCrop||"carrot";setShopTab(tab);updateSeedShop();document.getElementById("seedShop").classList.add("show");}
     function closeSeedShop(){document.getElementById("seedShop").classList.remove("show");}
@@ -516,11 +540,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       selectedSeedCrop=cropId;farmState.selectedCrop=cropId;saveFarmState();closeSeedShop();showFarmToast(MOBILE_COPY[language].plant+" · "+cropName(cropId));
     }
     document.getElementById("shopBuyTab").addEventListener("click",()=>setShopTab("buy"));
-    document.getElementById("shopSellTab").addEventListener("click",()=>setShopTab("sell"));
     document.getElementById("shopBuildTab").addEventListener("click",()=>setShopTab("build"));
     document.querySelector("#seedShop .shop-tabs").addEventListener("keydown",event=>{
-      const keys=["buy","sell","build"],ids=["shopBuyTab","shopSellTab","shopBuildTab"],index=keys.indexOf(shopTab);
-      const target=event.key==="Home"?0:event.key==="End"?2:event.key==="ArrowRight"?(index+1)%3:event.key==="ArrowLeft"?(index+2)%3:-1;
+      const keys=["buy","build"],ids=["shopBuyTab","shopBuildTab"],index=keys.indexOf(shopTab);
+      const target=event.key==="Home"?0:event.key==="End"?1:event.key==="ArrowRight"||event.key==="ArrowLeft"?1-index:-1;
       if(target<0)return;event.preventDefault();setShopTab(keys[target]);document.getElementById(ids[target]).focus();
     });
     document.getElementById("farmInventoryButton").addEventListener("click",()=>{if(document.getElementById("farmInventory").classList.contains("show"))closeInventory();else openInventory();});

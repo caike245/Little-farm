@@ -177,3 +177,15 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
   font:800 10px/1.2 system-ui,sans-serif;pointer-events:none;
 }
 .inventory-slots--selling .inventory-slot button .inventory-stack-count {left:2px;right:auto}
+
+#seedShop #shopAuctionTab:disabled {
+  background:#d6d3c7;color:#514f49;border-color:#a39f93;
+  box-shadow:none;filter:grayscale(1);opacity:1;cursor:not-allowed;
+}
+#seedShop #shopAuctionTab:disabled .farm-ui-sprite {opacity:.6}
+.inventory-quantity-dialog label {display:block;margin:0 0 .25rem;font-weight:800}
+.inventory-quantity-dialog select {
+  width:100%;min-height:44px;padding:.4rem .6rem;border:1px solid #9c703b;
+  border-radius:.6rem;background:#fff7df;color:#3d2c16;font:inherit;
+}
+.inventory-quantity-dialog #inventorySaleQuantityTotal {margin:.6rem 0;font-weight:800}

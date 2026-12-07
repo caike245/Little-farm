@@ -881,12 +881,12 @@
       const interactiveCampfire=object.asset===CAMPFIRE_ASSET&&!editing;
       const sprite=document.createElement(interactiveCampfire?'button':'img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
-      const art=interactiveCampfire?document.createElement('img'):sprite;
-      art.src=item.src;art.alt='';art.draggable=false;
+      if(!interactiveCampfire){sprite.src=item.src;sprite.alt='';sprite.draggable=false;}
       sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
       if(interactiveCampfire){
         sprite.type='button';sprite.classList.add('farm-campfire-button');
-        sprite.setAttribute('aria-label',campfireName());sprite.title=campfireName();sprite.append(art);
+        sprite.setAttribute('aria-label',campfireName());sprite.title=campfireName();
+        farmCampfireArt(sprite);
         sprite.addEventListener('click',event=>{
           event.stopPropagation();
           if(!window.LittleFarmCanPlay?.()||screen.hidden||screen.inert||
