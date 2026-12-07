@@ -43,7 +43,15 @@
     sprite.setAttribute("aria-haspopup","dialog");sprite.setAttribute("aria-controls","farmEllieDialog");
     const image=add(sprite,"img","farm-ellie-sprite ellie-stride");image.alt="";image.draggable=false;
     const stepArt=add(sprite,"img","farm-ellie-sprite ellie-pass");stepArt.alt="";stepArt.draggable=false;
-    const bubble=add(actor,"div","farm-ellie-bubble");bubble.hidden=true;bubble.id="farmEllieSpeech";
+    const oppositeArt=add(sprite,"img","farm-ellie-sprite ellie-opposite");oppositeArt.alt="";oppositeArt.draggable=false;
+    const idleArt=add(sprite,"img","farm-ellie-sprite ellie-idle");idleArt.alt="";idleArt.draggable=false;
+    const dismissed=new Set();
+    const bubble=button(actor,"farm-ellie-bubble","",event=>{
+      event.stopPropagation();
+      if(bubble.hidden)return;
+      dismissed.add(currentKey);bubble.hidden=true;sprite.focus({preventScroll:true});
+    });bubble.hidden=true;bubble.id="farmEllieSpeech";
+    add(bubble,"span","farm-ellie-dismiss","×").setAttribute("aria-hidden","true");
     add(bubble,"strong","","Ellie");
     const speech=add(bubble,"span","");sprite.setAttribute("aria-describedby",bubble.id);
     // Let drags and pinch gestures that start on the world work normally; only an actual tap opens the diary.
@@ -78,12 +86,13 @@
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
+      view=null,width=0,height=0,lastTurn=0,
       firstRun=false,diaryOpened=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
     function localize(){
       settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
-      if(currentKey)speech.textContent=words()[currentKey];
+      if(currentKey){speech.textContent=words()[currentKey];labelBubble();}
     }
     function renderStory(){
       const copy=words(),unlocked=story.unlocked(isClean(),farmState.houseLevel);
@@ -104,16 +113,19 @@
       stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
       renderStory();dialog.showModal();
     }
+    function labelBubble(){
+      bubble.setAttribute("aria-label","Ellie: "+speech.textContent+" · "+words().dismiss);
+    }
     function draw(p){
-      actor.style.left=(p.x/zoomGeometry.cols*100)+"%";actor.style.top=(p.y/zoomGeometry.rows*100)+"%";
+      const x=p.x/zoomGeometry.cols*width,y=p.y/zoomGeometry.rows*height;
+      actor.style.transform="translate3d("+x+"px,"+y+"px,0)";
       positionBubble(p);
     }
     function positionBubble(p){
       if(!p||bubble.hidden||!zoomGeometry)return;
-      const view=camera();
-      if(!view.width||!workspace.offsetWidth)return;
-      const x=view.x+p.x/zoomGeometry.cols*workspace.offsetWidth*view.zoom;
-      const y=view.y+p.y/zoomGeometry.rows*workspace.offsetHeight*view.zoom;
+      if(!view?.width||!width)return;
+      const x=view.x+p.x/zoomGeometry.cols*width*view.zoom;
+      const y=view.y+p.y/zoomGeometry.rows*height*view.zoom;
       const half=Math.min(91,(view.width-22)/2);
       const offset=Math.max(11+half-x,Math.min(view.width-11-half-x,0));
       actor.style.setProperty("--ellie-shift",(offset/view.zoom)+"px");
@@ -124,7 +136,7 @@
     function at(now){
       if(!walk)return point;
       const t=Math.min(1,Math.max(0,(now-walk.start)/walk.ms));
-      return {x:walk.from.x+(walk.dest.x-walk.from.x)*t,y:walk.from.y+(walk.dest.y-walk.from.y)*t};
+      return story.walkPoint(walk.path,story.walkProgress(t));
     }
     function stopWalk(now){
       if(!walk)return;
@@ -134,20 +146,33 @@
     function moveFrame(ts){
       walkingRaf=0;if(!walk)return;
       if(!visible()){stopWalk(ts);return;}
-      draw(at(ts));
+      const pos=at(ts),ahead=at(ts+220);
+      // Advance the gait by ground distance, so the feet slow down with Ellie.
+      const stride=story.walkProgress((ts-walk.start)/walk.ms)*walk.path.total;
+      const tileSize=Math.sqrt(width/zoomGeometry.cols*height/zoomGeometry.rows);
+      actor.style.setProperty("--ellie-gait",(-stride*tileSize/36%1)+"s");
+      if(ts-lastTurn>280&&Math.abs(ahead.x-pos.x)>.045){
+        const faceRight=ahead.x>pos.x;
+        if(actor.classList.contains("facing-right")!==faceRight){
+          actor.classList.toggle("facing-right",faceRight);lastTurn=ts;
+        }
+      }
+      draw(pos);
       if(ts>=walk.start+walk.ms){
-        point=walk.dest;walk=null;actor.classList.remove("walking");pauseUntil=ts+850+Math.random()*1200;
+        point=walk.path.samples.at(-1);walk=null;actor.classList.remove("walking");pauseUntil=ts+360+Math.random()*660;
       }else walkingRaf=requestAnimationFrame(moveFrame);
     }
     function say(key,ts){
-      if(!key)return;
-      if(walk)stopWalk(ts);
-      currentKey=key;speech.textContent=words()[key];bubble.hidden=false;spokenAt=ts;
-      bubbleUntil=ts+(key==="intro"?8200:7400);nextSpeech=ts+16500;positionBubble(point);
+      if(!key||dismissed.has(key)){nextSpeech=ts+16500;return;}
+      currentKey=key;speech.textContent=words()[key];labelBubble();bubble.hidden=false;spokenAt=ts;
+      bubbleUntil=ts+(key==="intro"?8200:7400);nextSpeech=ts+16500;positionBubble(at(ts));
     }
     function paintOutfit(stage){
       if(skin===stage)return;
-      skin=stage;image.src=art(stage);stepArt.src="assets/farm-ellie/ellie-"+stage+"-step.webp";actor.dataset.look=String(stage);
+      skin=stage;image.src=art(stage);
+      const base="assets/farm-ellie/ellie-"+stage;
+      stepArt.src=base+"-step.webp";oppositeArt.src=base+"-opposite.webp";idleArt.src=base+"-idle.webp";
+      actor.dataset.look=String(stage);
     }
     function tick(){
       const ts=performance.now();
@@ -159,7 +184,7 @@
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
         stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;priorLevel=-1;priorClean=null;
-        tipSignature="";tipQueue=0;firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
+        tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
       visibleBefore=true;
       const level=farmState.houseLevel,clean=isClean();
@@ -167,7 +192,10 @@
       if(priorLevel>=0&&story.stage(level)>story.stage(priorLevel))pendingMilestone=level>=7?"dream":"home";
       if(priorClean===false&&clean){pendingMilestone="";tipSignature="";nextSpeech=0;}
       priorLevel=level;priorClean=clean;
-      const g=geometry();zoomGeometry=g;
+      const g=geometry();zoomGeometry=g;view=camera();
+      const worldWidth=workspace.offsetWidth,worldHeight=workspace.offsetHeight;
+      const resized=width!==worldWidth||height!==worldHeight;
+      width=worldWidth;height=worldHeight;
       const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
       if(stamp!==worldStamp){stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;}
       const location=at(ts);
@@ -179,6 +207,7 @@
       }
       if(!point){actor.hidden=true;return;}
       actor.hidden=false;
+      if(resized)draw(at(ts));
       if(dialog.open)return;
       if(document.querySelector("dialog[open],.overlay.show")){
         stopWalk(ts);bubble.hidden=true;return;
@@ -186,21 +215,23 @@
       if(!bubble.hidden&&ts>=bubbleUntil)bubble.hidden=true;
       const tips=currentTips(Date.now());const signature=tips.join(":");
       if(signature!==tipSignature){
-        tipSignature=signature;tipQueue=0;
+        tipSignature=signature;tipQueue=0;dismissed.clear();
         if(!firstRun)nextSpeech=Math.min(nextSpeech,spokenAt+8100);
       }
       if(ts>=nextSpeech){
         if(firstRun){firstRun=false;say(clean?"intro":"cleanup",ts);if(!clean)nextSpeech=ts+16000;}
         else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
-        else say(tips[tipQueue++%tips.length],ts);
+        else {const available=tips.filter(key=>!dismissed.has(key));say(available[tipQueue++%available.length],ts);}
       }
-      if(!walk&&ts>=pauseUntil&&bubble.hidden&&!reduce.matches){
-        const dest=story.nextStep(point,g.anchor,g.allowed);
-        if(dest){
-          actor.classList.toggle("facing-right",dest.x>point.x);actor.classList.add("walking");
-          walk={from:point,dest,start:ts,ms:Math.hypot(dest.x-point.x,dest.y-point.y)*2250};
+      if(!walk&&ts>=pauseUntil&&!reduce.matches){
+        const path=story.buildWalk(point,g.anchor,g.allowed);
+        if(path){
+          const lead=story.walkPoint(path,.12);
+          if(Math.abs(lead.x-point.x)>.04)actor.classList.toggle("facing-right",lead.x>point.x);
+          lastTurn=ts;actor.style.setProperty("--ellie-gait","0s");actor.classList.add("walking");
+          walk={path,start:ts,ms:Math.max(1020,path.total*1700)};
           walkingRaf=requestAnimationFrame(moveFrame);
-        }else pauseUntil=ts+2200;
+        }else pauseUntil=ts+1200;
       }
       if(!bubble.hidden)positionBubble(at(ts));
     }

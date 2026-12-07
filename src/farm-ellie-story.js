@@ -3,7 +3,7 @@
   "use strict";
   const COPY={
     "pt-BR":{
-      open:"História da Ellie",close:"Fechar",eyebrow:"Diário da fazenda",next:"Próximo capítulo",prev:"Capítulo anterior",locked:"O próximo capítulo se abre com a fazenda.",chapter:"Capítulo {n} de {total}",wealth:"Ver ranking de moedas",
+      open:"História da Ellie",dismiss:"Dispensar dica",close:"Fechar",eyebrow:"Diário da fazenda",next:"Próximo capítulo",prev:"Capítulo anterior",locked:"O próximo capítulo se abre com a fazenda.",chapter:"Capítulo {n} de {total}",wealth:"Ver ranking de moedas",
       intro:"Eu sou a Ellie. Será que você me ajuda a fazer desta cabana um lar?",
       cleanup:"Eu sou a Ellie! Vamos limpar o lixo inteiro? Toque em cada monte.",
       seeds:"Tem canteiro livre! As sementes ficam em Loja → Sementes.",
@@ -31,7 +31,7 @@
       ]
     },
     en:{
-      open:"Ellie’s story",close:"Close",eyebrow:"Farm diary",next:"Next chapter",prev:"Previous chapter",locked:"The next chapter unlocks as the farm grows.",chapter:"Chapter {n} of {total}",wealth:"See the coin leaderboard",
+      open:"Ellie’s story",dismiss:"Dismiss hint",close:"Close",eyebrow:"Farm diary",next:"Next chapter",prev:"Previous chapter",locked:"The next chapter unlocks as the farm grows.",chapter:"Chapter {n} of {total}",wealth:"See the coin leaderboard",
       intro:"I’m Ellie. Will you help me turn this old cabin into a home?",cleanup:"I’m Ellie! Shall we clear all this rubbish? Tap each pile.",seeds:"We have a free bed! Check Shop → Seeds.",plant:"There’s an empty bed! Tap the soil and pick a seed.",harvest:"A crop is ready! Shall we harvest before planting more?",batch:"Several crops are ready! You can use Harvest all.",wood:"A tree has grown! We can cut it and save the wood.",eggs:"I heard the hens! Eggs are waiting in the coop.",feed:"The hens are hungry. Open the coop to give them feed.",noFeed:"The hens need feed. The mill can make it from corn.",milk:"Milk is ready! Let’s collect it at the barn.",hay:"The cows are waiting for hay. Feed them at the barn.",hatch:"A chick is ready to hatch! Check the incubator.",save:"Let’s sell what we can spare and save for the cabin repairs.",upgrade:"We have enough coins for the next renovation! Tap the house to see.",bed:"Want to plant more? You can buy another bed at the shop.",dream:"Someday I’ll be the richest farmer in the country. Number one on the coin leaderboard!",home:"The roof doesn’t leak anymore. You helped make this place a home.",
       chapters:[
         ["A light in the woods","I was sixteen when I accepted that my parents weren’t coming back. They left me in the woods in a thin coat, saying they’d fetch firewood. I called until my voice gave out. After dark I followed a strip of moonlight and found this cabin. Rubbish blocked the door, but the rain didn’t reach every corner. I slept beside a broom. In the morning I cleared the doorstep. If I could make room for one foot, maybe one day there’d be room for a whole life."],
@@ -42,7 +42,7 @@
       ]
     },
     zh:{
-      open:"艾莉的故事",close:"关闭",eyebrow:"农场日记",next:"下一章",prev:"上一章",locked:"随着农场发展解锁下一章。",chapter:"第 {n} 章，共 {total} 章",wealth:"查看金币排行榜",
+      open:"艾莉的故事",dismiss:"关闭提示",close:"关闭",eyebrow:"农场日记",next:"下一章",prev:"上一章",locked:"随着农场发展解锁下一章。",chapter:"第 {n} 章，共 {total} 章",wealth:"查看金币排行榜",
       intro:"我叫艾莉。你愿意和我一起把这间旧木屋变成家吗？",cleanup:"我叫艾莉！先把垃圾清理干净吧，点一下每堆垃圾。",seeds:"有空菜地！去商店的种子页看看吧。",plant:"有空菜地！点一下土地，选一颗种子。",harvest:"作物成熟啦！要不要先收获再播种？",batch:"好几块地都熟了！可以一次全部收获。",wood:"有棵树长好了！可以砍下它，留下木材。",eggs:"我听见母鸡叫了！鸡舍里有蛋等着收。",feed:"母鸡饿了。打开鸡舍喂些饲料吧。",noFeed:"母鸡需要饲料。磨坊可以用玉米制作饲料。",milk:"牛奶准备好了！去牛栏收取吧。",hay:"奶牛在等干草呢，去牛栏喂它们吧。",hatch:"小鸡快出壳了！去看看孵化器。",save:"把多余的东西卖掉，攒钱修木屋吧。",upgrade:"金币够下一次翻修了！点房子看看吧。",bed:"想多种一些？可以去商店买新菜地。",dream:"总有一天，我要成为全国最富有的农场主，登上金币榜第一名！",home:"屋顶不漏雨了。谢谢你帮我把这里变成了家。",
       chapters:[
         ["森林里的微光","十六岁那年，我终于明白爸妈不会回来了。他们把穿着薄外套的我留在森林，说要去找柴。我喊到声音沙哑。天黑后，我循着月光找到了这间木屋。垃圾挡住了门，好在屋里还有不漏雨的角落。我抱着扫帚睡了一夜。清晨，我扫干净了门前的台阶。这里先容得下一只脚，也许有一天能容下我的一生。"],
@@ -76,7 +76,7 @@
   }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function route(a,b,allowed){
-    const n=Math.ceil(distance(a,b)/.11);
+    const n=Math.ceil(distance(a,b)/.025);
     for(let i=0;i<=n;i++){
       const t=n?i/n:0;
       if(!allowed(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;
@@ -91,15 +91,61 @@
       }
     return null;
   }
-  function nextStep(point,anchor,allowed,random=Math.random){
+  function nextStep(point,anchor,allowed,random=Math.random,previous=null){
     for(let i=0;i<28;i++){
       const angle=random()*Math.PI*2,r=.48+random()*.92;
       const p={x:point.x+Math.cos(angle)*r,y:point.y+Math.sin(angle)*r};
+      if(previous){
+        const dx=point.x-previous.x,dy=point.y-previous.y;
+        const cosine=(dx*(p.x-point.x)+dy*(p.y-point.y))/(Math.hypot(dx,dy)*r);
+        if(cosine<.12)continue; // Don't bounce back on the same track.
+      }
       if(distance(p,anchor)<=4.1&&route(point,p,allowed))return p;
     }
     return null;
   }
-  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep});
+  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  function buildWalk(point,anchor,allowed,random=Math.random){
+    const way=[point];
+    for(let j=0;j<3;j++){
+      const candidate=nextStep(way.at(-1),anchor,allowed,random,way.at(-2));
+      if(!candidate)break;
+      way.push(candidate);
+    }
+    if(way.length<2)return null;
+    const samples=[point];
+    for(let i=1;i<way.length-1;i++){
+      const a=way[i-1],corner=way[i],b=way[i+1];
+      const entry=lerp(a,corner,.69),exit=lerp(corner,b,.31);
+      const arc=[entry];
+      for(let j=1;j<=8;j++){
+        const t=j/8;arc.push(lerp(lerp(entry,corner,t),lerp(corner,exit,t),t));
+      }
+      let last=samples.at(-1);
+      if(arc.every(p=>{const ok=route(last,p,allowed);last=p;return ok;})&&route(last,b,allowed))samples.push(...arc);
+      else samples.push(corner);
+    }
+    samples.push(way.at(-1));
+    const distances=[0];
+    for(let i=1;i<samples.length;i++)distances.push(distances.at(-1)+distance(samples[i-1],samples[i]));
+    return {samples,distances,total:distances.at(-1)};
+  }
+  // Ease just the first and last fractions, with a steady pace through the path.
+  function walkProgress(t){
+    const ramp=.17;
+    t=Math.max(0,Math.min(1,t));
+    if(t<ramp)return t*t/(2*ramp*(1-ramp));
+    if(t>1-ramp)return 1-walkProgress(1-t);
+    return (t-ramp/2)/(1-ramp);
+  }
+  function walkPoint(walk,progress){
+    const length=Math.max(0,Math.min(1,progress))*walk.total;
+    let i=1;
+    while(i<walk.distances.length-1&&walk.distances[i]<length)i++;
+    const a=walk.distances[i-1],b=walk.distances[i];
+    return lerp(walk.samples[i-1],walk.samples[i],b>a?(length-a)/(b-a):0);
+  }
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.FarmEllieStory=api;
 })(globalThis);

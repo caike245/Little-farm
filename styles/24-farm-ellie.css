@@ -1,6 +1,6 @@
-/* The actor follows the existing world camera. Only the sprite is a tap target. */
+/* Ellie and her dismissible speech follow the existing world camera. */
 #farmScreen .farm-ellie{
-  position:absolute;z-index:14;width:0;height:0;pointer-events:none;isolation:isolate;
+  position:absolute;left:0;top:0;z-index:18;width:0;height:0;pointer-events:none;isolation:isolate;
   --ellie-height:clamp(61px,10.2vmin,87px);--ellie-shift:0px;
 }
 #farmScreen .farm-ellie[hidden],#farmScreen.is-world-editing .farm-ellie,
@@ -15,14 +15,18 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
   pointer-events:none;filter:drop-shadow(0 2px 1px #22351760);transform-origin:50% 96%;
 }
-.farm-ellie-hit .ellie-pass{visibility:hidden}
+.farm-ellie-hit .farm-ellie-sprite{opacity:0}
+.farm-ellie-hit .ellie-idle{opacity:1}
 .farm-ellie.facing-right .farm-ellie-hit{scale:-1 1}
-.farm-ellie.walking .farm-ellie-hit{animation:ellie-bob .52s ease-in-out infinite alternate}
-.farm-ellie.walking .ellie-stride{animation:ellie-stride .52s step-end infinite}
-.farm-ellie.walking .ellie-pass{animation:ellie-pass .52s step-end infinite}
-@keyframes ellie-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes ellie-stride{0%,100%{visibility:visible}50%{visibility:hidden}}
-@keyframes ellie-pass{0%,100%{visibility:hidden}50%{visibility:visible}}
+.farm-ellie.walking .ellie-idle{opacity:0}
+.farm-ellie.walking .farm-ellie-hit{animation:ellie-bob .5s ease-in-out infinite var(--ellie-gait,0s) paused}
+.farm-ellie.walking .ellie-stride{animation:ellie-stride 1s linear infinite var(--ellie-gait,0s) paused}
+.farm-ellie.walking .ellie-pass{animation:ellie-pass 1s linear infinite var(--ellie-gait,0s) paused}
+.farm-ellie.walking .ellie-opposite{animation:ellie-opposite 1s linear infinite var(--ellie-gait,0s) paused}
+@keyframes ellie-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.7px)}}
+@keyframes ellie-stride{0%,21%,100%{opacity:1}27%,95%{opacity:0}}
+@keyframes ellie-pass{0%,20%,49%,70%,100%{opacity:0}26%,45%,76%,95%{opacity:1}}
+@keyframes ellie-opposite{0%,45%,77%,100%{opacity:0}50%,71%{opacity:1}}
 .farm-ellie-shadow{
   position:absolute;z-index:0;left:-15px;bottom:-3px;width:30px;height:8px;border-radius:50%;
   background:#243b27;opacity:.38;filter:blur(1px);
@@ -31,11 +35,13 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-bubble{
   position:absolute;z-index:2;bottom:calc(var(--ellie-height) + 8px);left:var(--ellie-shift);
   transform:translateX(-50%) scale(var(--ellie-tip-scale,1));transform-origin:50% 100%;width:max-content;max-width:min(174px,calc(100vw - 36px));
-  box-sizing:border-box;padding:6px 9px;border:1.5px solid #976836;border-radius:11px;
+  box-sizing:border-box;min-height:44px;padding:6px 13px 6px 9px;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:1.5px solid #976836;border-radius:11px;
   background:linear-gradient(#fff7dc,#f5e1ad);box-shadow:0 2px #633d29,0 4px 10px #26311c4a;
   color:#3b2a1c;font:700 11px/1.33 system-ui,sans-serif;overflow-wrap:anywhere;text-align:left;
 }
 .farm-ellie-bubble[hidden]{display:none}
+.farm-ellie-bubble:focus-visible{outline:2px solid #fff1bf;outline-offset:2px}
+.farm-ellie-dismiss{position:absolute;right:5px;top:3px;color:#805636;font:700 12px/1 system-ui}
 .farm-ellie-bubble strong{display:block;margin-bottom:2px;color:#683b22;font-size:11px}
 .farm-ellie-bubble::after{
   content:"";width:7px;height:7px;background:#f5e1ad;border-right:1.5px solid #976836;border-bottom:1.5px solid #976836;
@@ -76,4 +82,5 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-wealth{width:100%;margin-top:7px;background:#a17842;color:#fff9e3}
 @media(prefers-reduced-motion:reduce){
   .farm-ellie.walking .farm-ellie-hit,.farm-ellie.walking .farm-ellie-sprite{animation:none}
+  .farm-ellie.walking .ellie-idle{opacity:1}
 }

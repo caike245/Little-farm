@@ -31,3 +31,26 @@ for(let i=0;i<60;i++){
 }
 assert.ok(moved>40);
 console.log("Ellie: unlocks, prioritized tips, translations, dry start and safe randomized walking.");
+
+assert.equal(story.walkProgress(0),0);
+assert.equal(story.walkProgress(1),1);
+assert.ok(story.walkProgress(.05)<.025,"gentle acceleration");
+assert.ok(story.walkProgress(.95)>.975,"gentle braking");
+assert.ok(Math.abs(story.walkProgress(.5)-.5)<1e-8);
+assert.equal(story.buildWalk(start,anchor,()=>false,rng),null);
+let curved=0;
+for(let i=0;i<75;i++){
+  const walk=story.buildWalk(start,anchor,isDry,rng);
+  if(!walk)continue;
+  if(walk.samples.length>4)curved++;
+  assert.deepEqual(story.walkPoint(walk,0),start);
+  assert.ok(Math.hypot(story.walkPoint(walk,1).x-walk.samples.at(-1).x,story.walkPoint(walk,1).y-walk.samples.at(-1).y)<1e-8);
+  for(let j=1;j<walk.samples.length;j++)assert.ok(story.route(walk.samples[j-1],walk.samples[j],isDry));
+  for(let n=0;n<=100;n++){
+    const p=story.walkPoint(walk,story.walkProgress(n/100));
+    assert.ok(isDry(p.x,p.y),"the eased and rounded track stays on dry ground");
+  }
+}
+assert.ok(curved>10,"Ellie usually follows several steps with rounded corners");
+assert.equal(story.languageCopy("pt-BR").dismiss,"Dispensar dica");
+console.log("Ellie: eased starts and stops, rounded paths with tested collision bounds, and localized dismissal.");
