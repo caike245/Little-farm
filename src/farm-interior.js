@@ -63,13 +63,17 @@ function openFarmHouseCard(){
 function renderFarmHouseCard(){
   const card=farmHouseCard,level=farmState.houseLevel;
   card.replaceChildren();
-  farmCookNode(card,"h2","",interiorText("house")).id="houseCardTitle";
+  const header=farmCookNode(card,"header","farm-cooking-heading");
+  farmCookNode(header,"h2","farm-cooking-title-wrap",interiorText("house")).id="houseCardTitle";
+  const close=farmCookButton(header,"×",()=>card.close());
+  close.classList.add("farm-cooking-close");
+  close.setAttribute("aria-label",interiorText("close"));
   farmCookArt(card,houseStageSprite(level),"farmhouse-card-art");
   farmCookNode(card,"b","",houseStageName(level));
   farmCookNode(card,"p","",interiorText("level",{level})+" · "+inventoryCapacityText());
   const buttons=farmCookNode(card,"div","farm-account-buttons");
   const enter=farmCookButton(buttons,interiorText("enter"),()=>{card.close();openFarmInterior();});
-  enter.id="houseEnter";
+  enter.id="houseEnter";enter.autofocus=true;
   if(level<FARM_HOUSE_MAX){
     const price=nextHouseCost();
     const upgrade=farmCookButton(buttons,houseText("action",{price}),null);
@@ -78,7 +82,6 @@ function renderFarmHouseCard(){
       buyHouseUpgrade(level);renderFarmHouseCard();card.querySelector("#houseEnter")?.focus();
     });
   }else farmCookNode(card,"p","",interiorText("max"));
-  farmCookButton(buttons,interiorText("close"),()=>card.close());
 }
 function openFarmInterior(){
   if(!interiorCanOpen())return false;
