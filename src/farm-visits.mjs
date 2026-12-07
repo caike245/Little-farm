@@ -67,9 +67,10 @@ export function mountFarmVisits({access,enabled}){
     rankTab.disabled=false;rankTab.removeAttribute("aria-disabled");
     rankTab.setAttribute("aria-haspopup","dialog");
     rankTab.setAttribute("aria-controls",dialog.id);rankTab.setAttribute("aria-expanded","false");
-    rankTab.addEventListener("click",open);
+    rankTab.addEventListener("click",()=>open());
+    window.addEventListener("littlefarm-ellie-wealth",()=>open("coins"));
   }
-  function open(){
+  function open(initialField="level"){
     if(dialog.open)return;
     closeOtherMenus();closeFarmMore();
     api=access();h.textContent=t("rank");schedule.textContent=t("rollover");dialog.dataset.mode="rank";
@@ -83,7 +84,7 @@ export function mountFarmVisits({access,enabled}){
       button.innerHTML=farmSprite(icon);
       add(button,"span").textContent=t(label);
     }
-    void rank("level");
+    void rank(initialField);
   }
   function backToRank(){
     if(!dialog.open||dialog.dataset.mode!=="visit")return;

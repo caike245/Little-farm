@@ -1,0 +1,105 @@
+/* Ellie is derived from farm progress only. Dialogue and exploration never write to saves. */
+(function(root){
+  "use strict";
+  const COPY={
+    "pt-BR":{
+      open:"História da Ellie",close:"Fechar",eyebrow:"Diário da fazenda",next:"Próximo capítulo",prev:"Capítulo anterior",locked:"O próximo capítulo se abre com a fazenda.",chapter:"Capítulo {n} de {total}",wealth:"Ver ranking de moedas",
+      intro:"Eu sou a Ellie. Será que você me ajuda a fazer desta cabana um lar?",
+      cleanup:"Eu sou a Ellie! Vamos limpar o lixo inteiro? Toque em cada monte.",
+      seeds:"Tem canteiro livre! As sementes ficam em Loja → Sementes.",
+      plant:"Tem canteiro livre! Toque na terra e escolha uma semente.",
+      harvest:"Tem colheita pronta! Vamos colher antes de plantar mais?",
+      batch:"Tem mais de uma colheita pronta! Dá para usar Colher tudo.",
+      wood:"Uma árvore já cresceu! Podemos cortar e guardar a madeira.",
+      eggs:"Ouvi as galinhas! Tem ovo esperando no galinheiro.",
+      feed:"As galinhas estão com fome. Toque no galinheiro para dar ração.",
+      noFeed:"As galinhas precisam de ração. Dá para fazer no moinho com milho.",
+      milk:"Tem leite pronto! Vamos recolher no curral.",
+      hay:"As vaquinhas esperam por feno. Abra o curral para alimentar o rebanho.",
+      hatch:"Tem pintinho pronto para nascer! Olha na incubadora.",
+      save:"Vamos vender o que sobrar e juntar moedas para reformar a cabana.",
+      upgrade:"Já temos moedas para a próxima reforma! Toque na casa para ver.",
+      bed:"Quer plantar mais? Na loja dá para comprar um novo canteiro.",
+      dream:"Um dia quero ser a mais rica do país: 1º lugar no ranking de moedas!",
+      home:"O telhado já não pinga. Você me ajudou a fazer desta casa um lar.",
+      chapters:[
+        ["Uma luz na floresta","Eu tinha dezesseis anos quando aceitei que meus pais não voltariam. Eles me deixaram na floresta com um casaco fino e a promessa de buscar lenha. Chamei por eles até minha voz falhar. Quando escureceu, segui um fio de luar e encontrei esta cabana. Havia lixo até a porta, mas pelo menos a chuva não caía em todos os cantos. Dormi com a vassoura ao lado. De manhã, decidi limpar o degrau: se eu podia fazer caber um pé ali, talvez um dia coubesse uma vida inteira."],
+        ["A primeira semente","Debaixo de uma lata amassada, encontrei um punhado de sementes embrulhado num pano. A primeira coisa que plantei foi pensando no dia seguinte. Parece pouco, mas fazia tempo que eu não conseguia imaginar um amanhã. Agora, a cada colheita, separo o que preciso e vendo o que sobra. Quero que a primeira moeda da nossa reforma venha de algo que eu mesma ajudei a crescer."],
+        ["Quando a chuva mudou de som","Na primeira reforma, usei as sobras de pano do telhado para remendar meu macacão e prendi o cabelo numa trança. Naquela noite choveu. Acordei procurando a bacia de sempre, mas o som vinha todo de fora. Sentei à mesa até amanhecer, só ouvindo. Foi a primeira vez que me senti em casa sem precisar dizer isso em voz alta."],
+        ["Um lugar à mesa","Agora levanto cedo para ouvir o quintal acordar. Quando penteio minhas duas tranças, nem sempre reconheço a menina do casaco fino. Também não quero esquecê-la. Deixei uma cadeira a mais à mesa. Se um dia alguém chegar aqui com frio e sem saber para onde ir, quero poder dizer: senta, primeiro a gente come."],
+        ["O livro de contas","Hoje amarrei uma fita no cabelo e fiz uma promessa diferente: vou chegar ao 1º lugar no ranking de moedas e ser a fazendeira mais rica do país. Não é para provar que eles deviam ter voltado. É para nunca mais medir o futuro pela lenha que cabe nas minhas mãos. Quando meu nome chegar ao topo, quero olhar pela janela e ainda ver o degrau que limpei primeiro. Você se lembra dele?"]
+      ]
+    },
+    en:{
+      open:"Ellie’s story",close:"Close",eyebrow:"Farm diary",next:"Next chapter",prev:"Previous chapter",locked:"The next chapter unlocks as the farm grows.",chapter:"Chapter {n} of {total}",wealth:"See the coin leaderboard",
+      intro:"I’m Ellie. Will you help me turn this old cabin into a home?",cleanup:"I’m Ellie! Shall we clear all this rubbish? Tap each pile.",seeds:"We have a free bed! Check Shop → Seeds.",plant:"There’s an empty bed! Tap the soil and pick a seed.",harvest:"A crop is ready! Shall we harvest before planting more?",batch:"Several crops are ready! You can use Harvest all.",wood:"A tree has grown! We can cut it and save the wood.",eggs:"I heard the hens! Eggs are waiting in the coop.",feed:"The hens are hungry. Open the coop to give them feed.",noFeed:"The hens need feed. The mill can make it from corn.",milk:"Milk is ready! Let’s collect it at the barn.",hay:"The cows are waiting for hay. Feed them at the barn.",hatch:"A chick is ready to hatch! Check the incubator.",save:"Let’s sell what we can spare and save for the cabin repairs.",upgrade:"We have enough coins for the next renovation! Tap the house to see.",bed:"Want to plant more? You can buy another bed at the shop.",dream:"Someday I’ll be the richest farmer in the country. Number one on the coin leaderboard!",home:"The roof doesn’t leak anymore. You helped make this place a home.",
+      chapters:[
+        ["A light in the woods","I was sixteen when I accepted that my parents weren’t coming back. They left me in the woods in a thin coat, saying they’d fetch firewood. I called until my voice gave out. After dark I followed a strip of moonlight and found this cabin. Rubbish blocked the door, but the rain didn’t reach every corner. I slept beside a broom. In the morning I cleared the doorstep. If I could make room for one foot, maybe one day there’d be room for a whole life."],
+        ["The first seed","Under a dented tin I found a handful of seeds wrapped in cloth. The first thing I planted was for tomorrow. It sounds small, but I hadn’t been able to picture a tomorrow in quite a while. Now I keep what we need and sell what we can spare. I want the first coin for our repairs to come from something I helped grow."],
+        ["When rain sounded different","After the first repairs, I patched my overalls with leftover cloth and tied my hair in a braid. It rained that night. I woke and reached for the usual basin, but all the noise was outside. I sat at the table until dawn and just listened. For the first time I felt at home without having to say it out loud."],
+        ["A place at the table","I get up early now to hear the yard wake. When I fix my two braids, I hardly recognize the girl in the thin coat. But I don’t want to forget her. I put an extra chair at the table. If somebody ever shows up cold, with nowhere to go, I want to say: sit down, we eat first."],
+        ["The ledger","Today I tied a ribbon in my hair and made a new promise. I’ll reach the top of the coin leaderboard and become the richest farmer in the country. Not to prove my parents should’ve come back. I never want to measure the future in how much firewood I can carry again. When my name gets to the top, I want to look out the window and still see the doorstep we cleared. Do you remember it?"]
+      ]
+    },
+    zh:{
+      open:"艾莉的故事",close:"关闭",eyebrow:"农场日记",next:"下一章",prev:"上一章",locked:"随着农场发展解锁下一章。",chapter:"第 {n} 章，共 {total} 章",wealth:"查看金币排行榜",
+      intro:"我叫艾莉。你愿意和我一起把这间旧木屋变成家吗？",cleanup:"我叫艾莉！先把垃圾清理干净吧，点一下每堆垃圾。",seeds:"有空菜地！去商店的种子页看看吧。",plant:"有空菜地！点一下土地，选一颗种子。",harvest:"作物成熟啦！要不要先收获再播种？",batch:"好几块地都熟了！可以一次全部收获。",wood:"有棵树长好了！可以砍下它，留下木材。",eggs:"我听见母鸡叫了！鸡舍里有蛋等着收。",feed:"母鸡饿了。打开鸡舍喂些饲料吧。",noFeed:"母鸡需要饲料。磨坊可以用玉米制作饲料。",milk:"牛奶准备好了！去牛栏收取吧。",hay:"奶牛在等干草呢，去牛栏喂它们吧。",hatch:"小鸡快出壳了！去看看孵化器。",save:"把多余的东西卖掉，攒钱修木屋吧。",upgrade:"金币够下一次翻修了！点房子看看吧。",bed:"想多种一些？可以去商店买新菜地。",dream:"总有一天，我要成为全国最富有的农场主，登上金币榜第一名！",home:"屋顶不漏雨了。谢谢你帮我把这里变成了家。",
+      chapters:[
+        ["森林里的微光","十六岁那年，我终于明白爸妈不会回来了。他们把穿着薄外套的我留在森林，说要去找柴。我喊到声音沙哑。天黑后，我循着月光找到了这间木屋。垃圾挡住了门，好在屋里还有不漏雨的角落。我抱着扫帚睡了一夜。清晨，我扫干净了门前的台阶。这里先容得下一只脚，也许有一天能容下我的一生。"],
+        ["第一颗种子","我在压扁的铁罐下找到一把用布包好的种子。第一次播种时，我想到了明天。听着很普通，可我已经很久不敢想明天了。以后每次收获，我们留下需要的，再卖掉多余的。我希望修屋子的第一枚金币，来自我们亲手种出的作物。"],
+        ["不一样的雨声","第一次翻修后，我用剩下的布补了背带裤，给头发编了一条辫子。那夜下雨了。我醒来伸手找接雨的盆，却发现雨声都在屋外。我坐在桌前听到天亮。第一次，我不用说出口，也知道这里是家。"],
+        ["桌边的一把椅子","现在我早起听院子醒来。梳好两条辫子时，我有时认不出那个穿薄外套的女孩，却不想忘记她。我在桌旁多留了把椅子。如果有一天有人又冷又累，走到这里却无处可去，我想说：坐下吧，先吃饭。"],
+        ["账本","今天，我在发间系上丝带，许下一个新的愿望：成为全国最富有的农场主，登上金币排行榜第一名。不是为了证明谁当初不该离开。只是我再也不想用手上抱得动的柴来衡量未来。等我的名字登顶时，我还想隔着窗看到最初扫干净的那级台阶。你还记得吗？"]
+      ]
+    }
+  };
+  const languageCopy=code=>COPY[code]||COPY["pt-BR"];
+  const stage=(level=0)=>level>=7?3:level>=4?2:level>=1?1:0;
+  const unlocked=(clean,level=0)=>clean?2+stage(level):1;
+  function tips(f){
+    if(!f.clean)return ["cleanup"];
+    const list=[];
+    if(f.harvest>0)list.push(f.harvest>1?"batch":"harvest");
+    if(f.wood)list.push("wood");
+    if(f.eggs)list.push("eggs");
+    if(f.hungryHens)list.push(f.feed?"feed":"noFeed");
+    if(f.milk)list.push("milk");
+    if(f.hungryCows)list.push("hay");
+    if(f.chicks)list.push("hatch");
+    if(f.freeBeds)list.push(f.seeds?"plant":"seeds");
+    if(f.canUpgrade)list.push("upgrade");
+    if(!list.length&&!f.beds)list.push("bed");
+    if(f.moreUpgrades&&!f.canUpgrade)list.push("save");
+    if(list.length===0&&f.level>=1)list.push("home");
+    list.push("dream");
+    return list;
+  }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function route(a,b,allowed){
+    const n=Math.ceil(distance(a,b)/.11);
+    for(let i=0;i<=n;i++){
+      const t=n?i/n:0;
+      if(!allowed(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;
+    }
+    return true;
+  }
+  function findDrySpot(anchor,allowed){
+    for(const r of [.72,1,1.4,1.8,2.25,2.8,3.5,4.3,5.2,6.3,8])
+      for(let i=0;i<16;i++){
+        const t=Math.PI/2+i*Math.PI/8,p={x:anchor.x+Math.cos(t)*r,y:anchor.y+Math.sin(t)*r};
+        if(allowed(p.x,p.y))return p;
+      }
+    return null;
+  }
+  function nextStep(point,anchor,allowed,random=Math.random){
+    for(let i=0;i<28;i++){
+      const angle=random()*Math.PI*2,r=.48+random()*.92;
+      const p={x:point.x+Math.cos(angle)*r,y:point.y+Math.sin(angle)*r};
+      if(distance(p,anchor)<=4.1&&route(point,p,allowed))return p;
+    }
+    return null;
+  }
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep});
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  else root.FarmEllieStory=api;
+})(globalThis);

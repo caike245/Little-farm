@@ -1308,7 +1308,7 @@
     applyCamera();
   }
   screen.addEventListener('pointerdown',event=>{
-    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button');
+    const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button,.farm-ellie-hit');
     if(screen.classList.contains('is-world-editing')||event.button>0||(isMapUiTarget(event.target)&&!hasTap))return;
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -1365,7 +1365,7 @@
   screen.addEventListener('pointerup',finishFarmMapGesture,true);
   screen.addEventListener('pointercancel',finishFarmMapGesture,true);
   screen.addEventListener('wheel',event=>{
-    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button')))return;
+    if(screen.classList.contains('is-world-editing')||(isMapUiTarget(event.target)&&!event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button,.farm-ellie-hit')))return;
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
     const zoom=limitZoom(camera.zoom*ratio),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
@@ -1595,6 +1595,24 @@
   window.installFarmWildlife?.({
     screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,house:homeHouse,
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
+  });
+  window.installFarmEllie?.({
+    screen,workspace:cameraWorld,
+    camera:()=>({...viewportSize(),x:camera.x,y:camera.y,zoom:camera.zoom}),
+    suppressClick:()=>performance.now()<suppressOfferClickUntil,
+    geometry:()=>{
+      const here=state.houseAnchor;
+      const anchor={x:here.x*COLS/100,y:here.y*ROWS/100};
+      const obstacles=occupiedBoxes();
+      // Use the house silhouette above its small footing, so Ellie never walks across the roof.
+      obstacles.push({id:'ellie-roof',box:houseArtworkBox(here,farmState.houseLevel)});
+      const padX=12/COLS,padY=8/ROWS;
+      return {cols:COLS,rows:ROWS,anchor,allowed:(x,y)=>{
+        const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
+        return placementRule(feet,null,'ellie',obstacles)==='fits'&&
+          overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
+      }};
+    }
   });
   function loadAccountWorld(raw){
     if(!panel.hidden)setEditing(false);

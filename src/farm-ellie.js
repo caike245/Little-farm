@@ -1,0 +1,210 @@
+/* Presentation only. The actor is not an edit-mode object or part of a save. */
+(function(){
+  "use strict";
+  const story=FarmEllieStory;
+  const words=()=>story.languageCopy(language);
+  const art=stage=>"assets/farm-ellie/ellie-"+stage+".webp";
+  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const add=(parent,tag,cls,text)=>{
+    const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;parent.append(el);return el;
+  };
+  const button=(parent,cls,label,act)=>{
+    const b=add(parent,"button",cls,label);b.type="button";b.addEventListener("click",act);return b;
+  };
+  const format=(s,values)=>s.replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+  const isClean=()=>farmState.phase>CLEANUP_PHASES;
+  const live=()=>window.LittleFarmCanPlay?.()===true;
+  function currentTips(now){
+    const clean=isClean(),level=farmState.houseLevel;
+    if(!clean)return story.tips({clean});
+    const has=kind=>LittleFarmWorld.hasPoultryBuilding(kind);
+    const poultry=farmState.poultry;
+    const beds=farmState.clearedPlots.filter(Boolean).length;
+    const freeBeds=farmState.clearedPlots.some((clear,i)=>clear&&!farmState.plots[i]);
+    const wood=[...farmState.plots,...(farmState.fieldCrops||[])].some(plot=>{
+      const crop=plot&&CROP_BY_ID[plot.crop];
+      return crop?.category==="wood"&&(plot.pendingYield||now>=FarmWeather.growth(plot,crop,now).readyAt);
+    });
+    return story.tips({
+      clean,level,beds,freeBeds,wood,harvest:readyHarvestEntries(now).length,
+      seeds:Object.values(farmState.seeds).some(n=>n>0),
+      eggs:has("coop")&&poultryReadyEggs(now)>0,hungryHens:has("coop")&&poultry.flock.some(t=>!t),
+      feed:inventoryStock("feed")>0,milk:has("barn")&&livestockReadyMilk(now)>0,
+      hungryCows:has("barn")&&poultry.cows.some(cow=>!cow.readyAt),
+      chicks:has("incubator")&&poultryReadyChicks(now)>0,
+      canUpgrade:level<FARM_HOUSE_MAX&&farmState.coins>=nextHouseCost(),
+      moreUpgrades:level<FARM_HOUSE_MAX
+    });
+  }
+  window.installFarmEllie=function({screen,workspace,geometry,camera,suppressClick}){
+    const actor=add(workspace,"div","farm-ellie");actor.id="farmEllie";actor.hidden=true;
+    add(actor,"span","farm-ellie-shadow").setAttribute("aria-hidden","true");
+    const sprite=button(actor,"farm-ellie-hit","",openStory);
+    sprite.setAttribute("aria-haspopup","dialog");sprite.setAttribute("aria-controls","farmEllieDialog");
+    const image=add(sprite,"img","farm-ellie-sprite ellie-stride");image.alt="";image.draggable=false;
+    const stepArt=add(sprite,"img","farm-ellie-sprite ellie-pass");stepArt.alt="";stepArt.draggable=false;
+    const bubble=add(actor,"div","farm-ellie-bubble");bubble.hidden=true;bubble.id="farmEllieSpeech";
+    add(bubble,"strong","","Ellie");
+    const speech=add(bubble,"span","");sprite.setAttribute("aria-describedby",bubble.id);
+    // Let drags and pinch gestures that start on the world work normally; only an actual tap opens the diary.
+    sprite.addEventListener("click",e=>e.stopPropagation());
+    const settings=button(document.getElementById("farmEditorSetting"),"action farm-ellie-setting",words().open,()=>{
+      if(!live()||!visible())return;
+      closeOtherMenus();openStory();
+    });settings.id="farmEllieSettings";settings.hidden=true;
+    settings.setAttribute("aria-haspopup","dialog");settings.setAttribute("aria-controls","farmEllieDialog");
+    const dialog=add(document.body,"dialog","farm-account-dialog farm-ellie-dialog");dialog.id="farmEllieDialog";dialog.setAttribute("aria-labelledby","farmEllieTitle");
+    const card=add(dialog,"article","farm-ellie-card");
+    const close=button(card,"farm-ellie-close","×",()=>dialog.close());close.autofocus=true;
+    const head=add(card,"header","farm-ellie-diary-head");
+    const portrait=add(head,"img","");portrait.alt="";portrait.draggable=false;
+    const heading=add(head,"div","");
+    const overline=add(heading,"p","farm-ellie-eyebrow");
+    const name=add(heading,"h2","","Ellie");name.id="farmEllieTitle";
+    const counter=add(heading,"p","farm-ellie-pages");
+    const chapterTitle=add(card,"h3","");
+    const chapterBody=add(card,"p","farm-ellie-chapter");
+    const nowTip=add(card,"p","farm-ellie-diary-tip");
+    const lock=add(card,"p","farm-ellie-next-locked");
+    const nav=add(card,"nav","farm-ellie-nav");
+    const prev=button(nav,"","",()=>{chapter--;renderStory();});
+    const next=button(nav,"","",()=>{chapter++;renderStory();});
+    const wealth=button(card,"farm-ellie-wealth","",()=>{
+      dialog.close();window.dispatchEvent(new Event("littlefarm-ellie-wealth"));
+    });
+    dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+    dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});
+    const languagePicker=document.getElementById("languageSelect");
+    languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
+    let chapter=0,point=null,walk=null,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
+      currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
+      firstRun=false,diaryOpened=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
+    const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
+      !document.body.classList.contains("farm-interior-view")&&!document.hidden;
+    function localize(){
+      settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
+      if(currentKey)speech.textContent=words()[currentKey];
+    }
+    function renderStory(){
+      const copy=words(),unlocked=story.unlocked(isClean(),farmState.houseLevel);
+      chapter=Math.min(unlocked-1,Math.max(0,chapter));
+      const [title,body]=copy.chapters[chapter],source=art(Math.max(0,chapter-1));
+      if(portrait.getAttribute("src")!==source)portrait.src=source;
+      overline.textContent=copy.eyebrow;counter.textContent=format(copy.chapter,{n:chapter+1,total:copy.chapters.length});
+      chapterTitle.textContent=title;chapterBody.textContent=body;
+      nowTip.textContent="Ellie: "+copy[currentTips(Date.now())[0]];
+      lock.textContent=copy.locked;lock.hidden=chapter<unlocked-1||unlocked===copy.chapters.length;
+      prev.textContent=copy.prev;prev.disabled=chapter===0;
+      next.textContent=copy.next;next.disabled=chapter>=unlocked-1;
+      wealth.hidden=document.getElementById("farmRankingButton")?.disabled!==false;wealth.textContent=copy.wealth;
+      dialog.scrollTop=0;
+    }
+    function openStory(){
+      if(!visible()||dialog.open||document.querySelector("dialog[open]")||suppressClick())return;
+      stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
+      renderStory();dialog.showModal();
+    }
+    function draw(p){
+      actor.style.left=(p.x/zoomGeometry.cols*100)+"%";actor.style.top=(p.y/zoomGeometry.rows*100)+"%";
+      positionBubble(p);
+    }
+    function positionBubble(p){
+      if(!p||bubble.hidden||!zoomGeometry)return;
+      const view=camera();
+      if(!view.width||!workspace.offsetWidth)return;
+      const x=view.x+p.x/zoomGeometry.cols*workspace.offsetWidth*view.zoom;
+      const y=view.y+p.y/zoomGeometry.rows*workspace.offsetHeight*view.zoom;
+      const half=Math.min(91,(view.width-22)/2);
+      const offset=Math.max(11+half-x,Math.min(view.width-11-half-x,0));
+      actor.style.setProperty("--ellie-shift",(offset/view.zoom)+"px");
+      actor.style.setProperty("--ellie-tip-scale",1/view.zoom);
+      actor.style.setProperty("--ellie-tail-shift",offset+"px");
+      actor.classList.toggle("speech-below",y<159);
+    }
+    function at(now){
+      if(!walk)return point;
+      const t=Math.min(1,Math.max(0,(now-walk.start)/walk.ms));
+      return {x:walk.from.x+(walk.dest.x-walk.from.x)*t,y:walk.from.y+(walk.dest.y-walk.from.y)*t};
+    }
+    function stopWalk(now){
+      if(!walk)return;
+      point=at(now);walk=null;actor.classList.remove("walking");
+      cancelAnimationFrame(walkingRaf);walkingRaf=0;draw(point);
+    }
+    function moveFrame(ts){
+      walkingRaf=0;if(!walk)return;
+      if(!visible()){stopWalk(ts);return;}
+      draw(at(ts));
+      if(ts>=walk.start+walk.ms){
+        point=walk.dest;walk=null;actor.classList.remove("walking");pauseUntil=ts+850+Math.random()*1200;
+      }else walkingRaf=requestAnimationFrame(moveFrame);
+    }
+    function say(key,ts){
+      if(!key)return;
+      if(walk)stopWalk(ts);
+      currentKey=key;speech.textContent=words()[key];bubble.hidden=false;spokenAt=ts;
+      bubbleUntil=ts+(key==="intro"?8200:7400);nextSpeech=ts+16500;positionBubble(point);
+    }
+    function paintOutfit(stage){
+      if(skin===stage)return;
+      skin=stage;image.src=art(stage);stepArt.src="assets/farm-ellie/ellie-"+stage+"-step.webp";actor.dataset.look=String(stage);
+    }
+    function tick(){
+      const ts=performance.now();
+      settings.hidden=!live()||screen.classList.contains("screen-hidden")||document.body.classList.contains("farm-interior-view");
+      if(!visible()){
+        if(visibleBefore){stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
+        visibleBefore=false;return;
+      }
+      const uid=window.LittleFarmProfileUid||"farm-session";
+      if(identity!==uid){
+        stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;priorLevel=-1;priorClean=null;
+        tipSignature="";tipQueue=0;firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
+      }
+      visibleBefore=true;
+      const level=farmState.houseLevel,clean=isClean();
+      paintOutfit(story.stage(level));
+      if(priorLevel>=0&&story.stage(level)>story.stage(priorLevel))pendingMilestone=level>=7?"dream":"home";
+      if(priorClean===false&&clean){pendingMilestone="";tipSignature="";nextSpeech=0;}
+      priorLevel=level;priorClean=clean;
+      const g=geometry();zoomGeometry=g;
+      const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
+      if(stamp!==worldStamp){stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;}
+      const location=at(ts);
+      if(location&&!g.allowed(location.x,location.y)){stopWalk(ts);point=null;placementRetry=0;}
+      if(!point&&ts>=placementRetry){
+        point=story.findDrySpot(g.anchor,g.allowed);
+        placementRetry=ts+2500;
+        if(point){draw(point);pauseUntil=ts+900;}
+      }
+      if(!point){actor.hidden=true;return;}
+      actor.hidden=false;
+      if(dialog.open)return;
+      if(document.querySelector("dialog[open],.overlay.show")){
+        stopWalk(ts);bubble.hidden=true;return;
+      }
+      if(!bubble.hidden&&ts>=bubbleUntil)bubble.hidden=true;
+      const tips=currentTips(Date.now());const signature=tips.join(":");
+      if(signature!==tipSignature){
+        tipSignature=signature;tipQueue=0;
+        if(!firstRun)nextSpeech=Math.min(nextSpeech,spokenAt+8100);
+      }
+      if(ts>=nextSpeech){
+        if(firstRun){firstRun=false;say(clean?"intro":"cleanup",ts);if(!clean)nextSpeech=ts+16000;}
+        else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
+        else say(tips[tipQueue++%tips.length],ts);
+      }
+      if(!walk&&ts>=pauseUntil&&bubble.hidden&&!reduce.matches){
+        const dest=story.nextStep(point,g.anchor,g.allowed);
+        if(dest){
+          actor.classList.toggle("facing-right",dest.x>point.x);actor.classList.add("walking");
+          walk={from:point,dest,start:ts,ms:Math.hypot(dest.x-point.x,dest.y-point.y)*2250};
+          walkingRaf=requestAnimationFrame(moveFrame);
+        }else pauseUntil=ts+2200;
+      }
+      if(!bubble.hidden)positionBubble(at(ts));
+    }
+    localize();setInterval(tick,500);document.addEventListener("visibilitychange",tick);
+    reduce.addEventListener?.("change",()=>{if(reduce.matches)stopWalk(performance.now());});
+  };
+})();

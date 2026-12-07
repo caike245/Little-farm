@@ -1,0 +1,33 @@
+const assert=require("node:assert/strict");
+const story=require("../src/farm-ellie-story.js");
+assert.deepEqual([0,1,3,4,6,7,10].map(story.stage),[0,1,1,2,2,3,3]);
+assert.equal(story.unlocked(false,10),1);
+assert.deepEqual([0,1,4,7].map(level=>story.unlocked(true,level)),[2,3,4,5]);
+assert.deepEqual(story.tips({clean:false,harvest:4,eggs:true}),["cleanup"]);
+assert.equal(story.tips({clean:true,harvest:1,freeBeds:true})[0],"harvest");
+assert.deepEqual(story.tips({clean:true,harvest:2,eggs:true,hungryHens:true,feed:true,milk:true,hungryCows:true,chicks:true,freeBeds:true,seeds:true,canUpgrade:true}),["batch","eggs","feed","milk","hay","hatch","plant","upgrade","dream"]);
+assert.deepEqual(story.tips({clean:true,hungryHens:true,freeBeds:true,seeds:false,moreUpgrades:true}),["noFeed","seeds","save","dream"]);
+for(const lang of ["pt-BR","en","zh"]){
+  const text=story.languageCopy(lang);
+  assert.equal(text.chapters.length,5);
+  assert.ok(text.chapters.every(([title,body])=>title.length>=2&&body.length>50));
+  for(const key of ["cleanup","plant","harvest","eggs","feed","upgrade","dream","open","close","wealth"])assert.ok(text[key],lang+" "+key);
+}
+const anchor={x:4,y:4};
+const isDry=(x,y)=>x>.2&&x<8&&y>.2&&y<8&&!(x>=3&&x<=4.7&&y>=3&&y<=4.18)&&!(x>=5&&x<=5.6);
+const start=story.findDrySpot(anchor,isDry);
+assert.ok(start&&isDry(start.x,start.y));
+assert.equal(story.findDrySpot(anchor,()=>false),null);
+assert.equal(story.route({x:4.9,y:5},{x:5.8,y:5},isDry),false);
+assert.equal(story.route({x:1,y:5},{x:2,y:5},isDry),true);
+let p=start,moved=0,seed=20261207;
+const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+for(let i=0;i<60;i++){
+  const next=story.nextStep(p,anchor,isDry,rng);
+  if(!next)continue;
+  assert.ok(story.route(p,next,isDry));
+  assert.ok(Math.hypot(next.x-anchor.x,next.y-anchor.y)<=4.1);
+  p=next;moved++;
+}
+assert.ok(moved>40);
+console.log("Ellie: unlocks, prioritized tips, translations, dry start and safe randomized walking.");
