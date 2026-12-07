@@ -16,7 +16,8 @@ function closeFarmShopPurchase(){
 function farmShopPurchaseAllowed(anchor,price){
   return Number.isSafeInteger(price)&&price>0&&farmState.coins>=price&&
     window.LittleFarmCanPlay?.()===true&&!shopBrowseOnly()&&
-    document.getElementById("seedShop").classList.contains("show")&&
+    (document.getElementById("seedShop").classList.contains("show")||
+      !!anchor.closest("#farmHouseCard[open]"))&&
     !document.getElementById("farmLoginGate").open&&
     anchor.isConnected&&!anchor.disabled&&!anchor.closest("[hidden]");
 }

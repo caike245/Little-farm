@@ -20,7 +20,7 @@ const FarmMissionState=(()=>{
   const isCrop=id=>typeof id==="string"&&Object.hasOwn(CROP_BY_ID,id);
   const isProduce=id=>isCrop(id)&&id!=="wood-tree"&&CROP_BY_ID[id].category!=="wood";
   const safeRecipeId=id=>typeof id==="string"&&/^[a-z][a-z0-9_-]{0,79}$/.test(id);
-  const cookingOwned=()=>typeof hasFarmCampfire==="function"&&hasFarmCampfire();
+  const cookingOwned=()=>farmState.stove?.purchased===true||(typeof hasFarmCampfire==="function"&&hasFarmCampfire());
   const recipes=()=>typeof farmCookingRecipes==="function"?farmCookingRecipes():[];
   const boundedLevel=level=>Math.max(1,Math.min(100,count(level)));
   const seedFor=(uid,day)=>{

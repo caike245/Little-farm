@@ -119,12 +119,13 @@ function renderMissionDetails(){
       const previousCrop=Object.hasOwn(CROP_BY_ID,saved.selectedCrop)?CROP_BY_ID[saved.selectedCrop]:null;
       const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
       const landSides=normalizeLandSides(saved);
+      const houseLevel=Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0)));
       return {
         schemaVersion:FARM_SAVE_VERSION,
         missions:FarmMissionState.normalize(saved.missions,saved),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
-        houseLevel:Math.min(FARM_HOUSE_MAX,Math.max(0,Math.floor(Number(saved.houseLevel)||0))),
+        houseLevel,stove:normalizeFarmStove(saved.stove,houseLevel),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
         xp,bestCombo:normalizeBestCombo(saved.bestCombo),level:levelFromXp(xp),phase,
         phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),

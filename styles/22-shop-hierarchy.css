@@ -1,0 +1,17 @@
+/* Two trade modes above the store's own catalog; the card stays the sole scroller. */
+#seedShop .shop-tabs.shop-primary-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:7px}
+#seedShop .shop-tabs.shop-category-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px;background:#f3dfaa80}
+#seedShop .shop-primary-tabs .shop-tab{flex-direction:row;gap:5px}
+#seedShop .shop-category-tabs .shop-tab{flex-direction:column;gap:2px;background:linear-gradient(#fff4d4,#e2c17e);padding:3px 1px}
+#seedShop .shop-category-tabs .shop-tab.active{background:linear-gradient(#8fc94d,#4d8b35)}
+#seedShop .shop-tabs .shop-tab{min-width:0;min-height:44px}
+#seedShop .shop-tabs .shop-tab span{display:block;max-width:100%;font-size:clamp(10px,3.3vw,13px);line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#seedShop .shop-tabs .shop-tab .farm-ui-sprite{flex:none;width:19px;height:19px}
+#seedShop .shop-tabs .shop-tab:focus-visible{outline:2px solid #2c5020;outline-offset:1px}
+#seedShop #shopStorePanel{min-width:0}
+#seedShop #auctionCatalog[hidden]{display:none!important}
+#seedShop .shop-primary-tabs .shop-tab:disabled{
+  color:#4d514d;background:linear-gradient(#e4e5dd,#b6b9b2);border-color:#8b9183;
+  box-shadow:0 2px #777b75;cursor:not-allowed;opacity:.78
+}
+#seedShop .shop-primary-tabs .shop-tab:disabled img{filter:grayscale(1)}

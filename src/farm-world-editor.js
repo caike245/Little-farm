@@ -357,7 +357,11 @@
   const homeRoofSnow=document.createElement('span');
   homeRoofSnow.className='farm-snow-roof';homeRoofSnow.setAttribute('aria-hidden','true');
   homeHouse.append(homeHouseArt,homeRoofSnow);cameraWorld.append(homeHouse);
-  homeHouse.addEventListener('click',()=>{if(!screen.classList.contains('is-world-editing'))openSeedShop('build');});
+  homeHouse.addEventListener('click',event=>{
+    if(screen.classList.contains('is-world-editing')||camera.panMode||
+       (event.detail!==0&&performance.now()<suppressOfferClickUntil))return;
+    openFarmHouseCard();
+  });
   function renderFarmHouse(){
     const level=farmState.houseLevel,anchor=state.houseAnchor;
     homeRoofSnow.style.setProperty('--snow-roof-frame',String(level*10)+'%');

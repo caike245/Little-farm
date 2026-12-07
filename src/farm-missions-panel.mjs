@@ -15,7 +15,7 @@ const text = {
     level:"Alcance o nível {n}",expand:"Compre {n} expansões",expandOne:"Compre 1 expansão",house:"Reforme a casa {n} vezes",houseOne:"Reforme a casa 1 vez",decorate:"Salve {n} alterações no cenário",decorateOne:"Salve 1 alteração no cenário",
     cook:"Prepare {n} unid. de {recipe}",deliverFood:"Entregue {n} unid. de {recipe}",
     cookAny:"Prepare {n} pratos",cookAnyOne:"Prepare seu primeiro prato",deliverFoodAny:"Entregue {n} pratos em missões diárias",
-    cookInfo:"Só contam pratos preparados na fogueira enquanto esta missão estiver ativa.",
+    cookInfo:"Só contam pratos preparados na fogueira ou no fogão enquanto esta missão estiver ativa.",
     progress:"{current} de {target}",reward:"Recompensa: {coins} moedas, {xp} XP."
   },
   en: {
@@ -32,7 +32,7 @@ const text = {
     level:"Reach level {n}",expand:"Buy {n} expansions",expandOne:"Buy 1 expansion",house:"Upgrade your home {n} times",houseOne:"Upgrade your home once",decorate:"Save {n} edits to your farm",decorateOne:"Save 1 edit to your farm",
     cook:"Cook {n}: {recipe}",deliverFood:"Deliver {n}: {recipe}",
     cookAny:"Cook {n} dishes",cookAnyOne:"Cook your first dish",deliverFoodAny:"Deliver {n} dishes through daily missions",
-    cookInfo:"Only dishes cooked at the campfire while this mission is active count.",
+    cookInfo:"Only dishes cooked at the campfire or stove while this mission is active count.",
     progress:"{current} of {target}",reward:"Reward: {coins} coins, {xp} XP."
   },
   zh: {
@@ -49,7 +49,7 @@ const text = {
     level:"达到 {n} 级",expand:"购买 {n} 块扩展地",house:"升级房屋 {n} 次",decorate:"保存 {n} 次农场布置",
     cook:"烹制 {n} 份{recipe}",deliverFood:"交付 {n} 份{recipe}",
     cookAny:"烹制 {n} 份菜肴",cookAnyOne:"烹制你的第一份菜肴",deliverFoodAny:"在每日任务中交付 {n} 份菜肴",
-    cookInfo:"仅统计本任务期间在篝火处烹制的菜肴。",
+    cookInfo:"仅统计本任务期间在篝火或炉灶上烹制的菜肴。",
     progress:"{current} / {target}",reward:"奖励：{coins} 金币，{xp} 经验。"
   }
 };
