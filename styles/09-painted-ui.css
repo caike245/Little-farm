@@ -212,3 +212,7 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 .inventory-sale-confirmation li span{min-width:0;overflow-wrap:anywhere}
 .inventory-sale-confirmation li strong{flex:none;color:#4a612e}
 .inventory-sale-confirmation #inventoryBulkDetails{font-weight:800}
+
+#inventoryAnimalActions { margin-top:10px }
+#inventoryAnimalStatus:empty { display:none }
+#shopSellAnimals { width:100%;margin-top:8px }

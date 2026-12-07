@@ -23,6 +23,7 @@ function inventoryCapacity(level=farmState.houseLevel){
 const FARM_STACK_SIZE=10;
 function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}
 function inventoryStock(kind,id){
+  if(kind==="animal")return Object.hasOwn(farmState.poultry?.stored||{},id)?1:0;
   if(kind==="gold")return farmState.goldenInventory?.[id]||0;
   if(kind==="wood")return farmState.wood||0;
   if(["egg","milk","feed","flour","sugar"].includes(kind))return farmState.poultry?.items[kind]||0;
@@ -34,10 +35,11 @@ function inventoryQuantity(){
   const produce=Object.entries(farmState.harvestInventory||{}).flatMap(([id,amount])=>
     CROP_BY_ID[id]?.category==="vegetable"||CROP_BY_ID[id]?.category==="fruit"?[amount]:[]);
   const dishes=Object.values(farmState.cookedInventory||{});
-  return [...seeds,...produce,...dishes,...Object.values(farmState.goldenInventory||{}),farmState.wood,...Object.values(farmState.poultry?.items||{})].reduce((slots,count)=>slots+inventoryStackCount(count),0);
+  return Object.keys(farmState.poultry?.stored||{}).length+[...seeds,...produce,...dishes,...Object.values(farmState.goldenInventory||{}),farmState.wood,...Object.values(farmState.poultry?.items||{})].reduce((slots,count)=>slots+inventoryStackCount(count),0);
 }
 function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity());}
 function inventorySpaceFor(kind,id){
+  if(kind==="animal")return inventoryFree();
   const current=inventoryStock(kind,id);
   return Math.min(Number.MAX_SAFE_INTEGER-current,
     inventoryStackCount(current)*FARM_STACK_SIZE-current+inventoryFree()*FARM_STACK_SIZE);
@@ -46,7 +48,7 @@ function inventoryCanApply(changes){
   const used=inventoryQuantity();
   const next=changes.reduce((slots,[kind,id,delta])=>{
     const amount=inventoryStock(kind,id);
-    return slots+inventoryStackCount(amount+delta)-inventoryStackCount(amount);
+    return slots+(kind==="animal"?delta:inventoryStackCount(amount+delta)-inventoryStackCount(amount));
   },used);
   // Older saves already over capacity may reorganize, but may not use additional slots.
   return next<=Math.max(inventoryCapacity(),used);

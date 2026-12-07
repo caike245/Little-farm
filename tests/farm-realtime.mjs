@@ -83,3 +83,11 @@ assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:9,...millWire}).s
 assert.deepEqual(Object.keys(farmSavePatch(upgradedWire,millWire,9)).sort(),[
   "progress/skillCarry","progress/skillTrail","progress/skills","revision","updatedAt"
 ]);
+
+const animalSave={...original,progress:{...original.progress,coins:250,poultry:{flock:[0,0,0,0,0],
+  incubation:[1700000000000],stored:{"azo-0":{kind:"hen",golden:true},"azo-1":{kind:"cow",readyAt:1700000000000,amount:3,gold:1}}}}};
+const animalWire=packFarmSnapshot(stringify(animalSave));
+assert.deepEqual(JSON.parse(unpackFarmSave({version:1,revision:10,...animalWire}).snapshot),animalSave);
+assert.deepEqual(Object.keys(farmSavePatch(base,animalWire,10)).sort(),[
+  "progress/coins","progress/poultry","revision","updatedAt"
+]);

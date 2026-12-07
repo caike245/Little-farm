@@ -73,7 +73,7 @@ const lessons=[
   {id:"cooking",steps:[["fire","assets/farm-painted/campfire-pot.webp"],["fuel","assets/farm-painted/wood-item.webp"],
     ["recipes","assets/farm-painted/cooking-dish.webp"],["gold","assets/game-sprites/golden/tomato.webp"]]},
   {id:"animals",steps:[["mill","assets/farm-livestock/mill.webp"],["feed","assets/farm-livestock/feed.webp"],
-    ["animalProducts","assets/farm-poultry/egg.webp"]]},
+    ["animalProducts","assets/farm-poultry/egg.webp"],["animalStorage","assets/farm-poultry/hen.webp"]]},
   {id:"farm",steps:[["missions","assets/ui-painted/star.webp"],["rank","assets/ui-painted/ranking.webp"],
     ["edit","assets/farm-painted/tree-pine.png"],["nickname","assets/ui-painted/star.webp"]]}
 ];
@@ -100,6 +100,7 @@ const chapterWords={
     mill:["Transforme cultivos no moinho","A partir do nível 18, a cana pode virar açúcar no moinho. Lá você também produz ração de milho e farinha de trigo quando esses cultivos forem liberados. A habilidade do moinho aumenta o rendimento sem gastar mais ingredientes."],
     feed:["Alimente seus animais","Depois de comprar o galinheiro ou o curral, compre os animais na Loja. Ofereça ração às galinhas e feno às vacas e aguarde o próximo ciclo de produção."],
     animalProducts:["Recolha ovos e leite","Quando houver produção pronta, toque no abrigo e conclua a coleta. Se tiver uma chocadeira, você pode escolher um ovo para tentar chocar um pintinho."],
+    animalStorage:["Guarde ou venda um animal","Com o galinheiro cheio, o pintinho pode ir para um espaço livre no inventário. Retirar um animal do abrigo custa 50 moedas. Toque nele no inventário para colocá-lo de volta, ou venda pelo menu da Loja."],
     missions:["Missões diárias e da conta","As diárias mudam às 21h de Brasília. As missões da conta são permanentes e incluem pratos e aprimoramentos. Em missões de entrega, confira o item antes de confirmar."],
     rank:["Visite uma fazenda pelo ranking","Abra Mais → Ranking. Toque no olho ao lado de um jogador para visitar a fazenda dele. Você pode olhar o cenário, mas não editar nem colher."],
     edit:["Edite a aparência da sua fazenda","Depois da limpeza, toque e segure um objeto do seu mapa ou abra Configurações → Editar cenário. Para mover algo, confira a área que ele ocupa. Use a árvore abaixo para treinar o gesto."],
@@ -127,6 +128,7 @@ const chapterWords={
     mill:["Process crops at the windmill","From level 18, you can turn sugarcane into sugar. The windmill also makes corn feed and wheat flour once those crops unlock. The windmill skill increases output without using more ingredients."],
     feed:["Feed your animals","After building the coop or barn, buy animals in the shop. Give hens feed and cows hay, then wait for the next production cycle."],
     animalProducts:["Collect eggs and milk","When products are ready, tap the animal building and complete collection. If you have an incubator, choose an egg and try to hatch a chick."],
+    animalStorage:["Store or sell an animal","When the coop is full, a chick can use one free inventory slot. It costs 50 coins to move an animal out of its shelter. Tap it in the inventory to place it back, or sell it through the shop."],
     missions:["Daily and account missions","Daily missions reset at 21:00 Brasília time. Account missions are permanent and include dishes and upgrades. Check the item before confirming a delivery."],
     rank:["Visit a farm from the rankings","Open More → Rankings. Tap the eye by a player to visit their farm. You can look around, but cannot edit or harvest."],
     edit:["Redecorate your farm","After clearing the farm, press and hold an object or open Settings → Edit Scene. Check an object’s footprint before moving it. Practice holding the tree below."],
@@ -153,6 +155,7 @@ const chapterWords={
     mill:["在磨坊加工农作物","18 级起可将甘蔗制成糖。解锁相应作物后，还可用玉米做饲料、用小麦做面粉。磨坊技能可在不增加原料消耗的情况下提高产量。"],
     feed:["喂养动物","建好鸡舍或牛棚后，在商店购买动物。给鸡喂饲料、给奶牛喂干草，然后等待下一次生产。"],
     animalProducts:["收集鸡蛋和牛奶","产物就绪后，点击动物建筑并完成收集。如果有孵化器，可选择鸡蛋尝试孵化小鸡。"],
+    animalStorage:["存放或出售动物","鸡舍满时，小鸡可占用背包的一个空位。花费 50 金币可将动物移出住所。在背包中点按即可放回，也可通过商店出售。"],
     missions:["每日任务和账号任务","每日任务在巴西利亚时间 21:00 刷新。账号任务永久有效，包含菜肴和技能强化。确认交付前，请先核对物品。"],
     rank:["从排行榜参观农场","打开更多 → 排行榜，点击玩家旁的眼睛即可参观。可以查看，但不可编辑或收获。"],
     edit:["装扮你的农场","清理完成后，长按场景物体，或打开设置 → 编辑场景。移动物体前请确认占地范围。长按下方树木练习。"],

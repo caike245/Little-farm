@@ -5,7 +5,20 @@ const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
 const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_SALE_PRICE=3;
 const MILL_FLOUR_LEVEL=25,MILL_FLOUR_WHEAT=4,MILL_FLOUR_MIN=4,MILL_FLOUR_MAX=6,MILL_FLOUR_SALE_PRICE=8;
 const MILL_SUGAR_SALE_PRICE=5;
-const LIVESTOCK_MILK_MS=25*60_000;
+const LIVESTOCK_MILK_MS=25*60_000, LIVESTOCK_STORAGE_FEE=50;
+function normalizeStoredLivestock(raw,now){
+  const out={};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+  for(const [id,animal] of Object.entries(raw)){
+    if(!/^a[0-9a-z]{1,13}-[0-9a-z]{1,5}$/.test(id)||(animal?.kind!=="hen"&&animal?.kind!=="cow"))continue;
+    const hen=animal.kind==="hen",time=Number.isSafeInteger(animal.readyAt)&&animal.readyAt>0?
+      Math.min(animal.readyAt,now+(hen?POULTRY_LAY_MS:LIVESTOCK_MILK_MS)):0;
+    const amount=time?Math.max(1,Math.min(hen?3:4,farmCookingCount(animal.amount))):0;
+    const gold=normalizeFarmGoldCount(animal.gold,amount);
+    out[id]={kind:animal.kind,...(hen&&animal.golden===true?{golden:true}:{}),...(time?{readyAt:time,amount}:{}),...(gold?{gold}:{})};
+  }
+  return out;
+}
 function farmAnimalProductionMs(base){
   const level=typeof farmSkillLevel==="function"?farmSkillLevel("itemTime"):0;
   return Math.round(base*(100-level)/100);
@@ -25,7 +38,7 @@ function normalizePoultry(saved,now=Date.now()){
   const incubation=[],incubationGolden=[],incubationGoldEgg=[];
   if(Array.isArray(saved?.incubation)){
     saved.incubation.forEach((n,i)=>{
-      if(!Number.isSafeInteger(n)||n<=0||incubation.length>=Math.min(POULTRY_INCUBATOR_LIMIT,POULTRY_COOP_LIMIT-flock.length))return;
+      if(!Number.isSafeInteger(n)||n<=0||incubation.length>=POULTRY_INCUBATOR_LIMIT)return;
       incubation.push(Math.min(n,now+POULTRY_INCUBATE_MS));
       incubationGolden.push(saved?.incubationGolden?.[i]===true);
       incubationGoldEgg.push(saved?.incubationGoldEgg?.[i]===true);
@@ -37,7 +50,9 @@ function normalizePoultry(saved,now=Date.now()){
     const gold=normalizeFarmGoldCount(cow.gold,amount);
     return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})}];
   }):[];
-  return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,items:{
+  const stored=normalizeStoredLivestock(saved?.stored,now);
+  return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
+    ...(Object.keys(stored).length?{stored}:{}),items:{
     egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour),sugar:farmCookingCount(saved?.items?.sugar)
   }};
 }

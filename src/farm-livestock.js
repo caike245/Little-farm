@@ -89,14 +89,14 @@ function buyLivestockCow(){
 }
 const LIVESTOCK_REMOVAL_COPY={
   "pt-BR":{manage:"Remover animal",animal:"{name} {number}",choose:"Remover por {price} moedas",title:"Remover {animal}?",
-    refund:"Você recebe {price} moedas, metade do valor de mercado.",lost:"Os produtos desta produção ainda não recolhidos serão perdidos.",confirm:"Confirmar retirada",
-    cancel:"Cancelar",done:"Animal removido. Você recebeu {price} moedas.",goldenHen:"Galinha de ouro"},
+    fee:"Por {price} moedas, o animal vai para o inventário e ocupa um espaço.",pending:"A produção que já começou fica guardada para quando você colocar o animal de volta.",confirm:"Confirmar retirada",
+    cancel:"Cancelar",done:"Animal guardado no inventário por {price} moedas.",goldenHen:"Galinha de ouro"},
   en:{manage:"Remove animal",animal:"{name} {number}",choose:"Remove for {price} coins",title:"Remove {animal}?",
-    refund:"You get {price} coins, half the market value.",lost:"This animal’s uncollected production will be lost.",confirm:"Confirm removal",
-    cancel:"Cancel",done:"Animal removed. You received {price} coins.",goldenHen:"Golden hen"},
-  zh:{manage:"移出动物",animal:"{name} {number}",choose:"移出并领取 {price} 金币",title:"移出{animal}？",
-    refund:"将获得 {price} 金币，即市价的一半。",lost:"该动物尚未收取的本轮产物将丢失。",confirm:"确认移出",
-    cancel:"取消",done:"已移出动物，获得 {price} 金币。",goldenHen:"金母鸡"}
+    fee:"For {price} coins, the animal moves to one inventory slot.",pending:"Its current production is kept until you put the animal back.",confirm:"Confirm removal",
+    cancel:"Cancel",done:"Animal stored for {price} coins.",goldenHen:"Golden hen"},
+  zh:{manage:"移出动物",animal:"{name} {number}",choose:"花费 {price} 金币移出",title:"移出{animal}？",
+    fee:"花费 {price} 金币将动物移入背包，占用一格。",pending:"本轮产出会保存，放回后可以收取。",confirm:"确认移出",
+    cancel:"取消",done:"已花费 {price} 金币将动物移入背包。",goldenHen:"金母鸡"}
 };
 const livestockRemovalText=(key,values={})=>(LIVESTOCK_REMOVAL_COPY[language]||LIVESTOCK_REMOVAL_COPY["pt-BR"])[key]
   .replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
@@ -107,22 +107,79 @@ function livestockRemovalPlan(kind,index){
   const hen=kind==="coop",list=hen?flock:cows;
   if(index>=list.length)return null;
   const entry=list[index],golden=hen&&henGolden?.[index]===true;
-  const market=hen?POULTRY_HEN_PRICE*(golden?FARM_GOLD_MULTIPLIER:1):LIVESTOCK_COW_PRICE;
-  if(!Number.isSafeInteger(farmState.coins+Math.floor(market/2)))return null;
-  return {kind,index,entry,list,uid:window.LittleFarmProfileUid,state:farmState,
+
+  return {kind,index,entry,list,size:list.length,uid:window.LittleFarmProfileUid,state:farmState,
     golden,readyAt:hen?entry:entry.readyAt,amount:hen?henYield[index]:entry.amount,
-    goldenAmount:hen?henGoldenYield?.[index]:undefined,refund:Math.floor(market/2)};
+    goldenAmount:hen?henGoldenYield?.[index]:entry.gold,fee:LIVESTOCK_STORAGE_FEE};
 }
 function removeLivestockAnimal(expected){
   if(!expected)return "unavailable";
   const current=livestockRemovalPlan(expected.kind,expected.index);
-  if(!current||["state","uid","entry","list","golden","readyAt","amount","goldenAmount","refund"]
+  if(!current||["state","uid","entry","list","size","golden","readyAt","amount","goldenAmount","fee"]
     .some(key=>current[key]!==expected[key]))return "unavailable";
+  const block=livestockRemovalBlock(current);
+  if(block)return block;
+  const animal={kind:current.kind==="coop"?"hen":"cow",...(current.golden?{golden:true}:{}),
+    ...(current.readyAt?{readyAt:current.readyAt,amount:current.amount}:{}),...(current.goldenAmount?{gold:current.goldenAmount}:{})};
   return poultryTransaction(state=>{
     if(current.kind==="coop"){
-      for(const field of ["flock","henYield","henGolden","henGoldenYield"])state[field]?.splice(current.index,1);
+      for(const field of ["flock","henYield","henGolden","henGoldenYield"])state[field].splice(current.index,1);
     }else state.cows.splice(current.index,1);
-    farmState.coins+=current.refund;
+    farmState.coins-=current.fee;
+    stashFarmAnimal(state,animal);
+  });
+}
+function livestockRemovalBlock(plan){
+  if(!plan)return "unavailable";
+  if(!Number.isSafeInteger(farmState.coins)||farmState.coins<plan.fee)return "poor";
+  return inventoryFree()>0?null:"inventory";
+}
+const LIVESTOCK_STORAGE_COPY={
+  "pt-BR":{
+    category:"Animal",info:"Ocupa um espaço no inventário e não empilha. Para voltar a produzir, coloque o animal no abrigo.",
+    pending:"Tem produção guardada, que pode ser recolhida depois de colocar o animal no abrigo.",
+    stored:"O pintinho foi para o inventário.",storedGold:"O pintinho de ouro foi para o inventário.",
+    hatchToBag:"Chocar e guardar no inventário",hatchWaiting:"O pintinho vai ficar na incubadora até abrir uma vaga no galinheiro ou no inventário.",
+    placeHen:"Colocar no galinheiro",placeCow:"Colocar no curral",placed:"Animal colocado no abrigo.",
+    fullCoop:"O galinheiro está cheio.",fullBarn:"O curral está cheio.",sellAnimals:"Vender animais do inventário"
+  },
+  en:{
+    category:"Animal",info:"Takes one inventory slot and does not stack. Place the animal in its shelter to resume production.",
+    pending:"Its current production can be collected after returning it to its shelter.",
+    stored:"The chick went to your inventory.",storedGold:"The golden chick went to your inventory.",
+    hatchToBag:"Hatch and store in inventory",hatchWaiting:"The chick stays in the incubator until there is room in the coop or inventory.",
+    placeHen:"Place in the coop",placeCow:"Place in the barn",placed:"Animal placed in its shelter.",
+    fullCoop:"The coop is full.",fullBarn:"The barn is full.",sellAnimals:"Sell animals from inventory"
+  },
+  zh:{
+    category:"动物",info:"占用背包一格，不可堆叠。将动物放回住所后可继续生产。",
+    pending:"放回住所后可以收取已保存的产物。",
+    stored:"小鸡已放入背包。",storedGold:"黄金小鸡已放入背包。",
+    hatchToBag:"孵化并放入背包",hatchWaiting:"鸡舍或背包有空位前，小鸡会留在孵化器中。",
+    placeHen:"放入鸡舍",placeCow:"放入牛棚",placed:"动物已放入住所。",
+    fullCoop:"鸡舍已满。",fullBarn:"牛棚已满。",sellAnimals:"出售背包中的动物"
+  }
+};
+const livestockStorageText=key=>(LIVESTOCK_STORAGE_COPY[language]||LIVESTOCK_STORAGE_COPY["pt-BR"])[key];
+function storedLivestockSalePrice(animal){
+  return animal?.kind==="hen"?POULTRY_HEN_PRICE*(animal.golden?FARM_GOLD_MULTIPLIER:1):animal?.kind==="cow"?LIVESTOCK_COW_PRICE:0;
+}
+function storedLivestockPlacementBlock(id,expected){
+  if(!expected||farmState.poultry.stored?.[id]!==expected||!poultryCanPlay()||shopBrowseOnly())return "unavailable";
+  const hen=expected.kind==="hen",kind=hen?"coop":"barn";
+  if(!poultryOwned(kind))return hen?"noCoop":"noBarn";
+  if(hen?poultryUsedCoop()>=POULTRY_COOP_LIMIT:livestockCowCount()>=LIVESTOCK_COW_LIMIT)return hen?"fullCoop":"fullBarn";
+  return null;
+}
+function storedLivestockActionText(key){
+  return livestockStorageText(key)||(key==="noCoop"?poultryText(key):livestockText(key));
+}
+function placeStoredLivestock(id,expected){
+  const block=storedLivestockPlacementBlock(id,expected);if(block)return block;
+  return poultryTransaction(state=>{
+    putFarmAnimalInBuilding(state,expected);
+    delete state.stored[id];
+    if(!Object.keys(state.stored).length)delete state.stored;
   });
 }
 function renderLivestockRemoval(parent,kind,rerender){
@@ -140,7 +197,7 @@ function renderLivestockRemoval(parent,kind,rerender){
     const name=plan.golden?livestockRemovalText("goldenHen"):hen?poultryText("hen"):livestockText("cow");
     const animal=livestockRemovalText("animal",{name,number:index+1});
     farmCookNode(row,"strong","",animal);
-    const price=farmQuantity(plan.refund);
+    const price=farmQuantity(plan.fee);
     const label=livestockRemovalText("choose",{price});
     const remove=farmCookButton(row,label,()=>{
       const current=livestockRemovalPlan(kind,index);
@@ -149,8 +206,8 @@ function renderLivestockRemoval(parent,kind,rerender){
       const dialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-livestock-removal-confirm");
       dialog.setAttribute("aria-labelledby","farmLivestockRemovalTitle");
       farmCookNode(dialog,"h2","",livestockRemovalText("title",{animal})).id="farmLivestockRemovalTitle";
-      farmCookNode(dialog,"p","",livestockRemovalText("refund",{price}));
-      if(current.readyAt)farmCookNode(dialog,"p","",livestockRemovalText("lost"));
+      farmCookNode(dialog,"p","",livestockRemovalText("fee",{price}));
+      if(current.readyAt)farmCookNode(dialog,"p","",livestockRemovalText("pending"));
       const error=farmCookNode(dialog,"p","farm-livestock-action-error");
       error.setAttribute("role","status");
       const actions=farmCookNode(dialog,"div","farm-account-buttons");
@@ -172,6 +229,8 @@ function renderLivestockRemoval(parent,kind,rerender){
           if(result==="save"){rerender();const next=owner.querySelector(".farm-livestock-removal");if(next)next.open=true;}
         }
       });
+      const block=livestockRemovalBlock(current);
+      if(block){confirm.disabled=true;error.textContent=livestockText(block);}
       const closeForParent=()=>{if(dialog.open)dialog.close();};
       owner.addEventListener("close",closeForParent,{once:true});
       dialog.addEventListener("close",()=>{

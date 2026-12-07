@@ -10,9 +10,9 @@ const POULTRY_COPY={
     build:"Construir por {price} moedas",buy:"Comprar por {price} moedas",built:"Construído na sua fazenda",added:"Galinha comprada!",
     level:"Libera no nível {level}",poor:"Moedas insuficientes.",clean:"Termine a limpeza inicial da fazenda.",space:"Não há espaço livre no mapa.",
     noCoop:"Construa um galinheiro pequeno primeiro.",needHen:"Compre galinhas na aba Animais da loja.",
-    full:"O galinheiro está cheio ou com vagas reservadas para os ovos em incubação.",busy:"A incubadora já está com 3 ovos.",
+    full:"O galinheiro está cheio.",busy:"A incubadora já está com 3 ovos.",
     save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",inventory:"Não há espaço no inventário.",
-    coopCount:"{n}/5 galinhas",reserved:"Vagas reservadas para pintinhos: {n}",incubatorCount:"{n}/3 ovos incubando",eggStock:"Ovos no inventário: {n}",
+    coopCount:"{n}/5 galinhas",incubatorCount:"{n}/3 ovos incubando",eggStock:"Ovos no inventário: {n}",
     layWait:"Próximo ovo em {time}",eggReady:"Ovos no ninho: {n}",mapEgg:"Ovos prontos",mapChick:"Pintinho pronto",
     playCollect:"Jogar para recolher todos os ovos",playIncubate:"Jogar para incubar 1 ovo",noEgg:"Você precisa de um ovo no inventário.",
     slot:"Ovo {n}",empty:"Espaço livre",wait:"Choca em {time}",ready:"Pintinho pronto para nascer",hatch:"Chocar ovo",
@@ -28,9 +28,9 @@ const POULTRY_COPY={
     build:"Build for {price} coins",buy:"Buy for {price} coins",built:"Built on your farm",added:"Hen purchased!",
     level:"Unlocks at level {level}",poor:"Not enough coins.",clean:"Finish the initial farm cleanup.",space:"There is no free space on the map.",
     noCoop:"Build a small chicken coop first.",needHen:"Buy hens under Animals in the shop.",
-    full:"The coop is full or has spaces reserved for incubating eggs.",busy:"The incubator is already holding 3 eggs.",
+    full:"The coop is full.",busy:"The incubator is already holding 3 eggs.",
     save:"Couldn't save. Please try again.",unavailable:"Action currently unavailable.",inventory:"Your inventory is full.",
-    coopCount:"{n}/5 hens",reserved:"Spaces reserved for chicks: {n}",incubatorCount:"{n}/3 eggs incubating",eggStock:"Eggs in inventory: {n}",
+    coopCount:"{n}/5 hens",incubatorCount:"{n}/3 eggs incubating",eggStock:"Eggs in inventory: {n}",
     layWait:"Next egg in {time}",eggReady:"Eggs in the nests: {n}",mapEgg:"Eggs ready",mapChick:"Chick ready",
     playCollect:"Play to collect all eggs",playIncubate:"Play to incubate 1 egg",noEgg:"You need an egg in your inventory.",
     slot:"Egg {n}",empty:"Empty slot",wait:"Hatches in {time}",ready:"Chick ready to hatch",hatch:"Hatch egg",
@@ -46,9 +46,9 @@ const POULTRY_COPY={
     build:"花费 {price} 金币建造",buy:"花费 {price} 金币购买",built:"已在农场建造",added:"已购买母鸡！",
     level:"{level} 级解锁",poor:"金币不足。",clean:"请先完成农场初始清理。",space:"地图上没有空地。",
     noCoop:"请先建造小鸡舍。",needHen:"可在商店的动物页购买母鸡。",
-    full:"鸡舍已满，或剩余位置已为孵化中的小鸡预留。",busy:"孵化器已有 3 枚蛋。",
+    full:"鸡舍已满。",busy:"孵化器已有 3 枚蛋。",
     save:"保存失败，请重试。",unavailable:"目前无法执行。",inventory:"背包已满。",
-    coopCount:"{n}/5 只母鸡",reserved:"预留小鸡位置：{n}",incubatorCount:"孵化中：{n}/3 枚",eggStock:"背包鸡蛋：{n}",
+    coopCount:"{n}/5 只母鸡",incubatorCount:"孵化中：{n}/3 枚",eggStock:"背包鸡蛋：{n}",
     layWait:"下一枚鸡蛋：{time}",eggReady:"巢中鸡蛋：{n}",mapEgg:"鸡蛋可收取",mapChick:"小鸡待孵化",
     playCollect:"玩三消收取所有鸡蛋",playIncubate:"玩三消孵化 1 枚蛋",noEgg:"背包中需要一枚鸡蛋。",
     slot:"第 {n} 枚蛋",empty:"空位",wait:"剩余孵化时间：{time}",ready:"小鸡可以孵化了",hatch:"孵化",
@@ -62,7 +62,7 @@ const poultryCanPlay=()=>window.LittleFarmCanPlay?.()===true&&farmState.phase>CL
   !document.getElementById("farmScreen").classList.contains("is-world-editing");
 const poultryLevel=kind=>POULTRY_BUILDINGS[kind]?.level;
 const poultryUnlocked=kind=>levelFromXp(farmState.xp)>=poultryLevel(kind);
-const poultryUsedCoop=()=>farmState.poultry.flock.length+farmState.poultry.incubation.length;
+const poultryUsedCoop=()=>farmState.poultry.flock.length;
 const poultryReadyEggs=(now=Date.now())=>farmState.poultry.flock.reduce((n,readyAt,i)=>
   n+(readyAt>0&&readyAt<=now?farmState.poultry.henYield[i]:0),0);
 const poultryReadyGoldEggs=(now=Date.now())=>farmState.poultry.flock.reduce((n,time,i)=>
@@ -137,7 +137,6 @@ function poultryIncubationBlock(eggKind="egg"){
   if(!poultryCanPlay()||!poultryUnlocked("incubator")||!poultryOwned("incubator"))return "unavailable";
   if(!poultryOwned("coop"))return "noCoop";
   if(farmState.poultry.incubation.length>=POULTRY_INCUBATOR_LIMIT)return "busy";
-  if(poultryUsedCoop()>=POULTRY_COOP_LIMIT)return "full";
   return (eggKind==="gold"?farmGoldStock("egg"):inventoryStock("egg"))<1?"noEgg":null;
 }
 const poultryCanIncubate=eggKind=>!poultryIncubationBlock(eggKind);
@@ -152,17 +151,37 @@ function commitPoultryIncubation(now=Date.now(),eggKind="egg"){
     incubationGolden.push(rollFarmGold(1,goldEgg?GOLD_EGG_HATCH_ROLL:FARM_GOLD_ROLL,Math.random,false)>0);
   });
 }
+function stashFarmAnimal(state,animal,now=Date.now()){
+  const stored=state.stored??={};
+  const prefix="a"+now.toString(36)+"-";
+  let suffix=0;
+  while(Object.hasOwn(stored,prefix+suffix.toString(36)))suffix++;
+  stored[prefix+suffix.toString(36)]=animal;
+}
+function putFarmAnimalInBuilding(state,animal){
+  if(animal.kind==="hen"){
+    state.flock.push(animal.readyAt||0);state.henYield.push(animal.amount||0);
+    state.henGolden.push(!!animal.golden);state.henGoldenYield.push(animal.gold||0);
+  }else state.cows.push({readyAt:animal.readyAt||0,amount:animal.amount||0,...(animal.gold?{gold:animal.gold}:{})});
+}
+function poultryHatchDestination(){
+  if(poultryOwned("coop")&&poultryUsedCoop()<POULTRY_COOP_LIMIT)return "coop";
+  return inventoryFree()>0?"inventory":null;
+}
 function hatchPoultryEgg(index,now=Date.now()){
-  const {flock,incubation}=farmState.poultry;
-  if(!poultryCanPlay()||!poultryOwned("coop")||!poultryOwned("incubator")||
+  const {incubation,incubationGolden}=farmState.poultry;
+  if(!poultryCanPlay()||shopBrowseOnly()||!poultryOwned("incubator")||
      !Number.isInteger(index)||!incubation[index]||incubation[index]>now)return "unavailable";
-  if(flock.length>=POULTRY_COOP_LIMIT)return "full";
-  const golden=farmState.poultry.incubationGolden[index]===true;
+  const destination=poultryHatchDestination();
+  if(!destination)return "inventory";
+  const golden=incubationGolden[index]===true,animal={kind:"hen",...(golden?{golden:true}:{})};
   const result=poultryTransaction(state=>{
     state.incubation.splice(index,1);state.incubationGolden.splice(index,1);state.incubationGoldEgg.splice(index,1);
-    state.flock.push(0);state.henYield.push(0);state.henGolden.push(golden);state.henGoldenYield.push(0);
+    if(destination==="coop")putFarmAnimalInBuilding(state,animal);
+    else stashFarmAnimal(state,animal,now);
   });
-  return result==="ok"&&golden?"gold":result;
+  if(result!=="ok")return result;
+  return destination==="inventory"?(golden?"storedGold":"stored"):(golden?"gold":"ok");
 }
 
 function poultryShopCard(parent,kind,block,price,onBuy){
@@ -228,7 +247,6 @@ function renderPoultryDialog(){
         decorateFarmGold(farmCookArt(slot,poultryArt("hen")),!!golden);
         slot.title=golden?farmGoldText("hen")+" · "+farmGoldText("henInfo"):poultryHenName(i);
       }
-      else if(i<flock.length+incubation.length){farmCookArt(slot,poultryArt("chick"));slot.classList.add("is-reserved");slot.title=poultryText("chick");}
       else {slot.textContent="·";slot.title=poultryText("empty");}
     });
     if(farmState.poultry.henGolden.some(Boolean)){
@@ -236,7 +254,6 @@ function renderPoultryDialog(){
       farmCookNode(rare,"summary","",farmGoldText("hen"));
       farmCookNode(rare,"p","",farmGoldText("henInfo"));
     }
-    if(incubation.length)farmCookNode(body,"p","",poultryText("reserved",{n:incubation.length}));
     farmCookNode(body,"p","farm-poultry-coop-timer");
     renderHenFeedAction(body);
     const collect=farmCookButton(body,poultryText("playCollect"),()=>{
@@ -254,8 +271,10 @@ function renderPoultryDialog(){
       if(incubation[i]){
         const hatch=farmCookButton(row,poultryText("hatch"),()=>{
           const result=hatchPoultryEgg(i);
-          if(result==="ok"||result==="gold"){renderPoultryDialog();showFarmToast(result==="gold"?farmGoldText("hatched"):poultryText("hatched"));}
-          else poultryDialog.querySelector(".farm-poultry-action-status").textContent=poultryText(result);
+          if(["ok","gold","stored","storedGold"].includes(result)){
+            renderPoultryDialog();
+            showFarmToast(result==="gold"?farmGoldText("hatched"):result==="ok"?poultryText("hatched"):livestockStorageText(result));
+          }else poultryDialog.querySelector(".farm-poultry-action-status").textContent=poultryText(result);
         });
         hatch.classList.add("farm-poultry-hatch");
       }else row.classList.add("is-empty");
@@ -301,7 +320,7 @@ function syncPoultryDialog(now,rendering=false){
     const note=blocked==="inventory"?poultryText(blocked):feedBlock==="noFeed"?livestockText(feedBlock):"";
     if(status.textContent!==note)status.textContent=note;
   }else{
-    const rows=poultryDialog.querySelectorAll(".farm-poultry-slot");
+    const rows=poultryDialog.querySelectorAll(".farm-poultry-slot"),destination=poultryHatchDestination();
     rows.forEach((row,i)=>{
       const time=incubation[i],ready=!!time&&time<=now,hatch=row.querySelector(".farm-poultry-hatch");
       row.querySelector(".farm-poultry-slot-timer").textContent=time?(ready?poultryText("ready"):poultryText("wait",{time:formatGrowthTime(time-now)})):poultryText("empty");
@@ -312,11 +331,14 @@ function syncPoultryDialog(now,rendering=false){
         row.querySelector(".farm-poultry-slot-timer").textContent=farmGoldText("chick");
         row.title=farmGoldText("henInfo");
       }else row.removeAttribute("title");
-      if(hatch){hatch.hidden=!ready;hatch.disabled=!ready;}
+      if(hatch){
+        hatch.hidden=!ready;hatch.disabled=!ready||!destination;
+        hatch.textContent=destination==="inventory"?livestockStorageText("hatchToBag"):poultryText("hatch");
+      }
     });
     const blocked=poultryIncubationBlock(selectedPoultryEgg()),start=poultryDialog.querySelector("#poultryStartIncubation");
     start.disabled=!!blocked;
-    const note=blocked?poultryText(blocked):"";
+    const note=!destination&&incubation.some(t=>t<=now)?livestockStorageText("hatchWaiting"):blocked?poultryText(blocked):"";
     if(status.textContent!==note)status.textContent=note;
   }
 }
