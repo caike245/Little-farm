@@ -1,13 +1,13 @@
 /* Farm cooking uses the existing per-account save and coalesced online sync. */
 const FARM_COOK_COPY={
   "pt-BR":{
-    title:"Fogueira com panela",shopInfo:"Cozinhe com suas colheitas. Cada prato usa 1 madeira.",build:"Construir · {price} moedas",built:"Construída na sua fazenda",builtToast:"Fogueira construída! Toque nela na fazenda para cozinhar.",noSpace:"Não há espaço livre. Libere um lugar em terra firme.",poor:"Faltam moedas para construir a fogueira.",clean:"Conclua a limpeza inicial para construir.",save:"Não foi possível salvar. Nenhum recurso foi gasto.",close:"Fechar",recipes:"Receitas liberadas",locked:"Próximos níveis",level:"Nível {n}",cook:"Cozinhar",wood:"Madeira",woodHint:"Plante a semente de árvore (nível 10). Ela cresce em 10 minutos e rende de 10 a 20 madeiras.",chop:"Cortar árvore",woodGain:"+{n} madeiras",woodFull:"Seu estoque de madeira está cheio.",details:"Use seus ingredientes e 1 madeira para preparar um prato.",noRecipes:"As primeiras receitas são liberadas no nível 10.",allUnlocked:"Todas as receitas foram liberadas.",notEnough:"Faltam ingredientes ou madeira.",noRoom:"Não há espaço no inventário para o prato.",cooked:"Preparado: {name}",food:"Prato preparado",foodInfo:"Prato feito na fogueira. Pode ser usado nas missões de culinária.",fuel:"1 madeira"
+    title:"Fogueira com panela",shopInfo:"Cozinhe com suas colheitas. Cada prato usa 1 madeira.",build:"Construir · {price} moedas",built:"Construída na sua fazenda",builtToast:"Fogueira construída! Toque nela na fazenda para cozinhar.",noSpace:"Não há espaço livre. Libere um lugar em terra firme.",poor:"Faltam moedas para construir a fogueira.",clean:"Conclua a limpeza inicial para construir.",save:"Não foi possível salvar. Nenhum recurso foi gasto.",close:"Fechar",recipes:"Receitas liberadas",locked:"Próximos níveis",level:"Nível {n}",cook:"Cozinhar",wood:"Madeira",material:"Material",woodHint:"Plante a semente de árvore (nível 10). Ela cresce em 10 minutos e rende de 10 a 20 madeiras.",chop:"Cortar árvore",woodGain:"+{n} madeiras",woodFull:"Seu estoque de madeira está cheio.",details:"Use seus ingredientes e 1 madeira para preparar um prato.",noRecipes:"As primeiras receitas são liberadas no nível 10.",allUnlocked:"Todas as receitas foram liberadas.",notEnough:"Faltam ingredientes ou madeira.",noRoom:"Não há espaço no inventário para o prato.",cooked:"Preparado: {name}",food:"Prato preparado",foodInfo:"Prato feito na fogueira. Pode ser usado nas missões de culinária.",fuel:"1 madeira"
   },
   en:{
-    title:"Campfire with cooking pot",shopInfo:"Cook with your harvest. Each dish uses 1 wood.",build:"Build · {price} coins",built:"Built on your farm",builtToast:"Campfire built! Tap it on your farm to cook.",noSpace:"No free space. Clear a spot on dry land.",poor:"You need more coins to build the campfire.",clean:"Finish the initial cleanup to build.",save:"Could not save. No resources were spent.",close:"Close",recipes:"Unlocked recipes",locked:"Upcoming levels",level:"Level {n}",cook:"Cook",wood:"Wood",woodHint:"Plant a timber seed (level 10). It grows in 10 minutes and yields 10–20 wood.",chop:"Cut down tree",woodGain:"+{n} wood",woodFull:"Your wood stock is full.",details:"Use your ingredients and 1 wood to make a dish.",noRecipes:"Your first recipes unlock at level 10.",allUnlocked:"All recipes are unlocked.",notEnough:"You need more ingredients or wood.",noRoom:"There is no room in your inventory for the dish.",cooked:"Cooked: {name}",food:"Cooked dish",foodInfo:"A dish made at the campfire. Use it in cooking missions.",fuel:"1 wood"
+    title:"Campfire with cooking pot",shopInfo:"Cook with your harvest. Each dish uses 1 wood.",build:"Build · {price} coins",built:"Built on your farm",builtToast:"Campfire built! Tap it on your farm to cook.",noSpace:"No free space. Clear a spot on dry land.",poor:"You need more coins to build the campfire.",clean:"Finish the initial cleanup to build.",save:"Could not save. No resources were spent.",close:"Close",recipes:"Unlocked recipes",locked:"Upcoming levels",level:"Level {n}",cook:"Cook",wood:"Wood",material:"Material",woodHint:"Plant a timber seed (level 10). It grows in 10 minutes and yields 10–20 wood.",chop:"Cut down tree",woodGain:"+{n} wood",woodFull:"Your wood stock is full.",details:"Use your ingredients and 1 wood to make a dish.",noRecipes:"Your first recipes unlock at level 10.",allUnlocked:"All recipes are unlocked.",notEnough:"You need more ingredients or wood.",noRoom:"There is no room in your inventory for the dish.",cooked:"Cooked: {name}",food:"Cooked dish",foodInfo:"A dish made at the campfire. Use it in cooking missions.",fuel:"1 wood"
   },
   zh:{
-    title:"篝火煮锅",shopInfo:"用收获的作物烹饪。每道菜消耗 1 根木材。",build:"建造 · {price} 金币",built:"已在农场建造",builtToast:"篝火已建好！点击农场中的篝火即可烹饪。",noSpace:"没有空地。请清理一片干燥地面。",poor:"金币不足，无法建造篝火。",clean:"请完成初始清理后再建造。",save:"无法保存，未消耗资源。",close:"关闭",recipes:"已解锁食谱",locked:"待解锁食谱",level:"{n} 级",cook:"烹饪",wood:"木材",woodHint:"种下木材树种子（10 级解锁），10 分钟后可获得 10–20 根木材。",chop:"砍树",woodGain:"+{n} 根木材",woodFull:"木材库存已满。",details:"使用食材和 1 根木材制作菜肴。",noRecipes:"首批食谱在 10 级解锁。",allUnlocked:"所有食谱均已解锁。",notEnough:"食材或木材不足。",noRoom:"背包没有多余空间存放菜肴。",cooked:"已制作：{name}",food:"已烹饪菜肴",foodInfo:"用篝火煮锅制作的菜肴，可用于烹饪任务。",fuel:"1 根木材"
+    title:"篝火煮锅",shopInfo:"用收获的作物烹饪。每道菜消耗 1 根木材。",build:"建造 · {price} 金币",built:"已在农场建造",builtToast:"篝火已建好！点击农场中的篝火即可烹饪。",noSpace:"没有空地。请清理一片干燥地面。",poor:"金币不足，无法建造篝火。",clean:"请完成初始清理后再建造。",save:"无法保存，未消耗资源。",close:"关闭",recipes:"已解锁食谱",locked:"待解锁食谱",level:"{n} 级",cook:"烹饪",wood:"木材",material:"材料",woodHint:"种下木材树种子（10 级解锁），10 分钟后可获得 10–20 根木材。",chop:"砍树",woodGain:"+{n} 根木材",woodFull:"木材库存已满。",details:"使用食材和 1 根木材制作菜肴。",noRecipes:"首批食谱在 10 级解锁。",allUnlocked:"所有食谱均已解锁。",notEnough:"食材或木材不足。",noRoom:"背包没有多余空间存放菜肴。",cooked:"已制作：{name}",food:"已烹饪菜肴",foodInfo:"用篝火煮锅制作的菜肴，可用于烹饪任务。",fuel:"1 根木材"
   }
 };
 function farmCookingText(key,values={}){
@@ -76,25 +76,30 @@ function harvestFarmWood(ref){
   const plant=target?.list[target.index],crop=CROP_BY_ID[FARM_WOOD_CROP];
   if(!plant||Date.now()<FarmWeather.growth(plant,crop).readyAt)return false;
   const original=farmState.wood||0;
-  const amount=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
-  if(original>Number.MAX_SAFE_INTEGER-amount){showFarmToast(farmCookingText("woodFull"));return false;}
+  const space=inventorySpaceFor("wood");
+  if(!space){showFarmToast(houseText("full"));return false;}
+  const total=plant.pendingYield||crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
+  const amount=Math.min(space,total),left=total-amount,oldPending=plant.pendingYield;
   farmState.wood=original+amount;
-  if(target.field)target.list.splice(target.index,1);
+  if(left)plant.pendingYield=left;
+  else if(target.field)target.list.splice(target.index,1);
   else target.list[target.index]=null;
   if(!persistFarmState()){
     farmState.wood=original;
-    if(target.field)target.list.splice(target.index,0,plant);
+    if(left){if(oldPending)plant.pendingYield=oldPending;else delete plant.pendingYield;}
+    else if(target.field)target.list.splice(target.index,0,plant);
     else target.list[target.index]=plant;
     showFarmToast(farmCookingText("save"));return false;
   }
-  updateFarmScreen();showFarmToast(farmCookingText("woodGain",{n:farmQuantity(amount)}));return true;
+  updateFarmScreen();
+  showFarmToast(farmCookingText("woodGain",{n:farmQuantity(amount)})+(left?" · "+houseText("left",{count:left}):""));return true;
 }
+
 function farmRecipeBlock(recipe){
   if(!recipe||levelFromXp(farmState.xp)<recipe.level)return "locked";
   const costs=Object.entries(recipe.ingredients);
   if(farmState.wood<1||costs.some(([crop,count])=>(farmState.harvestInventory[crop]||0)<count))return "notEnough";
-  const consumed=costs.reduce((sum,[,count])=>sum+count,0);
-  if(inventoryQuantity()+1-consumed>inventoryCapacity())return "noRoom";
+  if(!inventoryCanApply([...costs.map(([crop,count])=>["produce",crop,-count]),["wood",null,-1],["dish",recipe.id,1]]))return "noRoom";
   return null;
 }
 function cookFarmRecipe(id){
@@ -125,20 +130,6 @@ function farmCookingInventoryItems(){
     return amount?[{id:recipe.id,amount,name:farmCookingName(recipe.id),art:farmCookingArt(recipe.id),
       category:farmCookingText("food"),description:farmCookingText("foodInfo")}]:[];
   });
-}
-function renderFarmWoodInventory(){
-  const summary=document.getElementById("inventorySummary");
-  let badge=document.getElementById("farmInventoryWood");
-  if(!badge&&summary){
-    badge=document.createElement("p");badge.id="farmInventoryWood";badge.className="farm-cooking-wood";
-    summary.after(badge);
-  }
-  if(!badge)return;
-  const wood=farmState.wood||0;
-  badge.hidden=!wood&&levelFromXp(farmState.xp)<FARM_COOKING_START;
-  badge.replaceChildren();
-  farmCookArt(badge,FARM_COOKING_ASSETS.wood);
-  badge.append(farmCookingText("wood")+": "+farmQuantity(wood));
 }
 let farmCookingDialog=null,farmCookingShowLocks=false,farmCookingMessage="";
 function openFarmCooking(){

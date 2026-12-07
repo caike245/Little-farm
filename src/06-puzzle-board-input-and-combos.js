@@ -612,7 +612,7 @@ function randomInitialBoard(){
       }else if(gameMode==="harvest"){
         const crop=CROP_BY_ID[pendingHarvest?.crop]||CROP_BY_ID[activeCropId];
         const target=won&&crop?getHarvestTarget(pendingHarvest,crop.id):null;
-        if(target&&inventoryFree()>0){
+        if(target&&inventorySpaceFor("produce",crop.id)>0){
           const base=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
           const {production}=FarmWeather.growth(target.list[target.index],crop);
           const quantity=FarmWeather.adjustedYield(base,production);

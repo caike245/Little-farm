@@ -18,6 +18,8 @@ const taps=[];
 const state=vm.createContext({
   farmState:snapshot(),CROP_CATALOG:catalog,CROP_BY_ID:Object.fromEntries(catalog.map(c=>[c.id,c])),
   seedResalePrice:()=>2,selectedInventoryUnits:new Map(),
+  FARM_STACK_SIZE:10,inventoryStackCount:n=>Math.ceil(n/10),inventoryStock:()=>state.farmState.wood,
+  FARM_COOKING_ASSETS:{wood:"wood.webp"},farmCookingText:key=>key,
   FARM_HOUSE_MAX:10,INVENTORY_PAGE_SIZE:20,inventoryCapacity:(level=2)=>10*2**level,
   farmCookingInventoryItems:()=>[{id:"carrot-soup",name:"Sopa de cenoura",amount:3}],
   farmQuantity:n=>n,inventoryText:(key,values)=>({key,...values}),inventoryNode:()=>summary,
@@ -34,8 +36,10 @@ const state=vm.createContext({
 vm.runInContext(handle+plan+commit,state);
 const preview=()=>vm.runInContext("allInventorySalePlan()",state);
 const stackView=vm.runInContext("inventoryStorageView()",state);
-assert.equal(stackView.used,39);
-assert.equal(stackView.stacks.at(-1).item.id,"carrot-soup");
+assert.equal(stackView.used,9);
+assert.equal(stackView.stacks.at(-2).item.id,"carrot-soup");
+assert.equal(stackView.stacks.at(-1).kind,"wood");
+assert.equal(stackView.stacks.at(-1).amount,16);
 assert.equal(stackView.pages,3);
 const sale=preview();
 assert.equal(sale.count,25);assert.equal(sale.coins,87);
@@ -61,9 +65,15 @@ assert.deepEqual(state.farmState,completed);
 assert.equal(state.notice.key,"sellDone");assert.equal(state.notice.count,25);assert.equal(preview().count,0);
 
 // Seeds can still be sold deliberately through selection; wood/dishes cannot.
-state.selectedInventoryUnits.set("seed:wood-tree:0",{crop:catalog[2],kind:"seed",offset:0,price:2});
-assert.equal(vm.runInContext("inventorySalePlan().count",state),1);
-state.selectedInventoryUnits.set("produce:wood-tree:0",{crop:catalog[2],kind:"produce",offset:0,price:1});
+state.selectedInventoryUnits.set("seed:wood-tree:0",{crop:catalog[2],kind:"seed",offset:0,count:2,price:2});
+assert.equal(vm.runInContext("inventorySalePlan().count",state),2);
+state.selectedInventoryUnits.set("produce:wood-tree:0",{crop:catalog[2],kind:"produce",offset:0,count:2,price:1});
+assert.equal(vm.runInContext("inventorySalePlan()",state),null);
+state.selectedInventoryUnits.clear();
+state.farmState.harvestInventory.carrot=19;
+state.selectedInventoryUnits.set("produce:carrot:10",{crop:catalog[0],kind:"produce",offset:10,count:9,price:3});
+assert.equal(vm.runInContext("inventorySalePlan().coins",state),27);
+state.farmState.harvestInventory.carrot=18;
 assert.equal(vm.runInContext("inventorySalePlan()",state),null);
 state.selectedInventoryUnits.clear();
 assert.equal(vm.runInContext('inventorySalePrice({kind:"dish"})',state),0);

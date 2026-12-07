@@ -8,7 +8,7 @@ const ctx=vm.createContext({
   farmScreen:{classList:{contains:()=>false}},shopBrowseOnly:()=>false,
   document:{querySelector:q=>ctx.visiting&&q.includes("farm-visits-dialog")?{}:null},
   persistFarmState(){return ctx.canSave;},updateFarmScreen(){},showFarmToast(){},farmQuantity:String,
-  farmState:{phase:11,coins:600,xp:10,wood:0,plots:[null],seeds:{carrot:5},
+  farmState:{phase:11,houseLevel:0,coins:600,xp:10,wood:0,plots:[null],seeds:{carrot:5},
     harvestInventory:{carrot:4,tomato:2},cookedInventory:{},missions:{cooked:0}},
   FarmMissionState:{record(kind,amount,id){assert.equal(kind,"cook");ctx.farmState.missions.cooked+=amount;ctx.lastId=id;}}
 });
@@ -55,9 +55,33 @@ ctx.canSave=false;assert.equal(run("cookFarmRecipe('carrot-soup')"),"save");
 assert.equal(ctx.farmState.wood,wood);assert.equal(ctx.farmState.harvestInventory.carrot,4);assert.equal(ctx.farmState.cookedInventory["carrot-soup"],undefined);assert.equal(ctx.farmState.missions.cooked,0);
 ctx.canSave=true;assert.equal(run("cookFarmRecipe('carrot-soup')"),"ok");
 assert.equal(ctx.farmState.wood,wood-1);assert.equal(ctx.farmState.harvestInventory.carrot,2);assert.equal(ctx.farmState.cookedInventory["carrot-soup"],1);assert.equal(ctx.farmState.missions.cooked,1);
-assert.equal(run("inventoryQuantity()"),10);assert.equal(run("farmCookingInventoryItems()[0].amount"),1);
+assert.equal(run("inventoryQuantity()"),4+Math.ceil((wood-1)/10));assert.equal(run("farmCookingInventoryItems()[0].amount"),1);
 assert.equal(run("cookFarmRecipe('garden-broth')"),"ok");
 assert.equal(ctx.farmState.wood,wood-2);assert.equal(ctx.farmState.harvestInventory.carrot,0);assert.equal(ctx.farmState.harvestInventory.tomato,1);
 assert.equal(run("cookFarmRecipe('garden-broth')"),"notEnough");
-assert.equal(run("inventoryQuantity()"),8);
+assert.equal(run("inventoryQuantity()"),4+Math.ceil((wood-2)/10));
+// A full inventory accepts the empty space in an existing wood stack, and
+// leaves the remainder on the same tree without rerolling its yield.
+ctx.farmState.wood=17;
+ctx.farmState.cookedInventory={};
+ctx.farmState.harvestInventory={carrot:80};
+ctx.farmState.seeds={};
+ctx.farmState.plots[0]={crop:"wood-tree",plantedAt:Date.now()-610000,pendingYield:13};
+assert.equal(run("inventoryQuantity()"),10);
+assert.equal(run("inventorySpaceFor('wood')"),3);
+assert.equal(run("inventorySpaceFor('produce','tomato')"),0);
+assert.equal(run("harvestFarmWood(0)"),true);
+assert.equal(ctx.farmState.wood,20);assert.equal(ctx.farmState.plots[0].pendingYield,10);
+assert.equal(run("harvestFarmWood(0)"),false);
+ctx.farmState.harvestInventory.carrot=70;
+assert.equal(run("harvestFarmWood(0)"),true);
+assert.equal(ctx.farmState.wood,30);assert.equal(ctx.farmState.plots[0],null);
+assert.equal(run("inventoryQuantity()"),10);
+assert.equal(run("cookFarmRecipe('carrot-soup')"),"noRoom");
+ctx.farmState.harvestInventory.carrot=62;
+assert.equal(run("cookFarmRecipe('carrot-soup')"),"ok");
+assert.equal(run("inventoryQuantity()"),10);
+ctx.farmState.harvestInventory={carrot:9,tomato:9,apple:70};ctx.farmState.wood=0;ctx.farmState.cookedInventory={};
+assert.equal(run("inventoryFree()"),1);
+assert.deepEqual(Array.from(run("inventoryBatchAllowance([{crop:CROP_BY_ID.carrot,quantity:8},{crop:CROP_BY_ID.tomato,quantity:8}])")),[8,1]);
 console.log("Cooking: 68 level-gated recipes, dry reservation transaction, 10-minute tree, 10–20 logs, one log per dish, no duplicate harvest, rollback, inventory and mixed recipes.");

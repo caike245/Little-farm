@@ -195,7 +195,7 @@ function startCurrentPhase(){
       FarmHarvestBatchUI.syncFarm(count);
     }
     function putBatchHarvest(entries){
-      if(!inventoryFree())return null;
+      if(!entries.some(entry=>inventorySpaceFor("produce",entry.crop)>0))return null;
       const preparations=[];
       for(const entry of entries){
         const crop=CROP_BY_ID[entry.crop],target=getHarvestTarget(entry,entry.crop);
@@ -204,7 +204,7 @@ function startCurrentPhase(){
         const quantity=entry.plant.pendingYield?raw:FarmWeather.adjustedYield(raw,FarmWeather.growth(entry.plant,crop).production);
         preparations.push({entry,crop,quantity});
       }
-      const allowance=FarmBatchHarvest.allocate(preparations,inventoryFree());
+      const allowance=inventoryBatchAllowance(preparations);
       let stored=0,left=0;
       preparations.forEach(({entry,crop,quantity},i)=>{
         const target=getHarvestTarget(entry,crop.id);
@@ -221,7 +221,7 @@ function startCurrentPhase(){
       if(!window.LittleFarmCanPlay?.()||farmState.phase<=CLEANUP_PHASES||farmScreen.classList.contains("screen-hidden")
         ||farmScreen.classList.contains("is-world-editing")||document.querySelector("dialog[open],#overlay.show"))return false;
       const entries=readyHarvestEntries();if(entries.length<2)return false;
-      if(!inventoryFree()){showFarmToast(houseText("full"));openInventory();return false;}
+      if(!entries.some(entry=>inventorySpaceFor("produce",entry.crop)>0)){showFarmToast(houseText("full"));openInventory();return false;}
       const goals=FarmBatchHarvest.goals(entries),kinds=Object.keys(goals);
       if(!kinds.length){
         const result=putBatchHarvest(entries);
@@ -239,7 +239,7 @@ function startCurrentPhase(){
       if(!crop||!target)return;
       const plant=target.list[target.index];
       if(!cropReadyToHarvest(plant,crop))return;
-      if(inventoryFree()===0){showFarmToast(houseText("full"));openSeedShop("sell");return;}
+      if(inventorySpaceFor("produce",crop.id)===0){showFarmToast(houseText("full"));openSeedShop("sell");return;}
       if(plant.pendingYield){
         const harvest=storeHarvest(target,crop,plant.pendingYield);saveFarmState();
         showFarmToast("+ "+harvest.count+" · "+(harvest.left?houseText("left",{count:harvest.left}):inventoryCapacityText()));return;

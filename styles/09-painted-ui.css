@@ -169,3 +169,11 @@ body :is(.seed-shop-close,.settings-close) { min-width:44px;min-height:44px }
 }
 #inventorySellConfirm { background:linear-gradient(#739643,#4f7135);color:#fff5d1;border-color:#4b6b32 }
 #inventorySellConfirm:disabled { opacity:.45;cursor:default }
+
+/* Each square displays a stack of up to ten identical items. */
+.inventory-slot button .inventory-stack-count {
+  position:absolute;z-index:1;right:2px;top:2px;padding:1px 3px;
+  border-radius:5px;background:#263322;color:#fff3cf;
+  font:800 10px/1.2 system-ui,sans-serif;pointer-events:none;
+}
+.inventory-slots--selling .inventory-slot button .inventory-stack-count {left:2px;right:auto}
