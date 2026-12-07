@@ -1,0 +1,18 @@
+.farm-cow-sleep { display:none }
+#farmScreen.is-night .farm-cow-walk {
+  animation:none;
+  translate:var(--cow-rest-x) var(--cow-rest-y);
+}
+#farmScreen.is-night .farm-cow-body { display:none;animation:none }
+#farmScreen.is-night .farm-cow-sleep {
+  position:absolute;
+  left:0;top:0;width:26%;
+  display:block;
+  translate:-50% -94%;
+  --sleep-delay:var(--cow-step-delay);
+}
+.farm-cow-sleep-art {
+  display:block;width:100%;height:auto;
+  filter:brightness(.84) saturate(.88);
+}
+.farm-cow-sleep .farm-sleep-z { position:absolute;bottom:94%;left:66% }

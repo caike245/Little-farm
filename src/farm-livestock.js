@@ -396,6 +396,9 @@ function syncLivestockMap(now=Date.now()){
         }
         farmCookArt(body,art,"farm-cow-torso").draggable=false;
         farmCookArt(body,art,"farm-cow-still").draggable=false;
+        const sleeping=farmCookNode(cow,"span","farm-cow-sleep");
+        farmCookArt(sleeping,livestockArt("cow-sleep"),"farm-cow-sleep-art").draggable=false;
+        farmCookNode(sleeping,"span","farm-sleep-z","zzz");
       }
     }
     let badge=building.querySelector(".farm-poultry-ready");

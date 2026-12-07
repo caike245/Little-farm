@@ -327,10 +327,18 @@ function syncPoultryMap(now=Date.now()){
       }
       if(flock&&flock.childElementCount!==visible){
         flock.replaceChildren();
-        for(let i=0;i<visible;i++)farmCookArt(flock,poultryArt("hen"));
+        for(let i=0;i<visible;i++){
+          const hen=farmCookNode(flock,"span","farm-map-hen");
+          farmCookArt(hen,poultryArt("hen"),"farm-hen-awake");
+          farmCookArt(hen,poultryArt("hen-asleep"),"farm-hen-asleep");
+          farmCookNode(hen,"span","farm-sleep-z","zzz");
+        }
       }
+      if(flock)Array.from(flock.children).forEach((hen,i)=>{
+        const golden=!!farmState.poultry.henGolden[i];
+        for(const image of hen.querySelectorAll("img"))decorateFarmGold(image,golden);
+      });
     }
-    if(coop)Array.from(building.querySelectorAll(".farm-poultry-map-flock img")).forEach((img,i)=>decorateFarmGold(img,!!farmState.poultry.henGolden[i]));
     let marker=building.querySelector(".farm-poultry-ready");
     if(!marker){
       marker=farmCookNode(building,"span","farm-poultry-ready");marker.setAttribute("aria-hidden","true");
