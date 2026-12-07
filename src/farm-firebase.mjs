@@ -1,3 +1,4 @@
+import {createRealtimeFarmStore} from "./farm-realtime.mjs?v=1";
 /* Firebase Web app config is public by design. This is not a server credential.
    Firestore access is enforced by Firebase Authentication and firestore.rules. */
 export const cloudConfigured=true;
@@ -7,6 +8,7 @@ export const visitsConfigured=true;
 export const facebookConfigured=false;
 const config={
   apiKey:"AIzaSyDEpb_IVLrRmSb89qSeAQQ8vW3o6yBO61U",
+  databaseURL:"https://little-farm-26e7d-default-rtdb.firebaseio.com",
   authDomain:"little-farm-26e7d.firebaseapp.com",
   projectId:"little-farm-26e7d",
   storageBucket:"little-farm-26e7d.firebasestorage.app",
@@ -27,6 +29,8 @@ export async function connectFarmFirebase(){
   const providers={google,facebook};
   const ref=uid=>dbSdk.doc(db,"farmSaves",uid);
   const saveData=doc=>doc.exists()?doc.data():null;
+  const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,
+    readLegacy:async uid=>saveData(await dbSdk.getDocFromServer(ref(uid)))});
   const visitCard=uid=>dbSdk.doc(db,"farmVisitDirectory",uid);
   const visitMap=uid=>dbSdk.doc(db,"farmVisitScenes",uid);
   const currentUid=()=>{
@@ -66,16 +70,8 @@ export async function connectFarmFirebase(){
       if(!facebook||!user||auth.currentUser?.uid!==user.uid)return Promise.reject(Object.assign(new Error("Facebook linking unavailable"),{code:"auth/operation-not-allowed"}));
       return authSdk.linkWithPopup(user,facebook);
     },
-    logout:()=>authSdk.signOut(auth),
-    read:async uid=>saveData(await dbSdk.getDocFromServer(ref(uid))),
-    write:(uid,expected,snapshot)=>dbSdk.runTransaction(db,async tx=>{
-      const dest=ref(uid),remote=saveData(await tx.get(dest));
-      if(remote&&remote.version!==1)return {conflict:remote};
-      if(remote?.snapshot===snapshot)return {revision:remote.revision};
-      if((remote?.revision||0)!==expected)return {conflict:remote};
-      const revision=expected+1;
-      tx.set(dest,{version:1,revision,snapshot,updatedAt:dbSdk.serverTimestamp()});
-      return {revision};
-    })
+    logout:()=>{saves.clear();return authSdk.signOut(auth);},
+    read:saves.read,
+    write:saves.write
   };
 }

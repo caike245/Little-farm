@@ -8,15 +8,6 @@ service cloud.firestore {
     function isFarmOwner(uid) {
       return isPlayer() && request.auth.uid == uid;
     }
-    function validSnapshot(data) {
-      let fields = ['version', 'revision', 'snapshot', 'updatedAt'];
-      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
-        && data.version is int && data.version == 1
-        && data.revision is int && data.revision > 0
-        && data.snapshot is string && data.snapshot.size() > 0
-        && data.snapshot.toUtf8().size() <= 900000
-        && data.updatedAt is timestamp && data.updatedAt == request.time;
-    }
     // These two collections are public display copies, never gameplay saves.
     match /farmVisitDirectory/{uid} {
       allow get: if isPlayer();
@@ -55,13 +46,9 @@ service cloud.firestore {
         && request.resource.data.scene is string
         && request.resource.data.scene.toUtf8().size() <= 180000;
     }
+    // Frozen at Realtime Database cutover. Kept for owner-only migration.
     match /farmSaves/{uid} {
       allow get: if isFarmOwner(uid);
-      allow create: if isFarmOwner(uid) && validSnapshot(request.resource.data)
-        && request.resource.data.revision == 1;
-      allow update: if isFarmOwner(uid) && validSnapshot(request.resource.data)
-        && resource.data.revision is int
-        && request.resource.data.revision == resource.data.revision + 1;
     }
   }
 }

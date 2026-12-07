@@ -1,6 +1,6 @@
 import {mountFarmVisits} from "./farm-visits.mjs?v=livestock-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
-import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=6";
+import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=realtime-1";
 
 const text={
   "pt-BR":{
@@ -63,7 +63,7 @@ const text={
 };
 const tr=key=>(text[language]||text["pt-BR"])[key];
 const worldKey="littleFarm.spriteWorld.v1",metaKey="cloud-revision",recoveryKey="cloud-recovery";
-const SYNC_QUIET_MS=25000,SYNC_MAX_MS=55000,SYNC_RETRY_MS=60000;
+const SYNC_QUIET_MS=1200000,SYNC_MAX_MS=1200000,SYNC_RETRY_MS=60000;
 const online=()=>navigator.onLine!==false;
 const store=window.FarmSaveStore;
 const settings=document.getElementById("farmAccountSettings");
@@ -241,7 +241,7 @@ async function linkFacebook(){
   }finally{linking=false;update();}
 }
 function persistMeta(account){
-  const meta={revision:account.revision,dirty:account.dirty};
+  const meta={revision:account.revision,dirty:account.dirty,firstDirtyAt:account.firstDirtyAt};
   memory.set(account.uid,meta);
   store.set(metaKey,JSON.stringify(meta),{uid:account.uid,quiet:true});
 }
@@ -327,7 +327,7 @@ async function attach(user){
       snapshot={...snapshot,progress:{...progress,missions:{...FarmMissionState.normalize(progress.missions,progress),tutorial:"pending"}}};
     }
     const now=Date.now(),account={uid,user,revision,dirty,syncedSnapshot:null,
-      firstDirtyAt:dirty?now:null,lastDirtyAt:dirty?now:null,retryAt:0};
+      firstDirtyAt:dirty&&Number.isSafeInteger(meta?.firstDirtyAt)?Math.max(0,Math.min(meta.firstDirtyAt,now)):dirty?now:null,lastDirtyAt:dirty?now:null,retryAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
@@ -380,13 +380,18 @@ function flush(interactive,{signout=false}={}){
         if(new TextEncoder().encode(snapshot).length>900000){setStatus("tooLarge");return false;}
         stageLocal(account,JSON.parse(snapshot));
         setStatus("saving");
-        // Keep the transaction's revision check; no offline-queued overwrites.
+        // The database requires this exact next revision; no offline overwrites.
+        const startedDirtyAt=account.firstDirtyAt;
         account.firstDirtyAt=null;account.lastDirtyAt=null;
-        const result=await api.write(account.uid,account.revision,snapshot);
+        let result;
+        try{result=await api.write(account.uid,account.revision,snapshot);}
+        catch(error){account.firstDirtyAt=startedDirtyAt??account.firstDirtyAt;throw error;}
+        /* Result is guarded by the current account. */
         if(active!==account)return false;
         if("conflict" in result){
           // Do not treat restored local content as synced after a remote conflict.
           account.syncedSnapshot=null;
+          account.firstDirtyAt=startedDirtyAt??account.firstDirtyAt;
           if(!interactive){paused=true;setStatus("conflictPending");return false;}
           if(!await resolveConflict(account,result.conflict))return !account.dirty;
           continue;

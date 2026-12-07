@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "farmSavesV1": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com')",
+        ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && newData.exists() && (!data.exists() || newData.child('revision').val() === data.child('revision').val() + 1)",
+        ".validate": "newData.hasChildren(['version', 'revision', 'progress', 'updatedAt'])",
+        "version": { ".validate": "newData.isNumber() && newData.val() === 1" },
+        "revision": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
+        "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now && newData.val() > 0" },
+        "progress": {
+          ".validate": "newData.hasChildren(['schemaVersion'])",
+          "schemaVersion": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0" },
+          "coins": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
+          "xp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0" },
+          "$field": { ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))" }
+        },
+        "world": {
+          ".validate": "newData.hasChildren(['tiles', 'objects'])",
+          "$field": { ".validate": "$field.matches(/^[A-Za-z][A-Za-z0-9_]{0,47}$/) && (newData.isNumber() || (newData.isString() && newData.val().length <= 900000))" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

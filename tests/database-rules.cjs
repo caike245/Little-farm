@@ -1,0 +1,44 @@
+const assert=require("node:assert/strict");
+const {createMockUserToken}=require("@firebase/util");
+(async()=>{
+ const host=process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+ if(!host)throw new Error("Run against the Realtime Database emulator.");
+ const project="demo-little-farm",url="http://"+host;
+ const auth=(uid,provider="google.com")=>createMockUserToken({sub:uid,firebase:{sign_in_provider:provider}},project);
+ const owner=auth("alice"),other=auth("bob"),facebook=auth("alice","facebook.com"),wrongProvider=auth("alice","password");
+ const namespace=target=>{target.searchParams.set("ns",project+"-default-rtdb");return target;};
+ const location="/farmSavesV1/alice";
+ const request=(token,method,path,body)=>{
+  const target=namespace(new URL(path+".json",url));
+  if(token)target.searchParams.set("auth",token);
+  return fetch(target,{method,signal:AbortSignal.timeout(4000),...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+ };
+ const succeed=async req=>{const response=await req;assert.ok(response.ok,response.status+" "+await response.text());};
+ const fail=async req=>{const response=await req;assert.ok([401,403].includes(response.status),response.status+" "+await response.text());};
+ const entry={progress:{schemaVersion:1,coins:300,xp:5,plots:[]},world:{tiles:[],objects:[]}};
+ const {createRealtimeFarmStore}=await import("../src/farm-realtime.mjs");
+ const gameAccount={uid:"alice",getIdToken:async()=>owner};
+ const options={url,user:()=>gameAccount,fetcher:(target,init)=>fetch(namespace(target),init),readLegacy:async()=>({version:1,revision:42,snapshot:JSON.stringify(entry)})};
+ const game=createRealtimeFarmStore(options);
+ assert.deepEqual(JSON.parse((await game.read("alice")).snapshot),entry);
+ const peer=createRealtimeFarmStore(options);assert.equal((await peer.read("alice")).revision,42);
+ const after={...entry,progress:{...entry.progress,coins:301}};
+ assert.deepEqual(await game.write("alice",42,JSON.stringify(after)),{revision:43});
+ assert.equal((await peer.write("alice",42,JSON.stringify({...entry,progress:{...entry.progress,coins:400}}))).conflict.revision,43);
+ const restored=await (await request(facebook,"GET",location)).json();
+ assert.equal(restored.progress.coins,301);assert.equal(restored.progress.plots,"[]");assert.equal(restored.revision,43);
+ for(const token of [other,null,wrongProvider]){
+  await fail(request(token,"GET",location));
+  await fail(request(token,"PATCH",location,{"progress/coins":200,revision:44}));
+ }
+ for(const patch of [
+  {"progress/coins":333,revision:43},{"progress/coins":333,revision:45},
+  {"progress/coins":-1,revision:44},{revision:44,version:2},
+  {revision:44,privateExtra:"oops"},{revision:44,progress:null}
+ ])await fail(request(owner,"PATCH",location,{...patch,updatedAt:{".sv":"timestamp"}}));
+ await fail(request(owner,"DELETE",location));
+ await fail(request(owner,"GET","/farmSavesV1"));
+ await fail(request(owner,"PUT","/wallets/alice",{coins:200}));
+ await succeed(request(owner,"GET",location));
+ console.log("Realtime Database emulator: migrated through REST, partial save, conflicts, ownership, no invalid writes/list/delete.");
+})().catch(error=>{console.error(error);process.exitCode=1;});
