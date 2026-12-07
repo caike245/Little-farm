@@ -90,7 +90,7 @@ const FARM_RECIPES=Object.freeze([
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
     defineFarmRecipe(crop+"-"+id,{[crop]:i+2},"single",pt,en,zh,i*2))),
   ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh)),
-  ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".svg"))
+  ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp"))
 ].sort((a,b)=>a.level-b.level));
 const FARM_RECIPE_MAP=new Map(FARM_RECIPES.map(recipe=>[recipe.id,recipe]));
 function farmCookingRecipes(){return FARM_RECIPES;}
