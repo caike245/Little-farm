@@ -249,7 +249,7 @@ function renderFarmInterior(){
     const firebox=farmCookNode(visual,"span","interior-stove-firebox");
     firebox.hidden=true;
     farmCookArt(firebox,interiorArt("stove-embers"),"interior-stove-flames");
-    const burners=farmCookNode(appliance,"span","interior-burners");burners.setAttribute("aria-hidden","true");
+    const burners=farmCookNode(visual,"span","interior-burners");burners.setAttribute("aria-hidden","true");
     const marker=farmCookNode(appliance,"span","interior-ready");marker.setAttribute("aria-hidden","true");
   }else if(houseDraft){
     const ghost=farmCookArt(floor,interiorArt("stove"),"interior-stove-ghost");

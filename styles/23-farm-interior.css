@@ -94,10 +94,16 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 .interior-stove[data-drag-stove]{cursor:grab;outline:2px dashed #fff1a99c;outline-offset:-6px}
 .interior-range-art{display:block;object-position:center bottom}
 .interior-burners{position:absolute;inset:0;pointer-events:none}
-.interior-burners img{position:absolute;width:23%;height:27%;left:28%;top:0;object-fit:contain;filter:drop-shadow(0 1px 1px #23160b)}
-.interior-burners img:nth-child(2){left:52%;top:3%}
-.interior-burners img:nth-child(3){left:19%;top:11%}
-.interior-burners img:nth-child(4){left:44%;top:14%}
+/* Centers of the painted burners in the 270 × 288 stove sprite. */
+.interior-burners img{
+  position:absolute;width:var(--dish-size,26%);height:auto;aspect-ratio:1;object-fit:contain;
+  left:var(--burner-x);top:var(--burner-y);translate:-50% -50%;transform-origin:center;
+  filter:drop-shadow(0 1px 1px #23160b)
+}
+.interior-burners img:nth-child(1){--burner-x:42.6%;--burner-y:8%}
+.interior-burners img:nth-child(2){--burner-x:75%;--burner-y:11.3%}
+.interior-burners img:nth-child(3){--burner-x:29.8%;--burner-y:20.1%;--dish-size:28%}
+.interior-burners img:nth-child(4){--burner-x:63.7%;--burner-y:23.6%;--dish-size:28%}
 .interior-stove.is-cooking .interior-burners img{animation:interior-simmer .7s ease-in-out infinite alternate}
 .interior-stove.is-cooking .interior-burners img:nth-child(2n){animation-delay:-.44s}
 .interior-stove.is-cooking .interior-burners img:nth-child(3){animation-delay:-.28s}
@@ -106,7 +112,7 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 .interior-ready[hidden]{display:none}
 .interior-cell:focus-visible,.interior-door:focus-visible,.interior-stove:focus-visible{outline:3px solid #fff0aa;outline-offset:-2px}
 #farmStoveDialog [hidden]{display:none!important}
-@keyframes interior-simmer{0%,25%{transform:translateY(0) rotate(-3deg)}80%,100%{transform:translateY(-2px) rotate(3deg)}}
+@keyframes interior-simmer{0%,25%{transform:rotate(-2deg)}80%,100%{transform:rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.interior-stove.is-cooking .interior-burners img{animation:none}}
 .interior-stove-ghost{
   position:absolute;left:calc(var(--stove-col) * 10%);top:calc(var(--stove-row) * 12.5%);
