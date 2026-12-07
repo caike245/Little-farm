@@ -49,3 +49,22 @@ dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
 }
 .farm-cooking-job img {width:2.55rem;height:2.55rem;object-fit:contain}
 .farm-cooking-job-time {font-size:.8rem;color:#ffcd89;font-variant-numeric:tabular-nums}
+
+/* Both kitchens color the card according to the same checks as its action. */
+.farm-cooking-recipe.is-cookable{
+  background:linear-gradient(145deg,#3b4f35,#293e2a);border-color:#839c60;
+  box-shadow:inset 0 1px #bfda9240
+}
+.farm-cooking-recipe.is-cookable>.farm-cooking-action{
+  background:#465d32;border-color:#a0b970;color:#fff7dc
+}
+.farm-cooking-recipe.is-cookable>.farm-cooking-action:hover:not(:disabled){
+  background:#536e3a
+}
+.farm-cooking-recipe.is-unavailable{
+  background:linear-gradient(145deg,#3d403e,#303331);border-color:#646b65;color:#eeeae1
+}
+.farm-cooking-recipe.is-unavailable>.farm-cooking-dish{filter:saturate(.66)}
+.farm-cooking-recipe.is-unavailable>.farm-cooking-action:disabled{
+  background:#454946;border-color:#6b726c;color:#d8ddd7;opacity:.84
+}

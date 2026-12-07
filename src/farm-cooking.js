@@ -256,7 +256,8 @@ function renderFarmCooking(restoreRecipe=""){
   if(!visible.length)farmCookNode(list,"p","farm-cooking-empty",farmCookingText(farmCookingShowLocks?"allUnlocked":"noRecipes"));
   let restoreButton=null;
   for(const {recipe,block} of visible){
-    const row=farmCookNode(list,"article","farm-cooking-recipe");
+    const available=!block&&!job;
+    const row=farmCookNode(list,"article","farm-cooking-recipe "+(available?"is-cookable":"is-unavailable"));
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
@@ -277,7 +278,7 @@ function renderFarmCooking(restoreRecipe=""){
         closeFarmCooking();
         if(!startFarmCookingPuzzle(recipe.id))openFarmCooking();
       });
-      button.disabled=!!block||!!job;
+      button.disabled=!available;
       button.setAttribute("aria-label",timedCookText("prepare")+" · "+farmCookingName(recipe.id));
       if(block){const reason=farmCookNode(info,"p","farm-cooking-reason",timedCookText(block));button.title=reason.textContent;}
       if(recipe.id===restoreRecipe&&!button.disabled)restoreButton=button;

@@ -374,7 +374,8 @@ function renderStoveDialog(){
   const list=farmCookNode(dialog,"section","farm-cooking-list");
   if(!recipes.length)farmCookNode(list,"p","farm-cooking-empty",interiorText("noRecipes"));
   for(const recipe of recipes){
-    const row=farmCookNode(list,"article","farm-cooking-recipe");
+    const block=stoveRecipeBlock(recipe);
+    const row=farmCookNode(list,"article","farm-cooking-recipe "+(block?"is-unavailable":"is-cookable"));
     farmCookArt(row,farmCookingArt(recipe.id),"farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     farmCookNode(info,"h3","",farmCookingName(recipe.id));
@@ -384,7 +385,6 @@ function renderStoveDialog(){
       const chip=farmCookNode(ingredients,"li",inventoryStock("produce",crop)<units*4?"is-missing":"");
       farmCookArt(chip,cropRasterSprite(crop,"produce"));chip.append(cropName(crop)+" ×"+farmQuantity(units*4));
     }
-    const block=stoveRecipeBlock(recipe);
     const go=roomButton(row,interiorText("start"),()=>{
       if(!startFarmStovePuzzle(recipe.id)){stoveMessage=interiorText("unavailable");renderStoveDialog();}
     });
