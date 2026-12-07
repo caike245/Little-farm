@@ -163,7 +163,12 @@ const FarmSkillTree=(()=>{
   function levelCode(id,n){return codeFor(id)*16+n;}
   function upgradePrice(node,n){
     const def=byId.get(node.id);
-    return node.bought&&def?.max>1&&n>=1&&n<maxNodeLevel?def.base*2**(node.rank+n-1):null;
+    if(!node.bought||!(def?.max>1)||!Number.isInteger(n)||n<1||n>=maxNodeLevel)return null;
+    // A second node of this perk doubles its acquisition price, but this
+    // particular node's upgrades grow 10% from its own last price.
+    let cost=def.base*2**(node.rank-1);
+    for(let step=0;step<n;step++)cost+=Math.ceil(cost/10);
+    return cost;
   }
   const carryValue=(value,limit)=>Number.isSafeInteger(value)&&value>0&&value<limit?value:0;
   // v1 saved hundredths. Convert old values exactly, not by rounding, and
