@@ -1,6 +1,6 @@
 import {mountFarmVisits} from "./farm-visits.mjs?v=livestock-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
-import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=realtime-1";
+import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=realtime-2";
 
 const text={
   "pt-BR":{
@@ -63,13 +63,15 @@ const text={
 };
 const tr=key=>(text[language]||text["pt-BR"])[key];
 const worldKey="littleFarm.spriteWorld.v1",metaKey="cloud-revision",recoveryKey="cloud-recovery";
-const SYNC_QUIET_MS=1200000,SYNC_MAX_MS=1200000,SYNC_RETRY_MS=60000;
+const SYNC_RETRY_MS=60000,PUBLIC_SYNC_MS=300000;
 const online=()=>navigator.onLine!==false;
 const store=window.FarmSaveStore;
+const matchScreen=document.getElementById("puzzleScreen"),matchResult=document.getElementById("overlay");
+const matchRunning=()=>!!matchScreen&&!matchScreen.classList.contains("screen-hidden")&&!matchResult?.classList.contains("show");
 const settings=document.getElementById("farmAccountSettings");
 const loginGate=document.getElementById("farmLoginGate"),gate=loginGate.querySelector(".guest-card");
 loginGate.addEventListener("cancel",event=>event.preventDefault());
-let api=null,active=null,epoch=0,attaching=false,writing=null,timer=0,paused=false;
+let api=null,active=null,epoch=0,attaching=false,writing=null,timer=0,publicTimer=0,paused=false;
 let hydrating=false,reconnect=false,resuming=false;
 let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
@@ -241,7 +243,7 @@ async function linkFacebook(){
   }finally{linking=false;update();}
 }
 function persistMeta(account){
-  const meta={revision:account.revision,dirty:account.dirty,firstDirtyAt:account.firstDirtyAt};
+  const meta={revision:account.revision,dirty:account.dirty};
   memory.set(account.uid,meta);
   store.set(metaKey,JSON.stringify(meta),{uid:account.uid,quiet:true});
 }
@@ -262,14 +264,27 @@ function hydrate(user,snapshot){
 function clearSyncTimer(){clearTimeout(timer);timer=0;}
 function queue(){
   clearSyncTimer();
-  if(!active?.dirty||paused||writing||reconnect||!online()||document.hidden)return;
-  const account=active,now=Date.now();
-  const deadline=Math.min((account.lastDirtyAt??now)+SYNC_QUIET_MS,(account.firstDirtyAt??now)+SYNC_MAX_MS);
-  const wait=Math.max(0,deadline-now,account.retryAt-now);
+  if(!active?.dirty||paused||writing||reconnect||!online()||document.hidden||matchRunning())return;
+  const account=active;
+  // Allow the synchronous parts of one action to finish before taking its snapshot.
+  // If an upload is already running, the next confirmed snapshot follows it.
+  const wait=Math.max(0,account.retryAt-Date.now());
   timer=setTimeout(()=>{
     timer=0;
-    if(active===account)void flush(false);
+    if(active===account&&!matchRunning())void flush(false);
   },wait);
+}
+function clearPublicTimer(){clearTimeout(publicTimer);publicTimer=0;}
+function queuePublic(){
+  const account=active;
+  if(!visitsConfigured||!canPlay()||!account?.publicPending||account.dirty||document.hidden||publicTimer)return;
+  publicTimer=setTimeout(()=>{
+    publicTimer=0;
+    if(active!==account||account.dirty||!canPlay()||document.hidden)return;
+    account.publicPending=false;
+    account.nextPublicAt=Date.now()+PUBLIC_SYNC_MS;
+    void visitUi.publish(account.uid);
+  },Math.max(0,account.nextPublicAt-Date.now()));
 }
 async function attach(user){
   if(active?.uid===user.uid||attaching||!online()){update();return;}
@@ -326,14 +341,13 @@ async function attach(user){
       const progress=snapshot.progress;
       snapshot={...snapshot,progress:{...progress,missions:{...FarmMissionState.normalize(progress.missions,progress),tutorial:"pending"}}};
     }
-    const now=Date.now(),account={uid,user,revision,dirty,syncedSnapshot:null,
-      firstDirtyAt:dirty&&Number.isSafeInteger(meta?.firstDirtyAt)?Math.max(0,Math.min(meta.firstDirtyAt,now)):dirty?now:null,lastDirtyAt:dirty?now:null,retryAt:0};
+    const account={uid,user,revision,dirty,syncedSnapshot:null,retryAt:0,publicPending:true,nextPublicAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
     if(!dirty&&(loaded||revision>0))account.syncedSnapshot=JSON.stringify(live());
     active=account;paused=false;reconnect=false;visitUi.refresh();
-    if(!dirty)void visitUi.publish(uid);
+    if(!dirty)queuePublic();
     setStatus(dirty?"pending":"saved");
     maybeStartFarmTutorial();
     if(dirty)queue();
@@ -351,7 +365,7 @@ async function resolveConflict(account,remote){
     store.set(recoveryKey,JSON.stringify(live()),{uid:account.uid,quiet:true});
     account.revision=revision;account.dirty=false;
     stageLocal(account,fromCloud);hydrate(account.user,fromCloud);
-    account.syncedSnapshot=JSON.stringify(live());account.firstDirtyAt=null;account.lastDirtyAt=null;account.retryAt=0;
+    account.syncedSnapshot=JSON.stringify(live());account.retryAt=0;
     paused=false;setStatus("saved");return false;
   }
   account.revision=revision;account.syncedSnapshot=null;persistMeta(account);return true;
@@ -374,38 +388,26 @@ function flush(interactive,{signout=false}={}){
         const snapshot=JSON.stringify(live());
         if(snapshot===account.syncedSnapshot){
           // The edits were undone before sync. No network request is needed.
-          account.dirty=false;account.firstDirtyAt=null;account.lastDirtyAt=null;account.retryAt=0;
+          account.dirty=false;account.retryAt=0;
           persistMeta(account);setStatus("saved");return true;
         }
         if(new TextEncoder().encode(snapshot).length>900000){setStatus("tooLarge");return false;}
         stageLocal(account,JSON.parse(snapshot));
         setStatus("saving");
         // The database requires this exact next revision; no offline overwrites.
-        const startedDirtyAt=account.firstDirtyAt;
-        account.firstDirtyAt=null;account.lastDirtyAt=null;
-        let result;
-        try{result=await api.write(account.uid,account.revision,snapshot);}
-        catch(error){account.firstDirtyAt=startedDirtyAt??account.firstDirtyAt;throw error;}
-        /* Result is guarded by the current account. */
+        const result=await api.write(account.uid,account.revision,snapshot);
         if(active!==account)return false;
         if("conflict" in result){
           // Do not treat restored local content as synced after a remote conflict.
           account.syncedSnapshot=null;
-          account.firstDirtyAt=startedDirtyAt??account.firstDirtyAt;
           if(!interactive){paused=true;setStatus("conflictPending");return false;}
           if(!await resolveConflict(account,result.conflict))return !account.dirty;
           continue;
         }
         account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
-        if(JSON.stringify(live())===snapshot)void visitUi.publish(account.uid);
+        account.publicPending=true;
         account.dirty=JSON.stringify(live())!==snapshot;
-        if(account.dirty){
-          const now=Date.now();
-          account.firstDirtyAt??=now;account.lastDirtyAt??=now;
-          followup=true;
-        }else{
-          account.firstDirtyAt=null;account.lastDirtyAt=null;
-        }
+        followup=account.dirty;
         persistMeta(account);
         setStatus(account.dirty?"pending":"saved");
         return !account.dirty;
@@ -418,7 +420,7 @@ function flush(interactive,{signout=false}={}){
       }
       return false;
     }
-  }).finally(()=>{writing=null;update();if(followup&&active===account)queue();});
+  }).finally(()=>{writing=null;update();if(followup&&active===account)queue();queuePublic();});
   update();return writing;
 }
 function sleepLimit(promise,ms){
@@ -436,7 +438,7 @@ async function leave(){
   try{await api.logout();}catch(_){setStatus("failed");}
 }
 function signedOut(){
-  ++epoch;clearSyncTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
+  ++epoch;clearSyncTimer();clearPublicTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
   window.closeFarmMissions?.();
   if(active){
     active=null;visitUi.refresh();
@@ -447,8 +449,7 @@ function signedOut(){
 const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>canPlay()?api.visits:null});
 store.onWrite(()=>{
   if(!active||attaching||hydrating)return;
-  const now=Date.now();active.dirty=true;
-  active.firstDirtyAt??=now;active.lastDirtyAt=now;
+  active.dirty=true;
   // The store skips identical local writes. Always retry this marker if storage previously failed.
   try{persistMeta(active);}
   catch(_){setStatus("local");return;}
@@ -474,11 +475,12 @@ async function retryGate(){
     setStatus(account.dirty?(paused?"conflictPending":"pending"):"saved");
     maybeStartFarmTutorial();
     if(account.dirty&&!paused)queue();
+    queuePublic();
   }catch(_){if(active===account&&op===epoch)setStatus(online()?"failed":"offline");}
   finally{if(active===account&&op===epoch){resuming=false;update();}}
 }
 window.addEventListener("offline",()=>{
-  clearSyncTimer();++epoch;attaching=false;resuming=false;reconnect=!!active;
+  clearSyncTimer();clearPublicTimer();++epoch;attaching=false;resuming=false;reconnect=!!active;
   choice?.("cancel");window.closeFarmMissions?.();visitUi.refresh();setStatus("offline");
 });
 window.addEventListener("online",()=>{
@@ -487,7 +489,16 @@ window.addEventListener("online",()=>{
   else if(!api&&status==="offline")location.reload();
   else if(api)setStatus("signedOut");
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden)clearSyncTimer();else queue();});
+// Cascades still save XP locally. Release their pending cloud snapshot only
+// after the result (or after leaving the puzzle), together with its reward.
+if(matchScreen&&matchResult){
+  const observer=new MutationObserver(()=>{if(!matchRunning())queue();});
+  for(const node of [matchScreen,matchResult])observer.observe(node,{attributes:true,attributeFilter:["class"]});
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){clearSyncTimer();clearPublicTimer();}
+  else{queue();queuePublic();}
+});
 update();
 if(cloudConfigured){
   try{
