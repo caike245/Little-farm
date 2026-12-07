@@ -40,6 +40,7 @@ function game(mode){
     function livestockPuzzleCommit(mode){commitCount++;commitTarget=mode;return commitOutcome;}
     function missionComplete(){return collected>=GOAL;}
     function commitPoultryIncubation(){ commitCount++; commitTarget="incubate"; return commitOutcome; }
+    function commitPoultryIncubationBatch(now,eggs){ commitCount++; commitTarget=eggs.join(","); return commitOutcome; }
     function commitPoultryEggCollection(){ commitCount++; commitTarget="collect-egg"; return commitOutcome; }
     let GOAL=12,activePhase,activeTarget,missionProgress,selected,resultWon,resultFirstWin;
     const goalIcon={};
@@ -117,6 +118,21 @@ function boardFor(target){
   await quit.run('playSwap(2,10)');
   assert.equal(quit.ctx.commitCount,0);
   console.log(mode+': board quotas & safe move, localized piece labels/art, direct and cascading loss, retry, one win, account transition, cancellation');
+ }
+ for(const reason of ["poultry-danger","moves","win"]){
+   const batch=game("incubate");
+   batch.run('pendingPoultryPuzzle.eggs=["egg","egg","gold"];createBoard();');
+   assert.match(batch.run('incubationMatchText("start")'),/3 ovos/);
+   if(reason==="win"){
+     batch.run('collected=GOAL;finish(true);finish(true);');
+     assert.equal(batch.ctx.commitCount,1);
+     assert.equal(batch.ctx.commitTarget,"egg,egg,gold");
+     assert.match(batch.run('incubationMatchText("successInfo")'),/3 ovos/);
+   }else{
+     batch.run('finish(false,'+JSON.stringify(reason)+');createBoard();');
+     assert.equal(batch.ctx.commitCount,0);
+     assert.equal(batch.run('pendingPoultryPuzzle.eggs.join(",")'),"egg,egg,gold","retry preserves the planned batch");
+   }
  }
  const expectedLivestock={"feed-hens":["feed","hen","egg","insect","soil"],"feed-cows":["hay","cow","milk","insect","soil"],"collect-milk":["milk","cow","hay","insect","soil"],"mill-feed":["feed","corn","mill","gear","straw"],"mill-sugar":["sugar","sugarcane","mill","gear","straw"]};
  for(const [mode,expected] of Object.entries(expectedLivestock)){

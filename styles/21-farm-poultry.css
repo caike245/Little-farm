@@ -181,3 +181,8 @@ dialog.farm-poultry-dialog{
   transform:scale(1.55);
   transform-origin:center 91%;
 }
+
+.farm-incubation-batch{display:grid;gap:.4rem;border-top:1px solid #dbc99136;padding-top:.5rem}
+.farm-incubation-mix{display:flex;align-items:center;gap:.5rem;color:#eddbb2;font-size:.82rem;min-height:2.35rem;cursor:pointer}
+.farm-incubation-mix[hidden]{display:none}
+.farm-incubation-mix input{width:1.15rem;height:1.15rem;flex:none;accent-color:#8fb658}

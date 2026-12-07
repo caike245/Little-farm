@@ -183,6 +183,11 @@ function startCurrentPhase(){
       pendingCook=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
     }
     function startPoultryIncubationPuzzle(eggKind="egg"){return startPoultryPuzzle("incubate",()=>poultryCanIncubate(eggKind),eggKind);}
+    function startPoultryBatchIncubationPuzzle(eggs){
+      if(!Array.isArray(eggs)||eggs.length<2)return false;
+      const batch=Object.freeze(eggs.slice());
+      return startPoultryPuzzle("incubate",()=>!poultryIncubationPlanBlock(batch),undefined,batch);
+    }
     function startPoultryEggCollectionPuzzle(){return startPoultryPuzzle("collect-egg",poultryCanCollectEggs);}
     function startLivestockPuzzle(mode){
       if(!livestockMatchRule(mode))return false;
@@ -196,13 +201,13 @@ function startCurrentPhase(){
       if(livestockMatchRule())cancelPoultryPuzzle(gameMode);
       else if(pendingPoultryPuzzle&&livestockMatchRule(pendingPoultryPuzzle.mode))cancelPoultryPuzzle(pendingPoultryPuzzle.mode);
     }
-    function startPoultryPuzzle(mode,canStart,eggKind){
+    function startPoultryPuzzle(mode,canStart,eggKind,eggs){
       if(!canStart()||farmScreen.classList.contains("screen-hidden")||!puzzleScreen.classList.contains("screen-hidden"))return false;
       if(livestockMatchRule(mode))closeLivestockForPuzzle();
       else closePoultryDialog();
       closeOtherMenus();
       pendingPlant=null;pendingHarvest=null;pendingCleanupDebris=null;pendingPlotClean=null;farmReward=null;
-      pendingPoultryPuzzle={mode,eggKind,state:farmState,uid:window.LittleFarmProfileUid};
+      pendingPoultryPuzzle={mode,eggKind,eggs,state:farmState,uid:window.LittleFarmProfileUid};
       gameMode=mode;
       farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
       createBoard();startMusic();return true;

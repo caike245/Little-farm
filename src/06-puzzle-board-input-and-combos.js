@@ -1,6 +1,6 @@
 const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slop"];
     const POULTRY_MATCH_RULES={
-      incubate:{kinds:["incubate-egg","incubate-incubator","incubate-cold","incubate-heat","incubate-chick","incubate-cracked"],weights:[23,17,17,17,17,9],goal:12,danger:"incubate-cracked",copy:key=>incubationMatchText(key),commit:()=>commitPoultryIncubation(Date.now(),pendingPoultryPuzzle.eggKind)},
+      incubate:{kinds:["incubate-egg","incubate-incubator","incubate-cold","incubate-heat","incubate-chick","incubate-cracked"],weights:[23,17,17,17,17,9],goal:12,danger:"incubate-cracked",copy:key=>incubationMatchText(key),commit:()=>pendingPoultryPuzzle.eggs?commitPoultryIncubationBatch(Date.now(),pendingPoultryPuzzle.eggs):commitPoultryIncubation(Date.now(),pendingPoultryPuzzle.eggKind)},
       "collect-egg":{kinds:["egg-gath-egg","egg-gath-corn","egg-gath-worm","egg-gath-nest","egg-gath-hen"],weights:[27,21,21,21,10],goal:9,danger:"egg-gath-hen",copy:key=>eggCollectionMatchText(key),commit:()=>commitPoultryEggCollection()}
     };
     let pendingCook=null,pendingPoultryPuzzle=null;

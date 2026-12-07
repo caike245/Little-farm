@@ -7,7 +7,7 @@ vm.runInContext(read("farm-gold")+read("farm-poultry-state")+read("farm-poultry"
   read("farm-house-and-storage").split("function inventoryBatchAllowance(")[0]+`
   const CLEANUP_PHASES=10, CROP_BY_ID={}, language="pt-BR";
   const document={getElementById:()=>({classList:{contains:()=>false}})};
-  let allowed=true,save=true,buildings={coop:true,incubator:true},blockedPlacement=false;
+  let writes=0,allowed=true,save=true,buildings={coop:true,incubator:true},blockedPlacement=false;
   const window={
     LittleFarmCanPlay:()=>allowed,
     LittleFarmWorld:{
@@ -18,7 +18,7 @@ vm.runInContext(read("farm-gold")+read("farm-poultry-state")+read("farm-poultry"
     }
   };
   const farmCookingCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
-  const levelFromXp=xp=>xp, shopBrowseOnly=()=>false, persistFarmState=()=>save,updateFarmScreen=()=>{};
+  const levelFromXp=xp=>xp, shopBrowseOnly=()=>false, persistFarmState=()=>{writes++;return save;},updateFarmScreen=()=>{};
   let farmState={phase:11,xp:20,coins:3000,houseLevel:0,seeds:{},harvestInventory:{},poultry:normalizePoultry(undefined)};
 `,context);
 const run=code=>vm.runInContext(code,context);
@@ -101,3 +101,31 @@ assert.equal(run('farmState.poultry.flock.length'),5);
 assert.equal(run('inventoryQuantity()'),3,"two animals occupy two slots plus one egg stack");
 assert.equal(run('Object.values(normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry))).stored).map(a=>!!a.golden).join()'),"true,false");
 console.log("Incubator with full coop: ready chicks wait for space, both variants take individual slots, failed save preserves the egg.");
+
+run(`farmState.poultry=normalizePoultry({flock:[0,0,0,0,0],items:{egg:2}});farmState.goldenInventory={"egg:":2};writes=0;
+  let rolls=[.009,.02,.49]; Math.random=()=>rolls.shift();`);
+assert.deepEqual(Array.from(run('planPoultryIncubationBatch("egg")')),["egg","egg"],"golden eggs require explicit opt-in");
+assert.deepEqual(Array.from(run('planPoultryIncubationBatch("egg",true)')),["egg","egg","gold"]);
+assert.deepEqual(Array.from(run('planPoultryIncubationBatch("gold",true)')),["gold","gold","egg"]);
+assert.equal(run('commitPoultryIncubationBatch('+now+',["egg","egg","egg"])'),"noEgg");
+assert.equal(run('commitPoultryIncubationBatch('+now+',["egg","egg","gold","gold"])'),"unavailable");
+assert.equal(run('commitPoultryIncubationBatch('+now+',["egg","fake"])'),"unavailable");
+assert.equal(run("writes"),0,"invalid batches cannot save or consume eggs");
+assert.equal(run('commitPoultryIncubationBatch('+now+',["egg","egg","gold"])'),"ok");
+assert.equal(run("writes"),1);
+assert.equal(run('inventoryStock("egg")'),0);
+assert.equal(run('farmGoldStock("egg")'),1);
+assert.deepEqual(Array.from(run("farmState.poultry.incubation")),Array(3).fill(done),"all eggs share the start time");
+assert.deepEqual(Array.from(run("farmState.poultry.incubationGolden")),[true,false,true],"each egg is rolled separately");
+assert.deepEqual(Array.from(run("farmState.poultry.incubationGoldEgg")),[false,false,true]);
+assert.equal(run('commitPoultryIncubationBatch('+now+',["gold"])'),"busy");
+run(`farmState.poultry=normalizePoultry({incubation:[${done}],items:{egg:2}}); farmState.goldenInventory={"egg:":1};save=false;Math.random=()=>.49;writes=0;`);
+assert.deepEqual(Array.from(run('planPoultryIncubationBatch("egg",true)')),["egg","egg"],"an occupied slot stays occupied");
+assert.equal(run('commitPoultryIncubationBatch('+now+',["egg","egg","gold"])'),"busy","a stale batch cannot partially commit");
+assert.equal(run('commitPoultryIncubationBatch('+now+',["gold","egg"])'),"save");
+assert.equal(run("writes"),1);
+assert.equal(run('inventoryStock("egg")'),2);
+assert.equal(run('farmGoldStock("egg")'),1);
+assert.deepEqual(Array.from(run("farmState.poultry.incubation")),[done]);
+assert.equal(run('delete buildings.incubator;planPoultryIncubationBatch("egg",true).length'),0);
+console.log("Batch incubation: confirmed mix, occupancy, exact stock, independent gold rolls, one save and rollback.");
