@@ -11,8 +11,14 @@ const FarmMissionState=(()=>{
     ["expand-1","expand",1,65,55],["house-1","house",1,65,55],["level-10","level",10,80,65],
     ["level-20","level",20,120,100],["expand-3","expand",3,120,85],["house-3","house",3,100,100],
     ["cook-1","cookAny",1,25,30],["cook-5","cookAny",5,60,50],["cook-15","cookAny",15,145,95],
-    ["deliver-food-3","deliverFoodAny",3,65,55],["deliver-food-10","deliverFoodAny",10,135,90]
+    ["deliver-food-3","deliverFoodAny",3,65,55],["deliver-food-10","deliverFoodAny",10,135,90],
+    ["skill-node-1","skillNodes",1,40,30],["skill-node-3","skillNodes",3,85,50],["skill-node-10","skillNodes",10,220,110],
+    ["skill-upgrade-1","skillUpgrades",1,25,25],["skill-upgrade-5","skillUpgrades",5,70,50],
+    ["skill-upgrade-15","skillUpgrades",15,175,100],["skill-upgrade-30","skillUpgrades",30,330,180],
+    ["skill-level-3","skillNodeLevel",3,40,35],["skill-level-5","skillNodeLevel",5,100,65],["skill-level-10","skillNodeLevel",10,280,130],
+    ["skill-direct-plant","skillDirectPlant",1,250,110],["skill-direct-feed","skillDirectFeed",1,480,170]
   ];
+  const skillKinds=new Set(["skillNodes","skillUpgrades","skillNodeLevel","skillDirectPlant","skillDirectFeed"]);
   // Keep the original IDs and rewards so past claims never become available twice.
   const legacyGoldMilestones=[
     ["gold-carrot","produce","carrot",20,30],["gold-firewood","wood",undefined,45,36],
@@ -234,18 +240,38 @@ const FarmMissionState=(()=>{
     const rng=random(seedFor(window.LittleFarmProfileUid||"",day));rng();
     return 1+Math.floor(rng()*3);
   }
+  function skillMissionProgress(){
+    const result={skillNodes:0,skillUpgrades:0,skillNodeLevel:0,skillDirectPlant:0,skillDirectFeed:0};
+    if(typeof FarmSkillTree==="undefined"||!farmState.skills)return result;
+    for(const def of FarmSkillTree.defs){
+      const bought=FarmSkillTree.level(def.id,farmState.skills);
+      result.skillNodes+=bought;
+      if(def.max>1&&bought>0)result.skillNodeLevel=1;
+    }
+    result.skillDirectPlant=FarmSkillTree.level("directPlant",farmState.skills);
+    result.skillDirectFeed=FarmSkillTree.level("directFeed",farmState.skills);
+    // The resolved map only counts correctly tagged levels of purchased nodes.
+    // Derive from the existing save, including upgrades already made.
+    if(farmState.skillNodeLevels&&typeof farmSkillMap==="function")for(const node of farmSkillMap()){
+      const nodeLevel=Math.min(10,count(node.nodeLevel));
+      if(!node.bought||nodeLevel<2)continue;
+      result.skillUpgrades+=nodeLevel-1;
+      result.skillNodeLevel=Math.max(result.skillNodeLevel,nodeLevel);
+    }
+    return result;
+  }
   function accountMilestones(){
     const {totals,claimed}=farmState.missions;
     const actual={
       ...totals,clear:Math.min(CLEANUP_PHASES,Math.max(0,count(farmState.phase)-1)),level:count(farmState.level),
       expand:(farmState.landPlots?.length||0)+Object.values(farmState.landSides||{}).reduce((sum,n)=>sum+count(n),0),
-      house:count(farmState.houseLevel)
+      house:count(farmState.houseLevel),...skillMissionProgress()
     };
     const kitchenVisible=cookingOwned()||actual.cookAny>0||actual.deliverFoodAny>0;
     return milestones.filter(([step,kind])=>!["cookAny","deliverFoodAny"].includes(kind)||kitchenVisible||claimed.includes(step))
       .map(([step,kind,target,coins,xp])=>{
       const id="a:"+step;
-      return formatGoal({id,kind,target,coins,xp},actual[kind]||0,claimed.includes(step));
+      return formatGoal({id,kind,target,coins,xp,...(skillKinds.has(kind)?{group:"skills"}:{})},actual[kind]||0,claimed.includes(step));
     });
   }
   function account(){

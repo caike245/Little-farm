@@ -172,3 +172,13 @@
 @media(prefers-reduced-motion:reduce){
   .farm-guided-action.is-farm-hold.is-holding::before { transition:none }
 }
+
+.farm-guided-chapters { display:grid;gap:6px; }
+.farm-guided-chapter {
+  min-height:44px;padding:6px 10px;border:1px solid #b4884e;border-radius:9px;
+  color:#50351f;background:linear-gradient(#fff5d7,#e9ca8f);text-align:start;
+  font:800 13px/1.22 system-ui,sans-serif;box-shadow:0 1px #a67642;cursor:pointer;
+}
+.farm-guided-chapter:first-child { background:linear-gradient(#e6efbf,#b6cb85);border-color:#7f995b;color:#354728; }
+.farm-guided-chapter:focus-visible { outline:3px solid #6c4321;outline-offset:1px; }
+.farm-guided-chapter-progress { margin:1px 0;color:#775233;font:800 11px/1.25 system-ui,sans-serif; }
