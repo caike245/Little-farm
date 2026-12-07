@@ -17,6 +17,24 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     }]));
     const livestockMatchRule=(mode=gameMode)=>Object.hasOwn(LIVESTOCK_MATCH_RULES,mode)?LIVESTOCK_MATCH_RULES[mode]:null;
     const animalMatchRule=()=>poultryMatchRule()||livestockMatchRule();
+    const ANIMAL_COLLECTION_FEED=Object.freeze({"collect-egg":"feed-hens","collect-milk":"feed-cows"});
+    function postCollectionFeedingMode(){
+      return finished&&resultWon&&pendingPoultryPuzzle?.result==="success"&&
+        pendingPoultryPuzzle.mode===gameMode&&pendingPoultryPuzzle.state===farmState&&
+        pendingPoultryPuzzle.uid===window.LittleFarmProfileUid?
+        ANIMAL_COLLECTION_FEED[gameMode]||null:null;
+    }
+    function syncPostCollectionActions(){
+      const feedMode=postCollectionFeedingMode(),play=document.getElementById("playAgain"),
+        note=document.getElementById("animalFeedResultNote"),block=feedMode?livestockPuzzleBlock(feedMode):null;
+      play.disabled=!!block;
+      if(feedMode){
+        play.textContent=({"pt-BR":"Alimentar novamente",en:"Feed again",zh:"再次喂养"})[language];
+        document.getElementById("goFarmLabel").textContent=({"pt-BR":"Voltar para a fazenda",en:"Return to farm",zh:"返回农场"})[language];
+      }
+      note.textContent=block?livestockText(block):"";
+      note.hidden=!note.textContent;
+    }
     // Cooking and poultry settle all rewards once, on a valid win only.
     const isPreparationPuzzle=()=>gameMode==="cook"||!!animalMatchRule();
     const matchDangerType=()=>gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":poultryMatchRule()?.danger||null;
@@ -150,6 +168,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       badge.title=hint;badge.setAttribute("aria-label",hint);
     }
     function createBoard(){
+      document.getElementById("playAgain").disabled=false;
+      document.getElementById("animalFeedResultNote").hidden=true;
       boardRunId++;
       if(gameMode==="cleanup"){
         activePhase=pendingPlotClean===null?farmState.phase:1;
@@ -748,6 +768,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         }
       }
     }
+      syncPostCollectionActions();
     }
     const farmScreen=document.getElementById("farmScreen"),puzzleScreen=document.getElementById("puzzleScreen");
     

@@ -22,7 +22,7 @@ function game(mode){
   const nodes=new Map(),element=id=>{if(!nodes.has(id))nodes.set(id,cell());return nodes.get(id);};
   const ctx=vm.createContext({
     SIZE:8,boardEl:{children:Array.from({length:64},cell)},puzzleScreen:{...cell(),dataset:{}},
-    farmState:{level:1,bestCombo:0},commitCount:0,commitTarget:"",commitOutcome:"ok",grid:[],activeKinds:[],pendingHarvest:null,
+    farmState:{level:1,bestCombo:0},commitCount:0,commitTarget:"",commitOutcome:"ok",feedBlock:null,grid:[],activeKinds:[],pendingHarvest:null,
     pendingPlotClean:null,comboTimer:null,comboAnimation:null,gameMode:mode,window:{LittleFarmProfileUid:"test"},livestockArt:id=>id,farmScreen:cell(),updateFarmScreen(){},poultryArt:id=>id,overlay:cell(),moves:0,collected:0,
     busy:false,finished:false,quitRun:false,fallingTimer:null,tileElements:new Map(),START_MOVES:25,
     document:{body:cell(),getElementById:element,createElement:cell},language:'pt-BR',GAME_COPY:{'pt-BR':{retry:'Tentar novamente'}},
@@ -34,6 +34,8 @@ function game(mode){
     rewardGoldenGroups(){},returnSwapVisual:async()=>{},animateSwapVisual:async()=>{}
   });
   vm.runInContext(pick(wording,'const COOK_MATCH_COPY=','    function setStatus(')+code+`
+    function livestockPuzzleBlock(){return feedBlock;}
+    function livestockText(key){return key;}
     function livestockPuzzleCommit(mode){commitCount++;commitTarget=mode;return commitOutcome;}
     function missionComplete(){return collected>=GOAL;}
     function commitPoultryIncubation(){ commitCount++; commitTarget="incubate"; return commitOutcome; }
@@ -131,4 +133,23 @@ function boardFor(target){
   const stale=game(mode);stale.run('createBoard();collected=GOAL;window.LittleFarmProfileUid="stale";finish(true);');assert.equal(stale.ctx.commitCount,0);
   console.log(mode+': correct pieces, playable, no danger tile, win-once, stale account guard');
  }
+ for(const [mode,feed] of [["collect-egg","feed-hens"],["collect-milk","feed-cows"]]){
+   const ready=game(mode);
+   ready.run('createBoard();collected=GOAL;finish(true)');
+   assert.equal(ready.run('postCollectionFeedingMode()'),feed);
+   assert.equal(ready.nodes.get("playAgain").textContent,"Alimentar novamente");
+   assert.equal(ready.nodes.get("goFarmLabel").textContent,"Voltar para a fazenda");
+   assert.equal(ready.nodes.get("playAgain").disabled,false);
+   assert.equal(ready.nodes.get("animalFeedResultNote").hidden,true);
+   ready.run('feedBlock="noFeed";syncPostCollectionActions()');
+   assert.equal(ready.nodes.get("playAgain").disabled,true);
+   assert.equal(ready.nodes.get("animalFeedResultNote").textContent,"noFeed");
+   ready.run('window.LittleFarmProfileUid="other"');
+   assert.equal(ready.run('postCollectionFeedingMode()'),null);
+   const lost=game(mode);
+   lost.run('createBoard();finish(false)');
+   assert.equal(lost.run('postCollectionFeedingMode()'),null);
+   assert.equal(lost.nodes.get("playAgain").textContent,"Tentar novamente");
+ }
+ console.log("Animal collection offers the matching feed action, disables it when blocked, and preserves retry on loss.");
 })().catch(error=>{console.error(error);process.exitCode=1});

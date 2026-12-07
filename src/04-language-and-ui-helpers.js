@@ -133,5 +133,6 @@ const COOK_MATCH_COPY={
       updateFarmScreen();
       if(document.getElementById("seedShop").classList.contains("show"))updateSeedShop();
       updateHud();render();
+      if(overlay.classList.contains("show"))syncPostCollectionActions();
     }
     
