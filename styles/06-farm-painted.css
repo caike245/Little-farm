@@ -198,9 +198,9 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
   box-shadow:0 3px #53361f,0 6px 13px #16261455!important;
 }
 
-/* An opaque painted fog bank hides unrevealed terrain even while its texture loads. */
-#farmScreen .farm-edit-viewport { background:#263d47 }
-#farmScreen .farm-land-fog {
+/* The unowned land remains visible as pasture outside the wooden property line. */
+#farmScreen .farm-edit-viewport { background-color:#7c9d46 }
+#farmScreen .farm-land-pasture {
   position:absolute;z-index:58;pointer-events:none;
 }
 #farmScreen .farm-land-offers {
@@ -209,7 +209,7 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
 #farmScreen .farm-land-offers[hidden],#farmScreen.is-world-editing .farm-land-offers { display:none }
 #farmScreen .farm-land-shapes,#farmScreen .farm-land-labels { position:absolute;inset:0;pointer-events:none }
 #farmScreen .farm-land-area {
-  fill:transparent;stroke:#dce4cc94;stroke-width:1.5px;stroke-linecap:round;stroke-dasharray:1 5;
+  fill:transparent;stroke:none;
   pointer-events:visibleFill;touch-action:none;cursor:pointer;
 }
 #farmScreen .farm-land-price {

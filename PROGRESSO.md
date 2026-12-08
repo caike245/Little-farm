@@ -91,7 +91,7 @@ As gramas curta, campestre, com trevos e com flores, a terra, a trilha e a água
 
 ### Névoa de exploração e acabamento do chão
 
-Os terrenos bloqueados agora ficam sob uma névoa azul-acinzentada opaca, pontilhada nas áreas à venda. A névoa é desenhada em uma camada única, estável no zoom e no arrasto, e recua ao comprar o lote sem mudar limites ou preços. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
+Os terrenos ainda não comprados aparecem como pasto verde, do outro lado de uma cerca de madeira. A cerca acompanha os limites da propriedade em uma camada estável no zoom e no arrasto. Ao comprar um lote ela recua para a nova divisa, sem mudar preços, regras ou controles da câmera. A grama tem variação de luz e vegetação miúda, com margens mais claras na água e trilhas iluminadas.
 
 ### Curvas das trilhas e canteiros
 
