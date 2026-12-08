@@ -229,5 +229,7 @@ function normalizeFarmCookingJob(raw,now=Date.now()){
   const recipe=FARM_RECIPE_MAP.get(raw?.id),readyAt=raw?.readyAt;
   if(!recipe||!Number.isSafeInteger(readyAt)||readyAt<1)return null;
   const bonus=raw.bonus===1?1:0,gold=normalizeFarmGoldCount(raw.gold,1+bonus);
-  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(bonus?{bonus}:{}),...(gold?{gold}:{})};
+  const ellie=raw.ellie===true&&!gold&&!recipe.goldInput&&!recipe.goldenFuel&&
+    Object.keys(recipe.ingredients).every(id=>!id.startsWith("gold:"));
+  return {id:recipe.id,readyAt:Math.min(readyAt,now+recipe.prepSeconds*1000),...(bonus?{bonus}:{}),...(gold?{gold}:{}),...(ellie?{ellie:true}:{})};
 }

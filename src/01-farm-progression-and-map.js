@@ -120,6 +120,7 @@ function renderMissionDetails(){
       const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
       const landSides=normalizeLandSides(saved);
       const skills=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeLevels(saved.skills);
+      const ellieCooking=typeof normalizeFarmEllieCooking==="function"?normalizeFarmEllieCooking(saved.ellieCooking):null;
       const skillCarry=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeCarry(saved.skillCarry,skills);
       const skillTrail=typeof FarmSkillTree==="undefined"?null:FarmSkillTree.normalizeTrail(saved.skillTrail);
       const skillNodeLevels=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeNodeLevels(saved.skillNodeLevels);
@@ -128,6 +129,7 @@ function renderMissionDetails(){
         schemaVersion:FARM_SAVE_VERSION,
         ...(Object.keys(skills).length?{skills}:{}),
         ...(Object.keys(skillCarry).length?{skillCarry}:{}),
+        ...(ellieCooking?{ellieCooking}:{}),
         ...(skillTrail?{skillTrail}:{}),
         ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),

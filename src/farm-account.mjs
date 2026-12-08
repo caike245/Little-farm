@@ -127,6 +127,7 @@ const cached=uid=>{
 const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
 function canPlay(){return !!active&&online()&&!reconnect&&api?.user()?.uid===active.uid;}
 window.LittleFarmCanPlay=canPlay;
+window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming;
 function maybeStartFarmTutorial(){
   if(canPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
     initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}

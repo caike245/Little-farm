@@ -77,20 +77,28 @@
     const overline=add(heading,"p","farm-ellie-eyebrow");
     const name=add(heading,"h2","","Ellie");name.id="farmEllieTitle";
     const counter=add(heading,"p","farm-ellie-pages");
-    const chapterTitle=add(card,"h3","");
-    const chapterBody=add(card,"p","farm-ellie-chapter");
-    const nowTip=add(card,"p","farm-ellie-diary-tip");
-    const lock=add(card,"p","farm-ellie-next-locked");
-    const nav=add(card,"nav","farm-ellie-nav");
+    const tabs=add(card,"nav","farm-ellie-sectionnav");
+    const diaryButton=button(tabs,"","",()=>showPane(false));
+    const skillsButton=button(tabs,"","",()=>showPane(true));
+    skillsButton.id="farmEllieSkillsButton";skillsButton.setAttribute("aria-controls","farmEllieSkills");
+    diaryButton.setAttribute("aria-controls","farmEllieDiary");
+    const diary=add(card,"section","");diary.id="farmEllieDiary";
+    const skills=add(card,"section","farm-ellie-cook");skills.id="farmEllieSkills";skills.hidden=true;
+    const skillUi=mountEllieCookingSkills(skills);
+    const chapterTitle=add(diary,"h3","");
+    const chapterBody=add(diary,"p","farm-ellie-chapter");
+    const nowTip=add(diary,"p","farm-ellie-diary-tip");
+    const lock=add(diary,"p","farm-ellie-next-locked");
+    const nav=add(diary,"nav","farm-ellie-nav");
     const prev=button(nav,"","",()=>{chapter--;renderStory();});
     const next=button(nav,"","",()=>{chapter++;renderStory();});
-    const wealth=button(card,"farm-ellie-wealth","",()=>{
+    const wealth=button(diary,"farm-ellie-wealth","",()=>{
       dialog.close();window.dispatchEvent(new Event("littlefarm-ellie-wealth"));
     });
     dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
     dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});
     dialog.addEventListener("close",()=>{
-      if(dialog.open)return;
+      if(dialog.open){if(!skills.hidden)skillUi.render();return;}
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
       if(openedFromMenu&&visible()&&!document.querySelector("dialog[open]"))
         document.getElementById("farmMoreButton").focus({preventScroll:true});
@@ -108,7 +116,16 @@
       settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
       if(currentKey){speech.textContent=words()[currentKey];labelBubble();}
     }
+    function showPane(isSkills){
+      diary.hidden=isSkills;skills.hidden=!isSkills;
+      diaryButton.setAttribute("aria-pressed",String(!isSkills));
+      skillsButton.setAttribute("aria-pressed",String(isSkills));
+      if(isSkills)skillUi.render(true);
+      dialog.scrollTop=0;
+    }
     function renderStory(){
+      diaryButton.textContent=ellieCookText("diary");skillsButton.textContent=ellieCookText("skills");
+      if(!skills.hidden)skillUi.render();
       const copy=words(),unlocked=story.unlocked(isClean(),farmState.houseLevel);
       chapter=Math.min(unlocked-1,Math.max(0,chapter));
       const [title,body]=copy.chapters[chapter],source=art(Math.max(0,chapter-1));
@@ -127,7 +144,7 @@
       openedFromMenu=source==="menu";
       if(openedFromMenu)closeFarmMore();
       stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
-      renderStory();dialog.showModal();
+      showPane(false);renderStory();dialog.showModal();
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
     }
     function labelBubble(){
@@ -245,7 +262,7 @@
       if(!point){actor.hidden=true;return;}
       actor.hidden=false;
       if(resized)draw(at(ts));
-      if(dialog.open)return;
+      if(dialog.open){if(!skills.hidden)skillUi.render();return;}
       if(document.querySelector("dialog[open],.overlay.show")){
         stopWalk(ts);bubble.hidden=true;return;
       }

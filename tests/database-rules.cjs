@@ -41,12 +41,16 @@ const {createMockUserToken}=require("@firebase/util");
  await fail(request(owner,"PUT","/wallets/legacyAlice",{coins:200}));
  await succeed(request(owner,"GET",location));
  const skillTrail={v:1,base:Array(12).fill(0),steps:[0]},skillNodeLevels={m0:18};
- const ranked={...after,progress:{...after.progress,coins:1,skills:{bag:1},skillTrail,skillNodeLevels}};
+ const ellieCooking={unlocked:true,recipeId:"carrot-soup",enabled:true};
+ const cookingJob={id:"carrot-soup",readyAt:Date.now()+60000,ellie:true};
+ const ranked={...after,progress:{...after.progress,coins:1,skills:{bag:1},skillTrail,skillNodeLevels,ellieCooking,cookingJob}};
  assert.deepEqual(await game.write("legacyAlice",43,JSON.stringify(ranked)),{revision:44});
  const reloaded=await (await request(owner,"GET",location)).json();
  assert.equal(reloaded.progress.coins,1);
  assert.deepEqual(JSON.parse(reloaded.progress.skillTrail),skillTrail);
  assert.deepEqual(JSON.parse(reloaded.progress.skillNodeLevels),skillNodeLevels);
+ assert.deepEqual(JSON.parse(reloaded.progress.ellieCooking),ellieCooking);
+ assert.deepEqual(JSON.parse(reloaded.progress.cookingJob),cookingJob);
  await fail(request(other,"GET",location+"/progress/skillNodeLevels"));
 
  console.log("Realtime Database emulator: migrated through REST, partial save, conflicts, ownership, no invalid writes/list/delete.");

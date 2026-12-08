@@ -93,3 +93,24 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   .farm-ellie.walking .ellie-idle{opacity:1}
   .farm-ellie.seated .farm-ellie-hit{animation:none}
 }
+
+.farm-ellie-sectionnav{display:grid;grid-template-columns:1fr 1.22fr;gap:7px;margin:0 0 11px}
+.farm-ellie-sectionnav button{
+  min-height:43px;padding:5px;border-radius:10px;border:1px solid #bca46a;
+  background:#334d3b;color:#fff0cc;cursor:pointer;font:800 .78rem/1.16 system-ui;
+}
+.farm-ellie-sectionnav button[aria-pressed=true]{background:#e7c77f;color:#4c331b;border-color:#ffe8ae}
+.farm-ellie-cook{display:grid;gap:8px;color:#fff1cb;font:600 .83rem/1.4 system-ui}
+.farm-ellie-cook p{margin:0}
+.farm-ellie-cook-heading{display:flex;align-items:center;gap:8px}
+.farm-ellie-cook-heading img{width:42px;height:42px;object-fit:contain}
+.farm-ellie-cook-heading h3{margin:0}
+.farm-ellie-cook select{
+  width:100%;min-height:43px;max-width:100%;padding:5px 9px;
+  border:1px solid #bca46a;border-radius:9px;background:#fff1cc;color:#3e291a;font:700 .84rem system-ui;
+}
+.farm-ellie-cook-actions{display:flex;gap:6px;flex-wrap:wrap}
+.farm-ellie-cook-actions button{flex:1 1 125px}
+.farm-ellie-cook .farm-cooking-action{min-height:43px}
+.farm-ellie-cook-error{color:#ffccad}
+.farm-ellie-cook-error:empty{display:none}
