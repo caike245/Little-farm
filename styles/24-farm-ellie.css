@@ -110,3 +110,7 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-cook .farm-cooking-action{min-height:43px}
 .farm-ellie-cook-error{color:#ffccad}
 .farm-ellie-cook-error:empty{display:none}
+
+.farm-ellie-afk{display:grid;gap:7px;padding-top:9px;margin-top:3px;border-top:1px solid #e0be7780}
+.farm-ellie-afk h3{margin:0}
+.farm-ellie-afk strong{color:#d6f1ac}

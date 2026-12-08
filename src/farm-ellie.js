@@ -285,6 +285,7 @@
       if(stamp!==worldStamp){cancelErrand(ts);stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;workRetryAt=0;}
       const covered=!!document.querySelector("dialog[open],.overlay.show,#seedShop.show,#farmInventory.show");
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
+      window.syncEllieAfk?.();
       const task=!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
       if(errand&&(!task?.kind||errand.key!==fireKey||errand.kind!==task.kind||errand.job!==task.previous))cancelErrand(ts);
       const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt);

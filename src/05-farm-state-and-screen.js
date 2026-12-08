@@ -29,8 +29,12 @@ function renderCleanupScene(){
     function persistFarmState(){
       farmState.schemaVersion=FARM_SAVE_VERSION;farmState.level=levelFromXp(farmState.xp||0);
       try{const previous=FarmSaveStore.get(FARM_SAVE_KEY);if(previous){JSON.parse(previous);FarmSaveStore.set(FARM_BACKUP_KEY,previous,{quiet:true});}}catch(_){/* Never copy corrupt bytes into the backup. */}
+      const previousEllieCooking=farmState.ellieCooking;
+      if(previousEllieCooking?.afk){
+        farmState.ellieCooking={...previousEllieCooking,afkAt:Math.max(previousEllieCooking.afkAt||0,Date.now())};
+      }
       try{FarmSaveStore.set(FARM_SAVE_KEY,JSON.stringify(farmState));return true;}
-      catch(error){console.warn("Little Farm could not save progress",error);return false;}
+      catch(error){if(previousEllieCooking?.afk)farmState.ellieCooking=previousEllieCooking;console.warn("Little Farm could not save progress",error);return false;}
     }
     function saveFarmState(){persistFarmState();updateFarmScreen();}
     function renderPreparationMatchDetails(danger,warning){

@@ -79,3 +79,4 @@ Ela caminha pelo terreno seco e liberado perto da casa. Os balões breves altern
 - A automação roda localmente durante o jogo online e usa o mesmo salvamento da fazenda. Recolher e iniciar o próximo prato no mesmo ciclo é uma única gravação.
 
 - A Ellie caminha até a fogueira antes de iniciar ou recolher um prato. Durante o preparo ela pode passear (ou se abrigar na escadinha no mau tempo). A ida é apenas visual e não consome recursos; se não houver caminho livre, ela espera. Coleta e início seguinte podem acontecer na mesma visita.
+- **Cozinha AFK**, 2.000 moedas, vendida depois de Cozinheira: ao retornar online, a Ellie reconcilia até 8 horas de ausência em um único salvamento, usando a mesma ordem de receitas e apenas ingredientes comuns. Respeita pausa, inventário e panela manual. A marca de presença fica no dispositivo; não há checagens periódicas no Firebase.

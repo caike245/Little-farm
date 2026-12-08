@@ -2,7 +2,7 @@
 let ellieCampfireBlocked=false;
 const ELLIE_COOK_COPY={
   "pt-BR":{
-    diary:"Diário",skills:"Habilidades da Ellie",title:"Cozinheira",intro:"Na fogueira, Ellie cozinha o prato comum de maior valor de venda entre as receitas liberadas que ela consegue preparar. Não usa itens dourados nem precisa de Match-3.",
+    diary:"Diário",skills:"Habilidades da Ellie",title:"Cozinheira",afk:"Cozinha AFK",afkHelp:"Ao voltar, receba os pratos que Ellie preparou durante até 8 horas da sua ausência. A pausa vale também offline.",afkOwned:"Habilidade aprendida",afkToast:"Enquanto você estava fora, Ellie guardou {n} pratos.",afkToastOne:"Enquanto você estava fora, Ellie guardou 1 prato.",intro:"Na fogueira, Ellie cozinha o prato comum de maior valor de venda entre as receitas liberadas que ela consegue preparar. Não usa itens dourados nem precisa de Match-3.",
     help:"Ela decide a cada preparo, de acordo com os ingredientes e a madeira comum disponíveis. Você pode pausar quando quiser.",
     buy:"Aprender por {price} moedas",poor:"Faltam moedas.",noRecipes:"As primeiras receitas liberam no nível 10.",
     start:"Retomar cozinha",pause:"Pausar",paused:"Cozinha pausada.",save:"Não foi possível salvar. Nada foi gasto.",
@@ -10,14 +10,14 @@ const ELLIE_COOK_COPY={
     cooking:"Ellie está preparando {name}.",ready:"{name} pronto. Ellie guarda o prato assim que houver espaço.",missing:"Faltam ingredientes comuns ou madeira comum para cozinhar.",waiting:"Ellie vai até a fogueira para começar {name}.",blocked:"Deixe um caminho livre até a fogueira para a Ellie."
   },
   en:{
-    diary:"Diary",skills:"Ellie’s skills",title:"Cook",intro:"At the campfire, Ellie cooks the highest-selling regular dish she can make from unlocked recipes, without golden items or Match-3.",
+    diary:"Diary",skills:"Ellie’s skills",title:"Cook",afk:"AFK Cooking",afkHelp:"On your return, Ellie catches up on up to 8 hours of cooking. Pausing also applies offline.",afkOwned:"Skill learned",afkToast:"While you were away, Ellie stored {n} dishes.",afkToastOne:"While you were away, Ellie stored 1 dish.",intro:"At the campfire, Ellie cooks the highest-selling regular dish she can make from unlocked recipes, without golden items or Match-3.",
     help:"She chooses again for every dish based on the regular ingredients and wood available. You can pause anytime.",buy:"Learn for {price} coins",poor:"Not enough coins.",noRecipes:"The first recipes unlock at level 10.",
     start:"Resume cooking",pause:"Pause",paused:"Cooking paused.",save:"Couldn’t save. Nothing was spent.",
     noFire:"Build a campfire with a pot from the shop so Ellie can cook.",busy:"Your own dish is in the campfire. Ellie will wait.",
     cooking:"Ellie is cooking {name}.",ready:"{name} is ready. Ellie will put it away when there’s room.",missing:"Ellie needs regular ingredients or regular wood to cook.",waiting:"Ellie will go to the campfire to start {name}.",blocked:"Clear a path to the campfire for Ellie."
   },
   zh:{
-    diary:"日记",skills:"艾莉的技能",title:"厨师",intro:"艾莉在篝火上制作已解锁且能够制作的售价最高的普通菜肴，无需三消，也不会使用黄金物品。",
+    diary:"日记",skills:"艾莉的技能",title:"厨师",afk:"离线烹饪",afkHelp:"回到游戏时，艾莉最多补做离线 8 小时的菜肴。暂停也适用于离线。",afkOwned:"已学习技能",afkToast:"离线期间，艾莉存放了 {n} 份菜肴。",afkToastOne:"离线期间，艾莉存放了 1 份菜肴。",intro:"艾莉在篝火上制作已解锁且能够制作的售价最高的普通菜肴，无需三消，也不会使用黄金物品。",
     help:"每道菜开始前，她会根据现有的普通食材和木材重新挑选。可随时暂停。",buy:"花费 {price} 金币学习",poor:"金币不足。",noRecipes:"首批食谱在 10 级解锁。",
     start:"继续烹饪",pause:"暂停",paused:"已暂停烹饪。",save:"无法保存，没有消耗资源。",
     noFire:"请先在商店建造带锅篝火。",busy:"锅里有你放入的菜肴，艾莉会等待。",
@@ -43,11 +43,25 @@ function purchaseEllieCooking(){
 function setEllieCookingEnabled(enabled){
   const state=farmState,previous=state.ellieCooking;
   if(!farmCookingCanPlay()||!previous?.unlocked)return false;
-  const next={unlocked:true,enabled:enabled===true};
+  const next={...previous,enabled:enabled===true};
   if(next.enabled===previous.enabled)return true;
   state.ellieCooking=next;
   if(!persistFarmState()){state.ellieCooking=previous;return false;}
   return true;
+}
+function purchaseEllieAfk(now=Date.now()){
+  const state=farmState,previous=state.ellieCooking,coins=state.coins;
+  if(!farmCookingCanPlay()||!previous?.unlocked||previous.afk||coins<FARM_ELLIE_AFK_PRICE)return false;
+  state.coins-=FARM_ELLIE_AFK_PRICE;state.ellieCooking={...previous,afk:true,afkAt:now};
+  if(!persistFarmState()){state.coins=coins;state.ellieCooking=previous;return false;}
+  updateFarmScreen();return true;
+}
+function startEllieCookingRecipe(state,recipe,now){
+  const rollback=farmRecipeDebit(state,recipe);
+  state.wood--;
+  const bonus=farmExtraDishes(1);
+  state.cookingJob={id:recipe.id,readyAt:now+Math.max(1000,farmRecipeDurationMs(recipe)),ellie:true,...(bonus?{bonus}:{})};
+  return rollback;
 }
 function bestEllieCookingRecipe(){
   if(!(farmState.wood>=1))return null;
@@ -83,10 +97,7 @@ function stepEllieCooking(now=Date.now()){
     FarmMissionState.record("cook",amount,previous.id);
   }
   if(recipe){
-    rollbackIngredients=farmRecipeDebit(state,recipe);
-    state.wood--;
-    const bonus=farmExtraDishes(1);
-    state.cookingJob={id:recipe.id,readyAt:now+farmRecipeDurationMs(recipe),ellie:true,...(bonus?{bonus}:{})};
+    rollbackIngredients=startEllieCookingRecipe(state,recipe,now);
   }
   if(!persistFarmState()){
     rollbackIngredients?.();
@@ -122,7 +133,7 @@ function mountEllieCookingSkills(panel){
   }
   function render(force=false){
     const cfg=farmState.ellieCooking,level=levelFromXp(farmState.xp);
-    const marker=JSON.stringify([language,cfg,level,cfg?.unlocked?null:farmState.coins>=FARM_ELLIE_COOK_PRICE]);
+    const marker=JSON.stringify([language,level,cfg?.unlocked,cfg?.enabled,cfg?.afk,farmState.coins>=FARM_ELLIE_COOK_PRICE,farmState.coins>=FARM_ELLIE_AFK_PRICE]);
     if(!force&&shape===marker){sync();return;}
     shape=marker;
     panel.replaceChildren();status=null;
@@ -149,6 +160,18 @@ function mountEllieCookingSkills(panel){
     toggle.id=cfg.enabled?"farmEllieCookPause":"farmEllieCookStart";
     status=farmCookNode(panel,"p","farm-ellie-diary-tip");status.setAttribute("role","status");
     sync();
+    const afk=farmCookNode(panel,"section","farm-ellie-afk");
+    farmCookNode(afk,"h3","",ellieCookText("afk"));
+    farmCookNode(afk,"p","",ellieCookText("afkHelp"));
+    if(cfg.afk)farmCookNode(afk,"strong","",ellieCookText("afkOwned"));
+    else{
+      const price=FARM_ELLIE_AFK_PRICE;
+      const buy=farmCookButton(afk,ellieCookText("buy",{price:farmQuantity(price)}),null);
+      buy.id="farmEllieAfkBuy";buy.disabled=farmState.coins<price;
+      bindFarmShopPurchase(buy,{item:ellieCookText("afk"),price},()=>{
+        if(purchaseEllieAfk())render(true);else error.textContent=ellieCookText("save");
+      });
+    }
   }
   return {render,sync};
 }
