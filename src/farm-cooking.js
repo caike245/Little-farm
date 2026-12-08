@@ -230,12 +230,13 @@ function openFarmCooking(){
     farmCookingDialog=dialog;
   }
   farmCookingTab=FARM_RECIPE_MAP.get(farmState.cookingJob?.id)?.goldInput?"gold":"recipes";farmCookingMessage="";renderFarmCooking();
-  farmCookingDialog.showModal();syncFarmCookingTimer();farmCookingDialog.querySelector(".farm-cooking-close")?.focus();return true;
+  farmCookingDialog.showModal();farmCookingDialog.scrollTop=0;syncFarmCookingTimer();
+  farmCookingDialog.querySelector(".farm-cooking-close")?.focus({preventScroll:true});return true;
 }
 function closeFarmCooking(){if(farmCookingDialog?.open)farmCookingDialog.close();}
 window.addEventListener("offline",closeFarmCooking);
 function renderFarmCooking(restoreRecipe=""){
-  const dialog=farmCookingDialog,level=levelFromXp(farmState.xp),oldScroll=dialog.querySelector(".farm-cooking-list")?.scrollTop||0;
+  const dialog=farmCookingDialog,level=levelFromXp(farmState.xp),oldScroll=dialog.scrollTop;
   dialog.replaceChildren();
   const head=farmCookNode(dialog,"header","farm-cooking-heading");
   farmCampfireArt(head,"farm-cooking-heading-art");
@@ -314,6 +315,6 @@ function renderFarmCooking(restoreRecipe=""){
       if(recipe.id===restoreRecipe&&!button.disabled)restoreButton=button;
     }
   }
-  list.scrollTop=oldScroll;
+  dialog.scrollTop=oldScroll;
   if(restoreRecipe)(restoreButton||close).focus({preventScroll:true});
 }

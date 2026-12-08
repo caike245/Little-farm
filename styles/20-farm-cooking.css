@@ -77,3 +77,12 @@ dialog.farm-cooking-dialog[open]{display:flex;flex-direction:column;gap:.65rem}
 .farm-cooking-gold-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .farm-cooking-gold-hint{margin:.15rem 0 .4rem;color:#ead29a;font-size:.78rem;line-height:1.3}
 .farm-cooking-gold-recipe .farm-cooking-dish{filter:drop-shadow(0 0 3px #e7ab4370)}
+
+/* Kitchens have one scroll surface: title, supplies, tabs and recipes move together. */
+dialog.farm-cooking-dialog:is(#farmCookingDialog,#farmStoveDialog){
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;touch-action:pan-y;
+}
+dialog.farm-cooking-dialog:is(#farmCookingDialog,#farmStoveDialog)>*{flex-shrink:0}
+dialog.farm-cooking-dialog:is(#farmCookingDialog,#farmStoveDialog)>.farm-cooking-list{
+  overflow:visible;overscroll-behavior:auto;
+}

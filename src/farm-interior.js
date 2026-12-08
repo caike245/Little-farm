@@ -520,11 +520,11 @@ function openStoveDialog(){
     stoveDialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-cooking-dialog farm-stove-dialog");
     stoveDialog.id="farmStoveDialog";stoveDialog.setAttribute("aria-labelledby","stoveDialogTitle");
   }
-  stoveMessage="";stoveGoldRecipes=!!FARM_RECIPE_MAP.get(farmState.stove.job?.recipeId)?.goldInput;renderStoveDialog();stoveDialog.showModal();return true;
+  stoveMessage="";stoveGoldRecipes=!!FARM_RECIPE_MAP.get(farmState.stove.job?.recipeId)?.goldInput;renderStoveDialog();stoveDialog.showModal();stoveDialog.scrollTop=0;return true;
 }
 function renderStoveDialog(){
   const dialog=stoveDialog,job=farmState.stove.job,level=levelFromXp(farmState.xp);
-  const scroll=dialog.querySelector(".farm-cooking-list")?.scrollTop||0;
+  const scroll=dialog.scrollTop;
   dialog.replaceChildren();
   const head=farmCookNode(dialog,"header","farm-cooking-heading");
   farmCookArt(head,interiorArt("stove"),"farm-cooking-heading-art");
@@ -581,7 +581,7 @@ function renderStoveDialog(){
     go.dataset.recipe=recipe.id;go.disabled=!!block;
     if(block&&block!=="busy")farmCookNode(info,"p","farm-cooking-reason",interiorText(block==="level"?"levelLock":block));
   }
-  list.scrollTop=scroll;syncFarmStoveVisuals();
+  syncFarmStoveVisuals();dialog.scrollTop=scroll;
 }
 function syncFarmStoveVisuals(now=Date.now()){
   const job=farmState.stove?.job,busy=!!job&&now<job.readyAt,ready=!!job&&!busy;
