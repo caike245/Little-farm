@@ -285,7 +285,7 @@
     if(material===riverMaterial)return;
     riverMaterial=material;scheduleTerrainDraw();
   }).observe(screen,{attributes:true,attributeFilter:['class','data-weather']});
-  let lastTerrainZoom=null,terrainRaf=0;
+  let terrainRaf=0;
   function scheduleTerrainDraw(){
     if(terrainRaf)return;
     terrainRaf=requestAnimationFrame(()=>{terrainRaf=0;renderTiles();});
@@ -717,10 +717,15 @@
       camera.x=clamp(camera.x,-COLS*unitX+width/2,width/2);
       camera.y=clamp(camera.y,-ROWS*unitY+height/2,height/2);
     }
-    cameraWorld.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.zoom+')';
-    if(lastTerrainZoom!==camera.zoom){lastTerrainZoom=camera.zoom;scheduleTerrainDraw();}
-    offerLabels.style.setProperty('--land-label-scale',String(1/camera.zoom));
-    cleanupLayer.style.setProperty('--cleanup-label-scale',String(1/camera.zoom));
+    // Pan and pinch reuse the same ground and fence pixels. Resizing the backing
+    // canvases with the gesture can briefly expose the fallback grass at their seam.
+    const transform='translate3d('+camera.x+'px,'+camera.y+'px,0px) scale('+camera.zoom+')';
+    if(cameraWorld.style.transform!==transform)cameraWorld.style.transform=transform;
+    const scale=String(1/camera.zoom);
+    if(offerLabels.style.getPropertyValue('--land-label-scale')!==scale){
+      offerLabels.style.setProperty('--land-label-scale',scale);
+      cleanupLayer.style.setProperty('--cleanup-label-scale',scale);
+    }
   };
   const resetCamera=()=>{
     const {width,height}=viewportSize(),zoom=farmState.phase<=CLEANUP_PHASES?minZoom():Math.max(1.23,minZoom());
@@ -879,17 +884,16 @@
     renderTiles();renderObjects();savePlantingPlotPositions();applyCamera();
     return true;
   }
-  // Rebuild the shared painter only when layout, zoom or texture changes.
+  // Prepare a bounded full-resolution map at rest, using layout dimensions
+  // that don't include the camera transform. Real edits, textures and weather
+  // can still paint a new frame at any time.
   function renderTiles(){
     updateFishingSpots();
-    if(!terrainContext||!terrainLayer.offsetWidth||!terrainLayer.offsetHeight)return;
-    const rect=terrainLayer.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    // Cap both dimensions and total pixels; downscale both axes together.
-    const pixelRatio=Math.min(2,window.devicePixelRatio||1,4096/rect.width,3072/rect.height,
-      Math.sqrt(6000000/(rect.width*rect.height)));
-    const width=Math.min(4096,Math.max(COLS,Math.round(rect.width*pixelRatio)));
-    const height=Math.min(3072,Math.max(ROWS,Math.round(rect.height*pixelRatio)));
+    if(!terrainContext)return;
+    const raster=FarmTerrainPainter.stableRasterSize(terrainLayer.offsetWidth,terrainLayer.offsetHeight,
+      window.devicePixelRatio,MAX_MAP_ZOOM);
+    if(!raster)return;
+    const width=Math.max(COLS,raster.width),height=Math.max(ROWS,raster.height);
     if(terrainCanvas.width!==width)terrainCanvas.width=width;
     if(terrainCanvas.height!==height)terrainCanvas.height=height;
     terrainContext.imageSmoothingEnabled=true;

@@ -281,5 +281,11 @@ const FarmTerrainPainter=(()=>{
     }
     return paint;
   }
-  return Object.freeze({create,createRiverEffects,riverCells,riverGeometry,riverSvgPath,random:terrainRandom});
+  function stableRasterSize(layoutWidth,layoutHeight,dpr,displayScale){
+    if(!(layoutWidth>0&&layoutHeight>0&&displayScale>0))return null;
+    const w=layoutWidth*displayScale,h=layoutHeight*displayScale;
+    const ratio=Math.min(2,dpr||1,4096/w,3072/h,Math.sqrt(6_000_000/(w*h)));
+    return {width:Math.max(1,Math.floor(w*ratio)),height:Math.max(1,Math.floor(h*ratio))};
+  }
+  return Object.freeze({create,createRiverEffects,riverCells,riverGeometry,riverSvgPath,stableRasterSize,random:terrainRandom});
 })();
