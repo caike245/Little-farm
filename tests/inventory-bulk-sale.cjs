@@ -15,10 +15,11 @@ const snapshot=()=>({
 });
 const catalog=[{id:"carrot",category:"vegetable",salePrice:3},{id:"tomato",category:"fruit",salePrice:5},{id:"wood-tree",category:"wood",salePrice:1}];
 const taps=[];
+let ordinaryStackSize=10;
 const state=vm.createContext({
   farmState:snapshot(),CROP_CATALOG:catalog,CROP_BY_ID:Object.fromEntries(catalog.map(c=>[c.id,c])),
   seedResalePrice:()=>2,selectedInventoryUnits:new Map(),
-  FARM_STACK_SIZE:10,inventoryStackCount:n=>Math.ceil(n/10),inventoryStock:(kind)=>kind==="wood"?state.farmState.wood:state.farmState.poultry?.items.egg||0,
+  inventoryStackSize:kind=>kind==="animal"?1:ordinaryStackSize,inventoryStackCount:(n,kind)=>Math.ceil(n/(kind==="animal"?1:ordinaryStackSize)),inventoryStock:(kind)=>kind==="wood"?state.farmState.wood:state.farmState.poultry?.items.egg||0,
   FARM_RECIPE_MAP:new Map([["carrot-soup",{salePrice:11}]]),
   FARM_COOKING_ASSETS:{wood:"wood.webp"},farmCookingText:key=>key,
   FARM_HOUSE_MAX:10,INVENTORY_LOCKED_PREVIEW:10,inventoryCapacity:(level=2)=>10*2**level,
@@ -112,3 +113,11 @@ const rareSale=preview();
 assert.equal(rareSale.quantities.get("gold:produce:carrot").price,30);
 assert.equal(rareSale.coins,147);
 assert.equal(rareSale.quantities.has("gold:egg:"),false);
+
+ordinaryStackSize=15;state.selectedInventoryUnits.clear();state.farmState=snapshot();
+state.farmState.harvestInventory.carrot=23;
+state.selectedInventoryUnits.set("produce:carrot:15",{crop:catalog[0],kind:"produce",offset:15,count:8,price:3});
+assert.equal(vm.runInContext("inventorySalePlan().count",state),8);
+assert.equal(vm.runInContext("inventorySalePlan().coins",state),24);
+ordinaryStackSize=25;
+assert.equal(vm.runInContext("inventorySalePlan()",state),null,"old slot offsets are not valid after a stack upgrade");

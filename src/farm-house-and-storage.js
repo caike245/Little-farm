@@ -1,4 +1,4 @@
-/* Renovations and the shared storage budget (up to ten units of one item type per slot). */
+/* Renovations and the shared storage budget (stackable items share slots; animals never do). */
 const FARM_HOUSE_MAX=10;
 const FARM_HOUSE_STAGE_NAMES={
   "pt-BR":["Casinha em ruínas","Telhado remendado","Paredes firmes","Porta e janelas novas","Cabana restaurada","Varanda coberta","Casa de pedra e madeira","Casa ampliada","Casa com segundo piso","Casa da fazenda renovada","Solar da fazenda"],
@@ -20,8 +20,12 @@ function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(le
 function inventoryCapacity(level=farmState.houseLevel){
   return 10*2**level+(typeof farmSkillLevel==="function"?Math.floor(farmSkillLevel("bag")):0);
 }
-const FARM_STACK_SIZE=10;
-function inventoryStackCount(amount){return Math.ceil(Math.max(0,amount||0)/FARM_STACK_SIZE);}
+const FARM_BASE_STACK_SIZE=10;
+function inventoryStackSize(kind){
+  if(kind==="animal")return 1;
+  return FARM_BASE_STACK_SIZE+(typeof farmSkillLevel==="function"?farmSkillLevel("stackSize"):0);
+}
+function inventoryStackCount(amount,kind){return Math.ceil(Math.max(0,amount||0)/inventoryStackSize(kind));}
 function inventoryStock(kind,id){
   if(kind==="animal")return Object.hasOwn(farmState.poultry?.stored||{},id)?1:0;
   if(kind==="gold")return farmState.goldenInventory?.[id]||0;
@@ -41,20 +45,22 @@ function inventoryFree(){return Math.max(0,inventoryCapacity()-inventoryQuantity
 function inventorySpaceFor(kind,id){
   if(kind==="animal")return inventoryFree();
   const current=inventoryStock(kind,id);
+  const size=inventoryStackSize(kind);
   return Math.min(Number.MAX_SAFE_INTEGER-current,
-    inventoryStackCount(current)*FARM_STACK_SIZE-current+inventoryFree()*FARM_STACK_SIZE);
+    inventoryStackCount(current,kind)*size-current+inventoryFree()*size);
 }
 function inventoryCanApply(changes){
   const used=inventoryQuantity();
   const next=changes.reduce((slots,[kind,id,delta])=>{
     const amount=inventoryStock(kind,id);
-    return slots+(kind==="animal"?delta:inventoryStackCount(amount+delta)-inventoryStackCount(amount));
+    return slots+(kind==="animal"?delta:inventoryStackCount(amount+delta,kind)-inventoryStackCount(amount,kind));
   },used);
   // Older saves already over capacity may reorganize, but may not use additional slots.
   return next<=Math.max(inventoryCapacity(),used);
 }
 function inventoryBatchAllowance(preparations){
   const allowed=preparations.map(()=>({normal:0,gold:0})),added=new Map();
+  const size=inventoryStackSize("produce");
   let free=inventoryFree();
   // Spread limited inventory space across beds. Golden and ordinary units never stack together.
   for(let changed=true;changed;){
@@ -66,7 +72,7 @@ function inventoryBatchAllowance(preparations){
         if(allowed[i][variant]>=maximum)continue;
         const key=kind+":"+id,current=inventoryStock(kind,id)+(added.get(key)||0);
         if(current>=Number.MAX_SAFE_INTEGER)continue;
-        if(current%FARM_STACK_SIZE===0){if(!free)continue;free--;}
+        if(current%size===0){if(!free)continue;free--;}
         allowed[i][variant]++;added.set(key,(added.get(key)||0)+1);changed=true;break;
       }
     });

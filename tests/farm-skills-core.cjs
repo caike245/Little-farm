@@ -10,7 +10,7 @@ const evalIn=s=>vm.runInContext(s,ctx),json=v=>JSON.parse(JSON.stringify(v));
 evalIn(read("farm-skills-core")+"\n"+read("farm-gold")+"\n"+read("farm-house-and-storage"));
 const core=evalIn("FarmSkillTree"),map=()=>json(evalIn("farmSkillMap()"));
 const buy=(key,cost)=>evalIn("buyFarmSkillNode("+JSON.stringify(key)+","+cost+")");
-assert.equal(core.defs.length,15);
+assert.equal(core.defs.length,16);
 assert.deepEqual(json(core.normalizeLevels({bag:60,sale:2,xp:2,gold:3,directPlant:99,extraEgg:-1,extraMilk:2,unknown:2})),
   {bag:20,directPlant:1,sale:2,xp:2,gold:3,extraMilk:2});
 assert.deepEqual(json(core.normalizeLevels({directFeed:1,xp:3,extraDish:2})),{xp:3,extraDish:2});
@@ -110,7 +110,7 @@ for(const [uid,start] of [["full-new",{}],["full-legacy",legacyLevels],["full-ne
     const offers=nodes.filter(n=>!n.bought);
     if(!offers.length)break;
     const chosen=offers[(step*7)%offers.length];
-    assert.ok(++step<=260,"growth must terminate");
+    assert.ok(++step<=280,"growth must terminate");
     const before=offers.filter(n=>n!==chosen);
     levels[chosen.id]=(levels[chosen.id]||0)+1;
     trail=json({...world.trail,steps:[...world.trail.steps,Number(chosen.key.slice(1))]});
@@ -141,9 +141,9 @@ for(let i=3;i<=10;i++){
 assert.equal(evalIn("farmSkillLevel('xp')"),1.45);
 assert.equal(map().find(n=>n.key===legacyXp.key).upgradePrice,null);
 assert.equal(buy(legacyXp.key,1),false);
-assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m260:18,m2:"18",m3:{toString:null}})),{m0:18});
+assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m280:18,m2:"18",m3:{toString:null}})),{m0:18});
 
-console.log("Skill map: per-account variation, no adjacent repeats, full 260-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
+console.log("Skill map: per-account variation, no adjacent repeats, full 280-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
 
 const oldTrail={v:1,base:Array(12).fill(0),steps:[0,1,3,5,7,9,2]};
 const oldRanks={bag:2,xp:1,gold:1,climate:2,extraDish:1};
@@ -158,7 +158,7 @@ assert.deepEqual(json(regular(oldRoute.nodes).map(compact)),[
 assert.equal(core.nodeLevel(oldRoute.nodes[1],{m1:core.levelCode("xp",7)}),7,"saved upgrades stay attached");
 assert.equal(oldRoute.trail.legacySteps,7);
 assert.deepEqual(json(core.map(oldRanks,json(oldRoute.trail),"mill-legacy")),json(oldRoute));
-const allOld=core.defs.filter(d=>d.max===20&&d.id!=="millYield");
+const allOld=core.defs.filter(d=>d.max===20&&d.id!=="millYield"&&d.id!=="stackSize");
 const completed=core.map(Object.fromEntries(allOld.map(d=>[d.id,20])),{v:1,base:Array(12).fill(20),steps:[]},"complete-old");
 assert.deepEqual(json(completed.nodes.filter(n=>!n.bought).map(n=>n.id)),["millYield","directPlant"]);
 farmState.skills={bag:1,millYield:1};delete farmState.skillTrail;delete farmState.skillNodeLevels;delete farmState.skillCarry;
@@ -176,3 +176,51 @@ assert.equal(evalIn("farmSkillLevel('millYield')"),14.5);
 assert.equal(core.price("millYield",farmState.skills),1800);
 assert.equal(evalIn("farmSkillReward('millYield',200n).amount"),229n);
 console.log("Mill skill: original route and upgrades survive migration; 10%, 10.5%, 14.5%; previous full tree grows.");
+
+const oldV2={v:2,base:Array(13).fill(0),steps:[0,3,4,5,6]},oldV2Levels={bag:1,itemTime:1,gold:1,extraCrop:1,xp:1};
+const migrated=core.map(oldV2Levels,oldV2,"stack-legacy");
+assert.deepEqual(json(regular(migrated.nodes).map(compact)),[
+ ["m0","bag",0,0,true,null],["m1","climate",-1,-2,false,"m0"],["m2","spareIngredient",2,-1,false,"m0"],
+ ["m3","itemTime",1,2,true,"m0"],["m4","gold",2,3,true,"m3"],["m5","extraCrop",3,4,true,"m4"],
+ ["m6","xp",4,4,true,"m5"],["m7","extraMilk",5,4,false,"m6"]
+]);
+assert.equal(migrated.trail.v2Steps,5);
+assert.deepEqual(json(core.map(oldV2Levels,json(migrated.trail),"stack-legacy")),json(migrated));
+assert.equal(core.nodeLevel(migrated.nodes[6],{m6:core.levelCode("xp",5)}),5);
+const allV2=Object.fromEntries(core.defs.filter(d=>d.max===20&&d.id!=="stackSize").map(d=>[d.id,20]));
+assert.deepEqual(json(core.map(allV2,{v:2,base:Array(13).fill(20),steps:[]},"v2-full").nodes.filter(n=>!n.bought).map(n=>n.id)),["stackSize","directPlant"]);
+
+window.LittleFarmProfileUid=Array.from({length:100},(_,i)=>"stack-test-"+i)
+  .find(uid=>core.map({bag:1},null,uid).nodes.some(n=>n.id==="stackSize"));
+farmState.coins=150000;farmState.skills={bag:1};delete farmState.skillTrail;delete farmState.skillNodeLevels;
+ctx.CROP_BY_ID={carrot:{category:"vegetable"}};
+Object.assign(farmState,{houseLevel:0,seeds:{carrot:25},harvestInventory:{carrot:26},
+  cookedInventory:{soup:5},wood:15,goldenInventory:{"wood:":14},
+  poultry:{stored:{a:{kind:"hen"},b:{kind:"hen"},c:{kind:"cow"}},items:{egg:14}}});
+assert.equal(evalIn("inventoryQuantity()"),16);
+assert.equal(evalIn("inventoryStackSize('seed')"),10);
+const stacks=map().find(n=>n.id==="stackSize");
+const savesBeforeStack=saves;
+assert.ok(buy(stacks.key,600));
+assert.equal(saves,savesBeforeStack+1);
+assert.equal(evalIn("inventoryStackSize('seed')"),15);
+assert.equal(evalIn("inventoryQuantity()"),11);
+assert.equal(evalIn("inventorySpaceFor('animal','')"),0);
+assert.equal(evalIn("inventorySpaceFor('produce','carrot')"),4);
+assert.deepEqual(json(evalIn("inventoryBatchAllowance([{crop:{id:'carrot'},quantity:7}])")),[{normal:4,gold:0}]);
+for(let n=2;n<=10;n++){
+ const node=map().find(n=>n.key===stacks.key);
+ assert.ok(buy(node.key,node.upgradePrice));
+ assert.equal(evalIn("inventoryStackSize('seed')"),n===10?25:n+14);
+ assert.equal(evalIn("inventoryStackSize('animal')"),1);
+}
+assert.equal(evalIn("inventoryQuantity()"),10);
+assert.equal(evalIn("inventorySpaceFor('animal','')"),1);
+assert.equal(evalIn("inventorySpaceFor('seed','carrot')"),25);
+assert.equal(evalIn("inventorySpaceFor('gold','wood:')"),36);
+assert.equal(evalIn("inventoryCapacity()"),11,"this skill changes piles, not slot capacity");
+assert.equal(evalIn("farmSkillPrice('stackSize')"),1200,"later nodes double, upgrades do not affect their price");
+assert.equal(map().find(n=>n.key===stacks.key).upgradePrice,null);
+Object.assign(farmState,json(farmState));
+assert.equal(evalIn("inventoryStackSize('seed')"),25);
+console.log("Larger stacks: stable v2 routes, 15–25 stack size, no animal stacking, correct harvest and slot limits.");
