@@ -18,7 +18,7 @@ export const practiceRoutes={
  store:[".farm-livestock-removal-confirm[open] .farm-account-buttons button:last-of-type","#farmPoultryDialog[open] .farm-livestock-removal[open] .farm-livestock-removal-row button","#farmPoultryDialog[open] .farm-livestock-removal summary","[data-poultry-kind=coop]"],
  worm:["#wormFarmDialog[open] #wormFarmCollect","#wormFarmDialog[open] .farm-cooking-recipe button","[data-poultry-kind=wormFarm]","[data-worm-farm]"],
  fish:["[data-fishing-spot]"],
- stove:["#farmStoveDialog[open] .farm-cooking-job-collect","#farmStoveDialog[open] .farm-cooking-recipe button","[data-house-furniture=stove]","#farmHouseCard[open] #houseEnter","#farmHouse"],
+ stove:["#farmStoveDialog[open] #interiorStoveCollect","#farmStoveDialog[open] button[data-recipe]","[data-house-furniture=stove]","#farmHouseCard[open] #houseEnter","#farmHouse"],
  wool:["#farmTextileDialog[open] #textileCollect","#farmTextileDialog[open] .farm-cooking-recipe button","[data-house-furniture=loom]","#farmHouseCard[open] #houseEnter","#farmHouse"],
  dye:["#farmTextileDialog[open] #textileCollect","#farmTextileDialog[open] .farm-cooking-recipe button","[data-house-furniture=basin]","#farmHouseCard[open] #houseEnter","#farmHouse"],
  sew:["#farmWardrobeDialog[open] [data-sew-outfit=sewing-blue-dress]","#farmWardrobeDialog[open] .farm-cooking-recipe button","[data-house-furniture=sewing]","#farmHouseCard[open] #houseEnter","#farmHouse"],
@@ -88,6 +88,7 @@ export function mountPracticeFocus({send,locale}){
    // These panels refresh their timers in place. Do not send the player
    // back and forth while the guided production is still running.
    if(action==="cook"&&panel?.id==="farmCookingDialog"&&farmState.cookingJob?.readyAt>Date.now())return null;
+   if(action==="stove"&&panel?.id==="farmStoveDialog"&&farmState.stove.job&&!first("#interiorStoveCollect")&&panel.querySelector("#interiorStoveCollect:disabled"))return null;
    if(action==="worm"&&panel?.id==="wormFarmDialog"&&farmState.poultry.wormJob?.readyAt>Date.now())return null;
    if((action==="wool"||action==="dye")&&panel?.id==="farmTextileDialog"&&panel.querySelector("#textileTimer")&&!first("#textileCollect"))return null;
    if(action==="eggs"&&panel?.id==="farmPoultryDialog"&&!first("#poultryCollectEgg"))return null;
@@ -115,7 +116,7 @@ export function mountPracticeFocus({send,locale}){
    const puzzle=action&&!document.getElementById("puzzleScreen").classList.contains("screen-hidden");
    allowed=[];
    let mode=0;
-   if(action&&document.querySelector("#overlay.show"))allowed=[first(resultWon&&gameMode!=="worm-start"?"#goFarmButton":"#playAgain")].filter(Boolean);
+   if(action&&document.querySelector("#overlay.show"))allowed=[first(resultWon&&gameMode!=="worm-start"&&!(gameMode==="cook"&&pendingCook?.source==="stove")?"#goFarmButton":"#playAgain")].filter(Boolean);
    else if(puzzle){
     if(!busy&&!finished){
      if(boardVersion!==grid||!pair){pair=hintPair();boardVersion=grid;}

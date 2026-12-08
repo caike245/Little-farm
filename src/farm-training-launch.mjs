@@ -1,4 +1,4 @@
-import {tutorialChapters,tutorialActionIds} from "../training/practice-curriculum.mjs?v=1";
+import {tutorialChapters,tutorialActionIds} from "../training/practice-curriculum.mjs?v=2";
 import {mountEllieNarrator} from "../training/ellie-guide.mjs?v=2";
 
 const labels={
@@ -34,7 +34,7 @@ function practiceDocument(text,chapter,locale,key){
    const script=doc.createElement("script");script.src=file;if(mode)script.type=mode;return script;
  };
  seedAt.before(from("training/practice-bootstrap.js?v=1"),from("src/farm-practice-timing.js?v=1"));
- doc.body.append(from("training/practice-runtime.mjs?v=2","module"));
+ doc.body.append(from("training/practice-runtime.mjs?v=3","module"));
  const allow=base.origin;
  const csp=doc.createElement("meta");
  csp.httpEquiv="Content-Security-Policy";

@@ -1,10 +1,18 @@
-import {mountPracticeFocus} from "./practice-focus.mjs?v=1";
+import {mountPracticeFocus} from "./practice-focus.mjs?v=2";
 import {mountFarmVisits} from "../src/farm-visits.mjs?v=wool-1";
 import {exportVisit} from "../src/farm-visit-scene.mjs?v=wool-1";
 import {mountFarmPlayerName} from "../src/farm-player-name.mjs?v=1";
 import "../src/farm-missions-panel.mjs?v=real-practice-1";
-import {tutorialActionIds,tutorialChapterIds} from "./practice-curriculum.mjs?v=1";
+import {tutorialActionIds,tutorialChapterIds} from "./practice-curriculum.mjs?v=2";
 
+// Only a new stove batch, followed by its successful collection, clears this lesson.
+function practiceStoveGoal(startJob,startTotal,batchSize){
+ let started=false;
+ return (job,cookedTotal)=>{
+   if(job&&job!==startJob)started=true;
+   return started&&!job&&cookedTotal-startTotal>=batchSize;
+ };
+}
 if(window.LittleFarmPracticeSession&&window.origin==="null"){
  const chapter=document.documentElement.dataset.practiceChapter;
  const key=document.documentElement.dataset.practiceKey;
@@ -20,6 +28,8 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
    if(reservation){reservation.apply();reservation.refresh();}
  }
  const initial=structuredClone(farmState),stock=(kind,id)=>inventoryStock(kind,id);
+ const cookedTotal=()=>Number(farmState.missions.totals.cookAny||0);
+ let stoveCheck=null;
  if(chapter==="town")window.LittleFarmMissions.record("earn",1000000);
  const dummyNames=({"pt-BR":["Dona Rosa","Seu Bento"],en:["Rosie","Ben"],zh:["罗莎","本托"]})[language]||["Rosie","Ben"];
  const demo=Object.freeze({
@@ -45,8 +55,8 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
   edit:()=>!!farmState.missions.totals.decorate,
   land:()=>farmState.landPlots.length>initial.landPlots.length,
   fire:()=>world.hasCampfire(),
-  cook:()=>Object.values(farmState.cookedInventory).some(n=>n>0),
-  stove:()=>!!farmState.stove.job||Object.values(farmState.cookedInventory).some(n=>n>0),
+  cook:()=>cookedTotal()>Number(initial.missions.totals.cookAny||0),
+  stove:()=>stoveCheck?.(farmState.stove.job,cookedTotal()),
   mill:()=>stock("feed")>0||stock("flour")>0||stock("sugar")>0,
   feed:()=>farmState.poultry.flock.some(n=>n>0),
   eggs:()=>stock("egg")>(initial.poultry.items.egg||0),
@@ -73,14 +83,20 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
  let target=null,reported=false;
  function update(){
    if(!target||reported||!Object.hasOwn(checks,target))return;
-   if(!document.getElementById("puzzleScreen").classList.contains("screen-hidden")||document.querySelector("#overlay.show"))return;
-   try{if(checks[target]()){reported=true;focus?.complete();send("action",target);}}catch(_){/* Any malformed or unavailable practice state can still be skipped. */}
+   const covered=!document.getElementById("puzzleScreen").classList.contains("screen-hidden")||document.querySelector("#overlay.show");
+   if(covered&&target!=="stove")return;
+   try{
+     if(!checks[target]()||covered)return;
+     reported=true;focus?.complete();send("action",target);
+   }catch(_){/* Any malformed or unavailable practice state can still be skipped. */}
  }
  window.addEventListener("message",event=>{
     const message=event.data;
     if(event.source!==parent||message?.type!=="littlefarm-practice-step"||message.key!==key||(message.action!==null&&!tutorialActionIds.includes(message.action)))return;
     if(message.discard&&(!document.getElementById("puzzleScreen").classList.contains("screen-hidden")||document.querySelector("#overlay.show")))returnToFarm();
-    target=message.action;reported=false;focus?.step(target??"reading");
+    target=message.action;reported=false;
+    stoveCheck=target==="stove"?practiceStoveGoal(farmState.stove.job,cookedTotal(),HOUSE_STOVE_BATCH):null;
+    focus?.step(target??"reading");
     if(target==="clean"&&farmState.phase<=CLEANUP_PHASES)world.focusCleanup?.();
     update();
  });

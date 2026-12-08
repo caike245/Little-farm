@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+import {practiceRoutes} from "../training/practice-focus.mjs";
+
+const runtime=readFileSync("training/practice-runtime.mjs","utf8");
+const helper=runtime.slice(runtime.indexOf("function practiceStoveGoal"),runtime.indexOf("if(window.LittleFarmPracticeSession"));
+const goal=vm.runInNewContext(helper+";practiceStoveGoal");
+const preexisting={recipeId:"carrot-soup",readyAt:100};
+const batch={...preexisting,readyAt:200};
+const fresh=goal(null,1,4);
+assert.equal(fresh(null,1),false,"one campfire dish does not complete the stove lesson");
+assert.equal(fresh(null,5),false,"extra campfire dishes still do not complete the stove lesson");
+assert.equal(fresh(batch,1),false,"starting the batch isn't collecting it");
+assert.equal(fresh(batch,5),false,"the stove still holds the dishes");
+assert.equal(fresh(null,1),false,"a disappeared job alone does not complete the lesson");
+assert.equal(fresh(null,5),true,"successful collection of the four portions completes the lesson");
+const resumed=goal(preexisting,1,4);
+assert.equal(resumed(preexisting,1),false);
+assert.equal(resumed(null,5),false,"collection without starting a new stove batch is insufficient");
+assert.ok(practiceRoutes.stove.includes("#farmStoveDialog[open] #interiorStoveCollect"));
+assert.match(readFileSync("src/farm-interior.js","utf8"),/\},"interiorStoveCollect"\)/);
+console.log("Tutorial stove: require a new stove batch and the successful collection of all four portions.");
