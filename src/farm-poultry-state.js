@@ -1,4 +1,5 @@
 /* Outdoor livestock limits and normalization of private account state. */
+const FARM_ELLIE_MILL_MS=5*60_000;
 const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150},wormFarm:{level:5,price:100}});
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
@@ -81,11 +82,18 @@ function normalizePoultry(saved,now=Date.now()){
   const wormRaising=typeof rawRaising?.enabled==="boolean"?{enabled:rawRaising.enabled,...(rawRaising.afk===true?{afk:true}:{})}:null;
   const wormJob=Number.isSafeInteger(rawJob?.readyAt)&&rawJob.readyAt>0?
     {readyAt:Math.min(rawJob.readyAt,now+60_000),...(rawJob.ellie===true?{ellie:true}:{})}:null;
+  const rawMilling=saved?.milling;
+  const milling=typeof rawMilling?.enabled==="boolean"?{
+    enabled:rawMilling.enabled,
+    nextAt:Number.isSafeInteger(rawMilling.nextAt)&&rawMilling.nextAt>0?Math.min(rawMilling.nextAt,now+FARM_ELLIE_MILL_MS):now+FARM_ELLIE_MILL_MS,
+    ...(["feed","sugar","flour"].includes(rawMilling.lastItem)?{lastItem:rawMilling.lastItem}:{}),
+    ...(rawMilling.afk===true?{afk:true,afkAt:Number.isSafeInteger(rawMilling.afkAt)&&rawMilling.afkAt>0?Math.min(rawMilling.afkAt,now):now}:{})
+  }:null;
   const ellieGatherAt=Number.isSafeInteger(saved?.ellieGatherAt)&&saved.ellieGatherAt>0&&
     (fishing?.afk||wormRaising?.afk)?Math.min(saved.ellieGatherAt,now):null;
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
     ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),...(wormRaising?{wormRaising}:{}),...(wormJob?{wormJob}:{}),
-    ...(ellieGatherAt?{ellieGatherAt}:{}),items:{
+    ...(milling?{milling}:{}),...(ellieGatherAt?{ellieGatherAt}:{}),items:{
     ...baitAndFish,
     egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour),sugar:farmCookingCount(saved?.items?.sugar)
   }};

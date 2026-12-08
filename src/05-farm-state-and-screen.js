@@ -36,9 +36,12 @@ function renderCleanupScene(){
       const trackGather=typeof hasEllieGatherAfk==="function"&&hasEllieGatherAfk();
       const previousGatherAt=trackGather?farmState.poultry.ellieGatherAt:undefined;
       if(trackGather)farmState.poultry.ellieGatherAt=Math.max(previousGatherAt||0,Date.now());
+      const previousMilling=farmState.poultry?.milling;
+      if(previousMilling?.afk)farmState.poultry.milling={...previousMilling,afkAt:Math.max(previousMilling.afkAt||0,Date.now())};
       try{FarmSaveStore.set(FARM_SAVE_KEY,JSON.stringify(farmState));return true;}
       catch(error){
         if(previousEllieCooking?.afk)farmState.ellieCooking=previousEllieCooking;
+        if(previousMilling?.afk)farmState.poultry.milling=previousMilling;
         if(trackGather){
           if(previousGatherAt===undefined)delete farmState.poultry.ellieGatherAt;
           else farmState.poultry.ellieGatherAt=previousGatherAt;

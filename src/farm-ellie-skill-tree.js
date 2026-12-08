@@ -1,51 +1,54 @@
-/* The board is a view of the six existing abilities. No additional save fields. */
+/* Skill branches are revealed from the player’s saved Ellie abilities. */
 const FarmEllieSkillTree=(()=>{
   const nodes=Object.freeze([
     {id:"ellie",parent:null,x:0,y:0,branch:"farm"},
     {id:"cook",parent:"ellie",x:-88,y:0,branch:"cooking",price:FARM_ELLIE_COOK_PRICE,buy:"farmEllieCookBuy",toggle:["farmEllieCookPause","farmEllieCookStart"]},
     {id:"worms",parent:"ellie",x:88,y:-55,branch:"farm",price:FARM_ELLIE_WORM_PRICE,level:FARM_FISHING_MIN_LEVEL,buy:"farmEllieWormBuy",toggle:["farmEllieWormToggle","farmEllieWormToggle"]},
     {id:"fish",parent:"ellie",x:88,y:55,branch:"animals",price:FARM_ELLIE_FISHING_PRICE,level:FARM_FISHING_MIN_LEVEL,buy:"farmEllieFishBuy",toggle:["farmEllieFishToggle","farmEllieFishToggle"]},
+    {id:"mill",parent:"ellie",x:-88,y:76,branch:"farm",price:FARM_ELLIE_MILL_PRICE,level:POULTRY_BUILDINGS.mill.level,buy:"farmEllieMillBuy",toggle:["farmEllieMillToggle","farmEllieMillToggle"]},
     {id:"cookAfk",parent:"cook",x:-184,y:-55,branch:"cooking",price:FARM_ELLIE_AFK_PRICE,buy:"farmEllieAfkBuy",afk:true},
     {id:"wormsAfk",parent:"worms",x:184,y:-109,branch:"farm",price:FARM_ELLIE_WORM_AFK_PRICE,buy:"farmEllieWormAfkBuy",afk:true},
-    {id:"fishAfk",parent:"fish",x:184,y:109,branch:"animals",price:FARM_ELLIE_FISH_AFK_PRICE,buy:"farmEllieFishAfkBuy",afk:true}
+    {id:"fishAfk",parent:"fish",x:184,y:109,branch:"animals",price:FARM_ELLIE_FISH_AFK_PRICE,buy:"farmEllieFishAfkBuy",afk:true},
+    {id:"millAfk",parent:"mill",x:-184,y:131,branch:"farm",price:FARM_ELLIE_MILL_AFK_PRICE,buy:"farmEllieMillAfkBuy",afk:true}
   ].map(Object.freeze));
   function view(state,level){
     const cook=state?.ellieCooking?.unlocked===true?state.ellieCooking:null;
     const worms=typeof state?.poultry?.wormRaising?.enabled==="boolean"?state.poultry.wormRaising:null;
     const fish=typeof state?.poultry?.fishing?.enabled==="boolean"?state.poultry.fishing:null;
-    const modes={cook,worms,fish,cookAfk:cook?.afk===true?cook:null,wormsAfk:worms?.afk===true?worms:null,fishAfk:fish?.afk===true?fish:null};
+    const mill=typeof state?.poultry?.milling?.enabled==="boolean"?state.poultry.milling:null;
+    const modes={cook,worms,fish,mill,millAfk:mill?.afk===true?mill:null,cookAfk:cook?.afk===true?cook:null,wormsAfk:worms?.afk===true?worms:null,fishAfk:fish?.afk===true?fish:null};
     return nodes.filter(node=>!node.afk||!!modes[node.parent]).map(node=>({...node,
       owned:node.id==="ellie"||!!modes[node.id],
       active:node.id==="ellie"||modes[node.id]?.enabled===true,
       locked:!modes[node.id]&&level<(node.level||1)
     }));
   }
-  return Object.freeze({view});
+  return Object.freeze({view,total:nodes.length-1});
 })();
 const FARM_ELLIE_TREE_COPY={
   "pt-BR":{
     board:"Árvore de habilidades da Ellie",intro:"Arraste o mapa e toque em um nó. Aprenda a habilidade principal para abrir a versão AFK.",center:"Voltar para Ellie",
-    origin:"Ajudas da Ellie",originInfo:"Escolha um ramo para ensinar a Ellie a cozinhar, criar minhocas ou pescar. Cada ramo abre sua própria habilidade AFK.",
+    origin:"Ajudas da Ellie",originInfo:"Escolha um ramo para ensinar a Ellie a cozinhar, criar minhocas, pescar ou usar o moinho. Cada ramo abre sua própria habilidade AFK.",
     coins:"Suas moedas",progress:"Habilidades aprendidas",status:"Estado",price:"Custo",learn:"Aprender",toggleOn:"Retomar",toggleOff:"Pausar",
     owned:"Aprendida",paused:"Pausada",active:"Ativa",available:"Disponível",locked:"Libera no nível {n}",missing:"Faltam {n} moedas.",
     saved:"Habilidade aprendida!",revealed:"Novo nó disponível: {name}.",changed:"Não foi possível salvar. Nenhuma moeda foi gasta.",afkPaused:"A pausa da habilidade principal também vale para o modo AFK.",
-    short:{cook:"Cozinha",worms:"Minhocas",fish:"Pesca",cookAfk:"Cozinha AFK",wormsAfk:"Minhocas AFK",fishAfk:"Pesca AFK"}
+    short:{cook:"Cozinha",worms:"Minhocas",fish:"Pesca",cookAfk:"Cozinha AFK",wormsAfk:"Minhocas AFK",fishAfk:"Pesca AFK",mill:"Moedora",millAfk:"Moedora AFK"}
   },
   en:{
     board:"Ellie’s skill tree",intro:"Drag the map and tap a node. Learn its main skill to reveal the AFK version.",center:"Back to Ellie",
-    origin:"Ellie’s help",originInfo:"Choose a branch to teach Ellie to cook, raise worms or fish. Each branch has its own AFK skill.",
+    origin:"Ellie’s help",originInfo:"Choose a branch to teach Ellie to cook, raise worms, fish or work the mill. Each branch has its own AFK skill.",
     coins:"Your coins",progress:"Skills learned",status:"Status",price:"Cost",learn:"Learn",toggleOn:"Resume",toggleOff:"Pause",
     owned:"Learned",paused:"Paused",active:"Active",available:"Available",locked:"Unlocks at level {n}",missing:"You need {n} more coins.",
     saved:"Skill learned!",revealed:"New node available: {name}.",changed:"Could not save. No coins were spent.",afkPaused:"Pausing the main skill also pauses its AFK version.",
-    short:{cook:"Cooking",worms:"Worms",fish:"Fishing",cookAfk:"AFK cooking",wormsAfk:"AFK worms",fishAfk:"AFK fishing"}
+    short:{cook:"Cooking",worms:"Worms",fish:"Fishing",cookAfk:"AFK cooking",wormsAfk:"AFK worms",fishAfk:"AFK fishing",mill:"Milling",millAfk:"AFK milling"}
   },
   zh:{
     board:"艾莉的技能树",intro:"拖动地图并选择节点。学习基础技能后会显示离线版本。",center:"回到艾莉",
-    origin:"艾莉的帮助",originInfo:"选择分支，教艾莉烹饪、养蚯蚓或钓鱼。每个分支都可以解锁自己的离线技能。",
+    origin:"艾莉的帮助",originInfo:"选择分支，教艾莉烹饪、养蚯蚓、钓鱼或使用磨坊。每个分支都可以解锁自己的离线技能。",
     coins:"你的金币",progress:"已学习技能",status:"状态",price:"费用",learn:"学习",toggleOn:"恢复",toggleOff:"暂停",
     owned:"已学会",paused:"已暂停",active:"已启用",available:"可学习",locked:"{n} 级解锁",missing:"还差 {n} 金币。",
     saved:"技能已学会！",revealed:"新节点已解锁：{name}。",changed:"保存失败，未花费金币。",afkPaused:"暂停基础技能也会暂停其离线版本。",
-    short:{cook:"烹饪",worms:"养蚯蚓",fish:"钓鱼",cookAfk:"离线烹饪",wormsAfk:"离线养殖",fishAfk:"离线钓鱼"}
+    short:{cook:"烹饪",worms:"养蚯蚓",fish:"钓鱼",cookAfk:"离线烹饪",wormsAfk:"离线养殖",fishAfk:"离线钓鱼",mill:"磨坊",millAfk:"离线磨坊"}
   }
 };
 function mountEllieSkillTree(panel,{host,portrait}){
@@ -73,7 +76,9 @@ function mountEllieSkillTree(panel,{host,portrait}){
       worms:[ellieGatherText("worm"),ellieGatherText("intro"),FARM_WORM_FARM_ART],
       wormsAfk:[ellieGatherText("wormAfk"),ellieGatherText("wormAway"),FARM_WORM_FARM_ART],
       fish:[farmFishingText("ellie"),farmFishingText("blurb"),fishMatchArt("fish-hook")],
-      fishAfk:[ellieGatherText("fishAfk"),ellieGatherText("fishAway"),fishMatchArt("fish-hook")]
+      fishAfk:[ellieGatherText("fishAfk"),ellieGatherText("fishAway"),fishMatchArt("fish-hook")],
+      mill:[ellieMillText("mill"),ellieMillText("intro"),livestockArt("mill")],
+      millAfk:[ellieMillText("afk"),ellieMillText("away"),livestockArt("mill")]
     };
     return data[id];
   }
@@ -157,7 +162,8 @@ function mountEllieSkillTree(panel,{host,portrait}){
       if(!FARM_ELLIE_COOK_RECIPES.some(recipe=>recipe.level<=levelFromXp(farmState.xp)))return ellieCookText("noRecipes");
       if(ellieCampfireBlocked)return ellieCookText("blocked");
       if(!bestEllieCookingRecipe())return ellieCookText("missing");
-    }else if(id==="worms"){
+    }else if(id==="mill"&&!poultryOwned("mill"))return ellieMillText("noMill");
+    else if(id==="worms"){
       if(!poultryOwned("wormFarm"))return ellieGatherText("noBuilding");
       if(!farmState.poultry.wormJob&&inventoryStock("worm","worm")>0)return ellieGatherText("stocked");
     }
@@ -170,12 +176,15 @@ function mountEllieSkillTree(panel,{host,portrait}){
     if(id==="wormsAfk")return purchaseEllieGatherAfk("wormRaising");
     if(id==="fish")return setEllieFishing(true);
     if(id==="fishAfk")return purchaseEllieGatherAfk("fishing");
+    if(id==="mill")return setEllieMilling(true);
+    if(id==="millAfk")return purchaseEllieMillAfk();
     return false;
   }
   function runToggle(node){
     if(node.id==="cook")return setEllieCookingEnabled(!node.active);
     if(node.id==="worms")return setEllieWormRaising(!node.active);
     if(node.id==="fish")return setEllieFishing(!node.active);
+    if(node.id==="mill")return setEllieMilling(!node.active);
     return false;
   }
   function actionFinished(ok,purchase){
@@ -203,7 +212,7 @@ function mountEllieSkillTree(panel,{host,portrait}){
     };
     if(node.id==="ellie"){
       const n=[...visible.values()].filter(n=>n.id!=="ellie"&&n.owned).length;
-      field(text("progress"),farmQuantity(n)+" / 6");return;
+      field(text("progress"),farmQuantity(n)+" / "+FarmEllieSkillTree.total);return;
     }
     field(text("status"),label(node));
     if(!node.owned)field(text("price"),farmQuantity(node.price));

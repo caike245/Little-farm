@@ -127,7 +127,7 @@
     });
     const languagePicker=document.getElementById("languageSelect");
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
-    let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
+    let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,millRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
       view=null,width=0,height=0,lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
@@ -437,6 +437,15 @@
             startWorkFx([{kind:"cast",ms:1550,short:400}],ts,{
               spot:work.spot,x:work.spot.x+.5,y:work.spot.y+.5
             });
+          }else if(work.kind==="mill"){
+            const {result,recipe}=stepEllieMill(g.mill);
+            if(result==="ok"&&g.mill){
+              const {x,y,w,h}=g.mill;
+              startWorkFx([
+                {kind:"start",art:cropRasterSprite(recipe.ingredient,"produce"),ms:1120,short:680},
+                {kind:"collect",art:livestockArt(recipe.item),ms:1180,short:730}
+              ],ts,{x:x+w/2,y:y+h*.68});
+            }else millRetryAt=ts+(result==="save"?10000:4000);
           }else if(work.worm){
             const action=planEllieWorms(g.wormFarm),result=stepEllieWorms(g.wormFarm);
             if(result==="save")workRetryAt=ts+10000;
@@ -478,11 +487,13 @@
           if(path){spot={...candidate.spot,x:bank.x,y:bank.y};centerX=bank.x+.5;break;}
         }
       }else{
-        const target=worm?g.wormFarm:g.campfire;
+        const target=worm?g.wormFarm:task.kind==="mill"?g.mill:g.campfire;
         if(target){path=story.campfirePath(point,target,g.allowed);centerX=target.x+target.w/2;}
       }
       if(!path){
-        ellieCampfireBlocked=!worm&&task.kind!=="fish";workRetryAt=ts+4000;return false;
+        if(task.kind==="mill")millRetryAt=ts+10000;
+        else {ellieCampfireBlocked=!worm&&task.kind!=="fish";workRetryAt=ts+4000;}
+        return false;
       }
       ellieCampfireBlocked=false;
       const target=path.samples.at(-1);
@@ -516,7 +527,7 @@
       }
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
-        stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
+        stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;millRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
         seated=false;returnAfterWork=false;porchRetryAt=0;actor.classList.remove("seated");
         tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
@@ -531,7 +542,7 @@
       const resized=width!==worldWidth||height!==worldHeight;
       width=worldWidth;height=worldHeight;
       const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
-      if(stamp!==worldStamp){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);point=null;seated=false;returnAfterWork=false;actor.classList.remove("seated");worldStamp=stamp;placementRetry=0;workRetryAt=0;porchRetryAt=0;}
+      if(stamp!==worldStamp){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);point=null;seated=false;returnAfterWork=false;actor.classList.remove("seated");worldStamp=stamp;placementRetry=0;workRetryAt=0;millRetryAt=0;porchRetryAt=0;}
       const covered=workCovered();
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
       const afkReady=window.syncEllieAfk?.()!==false;
@@ -542,8 +553,10 @@
       const cookingTask=afkReady&&!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
       const wormTask=afkReady&&!covered&&!cookingTask?.kind&&typeof planEllieWorms==="function"?planEllieWorms(g.wormFarm):null;
       const fishingSpots=afkReady&&!covered&&!cookingTask?.kind&&!wormTask&&typeof planEllieFishing==="function"?planEllieFishing(g.fishingSpots):null;
-      const task=wormTask||(fishingSpots?{kind:"fish",spots:fishingSpots}:cookingTask);
-      const taskKey=wormTask?"worm:"+Object.values(g.wormFarm).join(":"):
+      const millTask=afkReady&&!covered&&ts>=millRetryAt&&g.mill&&typeof planEllieMill==="function"?planEllieMill(g.mill):null;
+      const preferMill=millTask&&(!errand||errand.kind==="mill");
+      const task=preferMill?millTask:wormTask||(fishingSpots?{kind:"fish",spots:fishingSpots}:cookingTask);
+      const taskKey=preferMill?"mill:"+Object.values(g.mill).join(":"):wormTask?"worm:"+Object.values(g.wormFarm).join(":"):
         fishingSpots?"river:"+fishingSpots.map(s=>s.id+":"+s.x+":"+s.y).join(","):fireKey;
       if(errand&&(!task?.kind||errand.key!==taskKey||errand.kind!==task.kind||errand.job!==task.previous))cancelErrand(ts);
       if(covered){

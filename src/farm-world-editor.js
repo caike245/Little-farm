@@ -1638,7 +1638,7 @@
         return box?{x:box.x*COLS/100,y:box.y*ROWS/100,w:box.w*COLS/100,h:box.h*ROWS/100}:null;
       };
       const campfire=cellsFor(CAMPFIRE_ASSET),wormFarm=cellsFor(POULTRY_BUILDINGS.get('wormFarm').asset);
-      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,fishingSpots:fishingPoints,allowed:(x,y)=>{
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,mill:cellsFor(POULTRY_BUILDINGS.get('mill').asset),fishingSpots:fishingPoints,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
         return placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');

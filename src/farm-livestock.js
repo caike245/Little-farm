@@ -255,6 +255,17 @@ function livestockMillOutput(base){
   const quote=farmSkillReward("millYield",BigInt(base));
   return {amount:Number(quote.amount),carry:quote.carry};
 }
+function livestockMillBatch(recipe){
+  const {amount,carry}=livestockMillOutput(livestockRoll(recipe.min,recipe.max));
+  const rare=rollFarmGold(amount);
+  return inventoryCanApply([["produce",recipe.ingredient,-recipe.quantity],
+    ...farmOutputChanges(recipe.item,null,amount,rare)])?{amount,carry,rare}:null;
+}
+function applyLivestockMillBatch(poultry,recipe,{amount,carry,rare}){
+  farmState.harvestInventory[recipe.ingredient]-=recipe.quantity;
+  creditFarmOutput(recipe.item,null,amount,rare,poultry.items,recipe.item);
+  if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("millYield",carry);
+}
 function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
   const {flock,cows,items}=farmState.poultry;
@@ -330,18 +341,12 @@ function livestockPuzzleCommit(mode){
   const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
   if(livestockFeedMode(mode))return applyLivestockFeed(mode,now);
   const mill=livestockMillRecipe(mode);
-  const yieldQuote=mill?livestockMillOutput(livestockRoll(mill.min,mill.max)):null;
-  const amount=yieldQuote?.amount??0;
-  const rare=mill?rollFarmGold(amount):mode==="collect-milk"?livestockReadyGoldMilk(now):0;
-  if(mill&&!inventoryCanApply([
-    ["produce",mill.ingredient,-mill.quantity],
-    ...farmOutputChanges(mill.item,null,amount,rare)
-  ]))return "inventory";
+  const batch=mill?livestockMillBatch(mill):null;
+  if(mill&&!batch)return "inventory";
+  const rare=mill?batch.rare:mode==="collect-milk"?livestockReadyGoldMilk(now):0;
   const result=poultryTransaction(poultry=>{
     if(mill){
-      farmState.harvestInventory[mill.ingredient]-=mill.quantity;
-      creditFarmOutput(mill.item,null,amount,rare,poultry.items,mill.item);
-      if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("millYield",yieldQuote.carry);
+      applyLivestockMillBatch(poultry,mill,batch);
     }else if(mode==="collect-milk"){
       for(const cow of poultry.cows){
         if(!cow.readyAt||cow.readyAt>now)continue;
