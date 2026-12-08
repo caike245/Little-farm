@@ -1,4 +1,4 @@
-import {mountFarmVisits} from "./farm-visits.mjs?v=ellie-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=river-fishing-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 

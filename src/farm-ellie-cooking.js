@@ -4,21 +4,21 @@ const ELLIE_COOK_COPY={
   "pt-BR":{
     diary:"Diário",skills:"Habilidades da Ellie",title:"Cozinheira",afk:"Cozinha AFK",afkHelp:"Ao voltar, receba os pratos que Ellie preparou durante até 8 horas da sua ausência. A pausa vale também offline.",afkOwned:"Habilidade aprendida",afkToast:"Enquanto você estava fora, Ellie guardou {n} pratos.",afkToastOne:"Enquanto você estava fora, Ellie guardou 1 prato.",intro:"Na fogueira, Ellie cozinha o prato comum de maior valor de venda entre as receitas liberadas que ela consegue preparar. Não usa itens dourados nem precisa de Match-3.",
     help:"Ela decide a cada preparo, de acordo com os ingredientes e a madeira comum disponíveis. Você pode pausar quando quiser.",
-    buy:"Aprender por {price} moedas",poor:"Faltam moedas.",noRecipes:"As primeiras receitas liberam no nível 10.",
+    buy:"Aprender por {price} moedas",poor:"Faltam moedas.",noRecipes:"As primeiras receitas liberam no nível 5.",
     start:"Retomar cozinha",pause:"Pausar",paused:"Cozinha pausada.",save:"Não foi possível salvar. Nada foi gasto.",
     noFire:"Construa uma Fogueira com panela na loja para a Ellie cozinhar.",busy:"A fogueira está com um prato que você colocou. Ellie vai esperar.",
     cooking:"Ellie está preparando {name}.",ready:"{name} pronto. Ellie guarda o prato assim que houver espaço.",missing:"Faltam ingredientes comuns ou madeira comum para cozinhar.",waiting:"Ellie vai até a fogueira para começar {name}.",blocked:"Deixe um caminho livre até a fogueira para a Ellie."
   },
   en:{
     diary:"Diary",skills:"Ellie’s skills",title:"Cook",afk:"AFK Cooking",afkHelp:"On your return, Ellie catches up on up to 8 hours of cooking. Pausing also applies offline.",afkOwned:"Skill learned",afkToast:"While you were away, Ellie stored {n} dishes.",afkToastOne:"While you were away, Ellie stored 1 dish.",intro:"At the campfire, Ellie cooks the highest-selling regular dish she can make from unlocked recipes, without golden items or Match-3.",
-    help:"She chooses again for every dish based on the regular ingredients and wood available. You can pause anytime.",buy:"Learn for {price} coins",poor:"Not enough coins.",noRecipes:"The first recipes unlock at level 10.",
+    help:"She chooses again for every dish based on the regular ingredients and wood available. You can pause anytime.",buy:"Learn for {price} coins",poor:"Not enough coins.",noRecipes:"The first recipes unlock at level 5.",
     start:"Resume cooking",pause:"Pause",paused:"Cooking paused.",save:"Couldn’t save. Nothing was spent.",
     noFire:"Build a campfire with a pot from the shop so Ellie can cook.",busy:"Your own dish is in the campfire. Ellie will wait.",
     cooking:"Ellie is cooking {name}.",ready:"{name} is ready. Ellie will put it away when there’s room.",missing:"Ellie needs regular ingredients or regular wood to cook.",waiting:"Ellie will go to the campfire to start {name}.",blocked:"Clear a path to the campfire for Ellie."
   },
   zh:{
     diary:"日记",skills:"艾莉的技能",title:"厨师",afk:"离线烹饪",afkHelp:"回到游戏时，艾莉最多补做离线 8 小时的菜肴。暂停也适用于离线。",afkOwned:"已学习技能",afkToast:"离线期间，艾莉存放了 {n} 份菜肴。",afkToastOne:"离线期间，艾莉存放了 1 份菜肴。",intro:"艾莉在篝火上制作已解锁且能够制作的售价最高的普通菜肴，无需三消，也不会使用黄金物品。",
-    help:"每道菜开始前，她会根据现有的普通食材和木材重新挑选。可随时暂停。",buy:"花费 {price} 金币学习",poor:"金币不足。",noRecipes:"首批食谱在 10 级解锁。",
+    help:"每道菜开始前，她会根据现有的普通食材和木材重新挑选。可随时暂停。",buy:"花费 {price} 金币学习",poor:"金币不足。",noRecipes:"首批食谱在 5 级解锁。",
     start:"继续烹饪",pause:"暂停",paused:"已暂停烹饪。",save:"无法保存，没有消耗资源。",
     noFire:"请先在商店建造带锅篝火。",busy:"锅里有你放入的菜肴，艾莉会等待。",
     cooking:"艾莉正在准备{name}。",ready:"{name}已完成，有空位时艾莉会收取。",missing:"烹饪还需要普通食材或普通木材。",waiting:"艾莉会去篝火旁制作{name}。",blocked:"请为艾莉清出一条通往篝火的小路。"
@@ -123,7 +123,7 @@ function mountEllieCookingSkills(panel){
     else if(ellieOwnsCookingJob(job)){key=now<job.readyAt?"cooking":ellieCampfireBlocked?"blocked":"ready";item=job.id;}
     else if(!cfg?.enabled)key="paused";
     else if(job)key="busy";
-    else if(levelFromXp(farmState.xp)<FARM_COOKING_START)key="noRecipes";
+    else if(!FARM_ELLIE_COOK_RECIPES.some(recipe=>recipe.level<=levelFromXp(farmState.xp)))key="noRecipes";
     else{
       const recipe=bestEllieCookingRecipe();
       key=recipe?(ellieCampfireBlocked?"blocked":"waiting"):"missing";item=recipe?.id;

@@ -25,7 +25,10 @@
       extraEgg:["Ovos","Ovo extra","Chance de cada galinha produzir um ovo a mais quando completa um ciclo."],
       extraMilk:["Leite","Leite extra","Chance de cada vaca render um balde a mais na coleta de leite."],
       millYield:["Moinho","Maior rendimento do moinho","Produz mais ração, farinha e açúcar sem gastar ingredientes extras. As frações do bônus se acumulam até render outro saco."],
-      stackSize:["Pilhas","Pilhas maiores","Aumenta o limite de itens que já empilham no inventário. Começa com +5 por nó e chega a +15 no nível 10. Animais continuam ocupando um espaço por unidade."]
+      stackSize:["Pilhas","Pilhas maiores","Aumenta o limite de itens que já empilham no inventário. Começa com +5 por nó e chega a +15 no nível 10. Animais continuam ocupando um espaço por unidade."],
+      fishSale:["Peixes","Mais moedas por peixe","Ganha 1% a mais vendendo peixes comuns ou dourados. Cada melhoria no nó soma 0,5 ponto percentual. As frações se acumulam entre vendas."],
+      fishBaitLoss:["Isca na derrota","Poupar minhoca na derrota","Começa com 1% de chance de poupar a minhoca quando perde na pesca. Cada melhoria no nó soma 1 ponto percentual."],
+      fishBaitWin:["Isca na vitória","Poupar minhoca na vitória","Começa com 1% de chance de poupar a minhoca ao pegar um peixe. Cada melhoria no nó soma 0,2 ponto percentual."]
     },
     en:{
       title:"Skills",close:"Close skills",intro:"Drag the map and tap a square. Only the next step on each path is shown.",
@@ -46,7 +49,10 @@
       extraEgg:["Eggs","Extra egg","Chance for each hen to produce one extra egg after a cycle."],
       extraMilk:["Milk","Extra milk","Chance to collect one extra bucket of milk from each cow."],
       millYield:["Windmill","Higher mill yield","Make more feed, flour and sugar without spending extra ingredients. Fractional bonuses add up until you earn another bag."],
-      stackSize:["Stacks","Larger stacks","Raises the limit for items that already stack in the inventory. Starts at +5 per node and reaches +15 at level 10. Animals still take one slot each."]
+      stackSize:["Stacks","Larger stacks","Raises the limit for items that already stack in the inventory. Starts at +5 per node and reaches +15 at level 10. Animals still take one slot each."],
+      fishSale:["Fish","More coins for fish","Earn 1% more on ordinary and golden fish sales. Upgrades add 0.5 percentage points each. Fractions carry over to the next sale."],
+      fishBaitLoss:["Bait on defeat","Save bait on defeat","Starts at a 1% chance to save the worm when you lose a fishing round. Upgrades add 1 percentage point each."],
+      fishBaitWin:["Bait on victory","Save bait on victory","Starts at a 1% chance to save the worm when you catch a fish. Upgrades add 0.2 percentage points each."]
     },
     zh:{
       title:"技能",close:"关闭技能",intro:"拖动地图并点按方格。每条路径只显示下一步。",
@@ -67,11 +73,15 @@
       extraEgg:["鸡蛋","额外鸡蛋","每只母鸡每完成一个周期均有机会额外产一枚蛋。"],
       extraMilk:["牛奶","额外牛奶","每头牛在收集牛奶时均有机会额外提供一桶。"],
       millYield:["磨坊","提高磨坊产量","不增加原料消耗，即可生产更多饲料、面粉及糖。不足一袋的加成会持续累积。"],
-      stackSize:["堆叠","更大的物品堆叠","只提高可堆叠物品的上限。每个节点初始增加 5 件，10 级时增加 15 件。动物仍各占一格。"]
+      stackSize:["堆叠","更大的物品堆叠","只提高可堆叠物品的上限。每个节点初始增加 5 件，10 级时增加 15 件。动物仍各占一格。"],
+      fishSale:["卖鱼","卖鱼获得更多金币","出售普通鱼和金色鱼时可多赚 1% 金币。每次升级增加 0.5 个百分点，小数收益会累积到下次出售。"],
+      fishBaitLoss:["失败保留鱼饵","钓鱼失败时保留蚯蚓","钓鱼失败时，初始有 1% 概率保留蚯蚓。每次升级增加 1 个百分点。"],
+      fishBaitWin:["成功保留鱼饵","钓到鱼时保留蚯蚓","钓到鱼时，初始有 1% 概率保留蚯蚓。每次升级增加 0.2 个百分点。"]
     }
   };
   const art={
-    bag:["inventory",0],stackSize:["shop",9],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
+    bag:["inventory",0],stackSize:["shop",9],fishSale:["assets/farm-painted/wildlife-fish.webp",3],
+    fishBaitLoss:["assets/farm-poultry/worm.webp",6],fishBaitWin:["assets/game-sprites/tools/worm.webp",6],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
     xp:["star",4],gold:["combo",5],cookTime:["assets/farm-painted/campfire-pot.webp",2],spareIngredient:["shop",6],
     extraCrop:["assets/field-crops/carrot-ready.webp",6],extraDish:["construction",6],extraEgg:["assets/farm-poultry/egg.webp",6],extraMilk:["assets/farm-livestock/milk.webp",6],millYield:["assets/farm-livestock/mill.webp",8]
   };

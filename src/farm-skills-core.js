@@ -16,7 +16,10 @@ const FarmSkillTree=(()=>{
     {id:"extraEgg",group:"animals",requires:null,base:650,max:20},
     {id:"extraMilk",group:"animals",requires:null,base:850,max:20},
     {id:"millYield",group:"milling",requires:null,base:900,max:20},
-    {id:"stackSize",group:"storage",requires:null,base:600,max:20}
+    {id:"stackSize",group:"storage",requires:null,base:600,max:20},
+    {id:"fishSale",group:"economy",requires:null,base:650,max:20},
+    {id:"fishBaitLoss",group:"animals",requires:null,base:700,max:20},
+    {id:"fishBaitWin",group:"animals",requires:null,base:750,max:20}
   ].map(Object.freeze));
   const byId=new Map(defs.map(def=>[def.id,def]));
   const record=value=>value&&typeof value==="object"&&!Array.isArray(value);
@@ -34,25 +37,29 @@ const FarmSkillTree=(()=>{
     return levels;
   }
   // Saved steps are node indices, so replay each epoch with its original catalog.
-  const v1Count=12,v2Count=13;
+  const v1Count=12,v2Count=13,v3Count=14;
   const repeatable=defs.filter(def=>def.max>1);
   const ids=repeatable.map(def=>def.id);
   const rankLimit=repeatable.reduce((n,def)=>n+def.max,0);
   function normalizeTrail(raw){
-    const v=raw?.v,width=v===1?v1Count:v===2?v2Count:v===3?ids.length:0;
+    const v=raw?.v,width=v===1?v1Count:v===2?v2Count:v===3?v3Count:v===4?ids.length:0;
     if(!width||!Array.isArray(raw.base)||raw.base.length!==width||
        !Array.isArray(raw.steps)||raw.steps.length>width*20)return null;
     const legacySteps=v===1?raw.steps.length:raw.legacySteps;
-    const v2Steps=v===3?raw.v2Steps:raw.steps.length;
-    if(v2Steps!==undefined&&(!Number.isSafeInteger(v2Steps)||v2Steps<0||v2Steps>raw.steps.length||
-       v2Steps>v2Count*20||(v===3&&raw.base[v2Count]!==0)))return null;
+    const v2Steps=v>=3?raw.v2Steps:raw.steps.length;
+    const v3Steps=v===4?raw.v3Steps:raw.steps.length;
+    if(v3Steps!==undefined&&(!Number.isSafeInteger(v3Steps)||v3Steps<0||v3Steps>raw.steps.length||
+       v3Steps>v3Count*20||raw.base.slice(v3Count).some(n=>n!==0)))return null;
+    if(v2Steps!==undefined&&(!Number.isSafeInteger(v2Steps)||v2Steps<0||v2Steps>(v3Steps??-1)||
+       v2Steps>v2Count*20||(v>=3&&raw.base[v2Count]!==0)))return null;
     if(legacySteps!==undefined&&(!Number.isSafeInteger(legacySteps)||legacySteps<0||legacySteps>(v2Steps??-1)||
        legacySteps>v1Count*20||(v>1&&raw.base[v1Count]!==0)))return null;
     if(raw.base.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>repeatable[i].max)||
        raw.steps.some((n,i)=>!Number.isSafeInteger(n)||n<0||
-         n>=(i<(legacySteps??0)?v1Count*20:i<(v2Steps??0)?v2Count*20:rankLimit)))return null;
-    return {v:3,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],
-      ...(legacySteps===undefined?{}:{legacySteps}),...(v2Steps===undefined?{}:{v2Steps})};
+         n>=(i<(legacySteps??0)?v1Count*20:i<(v2Steps??0)?v2Count*20:i<(v3Steps??0)?v3Count*20:rankLimit)))return null;
+    return {v:4,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],
+      ...(legacySteps===undefined?{}:{legacySteps}),...(v2Steps===undefined?{}:{v2Steps}),
+      ...(v3Steps===undefined?{}:{v3Steps})};
   }
   function hash(text){
     let n=2166136261;
@@ -63,8 +70,8 @@ const FarmSkillTree=(()=>{
   }
   function expandMap(seed,trail,target){
     const levels=Object.fromEntries(ids.map((id,i)=>[id,trail.base[i]]));
-    const {legacySteps,v2Steps}=trail;
-    let catalogWidth=legacySteps!==undefined?v1Count:v2Steps!==undefined?v2Count:ids.length;
+    const {legacySteps,v2Steps,v3Steps}=trail;
+    let catalogWidth=legacySteps!==undefined?v1Count:v2Steps!==undefined?v2Count:v3Steps!==undefined?v3Count:ids.length;
     const nodes=[],bought=[],open=new Set(),reserve=new Map(),occupied=new Set(["-2,0","-2,-1"]);
     const tile=(x,y)=>x+","+y;
     const roll=(label)=>hash(seed+":"+label);
@@ -127,7 +134,8 @@ const FarmSkillTree=(()=>{
     function expandCatalog(step){
       // Keep the existing frontier intact; extend trees that had no open nodes.
       if(step===legacySteps){catalogWidth=v2Count;finishFrontier();}
-      if(step===v2Steps){catalogWidth=ids.length;finishFrontier();}
+      if(step===v2Steps){catalogWidth=v3Count;finishFrontier();}
+      if(step===v3Steps){catalogWidth=ids.length;finishFrontier();}
     }
     for(const [step,index] of trail.steps.entries()){
       expandCatalog(step);
@@ -151,7 +159,7 @@ const FarmSkillTree=(()=>{
     let trail=normalizeTrail(rawTrail),nodes=trail&&expandMap(seed,trail,target);
     // Legacy levels stay intact and become the baseline for a new route.
     if(!nodes){
-      trail={v:3,base:ids.map(id=>target[id]),steps:[]};
+      trail={v:4,base:ids.map(id=>target[id]),steps:[]};
       nodes=expandMap(seed,trail,target);
     }
     nodes.push({key:"directPlant",parent:null,id:"directPlant",x:-2,y:0,bought:!!levels.directPlant});
@@ -170,9 +178,12 @@ const FarmSkillTree=(()=>{
     // Ten ranks include the purchase at level 1. The final upgrade is +2,
     // so the perk starts at +5, climbs by one, and ends at the requested +15.
     if(id==="stackSize")return (n===maxNodeLevel?15:n+4)*bonusUnits;
+    if(id==="fishSale")return bonusUnits+(n-1)*10; // +0.5 pp
+    if(id==="fishBaitLoss")return n*bonusUnits; // +1 pp
+    if(id==="fishBaitWin")return bonusUnits+(n-1)*4; // +0.2 pp
     return (bonusUnits+n-1)*effectScale(id);
   }
-  const carryPerks=["xp","sale","millYield"];
+  const carryPerks=["xp","sale","millYield","fishSale"];
   // Pack each node's ability ID + level into one integer. The type tag
   // prevents attaching an upgrade to the wrong perk if a route is restored.
   function normalizeNodeLevels(raw){
@@ -264,7 +275,7 @@ function applyFarmSkillCarry(id,carry){
   const next=FarmSkillTree.normalizeCarry(farmState.skillCarry,farmState.skills);
   if(carry)next[id]=carry;
   else delete next[id];
-  if(next.xp||next.sale||next.millYield)farmState.skillCarry={...next,v:2};
+  if(next.xp||next.sale||next.millYield||next.fishSale)farmState.skillCarry={...next,v:2};
   else delete farmState.skillCarry;
 }
 function buyFarmSkillNode(key,expectedPrice){

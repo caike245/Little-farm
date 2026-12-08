@@ -30,6 +30,7 @@ function inventoryStock(kind,id){
   if(kind==="animal")return Object.hasOwn(farmState.poultry?.stored||{},id)?1:0;
   if(kind==="gold")return farmState.goldenInventory?.[id]||0;
   if(kind==="wood")return farmState.wood||0;
+  if(kind==="fish"||kind==="worm")return farmState.poultry?.items?.[kind==="worm"?"worm":id]||0;
   if(["egg","milk","feed","flour","sugar"].includes(kind))return farmState.poultry?.items[kind]||0;
   const items=kind==="seed"?farmState.seeds:kind==="produce"?farmState.harvestInventory:farmState.cookedInventory;
   return items?.[id]||0;

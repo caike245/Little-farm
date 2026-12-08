@@ -30,7 +30,7 @@ const ctx=vm.createContext({
 const source=fs.readFileSync("src/farm-stove.js","utf8");
 const run=code=>vm.runInContext(code,ctx);
 const catalogue=fs.readFileSync("src/farm-cooking-recipes.js","utf8");
-const helper=catalogue.slice(catalogue.indexOf("const farmRecipeIngredient=(id)"),catalogue.indexOf("function defineFarmRecipe"));
+const helper=catalogue.slice(catalogue.indexOf("function farmRecipeIngredient(id)"),catalogue.indexOf("function defineFarmRecipe"));
 run("const FARM_RECIPE_PANTRY={egg:{},milk:{},flour:{}};\n"+helper+"\n"+fs.readFileSync("src/farm-gold.js","utf8")+"\n"+source+"\nMath.random=()=>.5;");
 function plain(value){return JSON.parse(JSON.stringify(value));}
 state.stove=run("normalizeFarmStove(null,0,1000)");

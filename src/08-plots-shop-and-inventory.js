@@ -47,6 +47,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       renderCookingShopCard(catalog);
       renderPoultryBuildingCards(catalog);
       renderLivestockBuildingCards(catalog);
+      if(typeof renderWormFarmShopCard==="function")renderWormFarmShopCard(catalog);
       renderStoveShopCard(catalog);
       card.className="house-shop-card";catalog.append(card);
       const heading=document.createElement("h3");heading.textContent=houseText("house");card.append(heading);
@@ -142,6 +143,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         const amount=inventoryStock(kind);
         if(amount)addStack({kind,amount,item:{id:kind,name:livestockText(kind),category:livestockText(kind+"Category"),art:livestockArt(kind),description:livestockText(kind+"Info")}});
       }
+      for(const id of typeof FARM_FISH_ITEM_IDS==="undefined"?[]:FARM_FISH_ITEM_IDS){
+        const kind=id==="worm"?"worm":"fish",amount=inventoryStock(kind,id);
+        if(amount)addStack({kind,amount,item:farmFishItem(id)});
+      }
       const wood=inventoryStock("wood");
       if(wood>0)addStack({kind:"wood",amount:wood,item:{
         name:farmCookingText("wood"),category:farmCookingText("material"),
@@ -174,9 +179,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         farmGoldText(kind==="wood"?"wood":"price"),use].filter(Boolean).join(" ");
       return {id:key,name,art,category:farmGoldText("category"),description,price};
     }
-    function inventorySaleItemId({crop,item,kind}){return ["animal","gold","dish","egg","milk","feed","flour","sugar"].includes(kind)?item?.id:crop?.id;}
+    function inventorySaleItemId({crop,item,kind}){return ["animal","gold","dish","egg","milk","feed","flour","sugar","fish","worm"].includes(kind)?item?.id:crop?.id;}
     function inventorySalePrice({crop,item,kind}){
       if(kind==="gold")return item?.price||0;
+      if(kind==="fish"||kind==="worm")return farmFishItem(item?.id)?.price||0;
       if(kind==="animal")return storedLivestockSalePrice(item?.animal);
       if(kind==="seed"&&crop)return seedResalePrice(crop);
       if(kind==="egg")return POULTRY_EGG_PRICE;
@@ -188,17 +194,18 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       return kind==="produce"&&isInventoryHarvestCrop(crop)?crop.salePrice:0;
     }
     function inventoryHasSellableItems(){
-      return Object.keys(farmState.poultry?.stored||{}).length>0||Object.keys(farmState.goldenInventory||{}).some(id=>id!=="wood:"&&farmState.goldenInventory[id]>0)||["egg","milk","feed","flour","sugar"].some(kind=>inventoryStock(kind)>0)||CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0||
+      return (typeof FARM_FISH_CATALOG!=="undefined"&&FARM_FISH_ITEM_IDS.some(id=>inventoryStock(id==="worm"?"worm":"fish",id)>0))||
+        Object.keys(farmState.poultry?.stored||{}).length>0||Object.keys(farmState.goldenInventory||{}).some(id=>id!=="wood:"&&farmState.goldenInventory[id]>0)||["egg","milk","feed","flour","sugar"].some(kind=>inventoryStock(kind)>0)||CROP_CATALOG.some(crop=>(farmState.seeds[crop.id]||0)>0||
         (isInventoryHarvestCrop(crop)&&(farmState.harvestInventory?.[crop.id]||0)>0))||
         Object.entries(farmState.cookedInventory||{}).some(([id,count])=>count>0&&FARM_RECIPE_MAP.get(id)?.salePrice>0);
     }
     function inventorySalePlan(){
       const quantities=new Map();
-      let count=0,coins=0;
+      let count=0,coins=0,fishCoins=0;
       for(const unit of selectedInventoryUnits.values()){
         const {kind,offset,price,count:stackAmount}=unit,id=inventorySaleItemId(unit);
         const animal=kind==="animal",size=inventoryStackSize(kind);
-        const inventory=animal?farmState.poultry?.stored:kind==="gold"?farmState.goldenInventory:kind==="seed"?farmState.seeds:kind==="dish"?farmState.cookedInventory:kind==="produce"?farmState.harvestInventory:["egg","milk","feed","flour","sugar"].includes(kind)?farmState.poultry.items:null;
+        const inventory=animal?farmState.poultry?.stored:kind==="gold"?farmState.goldenInventory:kind==="seed"?farmState.seeds:kind==="dish"?farmState.cookedInventory:kind==="produce"?farmState.harvestInventory:["egg","milk","feed","flour","sugar","fish","worm"].includes(kind)?farmState.poultry?.items:null;
         const held=animal?Number(!!unit.item?.animal&&inventory?.[id]===unit.item.animal):inventory?.[id]||0;
         if(!(price>0)||!id||!Number.isSafeInteger(offset)||offset<0||offset%size
           ||offset>=held||!Number.isSafeInteger(stackAmount)||stackAmount<1||stackAmount>Math.min(size,held-offset)
@@ -208,16 +215,19 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         if(entry.count>held)return null;
         quantities.set(key,entry);
         count+=stackAmount;coins+=price*stackAmount;
+        if(kind==="fish"||(kind==="gold"&&id.startsWith("fish:")))fishCoins+=price*stackAmount;
       }
-      return skillInventorySalePlan(quantities,count,coins);
+      return skillInventorySalePlan(quantities,count,coins,fishCoins);
     }
-    function skillInventorySalePlan(quantities,count,base){
-      if(![count,base].every(Number.isSafeInteger))return null;
+    function skillInventorySalePlan(quantities,count,base,fishBase=0){
+      if(![count,base,fishBase].every(Number.isSafeInteger))return null;
       const reward=typeof farmSkillReward==="function"?farmSkillReward("sale",BigInt(base)):{amount:BigInt(base),bonus:0n,carry:0};
-      const coins=Number(reward.amount);
+      const fishReward=fishBase&&typeof farmSkillReward==="function"?farmSkillReward("fishSale",BigInt(fishBase)):null;
+      const coins=Number(reward.amount+(fishReward?.bonus??0n));
       if(![coins,farmState.coins+coins].every(Number.isSafeInteger))return null;
-      return {quantities,count,coins,bonus:Number(reward.bonus),carry:reward.carry,
-        signature:inventorySaleSignature(quantities)+"#"+coins+"#"+reward.carry};
+      return {quantities,count,coins,bonus:Number(reward.bonus+(fishReward?.bonus??0n)),carry:reward.carry,
+        ...(fishReward?{fishCarry:fishReward.carry}:{}),
+        signature:inventorySaleSignature(quantities)+"#"+coins+"#"+reward.carry+(fishReward?"#"+fishReward.carry:"")};
     }
     function inventorySaleSignature(quantities){
       return JSON.stringify(Array.from(quantities,([key,entry])=>[key,entry.count,entry.price]).sort(([a],[b])=>a.localeCompare(b)));
@@ -410,7 +420,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       }
       if(stored&&!Object.keys(stored).length)delete farmState.poultry.stored;
       addFarmMissionCoins(totals.coins);
-      if(typeof applyFarmSkillCarry==="function")applyFarmSkillCarry("sale",totals.carry);
+      if(typeof applyFarmSkillCarry==="function"){
+        applyFarmSkillCarry("sale",totals.carry);
+        if(totals.fishCarry!==undefined)applyFarmSkillCarry("fishSale",totals.fishCarry);
+      }
       if(!persistFarmState()){
         for(const {inventory,id,amount} of stacks)inventory[id]=amount;
         if(stored)farmState.poultry.stored=stored;
@@ -435,7 +448,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const img=document.createElement("img");
       img.alt="";img.draggable=false;
       img.src=item?item.art:kind==="seed"?seedPacketSprite(crop.id):cropRasterSprite(crop.id,"produce");
-      return kind==="gold"||(kind==="animal"&&item.animal.golden)?decorateFarmGold(img):img;
+      return (kind==="gold"&&!item.id.startsWith("fish:"))||(kind==="animal"&&item.animal.golden)?decorateFarmGold(img):img;
     }
     function showInventoryDetail(slot,stack){
       inventoryDetailSlot=slot;inventoryDetailScroll=inventoryNode("inventoryScroll").scrollTop;
@@ -770,6 +783,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("phaseTrailSign").addEventListener("click",startCurrentPhase);
     document.getElementById("henHotspot").addEventListener("click",()=>{});
     function returnToFarm(stoveMenu=false){
+      if(gameMode==="fish")leaveFishAttempt();
       const returnToStove=gameMode==="cook"&&pendingCook?.source==="stove";
       if(gameMode==="cook")cancelFarmCookingPuzzle();
       cancelPoultryIncubationPuzzle();cancelPoultryEggCollectionPuzzle();cancelLivestockPuzzle();document.body.classList.add("farm-view");overlay.classList.remove("show");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
@@ -794,9 +808,10 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("backToFarm").addEventListener("click", () => {
       if (!busy) returnToFarm();
     });
-    document.getElementById("restartButton").addEventListener("click",()=>{if(!busy&&confirm(({en:"Restart this level?",zh:"重新开始本关？","pt-BR":"Reiniciar esta fase?"})[language]))createBoard();});
+    document.getElementById("restartButton").addEventListener("click",()=>{if(!busy&&confirm(({en:"Restart this level?",zh:"重新开始本关？","pt-BR":"Reiniciar esta fase?"})[language])){if(gameMode==="fish")retryFishAttempt();else createBoard();}});
     document.getElementById("giveUpButton").addEventListener("click",()=>{if(finished)return;quitRun=true;busy=false;finished=true;overlay.classList.remove("show");returnToFarm();});
     document.getElementById("playAgain").addEventListener("click",()=>{
+      if(gameMode==="fish"){if(resultWon)returnToFarm();else retryFishAttempt();return;}
       const feeding=postCollectionFeedingMode();
       if(feeding&&overlay.classList.contains("show")){
         if(!livestockPuzzleCanStart(feeding)){syncPostCollectionActions();return;}

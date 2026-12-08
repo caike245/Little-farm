@@ -36,7 +36,8 @@
     ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
     ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
     ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
-    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}]
+    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}],
+    ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp',w:1.04,h:.86}]
   ]);
   const poultryKindByAsset=new Map([...POULTRY_BUILDINGS].map(([kind,entry])=>[entry.asset,kind]));
   const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.08,h:1.18};
@@ -347,6 +348,21 @@
   const cameraViewport=document.createElement('div');cameraViewport.className='farm-edit-viewport';cameraViewport.id='farmEditViewport';
   const cameraWorld=document.createElement('div');cameraWorld.className='farm-edit-workspace';cameraWorld.id='farmEditWorkspace';
   world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
+  const drawFishingMap=typeof mountFarmFishingMap==="function"?mountFarmFishingMap(cameraWorld,screen,()=>performance.now()<suppressOfferClickUntil):null;
+  let fishingPoints=[],fishingTerrainStamp=null,fishingLand=null;
+  function updateFishingSpots(){
+    if(!drawFishingMap)return [];
+    const anchor=state.houseAnchor;
+    // The terrain can be painted in place. Track water and owned geometry, not draw or camera state.
+    const stamp=COLS+":"+ROWS+":"+anchor.x+":"+anchor.y+":"+land.owned.length+":"+state.tiles.map(id=>id==="water_tile"?1:0).join("");
+    if(stamp!==fishingTerrainStamp||land!==fishingLand){
+      fishingTerrainStamp=stamp;fishingLand=land;
+      fishingPoints=farmFishingSpots(state.tiles,COLS,ROWS,(x,y)=>isOwnedPoint(x-originX,y-originY),
+        {x:anchor.x*COLS/100,y:anchor.y*ROWS/100});
+    }
+    drawFishingMap(fishingPoints,COLS,ROWS);
+    return fishingPoints;
+  }
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
   const cleanupLayer=document.createElement('div');
@@ -903,6 +919,7 @@
   }
   // Rebuild the shared painter only when layout, zoom or texture changes.
   function renderTiles(){
+    updateFishingSpots();
     if(!terrainContext||!terrainLayer.offsetWidth||!terrainLayer.offsetHeight)return;
     const rect=terrainLayer.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
@@ -919,6 +936,7 @@
     paintFarmTerrain(state,riverWeather(),riverEffects);
   }
   function renderObjects() {
+    updateFishingSpots();
     objectLayer.replaceChildren();cleanupLayer.replaceChildren();
     const editing=screen.classList.contains('is-world-editing');
     const selectedProtected=!!selectedObjectId&&state.objects.some(o=>o.id===selectedObjectId&&protectedBuilding(o.asset));
@@ -955,6 +973,7 @@
       if(!occupiesGround(object))return;
       const poultryKind=poultryKindByAsset.get(object.asset);
       const isLivestock=poultryKind==='barn'||poultryKind==='mill';
+      const isWormFarm=poultryKind==='wormFarm';
       const interactiveCampfire=object.asset===CAMPFIRE_ASSET&&!editing;
       const interactivePoultry=!!poultryKind&&!editing;
       const interactive=interactiveCampfire||interactivePoultry;
@@ -966,11 +985,12 @@
       sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
       if(interactive){
         sprite.type='button';sprite.classList.add(interactiveCampfire?'farm-campfire-button':'farm-poultry-button');
-        const name=interactiveCampfire?campfireName():isLivestock?(typeof livestockText==='function'?livestockText(poultryKind):item.label):(typeof poultryText==='function'?poultryText(poultryKind):item.label);
+        const name=interactiveCampfire?campfireName():isWormFarm?(typeof wormFarmText==='function'?wormFarmText('name'):item.label):isLivestock?(typeof livestockText==='function'?livestockText(poultryKind):item.label):(typeof poultryText==='function'?poultryText(poultryKind):item.label);
         sprite.setAttribute('aria-label',name);sprite.title=name;
         if(interactiveCampfire)farmCampfireArt(sprite);
         else{
           if(isLivestock){sprite.classList.add('farm-livestock-button');sprite.dataset.livestockKind=poultryKind;}
+          else if(isWormFarm)sprite.dataset.wormFarm='true';
           else sprite.dataset.poultryKind=poultryKind;
           const art=document.createElement('img');art.src=windmill?'assets/farm-painted/windmill-turning.svg':item.src;art.alt='';art.draggable=false;sprite.append(art);
         }
@@ -981,6 +1001,7 @@
             camera.panMode||(event.detail!==0&&performance.now()<suppressOfferClickUntil)||
             document.querySelector('dialog[open],#overlay.show,#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show'))return;
           if(interactiveCampfire)window.openFarmCooking?.();
+          else if(isWormFarm){if(typeof openWormFarm==='function')openWormFarm();}
           else if(isLivestock){if(typeof openLivestockDialog==='function')openLivestockDialog(poultryKind);}
           else if(typeof openPoultryDialog==='function')openPoultryDialog(poultryKind);
         });
@@ -1615,7 +1636,7 @@
       const fire=findPaidBuilding(CAMPFIRE_ASSET);
       const footprint=fire?objectBox(fire):null;
       const campfire=footprint?{x:footprint.x*COLS/100,y:footprint.y*ROWS/100,w:footprint.w*COLS/100,h:footprint.h*ROWS/100}:null;
-      return {cols:COLS,rows:ROWS,anchor,seat,campfire,allowed:(x,y)=>{
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,fishingSpots:fishingPoints,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
         return placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
@@ -1651,5 +1672,5 @@
     applyCamera();
     return target;
   }
-  window.LittleFarmWorld={loadAccountWorld,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,cowPasture,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  window.LittleFarmWorld={loadAccountWorld,fishingSpots:updateFishingSpots,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,cowPasture,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

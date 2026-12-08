@@ -3,7 +3,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       incubate:{kinds:["incubate-egg","incubate-incubator","incubate-cold","incubate-heat","incubate-chick","incubate-cracked"],weights:[23,17,17,17,17,9],goal:12,danger:"incubate-cracked",copy:key=>incubationMatchText(key),commit:()=>pendingPoultryPuzzle.eggs?commitPoultryIncubationBatch(Date.now(),pendingPoultryPuzzle.eggs):commitPoultryIncubation(Date.now(),pendingPoultryPuzzle.eggKind)},
       "collect-egg":{kinds:["egg-gath-egg","egg-gath-corn","egg-gath-worm","egg-gath-nest","egg-gath-hen"],weights:[27,21,21,21,10],goal:9,danger:"egg-gath-hen",copy:key=>eggCollectionMatchText(key),commit:()=>commitPoultryEggCollection()}
     };
-    let pendingCook=null,pendingPoultryPuzzle=null;
+    let pendingCook=null,pendingPoultryPuzzle=null,pendingFishing=null;
     const poultryMatchRule=()=>POULTRY_MATCH_RULES[gameMode]||null;
     const LIVESTOCK_MATCH_RULES=Object.fromEntries([
       ["feed-hens",["feed","hen","egg","insect","soil"]],
@@ -17,7 +17,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       copy:key=>livestockMatchText(mode,key),commit:()=>livestockPuzzleCommit(mode)
     }]));
     const livestockMatchRule=(mode=gameMode)=>Object.hasOwn(LIVESTOCK_MATCH_RULES,mode)?LIVESTOCK_MATCH_RULES[mode]:null;
-    const animalMatchRule=()=>poultryMatchRule()||livestockMatchRule();
+    const animalMatchRule=()=>gameMode==="fish"?FARM_FISHING_MATCH:poultryMatchRule()||livestockMatchRule();
     const ANIMAL_COLLECTION_FEED=Object.freeze({"collect-egg":"feed-hens","collect-milk":"feed-cows"});
     function postCollectionFeedingMode(){
       return finished&&resultWon&&pendingPoultryPuzzle?.result==="success"&&
@@ -38,7 +38,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     }
     // Cooking and poultry settle all rewards once, on a valid win only.
     const isPreparationPuzzle=()=>gameMode==="cook"||!!animalMatchRule();
-    const matchDangerType=()=>gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":poultryMatchRule()?.danger||null;
+    const matchDangerType=()=>gameMode==="harvest"?"bug":gameMode==="cook"?"cook-slop":(gameMode==="fish"?FARM_FISHING_MATCH.danger:poultryMatchRule()?.danger)||null;
     const preparationGoalType=()=>gameMode==="cook"?"cook-dish":animalMatchRule()?.kinds[0]||null;
     const poultryKindQuotasMet=rule=>rule.kinds.every(type=>grid.filter(item=>item.type===type).length>=(type===rule.danger?3:1));
     function newPuzzleTile(){
@@ -374,7 +374,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         }
         moves--;updateHud();setStatus("good");
         const danger=matchDangerType();
-        const lossReason=gameMode==="cook"?"slop":poultryMatchRule()?"poultry-danger":"bug";
+        const lossReason=gameMode==="cook"?"slop":gameMode==="fish"?"old-shoe":poultryMatchRule()?"poultry-danger":"bug";
         if(danger&&[...matches.keys()].some(i=>grid[i].type===danger)){
           for(const i of matches.keys())if(grid[i].type===danger)boardEl.children[i]?.classList.add("bug-hit");
           playTone(164.81,.35,.12,"sawtooth");await sleep(260);
@@ -603,10 +603,12 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       motion.onfinish=()=>icon.remove();
     }
     function finish(won,reason="moves"){
+      const fishing=gameMode==="fish";
+      if(fishing&&(finished||quitRun||!fishAttemptCurrent(pendingFishing)||puzzleScreen.classList.contains("screen-hidden")))return;
       if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||
         (pendingCook.source==="stove"&&pendingCook.uid!==window.LittleFarmProfileUid)||puzzleScreen.classList.contains("screen-hidden")))return;
       const poultry=animalMatchRule();
-      if(poultry&&(finished||quitRun||!pendingPoultryPuzzle||pendingPoultryPuzzle.mode!==gameMode||pendingPoultryPuzzle.state!==farmState||
+      if(poultry&&!fishing&&(finished||quitRun||!pendingPoultryPuzzle||pendingPoultryPuzzle.mode!==gameMode||pendingPoultryPuzzle.state!==farmState||
         pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||puzzleScreen.classList.contains("screen-hidden")))return;
       if(won&&gameMode==="cleanup"&&pendingCleanupDebris&&(activePhase!==farmState.phase||!(remainingDirectCleanup()[pendingCleanupDebris]>0)))won=false;
       finished=true;resultWon=won;resultFirstWin=false;const completedPhase=activePhase;overlay.classList.add("show");
@@ -618,6 +620,9 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         const key=won?"success":outcome?"fail":reason==="slop"?"bad":"lost";
         pendingCook.result=key;
         resultTitle=cookingMatchText(key);resultText=cookingMatchText(key+"Info");
+      }else if(fishing){
+        const outcome=settleFishAttempt(pendingFishing,won&&reason!=="old-shoe"&&missionComplete(),reason);
+        won=resultWon=outcome?.won===true;
       }else if(poultry){
         const outcome=won&&reason!=="poultry-danger"&&missionComplete()?poultry.commit():null;
         won=resultWon=outcome==="ok"||outcome==="gold";
@@ -706,7 +711,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       const resultArt=document.getElementById("resultArt");
       if(gameMode==="cook"&&(won||reason==="slop")){
         const art=document.createElement("img");art.src=tileSpriteUri({type:won?"cook-dish":"cook-slop"});art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";resultArt.replaceChildren(art);
-      }else if(poultry&&(won||reason==="poultry-danger")){
+      }else if(poultry&&(won||reason==="poultry-danger"||reason==="old-shoe")){
         const art=document.createElement("img");art.src=tileSpriteUri({type:won?poultry.kinds[0]:poultry.danger});art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";resultArt.replaceChildren(art);
       }else resultArt.innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
       document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
@@ -733,6 +738,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }
     }
       syncPostCollectionActions();
+      if(fishing)renderFishingResult(pendingFishing?.result);
     }
     const farmScreen=document.getElementById("farmScreen"),puzzleScreen=document.getElementById("puzzleScreen");
     

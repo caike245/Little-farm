@@ -80,7 +80,7 @@ assert.equal(incubator.rollback(),true);
 assert.equal(api.hasPoultryBuilding('incubator'),false);
 assert.equal(api.hasPoultryBuilding('coop'),true);
 assert.equal(api.reservePoultryBuilding('incubator').apply(),true);
-for(const kind of ['barn','mill']){
+for(const kind of ['barn','mill','wormFarm']){
   const reservation=api.reservePoultryBuilding(kind);assert.ok(reservation,kind+' fits a dry starter plot');
   assert.equal(reservation.apply(),true);assert.equal(api.hasPoultryBuilding(kind),true);
   assert.equal(api.reservePoultryBuilding(kind),false);
@@ -105,12 +105,12 @@ console.log('Campfire and poultry buildings: free dry owned placement; one reser
   globalThis.CLEANUP_PHASES=10;
   globalThis.FarmLandZones={layout:()=>context.land};
   globalThis.farmState={phase:11,plots:[mature],clearedPlots:[true],fieldCrops:[],houseLevel:0,
-    cookedInventory:{'secret-recipe':340},wood:999,poultry:{eggs:42,queue:[1234567890]}};
+    cookedInventory:{'secret-recipe':340},wood:999,poultry:{eggs:42,queue:[1234567890],items:{worm:42}}};
   globalThis.window={LittleFarmWorld:{getState:()=>({...context.state,cols:6,rows:9,originX:0,originY:0,
     plantingPlots:[{x:12,y:67}]})}};
   const raw=exportVisit(),visit=parseVisit(raw);
-  assert.deepEqual(visit.objects.map(x=>x[0]),['campfire-pot','poultry-coop','poultry-incubator','livestock-barn','livestock-mill']);
-  assert.ok(!raw.includes('"eggs"')&&!raw.includes('"queue"')&&!raw.includes('1234567890'));
+  assert.deepEqual(visit.objects.map(x=>x[0]),['campfire-pot','poultry-coop','poultry-incubator','livestock-barn','livestock-mill','worm-farm']);
+  assert.ok(!raw.includes('"eggs"')&&!raw.includes('"queue"')&&!raw.includes('"worm"')&&!raw.includes('1234567890'));
   assert.deepEqual(visit.beds[0],[12,67,'wood-tree','ready']);
   assert.ok(!raw.includes('cookedInventory')&&!raw.includes('secret-recipe')&&!raw.includes('plantedAt')&&!raw.includes('"wood"'));
   console.log('Public campfire, coop, incubator and mature wood tree do not expose cooking, incubation or harvest data');

@@ -8,6 +8,25 @@ const FARM_COOKING_ASSETS = Object.freeze({
   tree:"assets/farm-painted/wood-tree.webp",
   dish:"assets/farm-painted/cooking-dish.webp"
 });
+const FARM_FISH_CATALOG=Object.freeze(Object.fromEntries([
+  ["traira",20,50,"Traíra","Wolf fish","南美狼鱼"],
+  ["tilapia",32,20,"Tilápia","Tilapia","罗非鱼"],
+  ["tuna",52,18,"Atum","Tuna","金枪鱼"],
+  ["salmon",65,12,"Salmão","Salmon","三文鱼"]
+].map(([id,price,chance,pt,en,zh])=>[id,Object.freeze({id,level:5,price,salePrice:price,chance,
+  name:Object.freeze({"pt-BR":pt,en,zh}),art:"assets/farm-fishing/"+id+".webp"})])));
+const FARM_FISH_ITEM_IDS=Object.freeze(["worm",...Object.keys(FARM_FISH_CATALOG)]);
+const FARM_FISH_ITEM_COPY={
+ "pt-BR":{fish:"Peixe",worm:"Minhoca",bait:"Isca",wormInfo:"Produzida no criadouro de minhocas. Use como isca no rio.",fishInfo:"Pescado no rio. Pode ser vendido ou usado em receitas. Chance de captura: {n}%."},
+ en:{fish:"Fish",worm:"Worm",bait:"Bait",wormInfo:"Raised at the worm farm. Use as bait in the river.",fishInfo:"Caught in the river. Can be sold or used in recipes. Catch chance: {n}%."},
+ zh:{fish:"鱼",worm:"蚯蚓",bait:"鱼饵",wormInfo:"在蚯蚓养殖场繁育。可在河中钓鱼时用作鱼饵。",fishInfo:"从河里钓起。可出售或用于烹饪。捕获概率：{n}%。"}
+};
+function farmFishItem(id,locale=language){
+  const t=FARM_FISH_ITEM_COPY[locale]||FARM_FISH_ITEM_COPY["pt-BR"];
+  if(id==="worm")return {id,name:t.worm,category:t.bait,description:t.wormInfo,price:1,art:"assets/farm-fishing/worm.webp"};
+  const fish=Object.hasOwn(FARM_FISH_CATALOG,id)?FARM_FISH_CATALOG[id]:null;
+  return fish?{...fish,name:fish.name[locale]||fish.name["pt-BR"],category:t.fish,description:t.fishInfo.replace("{n}",fish.chance)}:null;
+}
 const FARM_SINGLE_DISHES = {
   carrot:[["soup","Sopa de cenoura","Carrot soup","胡萝卜汤"],["glazed","Cenouras glaceadas","Glazed carrots","蜜汁胡萝卜"],["roast","Cenoura assada","Roasted carrots","烤胡萝卜"]],
   tomato:[["broth","Caldo de tomate","Tomato broth","番茄清汤"],["sauce","Molho de tomate","Tomato sauce","番茄酱"],["roast","Tomate assado","Roasted tomatoes","烤番茄"]],
@@ -115,7 +134,16 @@ const FARM_GOLD_RECIPE_INGREDIENTS=new Map(FARM_GOLD_RECIPE_ROWS.flatMap(([key])
   // Compatibility with unit fixtures using a partial crop catalogue.
   return raw?[["gold:"+key,{goldKey:key,goldKind:kind,goldId:id,level:raw.level,salePrice:raw.price*10}]]:[];
 }));
-const farmRecipeIngredient=(id)=>Object.hasOwn(FARM_RECIPE_PANTRY,id)?FARM_RECIPE_PANTRY[id]:id.startsWith("gold:")&&typeof FARM_GOLD_RECIPE_INGREDIENTS!=="undefined"?FARM_GOLD_RECIPE_INGREDIENTS.get(id)||null:null;
+function farmRecipeIngredient(id){
+  if(Object.hasOwn(FARM_RECIPE_PANTRY,id))return FARM_RECIPE_PANTRY[id];
+  if(id.startsWith("fish:")||id.startsWith("gold:fish:")){
+    const golden=id.startsWith("gold:"),fishId=id.slice(golden?10:5);
+    const fish=Object.hasOwn(FARM_FISH_CATALOG,fishId)?FARM_FISH_CATALOG[fishId]:null;
+    if(!fish)return null;
+    return golden?{goldKey:"fish:"+fishId,goldKind:"fish",goldId:fishId,level:5,salePrice:fish.salePrice*10}:{...fish,stockKey:fishId};
+  }
+  return id.startsWith("gold:")?FARM_GOLD_RECIPE_INGREDIENTS.get(id)||null:null;
+}
 const farmRecipeIngredientLevel=id=>farmRecipeIngredient(id)?.level??CROP_BY_ID[id].unlockLevel;
 const farmRecipeIngredientPrice=id=>farmRecipeIngredient(id)?.salePrice??CROP_BY_ID[id].salePrice;
 const farmRecipeIngredientName=id=>{
@@ -130,7 +158,7 @@ const farmRecipeIngredientBucket=(state,id)=>{
   const pantry=farmRecipeIngredient(id);
   return pantry?.goldKey?state.goldenInventory:pantry?state.poultry?.items:state.harvestInventory;
 };
-const farmRecipeIngredientKey=id=>farmRecipeIngredient(id)?.goldKey||id;
+const farmRecipeIngredientKey=id=>farmRecipeIngredient(id)?.goldKey||farmRecipeIngredient(id)?.stockKey||id;
 const farmRecipeIngredientStock=(id,state=farmState)=>farmRecipeIngredientBucket(state,id)?.[farmRecipeIngredientKey(id)]||0;
 const farmRecipeHasIngredients=(recipe,portions=1)=>Object.entries(recipe.ingredients)
   .every(([id,count])=>farmRecipeIngredientStock(id)>=count*portions);
@@ -163,7 +191,7 @@ function farmRecipeDebit(state,recipe,portions=1){
   const savings=farmRecipeSavings(recipe,portions);
   const entries=Object.entries(recipe.ingredients).map(([id,count])=>{
     const stock=farmRecipeIngredientBucket(state,id),key=farmRecipeIngredientKey(id);
-    return [stock,key,stock[key],count*portions-(savings[id]||0),key!==id];
+    return [stock,key,stock[key],count*portions-(savings[id]||0),!!farmRecipeIngredient(id)?.goldKey];
   });
   for(const [stock,key,held,used,rare] of entries){
     if(rare&&held===used)delete stock[key];else stock[key]=held-used;
@@ -183,13 +211,14 @@ function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0,art=null){
   return Object.freeze({id,level,prepSeconds,salePrice,kind,art,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
 }
 const FARM_STANDARD_RECIPES=Object.freeze([
+  ...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!recipe.goldInput):[]),
   ...FARM_SUGAR_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp")),
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
     defineFarmRecipe(crop+"-"+id,{[crop]:i+2},"single",pt,en,zh,i*2))),
   ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh)),
   ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp"))
 ].sort((a,b)=>a.level-b.level));
-const FARM_GOLD_RECIPES=Object.freeze(FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,base,pt,en,zh])=>{
+const FARM_GOLD_RECIPES=Object.freeze([...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!!recipe.goldInput):[]),...FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,base,pt,en,zh])=>{
   const ingredient="gold:"+goldInput,source=FARM_GOLD_RECIPE_INGREDIENTS.get(ingredient);
   if(!source)return [];
   const wood=goldInput==="wood:",animal=["egg:","milk:"].includes(goldInput);
@@ -202,7 +231,7 @@ const FARM_GOLD_RECIPES=Object.freeze(FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,
     ingredients:Object.freeze(ingredients),
     art:"assets/farm-dishes/"+base+".webp",name:Object.freeze({"pt-BR":pt,en,zh})
   })];
-}));
+})]);
 const FARM_RECIPES=Object.freeze([...FARM_STANDARD_RECIPES,...FARM_GOLD_RECIPES].sort((a,b)=>a.level-b.level));
 const FARM_GOLD_RECIPE_BY_INPUT=new Map(FARM_GOLD_RECIPES.map(recipe=>[recipe.goldInput,recipe]));
 const FARM_RECIPE_MAP=new Map(FARM_RECIPES.map(recipe=>[recipe.id,recipe]));

@@ -1,5 +1,5 @@
 /* Outdoor livestock limits and normalization of private account state. */
-const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150}});
+const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150},wormFarm:{level:5,price:100}});
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
 const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_SALE_PRICE=3;
@@ -51,8 +51,15 @@ function normalizePoultry(saved,now=Date.now()){
     return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})}];
   }):[];
   const stored=normalizeStoredLivestock(saved?.stored,now);
+  const baitAndFish=Object.fromEntries(["worm","traira","tilapia","tuna","salmon"].flatMap(id=>{
+    const n=farmCookingCount(saved?.items?.[id]);return n?[[id,n]]:[];
+  }));
+  const rawFishing=saved?.fishing;
+  const fishing=typeof rawFishing?.enabled==="boolean"?{enabled:rawFishing.enabled,
+    nextAt:Number.isSafeInteger(rawFishing.nextAt)&&rawFishing.nextAt>0?Math.min(rawFishing.nextAt,now+60_000):0}:null;
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
-    ...(Object.keys(stored).length?{stored}:{}),items:{
+    ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),items:{
+    ...baitAndFish,
     egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour),sugar:farmCookingCount(saved?.items?.sugar)
   }};
 }

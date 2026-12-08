@@ -14,6 +14,7 @@ function farmGoldEntries(){
   return [
     ...CROP_CATALOG.filter(c=>c.category==="vegetable"||c.category==="fruit").map(c=>["produce",c.id]),
     ...FARM_RECIPES.map(r=>["dish",r.id]),
+    ...(typeof FARM_FISH_RECIPES==="undefined"||typeof FARM_FISH_CATALOG==="undefined"?[]:Object.keys(FARM_FISH_CATALOG).map(id=>["fish",id])),
     ...["egg","milk","feed","flour","sugar","wood"].map(k=>[k])
   ];
 }
@@ -63,6 +64,10 @@ function farmGoldText(key,values={},locale=language){
   return (FARM_GOLD_COPY[locale]||FARM_GOLD_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
 }
 function farmGoldItemInfo(kind,id,locale=language){
+  if(kind==="fish"){
+    const fish=typeof farmFishItem==="function"&&id!=="worm"?farmFishItem(id,locale):null;
+    return fish?{name:farmGoldText("name",{name:fish.name},locale),art:fish.art.replace(".webp","-gold.webp"),level:fish.level,price:fish.salePrice*FARM_GOLD_MULTIPLIER}:null;
+  }
   const raw=kind==="produce"?CROP_BY_ID[id]:kind==="dish"?FARM_RECIPE_MAP.get(id):FARM_GOLD_RECIPE_RAW[kind];
   if(!raw)return null;
   const animalCopy=typeof LIVESTOCK_COPY!=="undefined"?(LIVESTOCK_COPY[locale]||LIVESTOCK_COPY["pt-BR"]):null;

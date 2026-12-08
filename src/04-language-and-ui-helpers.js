@@ -47,6 +47,7 @@ const COOK_MATCH_COPY={
       return copy[key];
     }
     function tileSpriteUri(item){
+      if(gameMode==="fish")return fishMatchArt(item.type);
       if(livestockMatchRule())return livestockArt(item.type.slice(10));
       if(poultryMatchRule())return poultryArt(item.type.slice(9));
       if(gameMode==="cook"){
@@ -64,6 +65,7 @@ const COOK_MATCH_COPY={
     }
     function tileLabel(itemOrType){
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
+      if(gameMode==="fish")return farmFishingText(type.slice(5));
       if(livestockMatchRule())return livestockMatchRule().copy(type.slice(10));
       if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));
@@ -133,7 +135,8 @@ const COOK_MATCH_COPY={
         document.getElementById("playAgain").textContent=resultWon?cookingMatchText("back"):GAME_COPY[language].retry;
       }
       const poultry=animalMatchRule();
-      if(poultry&&finished&&pendingPoultryPuzzle?.result){
+      if(gameMode==="fish"&&finished)renderFishingResult(pendingFishing?.result);
+      if(gameMode!=="fish"&&poultry&&finished&&pendingPoultryPuzzle?.result){
         const key=pendingPoultryPuzzle.result;
         document.getElementById("resultTitle").textContent=poultry.copy(key);
         document.getElementById("resultText").textContent=poultry.copy(key+"Info")+(pendingPoultryPuzzle.golden?" · "+farmGoldText("found"):"");

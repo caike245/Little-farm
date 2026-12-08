@@ -84,7 +84,11 @@
     diaryButton.setAttribute("aria-controls","farmEllieDiary");
     const diary=add(card,"section","");diary.id="farmEllieDiary";
     const skills=add(card,"section","farm-ellie-cook");skills.id="farmEllieSkills";skills.hidden=true;
-    const skillUi=mountEllieCookingSkills(skills);
+    const cooking=add(skills,"div","");
+    const fishing=add(skills,"div","");fishing.id="farmEllieFishingSkills";
+    const cookingSkills=mountEllieCookingSkills(cooking);
+    const fishingSkills=typeof mountEllieFishingSkills==="function"?mountEllieFishingSkills(fishing):()=>{};
+    const skillUi={render(force=false){cookingSkills.render(force);fishingSkills(force);}};
     const chapterTitle=add(diary,"h3","");
     const chapterBody=add(diary,"p","farm-ellie-chapter");
     const nowTip=add(diary,"p","farm-ellie-diary-tip");
@@ -207,7 +211,7 @@
     }
     function arriveAtFire(ts){
       actor.classList.toggle("facing-right",errand.centerX>point.x);
-      actor.dataset.errand="at-fire";
+      actor.dataset.errand=errand.spot?"at-river":"at-fire";
       errand.arrived=ts+230;
     }
     function cancelErrand(ts){
@@ -223,7 +227,7 @@
           if(!g.allowed(point.x,point.y)||Math.hypot(point.x-against.x,point.y-against.y)>.07){
             cancelErrand(ts);return false;
           }
-          const result=stepEllieCooking();
+          const result=errand.spot?(stepEllieFishing(errand.spot)?"fished":"save"):stepEllieCooking();
           cancelErrand(ts);pauseUntil=ts+730;
           if(result==="save")workRetryAt=ts+10000;
         }
@@ -231,13 +235,24 @@
       }
       if(ts<workRetryAt)return false;
       stopWalk(ts);
-      const path=story.campfirePath(point,g.campfire,g.allowed);
+      let path=null,spot=null,centerX;
+      if(task.kind==="fish"){
+        const nearest=task.spots.flatMap(spot=>spot.banks.map(bank=>({spot,bank}))).sort((a,b)=>
+          Math.hypot(point.x-a.bank.bx,point.y-a.bank.by)-Math.hypot(point.x-b.bank.bx,point.y-b.bank.by));
+        for(const candidate of nearest.slice(0,8)){
+          const {bank}=candidate;
+          path=story.campfirePath(point,{x:bank.x,y:bank.y,w:1,h:1},g.allowed);
+          if(path){spot={...candidate.spot,x:bank.x,y:bank.y};centerX=bank.x+.5;break;}
+        }
+      }else if(g.campfire){
+        path=story.campfirePath(point,g.campfire,g.allowed);centerX=g.campfire.x+g.campfire.w/2;
+      }
       if(!path){
-        ellieCampfireBlocked=true;workRetryAt=ts+4000;return false;
+        ellieCampfireBlocked=task.kind!=="fish";workRetryAt=ts+4000;return false;
       }
       ellieCampfireBlocked=false;
       const target=path.samples.at(-1);
-      errand={key:fireKey,kind:task.kind,job:task.previous,target,centerX:g.campfire.x+g.campfire.w/2,arrived:0};
+      errand={key:fireKey,kind:task.kind,job:task.previous,target,centerX,spot,arrived:0};
       actor.dataset.errand=task.kind;
       if(path.total<.06||reduce.matches){
         point=target;draw(point);arriveAtFire(ts);
@@ -286,8 +301,11 @@
       const covered=!!document.querySelector("dialog[open],.overlay.show,#seedShop.show,#farmInventory.show");
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
       window.syncEllieAfk?.();
-      const task=!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
-      if(errand&&(!task?.kind||errand.key!==fireKey||errand.kind!==task.kind||errand.job!==task.previous))cancelErrand(ts);
+      const cookingTask=!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
+      const fishingSpots=!covered&&!cookingTask?.kind&&typeof planEllieFishing==="function"?planEllieFishing(g.fishingSpots):null;
+      const task=fishingSpots?{kind:"fish",spots:fishingSpots}:cookingTask;
+      const taskKey=fishingSpots?"river:"+fishingSpots.map(s=>s.id+":"+s.x+":"+s.y).join(","):fireKey;
+      if(errand&&(!task?.kind||errand.key!==taskKey||errand.kind!==task.kind||errand.job!==task.previous))cancelErrand(ts);
       const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt);
       const badWeather=story.shelterWeather(screen.dataset.weather)&&!busyOutside;
       if(badWeather){
@@ -337,7 +355,7 @@
         else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
         else {const available=tips.filter(key=>!dismissed.has(key));say(available[tipQueue++%available.length],ts);}
       }
-      const cookingVisit=!seated&&workAtCampfire(g,task,fireKey,ts);
+      const cookingVisit=!seated&&workAtCampfire(g,task,taskKey,ts);
       if(!cookingVisit&&!seated&&!walk&&ts>=pauseUntil&&!reduce.matches){
         // A distant campfire must not strand Ellie outside the usual radius of the house.
         let roamAnchor=g.anchor;
