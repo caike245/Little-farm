@@ -56,11 +56,6 @@
     .board.is-dragging .tile{transition:transform .08s ease,box-shadow .08s ease}
     .tile.moving{z-index:4;transition:transform .24s cubic-bezier(.2,.78,.2,1);will-change:transform}
     .tile.pointer-dragging{z-index:6;transition:transform .04s linear;will-change:transform}
-    .board.drag-mode .tile:not(.drag-origin):not(.drag-option){opacity:.2;filter:saturate(.12) brightness(.78);transform:scale(.86);box-shadow:none}
-    .tile.drag-origin{opacity:.58;z-index:4}
-    .tile.drag-option{opacity:1!important;filter:none!important;transform:scale(1.14)!important;z-index:7!important;box-shadow:0 0 0 3px #fff,0 0 0 6px #f4bb4d,0 8px 18px #40582e66!important}
-    .drag-arrow{display:none;position:absolute;right:-1px;top:-1px;width:19px;height:19px;border-radius:50%;place-items:center;background:#fff8cd;border:1px solid #e6a83c;color:#80581d;font-size:13px;font-weight:1000;line-height:1;pointer-events:none}
-    .drag-option .drag-arrow{display:grid}
     .tile.invalid-return{animation:invalidWiggle .34s ease-out}
     .tile.selected{z-index:1;transform:scale(1.09);box-shadow:0 0 0 3px #fff,0 0 0 6px #f4bb4d,0 5px 12px #56733f40}
     .tile.hint{animation:hintPulse .78s ease-in-out 2}

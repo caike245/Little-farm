@@ -202,7 +202,6 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         for(let i=0;i<SIZE*SIZE;i++){
           const cell=document.createElement("button");cell.type="button";cell.setAttribute("role","gridcell");
           cell.className="tile";cell.dataset.index=i;
-          cell.innerHTML='<span class="drag-arrow" aria-hidden="true"></span>';
           cell.addEventListener("click",event=>onTileClick(Number(event.currentTarget.dataset.index),event));
           fragment.appendChild(cell);
         }
@@ -228,7 +227,6 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         if(item.special&&!badge){badge=document.createElement("span");badge.className="special-badge";badge.setAttribute("aria-hidden","true");face.appendChild(badge);}
         if(!item.special&&badge)badge.remove();
         if(item.special&&badge&&badge.dataset.mark!==item.special){badge.dataset.mark=item.special;badge.innerHTML=farmSprite(item.special.startsWith("line")?"line":item.special);}
-        const arrow=cell.querySelector(".drag-arrow");if(arrow)arrow.textContent="";
         cell.style.transition="";cell.style.transform="";cell.style.opacity="";
         face.style.transition="";face.style.transform="";face.style.opacity="";
       });
@@ -289,20 +287,9 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       const to=Math.abs(dx)>Math.abs(dy)?from+(dx>0?1:-1):from+(dy>0?SIZE:-SIZE);
       return adjacent(from,to)?boardEl.children[to]||null:null;
     }
-    function showDragOptions(from){
-      boardEl.classList.add("drag-mode");
-      dragOriginCell=boardEl.children[from];if(dragOriginCell)dragOriginCell.classList.add("drag-origin");
-      for(const [to,arrow] of [[from-SIZE,"↑"],[from+1,"→"],[from+SIZE,"↓"],[from-1,"←"]]){
-        if(to<0||to>=grid.length||!adjacent(from,to))continue;
-        const cell=boardEl.children[to];if(!cell)continue;
-        cell.classList.add("drag-option");dragOptionCells.push(cell);const badge=cell.querySelector(".drag-arrow");if(badge)badge.textContent=arrow;
-      }
-    }
-    function clearDragOptions(){
-      boardEl.classList.remove("drag-mode");
-      if(dragOriginCell)dragOriginCell.classList.remove("drag-origin");dragOriginCell=null;
-      for(const cell of dragOptionCells){cell.classList.remove("drag-option","drop-target");const badge=cell.querySelector(".drag-arrow");if(badge)badge.textContent="";}
-      dragOptionCells=[];if(activeDropTarget)activeDropTarget.classList.remove("drop-target");activeDropTarget=null;
+    function clearDropTarget(){
+      if(activeDropTarget)activeDropTarget.classList.remove("drop-target");
+      activeDropTarget=null;
     }
     boardEl.addEventListener("pointerdown",event=>{
       boardMetrics=measureBoard();
@@ -314,7 +301,6 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       pointerPosition={x:event.clientX,y:event.clientY,moved:false};
       boardEl.classList.add("is-dragging");
       button.classList.add("pointer-dragging");
-      showDragOptions(pointerStart);
       if(boardEl.setPointerCapture&&event.pointerId!==undefined){try{boardEl.setPointerCapture(event.pointerId);}catch(_){}}
       startMusic();
     });
@@ -325,7 +311,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       if(Math.hypot(dx,dy)>8)pointerPosition.moved=true;
       const source=boardEl.children[pointerStart];if(source&&pointerPosition.moved)source.style.transform="translate("+dx+"px,"+dy+"px) scale(1.08)";
       const button=swipeDestination(pointerStart,event.clientX,event.clientY)||tileAtPoint(event.clientX,event.clientY);
-      const next=button&&adjacent(pointerStart,Number(button.dataset.index))?button:null;
+      const next=pointerPosition.moved&&button&&adjacent(pointerStart,Number(button.dataset.index))?button:null;
       if(activeDropTarget!==next){if(activeDropTarget)activeDropTarget.classList.remove("drop-target");activeDropTarget=next;if(activeDropTarget)activeDropTarget.classList.add("drop-target");}
     });
     boardEl.addEventListener("pointerup",event=>{
@@ -334,7 +320,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       pointerStart=null; activePointerId=null; boardEl.classList.remove("is-dragging");
       const wasDrag=!!(pointerPosition&&pointerPosition.moved);pointerPosition=null;
       const source=boardEl.children[from];if(source){source.classList.remove("pointer-dragging");source.style.transform="";}
-      clearDragOptions();
+      clearDropTarget();
       boardMetrics=null;
       if(!button){selected=from;render();return;}
       const to=Number(button.dataset.index);
@@ -350,7 +336,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     boardEl.addEventListener("pointercancel",()=>{
       pointerStart=null;activePointerId=null;boardEl.classList.remove("is-dragging");
       pointerPosition=null;boardEl.querySelectorAll(".pointer-dragging").forEach(cell=>{cell.classList.remove("pointer-dragging");cell.style.transform="";});
-      clearDragOptions();
+      clearDropTarget();
       boardMetrics=null;
     });
     boardEl.addEventListener("dragstart",event=>event.preventDefault());
