@@ -10,7 +10,7 @@ const evalIn=s=>vm.runInContext(s,ctx),json=v=>JSON.parse(JSON.stringify(v));
 evalIn(read("farm-skills-core")+"\n"+read("farm-gold")+"\n"+read("farm-house-and-storage"));
 const core=evalIn("FarmSkillTree"),map=()=>json(evalIn("farmSkillMap()"));
 const buy=(key,cost)=>evalIn("buyFarmSkillNode("+JSON.stringify(key)+","+cost+")");
-assert.equal(core.defs.length,29);
+assert.equal(core.defs.length,30);
 assert.deepEqual(json(core.normalizeLevels({bag:60,sale:2,xp:2,gold:3,directPlant:99,extraEgg:-1,extraMilk:2,unknown:2})),
   {bag:20,directPlant:1,sale:2,xp:2,gold:3,extraMilk:2});
 assert.deepEqual(json(core.normalizeLevels({directFeed:1,xp:3,extraDish:2})),{xp:3,extraDish:2});
@@ -110,7 +110,7 @@ for(const [uid,start] of [["full-new",{}],["full-legacy",legacyLevels],["full-ne
     const offers=nodes.filter(n=>!n.bought);
     if(!offers.length)break;
     const chosen=offers[(step*7)%offers.length];
-    assert.ok(++step<=500,"growth must terminate");
+    assert.ok(++step<=520,"growth must terminate");
     const before=offers.filter(n=>n!==chosen);
     levels[chosen.id]=(levels[chosen.id]||0)+1;
     trail=json({...world.trail,steps:[...world.trail.steps,Number(chosen.key.slice(1))]});
@@ -141,9 +141,9 @@ for(let i=3;i<=10;i++){
 assert.equal(evalIn("farmSkillLevel('xp')"),1.45);
 assert.equal(map().find(n=>n.key===legacyXp.key).upgradePrice,null);
 assert.equal(buy(legacyXp.key,1),false);
-assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m500:18,m2:"18",m3:{toString:null}})),{m0:18});
+assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m520:18,m2:"18",m3:{toString:null}})),{m0:18});
 
-console.log("Skill map: per-account variation, no adjacent repeats, full 500-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
+console.log("Skill map: per-account variation, no adjacent repeats, full 520-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
 
 const oldTrail={v:1,base:Array(12).fill(0),steps:[0,1,3,5,7,9,2]};
 const oldRanks={bag:2,xp:1,gold:1,climate:2,extraDish:1};
@@ -229,7 +229,7 @@ const fishingIds=["fishSale","fishBaitLoss","fishBaitWin"];
 const v3Skills={bag:1,stackSize:1,itemTime:1,millYield:1};
 const v3Trail={v:3,base:Array(14).fill(0),steps:[0,2,1,3]};
 const fishingMigration=core.map(v3Skills,v3Trail,"fishing-v3-0");
-assert.equal(fishingMigration.trail.v,7);
+assert.equal(fishingMigration.trail.v,8);
 assert.equal(fishingMigration.trail.v3Steps,4);
 assert.deepEqual(json(regular(fishingMigration.nodes).map(compact)),[
  ["m0","bag",0,0,true,null],["m1","itemTime",-1,-2,true,"m0"],["m2","stackSize",2,-1,true,"m0"],
@@ -279,7 +279,7 @@ const v4Uid="worm-v4-0";
 const v4Skills={directPlant:1,directFeed:1,bag:2,fishSale:1,cookTime:1,millYield:1,stackSize:1};
 const v4Trail={v:4,base:Array(17).fill(0),steps:[0,1,4,6,8,2]};
 const v4Migrated=core.map(v4Skills,v4Trail,v4Uid);
-assert.equal(v4Migrated.trail.v,7);
+assert.equal(v4Migrated.trail.v,8);
 assert.equal(v4Migrated.trail.v4Steps,6);
 assert.deepEqual(json(v4Migrated.nodes.slice(0,-1).map(compact)),[
  ["m0","bag",0,0,true,null],["m1","fishSale",-1,-2,true,"m0"],["m2","stackSize",2,-1,true,"m0"],
@@ -338,7 +338,7 @@ const v5Uid="wool-v5-0";
 const v5Skills={directPlant:1,directFeed:1,directWormStart:1,bag:1,stackSize:1,climate:1,millYield:1,fishBaitWin:1};
 const v5Trail={v:5,base:Array(18).fill(0),steps:[0,2,4,1,5]};
 const v5Migrated=core.map(v5Skills,v5Trail,v5Uid);
-assert.equal(v5Migrated.trail.v,7);
+assert.equal(v5Migrated.trail.v,8);
 assert.equal(v5Migrated.trail.v5Steps,5);
 assert.deepEqual(json(v5Migrated.nodes.map(compact)),[
  ["m0","bag",0,0,true,null],["m1","millYield",-1,-2,true,"m0"],["m2","stackSize",2,-1,true,"m0"],
@@ -405,7 +405,7 @@ const wardrobeUid="wardrobe-v6-0";
 const v6Skills={directPlant:1,directFeed:1,directWormStart:1,bag:2,spareIngredient:3};
 const v6Trail={v:6,base:Array(22).fill(0),steps:[0,2,4,1,3]};
 const v6Migrated=core.map(v6Skills,v6Trail,wardrobeUid);
-assert.equal(v6Migrated.trail.v,7);
+assert.equal(v6Migrated.trail.v,8);
 assert.equal(v6Migrated.trail.v6Steps,5);
 assert.deepEqual(json(v6Migrated.nodes.map(compact)),[
  ["m0","bag",0,0,true,null],["m1","spareIngredient",-1,-2,true,"m0"],["m2","spareIngredient",2,-1,true,"m0"],
@@ -443,4 +443,34 @@ for(const [id,helper,price,rankOne,increase] of [
  farmState.skills=json(farmState.skills);farmState.skillTrail=json(farmState.skillTrail);farmState.skillNodeLevels=json(farmState.skillNodeLevels);
  assert.ok(Math.abs(evalIn(helper+"()")-(rankOne+9*increase))<1e-12,"reloading preserves upgraded effect");
 }
-console.log("Wardrobe/sewing: +1 slot per rank, exact speed and thread-saving percentages, stable v6 migration and 500-node tree.");
+console.log("Wardrobe/sewing: +1 slot per rank, exact speed and thread-saving percentages, stable v6 migration and 520-node tree.");
+
+const bedV7Uid="bed-v7-0";
+const bedV7Skills={directPlant:1,bag:2,fishBaitLoss:1,wardrobeSlots:1};
+const bedV7Trail={v:7,base:Array(25).fill(0),steps:[0,3,4,5]};
+const bedV7Migrated=core.map(bedV7Skills,bedV7Trail,bedV7Uid);
+assert.equal(bedV7Migrated.trail.v,8);
+assert.equal(bedV7Migrated.trail.v7Steps,4);
+assert.deepEqual(json(bedV7Migrated.nodes.map(compact)),[
+ ["m0","bag",0,0,true,null],["m1","woolTime",-1,-2,false,"m0"],["m2","sewingTime",2,-1,false,"m0"],
+ ["m3","fishBaitLoss",1,2,true,"m0"],["m4","wardrobeSlots",1,3,true,"m3"],["m5","bag",2,4,true,"m4"],
+ ["m6","wardrobeSlots",2,5,false,"m5"],["directPlant","directPlant",-2,0,true,null],
+ ["directFeed","directFeed",-2,-1,false,"directPlant"],["directWormStart","directWormStart",-2,1,false,"directPlant"]
+],"existing v7 discoveries remain unchanged");
+assert.deepEqual(json(core.map(bedV7Skills,json(bedV7Migrated.trail),bedV7Uid)),json(bedV7Migrated));
+const completeV7=Object.fromEntries(core.defs.filter(d=>d.max===20).slice(0,25).map(d=>[d.id,20]));
+assert.ok(core.map(completeV7,{v:7,base:Array(25).fill(20),steps:[]},"complete-v7").nodes.some(n=>!n.bought&&n.id==="bedCooldown"));
+window.LittleFarmProfileUid=Array.from({length:300},(_,i)=>"bed-skill-"+i)
+  .find(uid=>core.map({bag:1},null,uid).nodes.some(n=>n.id==="bedCooldown"));
+assert.ok(window.LittleFarmProfileUid);
+farmState.skills={bag:1};farmState.coins=1_000_000;delete farmState.skillTrail;delete farmState.skillNodeLevels;
+assert.equal(evalIn("farmBedCooldownReduction()"),0);
+const bedNode=map().find(n=>n.id==="bedCooldown");
+assert.ok(buy(bedNode.key,750));
+for(let rank=1;rank<=10;rank++){
+  const node=map().find(n=>n.key===bedNode.key);
+  assert.ok(Math.abs(evalIn("farmBedCooldownReduction()")-(.01+(rank-1)*.002))<1e-12);
+  if(rank<10)assert.ok(buy(node.key,node.upgradePrice));
+  else assert.equal(node.upgradePrice,null);
+}
+console.log("Bed cooldown: 1% to 2.8% per node, prior discoveries unchanged, completed trees still expand.");

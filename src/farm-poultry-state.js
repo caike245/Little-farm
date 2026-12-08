@@ -100,7 +100,9 @@ function normalizePoultry(saved,now=Date.now()){
   }:null;
   const ellieGatherAt=Number.isSafeInteger(saved?.ellieGatherAt)&&saved.ellieGatherAt>0&&
     (fishing?.afk||wormRaising?.afk)?Math.min(saved.ellieGatherAt,now):null;
+  const bed=typeof normalizeFarmBed==="function"?normalizeFarmBed(saved?.bed,now):null;
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
+    ...(bed?{bed}:{}),
     ...(sheep.length?{sheep}:{}),...(sheepCarry?{sheepCarry}:{}),
     ...(saved?.textile&&typeof normalizeFarmTextile==="function"?{textile:normalizeFarmTextile(saved.textile,now)}:{}),
     ...(saved?.wardrobe&&typeof normalizeFarmWardrobe==="function"?{wardrobe:normalizeFarmWardrobe(saved.wardrobe,now)}:{}),

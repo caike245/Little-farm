@@ -16,13 +16,27 @@ const FarmWeather=(()=>{
     }
     return 'sun';
   }
-  function kindAt(time){
+  function naturalKindAt(time){
     let hash=(Math.floor(time/windowMs)^0x832e17c3)>>>0;
     hash=Math.imul(hash^(hash>>>16),0x7feb352d);
     hash=Math.imul(hash^(hash>>>15),0x846ca68b);
     return fromRoll(((hash^(hash>>>16))>>>0)/4294967296*100);
   }
-  const nextBoundary=time=>(Math.floor(time/windowMs)+1)*windowMs;
+  // A personal clear spell can begin and end mid-slot. Include both boundaries
+  // in growth integration so using the bed never changes earlier weather.
+  function clearWindow(time){
+    if(typeof farmBedClearStarts!=="function")return {active:false,next:Infinity};
+    const starts=farmBedClearStarts(),duration=farmBedClearDuration();
+    let next=Infinity;
+    for(let i=starts.length-1;i>=0;i--){
+      const at=starts[i];
+      if(time>=at)return time<at+duration?{active:true,next:at+duration}:{active:false,next};
+      next=at;
+    }
+    return {active:false,next};
+  }
+  const kindAt=time=>clearWindow(time).active?"sun":naturalKindAt(time);
+  const nextBoundary=time=>Math.min((Math.floor(time/windowMs)+1)*windowMs,clearWindow(time).next);
   const penalty=(value,mitigation)=>value<1?value+(1-value)*mitigation:value;
   const discount=level=>Math.min(29,Math.max(0,Number(level)||0))/100;
   function currentSkills(){
@@ -76,5 +90,5 @@ const FarmWeather=(()=>{
     // Stochastic rounding preserves the requested reduction across harvests of only 1–5 units.
     return whole+(roll<expected-whole-1e-9?1:0);
   }
-  return Object.freeze({types,windowMs,fromRoll,kindAt,nextBoundary,completion,earned,cycleAt,growth,adjustedYield,effects});
+  return Object.freeze({types,windowMs,fromRoll,kindAt,naturalKindAt,nextBoundary,completion,earned,cycleAt,growth,adjustedYield,effects});
 })();

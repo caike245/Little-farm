@@ -13,8 +13,8 @@ function closeFarmShopPurchase(){
   farmShopPurchasePending=null;
   if(farmShopPurchaseDialog?.open)farmShopPurchaseDialog.close();
 }
-function farmShopPurchaseAllowed(anchor,price){
-  return Number.isSafeInteger(price)&&price>0&&farmState.coins>=price&&
+function farmShopPurchaseAllowed(anchor,price,materials){
+  return Number.isSafeInteger(price)&&(price>0||price===0&&!!materials)&&farmState.coins>=price&&
     window.LittleFarmCanPlay?.()===true&&!shopBrowseOnly()&&
     (document.getElementById("seedShop").classList.contains("show")||
       !!anchor.closest("#farmHouseCard[open]")||
@@ -22,9 +22,9 @@ function farmShopPurchaseAllowed(anchor,price){
     !document.getElementById("farmLoginGate").open&&
     anchor.isConnected&&!anchor.disabled&&!anchor.closest("[hidden]");
 }
-function bindFarmShopPurchase(anchor,{item,price,quantity},commit){
+function bindFarmShopPurchase(anchor,{item,price,quantity,materials},commit){
   anchor.addEventListener("click",()=>{
-    if(farmShopPurchaseDialog?.open||!farmShopPurchaseAllowed(anchor,price))return;
+    if(farmShopPurchaseDialog?.open||!farmShopPurchaseAllowed(anchor,price,materials))return;
     if(!farmShopPurchaseDialog){
       const dialog=document.createElement("dialog");
       dialog.id="farmShopPurchase";dialog.className="farm-account-dialog";
@@ -38,16 +38,16 @@ function bindFarmShopPurchase(anchor,{item,price,quantity},commit){
         const pending=farmShopPurchasePending;
         closeFarmShopPurchase();
         if(!pending||pending.state!==farmState||pending.uid!==window.LittleFarmProfileUid||
-           !farmShopPurchaseAllowed(pending.anchor,pending.price))return;
+           !farmShopPurchaseAllowed(pending.anchor,pending.price,pending.materials))return;
         pending.commit();
       });
     }
     const dialog=farmShopPurchaseDialog;
-    farmShopPurchasePending={anchor,price,commit,state:farmState,uid:window.LittleFarmProfileUid};
+    farmShopPurchasePending={anchor,price,materials,commit,state:farmState,uid:window.LittleFarmProfileUid};
     dialog.querySelector("#farmShopPurchaseTitle").textContent=farmShopConfirmCopy("title");
     dialog.querySelector("#farmShopPurchaseItem").textContent=quantity?
       farmShopConfirmCopy("pack",{item,count:farmQuantity(quantity)}):item;
-    dialog.querySelector("#farmShopPurchasePrice").textContent=farmShopConfirmCopy("price",{price:farmQuantity(price)});
+    dialog.querySelector("#farmShopPurchasePrice").textContent=farmShopConfirmCopy("price",{price:farmQuantity(price)})+(materials?" · "+materials:"");
     dialog.querySelector("#farmShopPurchaseCancel").textContent=farmShopConfirmCopy("cancel");
     dialog.querySelector("#farmShopPurchaseConfirm").textContent=farmShopConfirmCopy("confirm");
     dialog.showModal();

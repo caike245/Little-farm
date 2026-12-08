@@ -28,6 +28,7 @@ const FarmSkillTree=(()=>{
     {id:"wardrobeSlots",group:"storage",requires:null,base:700,max:20},
     {id:"sewingTime",group:"milling",requires:null,base:850,max:20},
     {id:"sewingThreadSave",group:"milling",requires:null,base:950,max:20},
+    {id:"bedCooldown",group:"farm",requires:null,base:750,max:20},
     {id:"directWormStart",group:"shortcut",requires:"directPlant",base:5000,max:1},
     {id:"directWormCollect",group:"shortcut",requires:"directWormStart",base:8000,max:1}
   ].map(Object.freeze));
@@ -50,8 +51,8 @@ const FarmSkillTree=(()=>{
   // catalog, position rules and offer distribution before drawing new nodes.
   const repeatable=defs.filter(def=>def.max>1);
   const ids=repeatable.map(def=>def.id);
-  const widths=[12,13,14,17,18,22,ids.length];
-  const stepKeys=["legacySteps","v2Steps","v3Steps","v4Steps","v5Steps","v6Steps"];
+  const widths=[12,13,14,17,18,22,25,ids.length];
+  const stepKeys=["legacySteps","v2Steps","v3Steps","v4Steps","v5Steps","v6Steps","v7Steps"];
   const discoveryEpoch=5; // Version 6 introduced the known/unknown 50–50 draw.
   const rankLimit=repeatable.reduce((n,def)=>n+def.max,0);
   const trailVersion=widths.length;
@@ -230,7 +231,7 @@ const FarmSkillTree=(()=>{
     if(id==="stackSize")return (n===maxNodeLevel?15:n+4)*bonusUnits;
     if(id==="fishSale"||id==="wormTime"||id==="sewingTime")return bonusUnits+(n-1)*10; // +0.5 pp
     if(id==="fishBaitLoss"||id==="wardrobeSlots")return n*bonusUnits; // +1 pp or slot
-    if(id==="fishBaitWin"||id==="woolTime"||id==="threadTime")return bonusUnits+(n-1)*4; // +0.2 pp
+    if(id==="fishBaitWin"||id==="woolTime"||id==="threadTime"||id==="bedCooldown")return bonusUnits+(n-1)*4; // +0.2 pp
     if(id==="extraWool"||id==="threadDouble"||id==="sewingThreadSave")return bonusUnits+(n-1)*2; // +0.1 unit or pp
     return (bonusUnits+n-1)*effectScale(id);
   }
@@ -320,6 +321,7 @@ function farmThreadDoubleChance(){return Math.min(1,farmSkillLevel("threadDouble
 function farmWardrobeSlotBonus(){return farmSkillLevel("wardrobeSlots");}
 function farmSewingTimeReduction(){return Math.min(1,farmSkillLevel("sewingTime")/100);}
 function farmSewingThreadSaveChance(){return Math.min(1,farmSkillLevel("sewingThreadSave")/100);}
+function farmBedCooldownReduction(){return Math.min(1,farmSkillLevel("bedCooldown")/100);}
 function farmSkillRoll(id,rng=Math.random){
   const units=farmSkillPowerUnits(id);
   return units>0&&rng()<units/(100*FarmSkillTree.bonusUnits);

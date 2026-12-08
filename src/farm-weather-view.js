@@ -110,6 +110,7 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   new ResizeObserver(size).observe(view);
   document.addEventListener("visibilitychange",sync);
   window.addEventListener("littlefarm-skills-change",sync);
+  window.addEventListener("littlefarm-weather-change",sync);
   motion.addEventListener("change",sync);
   size();sync();
 })();

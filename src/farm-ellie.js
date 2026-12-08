@@ -387,7 +387,7 @@
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,outfit=null,outfitKey="",
       view=null,width=0,height=0,walkHeading="left",lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
-    const visible=()=>live()&&!sewingInProgress()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
+    const visible=()=>live()&&!sewingInProgress()&&!(typeof farmEllieInBed==="function"&&farmEllieInBed())&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
     function localize(){
       settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
@@ -989,6 +989,7 @@
     }
     localize();setInterval(tick,500);document.addEventListener("visibilitychange",tick);
     window.addEventListener?.("littlefarm-outfit-change",tick);
+    window.addEventListener?.("littlefarm-ellie-rest",tick);
     new MutationObserver(tick).observe(screen,{attributes:true,attributeFilter:["data-weather"]});
     reduce.addEventListener?.("change",()=>{
       if(reduce.matches&&!porchTrip){const now=performance.now();cancelErrand(now);stopWalk(now);}
