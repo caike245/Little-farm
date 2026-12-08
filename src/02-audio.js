@@ -57,7 +57,7 @@ function pauseAudioForBackground(){
     }
     function loadTheme(ctx,kind){
       if(themePending.has(kind)||Date.now()<(themeRetryAt.get(kind)||0))return;
-      const pending=fetch("assets/audio/weather/"+kind+".mp3?v=1",{cache:"force-cache"})
+      const pending=fetch("assets/audio/weather/"+kind+".mp3?v="+(kind==="sun"?"2":"1"),{cache:"force-cache"})
         .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();})
         .then(bytes=>ctx.decodeAudioData(bytes))
         .then(buffer=>{
