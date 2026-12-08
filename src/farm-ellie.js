@@ -7,14 +7,51 @@
   const currentOutfit=()=>typeof activeFarmOutfit==="function"?activeFarmOutfit():null;
   const wardrobeStage=(outfit,fallback)=>Number.isInteger(outfit?.stage)&&outfit.stage>=0&&outfit.stage<=3?outfit.stage:fallback;
   const rgbOf=color=>/^#[0-9a-f]{6}$/i.test(color||"")?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):null;
-  const makeup=outfit=>rgbOf(outfit?.color)?[outfit.color,outfit.trim||"",outfit.buttons||""].join(":"):"";
+  const makeup=outfit=>rgbOf(outfit?.color)?[outfit.color,outfit.trim||"",outfit.buttons||"",outfit.tailoring||""].join(":"):"";
   const clamp01=n=>Math.max(0,Math.min(1,n));
   const luma=(r,g,b)=>.30*r+.59*g+.11*b;
   const tintedFrames=new Map();
+  // The hat is one accessory layer, aligned to the head in every shared pose.
+  function paintSantaHat(ctx,px,w,h,seated,faceOn){
+    let top=0,left=w,right=-1;
+    for(let y=0;y<h*.46;y++){
+      let n=0;
+      for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>170)n++;
+      if(n>=12){top=y;break;}
+    }
+    const anchorY=Math.min(h-1,top+12);
+    for(let x=0;x<w;x++)if(px[(anchorY*w+x)*4+3]>165){left=Math.min(left,x);right=Math.max(right,x);}
+    if(right-left<10)return;
+    const center=(left+right)/2,size=(right-left)/48;
+    ctx.save();
+    ctx.translate(center+(faceOn?0:2),Math.max(22,top+16));
+    ctx.scale(size,size);
+    ctx.rotate(faceOn ? .025 : .13);
+    const velvet=ctx.createLinearGradient(-14,-20,12,16);
+    velvet.addColorStop(0,"#fa6d51");velvet.addColorStop(.45,"#c63139");velvet.addColorStop(1,"#711f2b");
+    const crown=new Path2D("M-29 4 C-26 -7 -22 -12 -14 -16 C-2 -23 11 -21 20 -16 C31 -13 34 -1 35 11 Q31 16 24 11 L18 2 Q9 -2 -7 2 Z");
+    ctx.lineJoin="round";ctx.lineWidth=1.7;ctx.strokeStyle="#74282c";ctx.fillStyle=velvet;ctx.fill(crown);ctx.stroke(crown);
+    const sheen=new Path2D("M-20 -8 Q-7 -19 12 -15 Q17 -14 21 -12 M24 -8 Q29 -5 30 2");
+    ctx.lineWidth=2;ctx.strokeStyle="#ffd29350";ctx.stroke(sheen);
+    const fleece=ctx.createLinearGradient(0,-1,0,11);
+    fleece.addColorStop(0,"#fff8e5");fleece.addColorStop(.5,"#fff3d9");fleece.addColorStop(1,"#bd966e");
+    const brim=new Path2D("M-29 2 Q-13 -1 3 -2 Q18 -2 26 2 Q29 4 26 8 Q23 10 18 8 Q2 5 -13 8 Q-25 11 -31 9 Q-34 6 -29 2Z");
+    ctx.fillStyle=fleece;ctx.strokeStyle="#967453";ctx.lineWidth=1.35;ctx.fill(brim);ctx.stroke(brim);
+    ctx.fillStyle="#ffffef94";
+    for(const [x,y,r] of [[-25,5,2],[-17,3,2.3],[-8,2,1.6],[1,1,2.5],[10,2,2.1],[19,3,2],[-19,6,1.4],[4,4,1.1]]){
+      ctx.beginPath();ctx.ellipse(x,y,r,r*.68,-.10,0,Math.PI*2);ctx.fill();
+    }
+    const pom=ctx.createRadialGradient(32,9,1,34,12,9);
+    pom.addColorStop(0,"#fffbed");pom.addColorStop(.62,"#fff0d2");pom.addColorStop(1,"#be946c");
+    ctx.beginPath();ctx.ellipse(35,11,seated?8.5:9,8.2,.3,0,Math.PI*2);
+    ctx.fillStyle=pom;ctx.fill();ctx.lineWidth=1.15;ctx.stroke();
+    ctx.restore();
+  }
   // A recipe uses shared poses with an optional clothing color, hem trim and buttons.
   // Recompose just the painted fabric (not a filter on Ellie), keeping hair, skin and boots intact.
   function tintEllieFrame(node,palette,source){
-    const [body,edge,dot]=palette.split(":").map(rgbOf);
+    const parts=palette.split(":");
+    const [body,edge,dot]=parts.map(rgbOf),santa=parts[3]==="santa";
     if(!body)return null;
     const key=source+"|"+palette;
     if(tintedFrames.has(key))return tintedFrames.get(key);
@@ -33,7 +70,9 @@
         const r=px[j],g=px[j+1],b=px[j+2],chroma=Math.max(r,g,b)-Math.min(r,g,b);
         const cool=Math.max(b-r,g-r+(g-b)*.09);
         const green=g-b-(r-g)*2.8;
-        const amount=clamp01(Math.max(cool/8,(green-9)/19))*clamp01(chroma/14);
+        const charcoal=santa&&y>h*(seated ? .48 : .31)&&y<h*(seated ? .835 : .766)&&
+          r-b<25&&g-b<22&&r-g<19&&g<182;
+        const amount=charcoal?1:clamp01(Math.max(cool/8,(green-9)/19))*clamp01(chroma/14);
         if(amount<.01)continue;
         mask[y*w+x]=amount;
         if(amount>.45){rowMin[y]=Math.min(rowMin[y],x);rowMax[y]=Math.max(rowMax[y],x);}
@@ -41,23 +80,38 @@
     }
     let hem=0;
     for(let y=Math.round(h*.52);y<h;y++)if(rowMax[y]-rowMin[y]>=w*.10)hem=y;
+    const waist=Math.round(h*(seated ? .60 : .445));
+    const buckleX=rowMin[waist]+(rowMax[waist]-rowMin[waist])*(front ? .5 : .31);
     const buttons=[];
-    if(dot&&!back&&!seated)for(const height of [.433,.493,.55]){
+    if(dot&&!santa&&!back&&!seated)for(const height of [.433,.493,.55]){
       const y=Math.round(h*height);
       if(rowMax[y]-rowMin[y]>=w*.11)buttons.push([rowMin[y]+(rowMax[y]-rowMin[y])*(front ? .5 : .27),y]);
     }
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const k=y*w+x,i=k*4,r=px[i],g=px[i+1],b=px[i+2];
       const inner=y>h*.34&&x>rowMin[y]&&x<rowMax[y]&&luma(r,g,b)<155&&r-g<15;
-      const amount=Math.max(mask[k],inner&&px[i+3]>64 ? .70 : 0);
+      const sleeve=santa&&px[i+3]>64&&y>h*(seated ? .471 : .294)&&y<h*(seated ? .59 : .444)&&
+        r>=g&&g>=b&&r-g<53&&g-b<57&&g>69&&
+        (seated ? x>Math.max(w*.36,rowMax[y]-1) : x<w*.365||x>w*.638);
+      const boots=santa&&px[i+3]>64&&y>h*.861&&r>g+5&&g>b+5;
+      const fabricWidth=rowMax[y]-rowMin[y],within=santa&&fabricWidth>w*.14&&x>=rowMin[y]&&x<=rowMax[y]&&
+        y>h*(seated ? .49 : .316)&&y<h*(seated ? .826 : .772)&&px[i+3]>100&&r-g<30;
+      const amount=Math.max(mask[k],within ? .94 : inner&&px[i+3]>64 ? .70 : 0,sleeve ? .93 : 0,boots ? .83 : 0);
       if(!amount)continue;
-      const trim=edge&&hem&&y>hem-h*.035&&y<=hem+2;
+      const trim=edge&&hem&&y>hem-h*(santa ? .051 : .035)&&y<=hem+2;
+      const cuff=edge&&sleeve&&y>h*(seated ? .575 : .403);
+      const belt=santa&&y>=waist-4&&y<=waist+6&&x>rowMin[y]-1&&x<rowMax[y]+1&&!sleeve;
+      const buckle=belt&&dot&&!back&&Math.abs(x-buckleX)<=5&&
+        (Math.abs(x-buckleX)>2.9||Math.abs(y-waist-1)>2.7);
+      const lapel=santa&&edge&&!back&&!seated&&y>h*.29&&y<waist-4&&rowMax[y]-rowMin[y]>w*.10&&
+        Math.abs(x-(rowMin[y]+(rowMax[y]-rowMin[y])*(front ? .5 : .32)))<2.15;
       const button=buttons.some(([bx,by])=>Math.pow(x-bx,2)+Math.pow(y-by,2)<w*w*.00023);
-      const rgb=button?dot:trim?edge:body;
+      const rgb=button||buckle?dot:belt||boots?[35,29,35]:trim||lapel||cuff?edge:body;
       const shade=clamp01((luma(r,g,b)+31)/(luma(...rgb)*.26+119))*1.11;
       for(let c=0;c<3;c++)px[i+c]=px[i+c]*(1-amount)+Math.min(255,rgb[c]*shade)*amount;
     }
     ctx.putImageData(image,0,0);
+    if(santa)paintSantaHat(ctx,px,w,h,seated,front||back);
     const result=canvas.toDataURL("image/png");
     tintedFrames.set(key,result);
     // A few recently-used outfit palettes only. The catalog can grow without accumulating generations.
@@ -732,7 +786,10 @@
     function drawSewing(ts){
       sewingRaf=0;
       if(!sewingNode?.isConnected||document.hidden||Date.now()>=sewingOutfit?.readyAt||!live()){stopSewing();return;}
-      const {stage,color}=sewingOutfit,pose=reduce.matches?0:[0,1,0,1,0,0][Math.floor(ts/245)%6];
+      const {stage,color}=sewingOutfit;
+      // Hold the guiding hand at the fabric longer than the short return stroke.
+      const phase=(ts-sewingOutfit.startedAt)%1320;
+      const pose=reduce.matches||phase<860?0:1;
       const image=id=>"assets/farm-ellie/ellie-"+stage+"-sewing-"+id+".webp";
       const loaded=(id,tint)=>{
         const entry=sewingFrames.get(frameKey(image(id),tint));
@@ -755,7 +812,7 @@
       stopSewing();
       sewingNode=add(active.machine,"span","farm-ellie-sewing");
       sewingNode.setAttribute("aria-hidden","true");
-      sewingKey=key;sewingOutfit={stage,color,readyAt:active.job.readyAt};
+      sewingKey=key;sewingOutfit={stage,color,readyAt:active.job.readyAt,startedAt:performance.now()};
       for(const i of [0,1]){
         const path="assets/farm-ellie/ellie-"+stage+"-sewing-"+i+".webp";
         requestFrame(path,"",sewingNode,sewingFrames);

@@ -31,10 +31,10 @@ As reformas acrescentam +5, +10, +15 e assim por diante ao inventário comum, qu
 ## Guarda-roupa e costura da Ellie
 - Depois da limpeza inicial, compre o **Guarda-roupa** (3.500 moedas) e a **Máquina de costura** (5.000 moedas) na aba Construções. Posicione os dois móveis no piso firme dentro da casa.
 - As roupas que Ellie ganha com as reformas ficam disponíveis sem ocupar vagas. O guarda-roupa começa com cinco vagas para roupas costuradas. A habilidade do jogador de espaço no guarda-roupa acrescenta uma vaga por nível do nó.
-- Aprenda **Costureira** na árvore da Ellie por 1.500 moedas. Escolha uma roupa na máquina e use a linha branca ou tingida da cor da receita. Ellie aparece sentada à máquina. O tempo base por roupa é 1 minuto; a peça vai automaticamente ao guarda-roupa na vaga reservada. Toque no guarda-roupa para vestir a peça. A primeira receita é a **Roupa de Natal**, que custa 2 linhas vermelhas da bacia de tingimento (use morango para obter a cor).
+- Aprenda **Costureira** na árvore da Ellie por 1.500 moedas. Escolha uma roupa na máquina e use a linha branca ou tingida da cor da receita. Ellie aparece sentada à máquina. O tempo base por roupa é 1 minuto; a peça vai automaticamente ao guarda-roupa na vaga reservada. Toque no guarda-roupa para vestir a peça. A primeira receita é a **Traje de Mamãe Noel**, que custa 2 linhas vermelhas da bacia de tingimento (use morango para obter a cor).
 - As outras habilidades do jogador começam com 1% de bônus de velocidade e 1% de chance de poupar linha. Cada aprimoramento do nó soma 0,5 e 0,1 ponto percentual ao respectivo bônus.
 
-- Para adicionar um traje, declare a receita e sua paleta em `FARM_SEWING_RECIPES`. A composição usa as poses pintadas existentes e aplica a cor, o acabamento e os botões apenas sobre a roupa. O mesmo traje aparece na caminhada, na varanda, no trabalho e nas prévias, sem duplicar as imagens de movimento.
+- Para adicionar um traje, declare a receita e sua paleta em `FARM_SEWING_RECIPES`. A composição usa as poses pintadas existentes e aplica a cor e o acabamento sobre a roupa; acessórios como o gorro de Mamãe Noel seguem a cabeça em cada pose. O mesmo traje aparece na caminhada, na varanda, no trabalho e nas prévias, sem duplicar as imagens de movimento.
 
 ## Arte
 O cenário usa `assets/farm-yard-v2.webp` e `assets/farm-sites-atlas.webp`. As imagens de canteiro estão em `assets/crops/`; todas as artes raster mantêm seus arquivos-fonte para edição. Construções e animais entram somente depois de seus desbloqueios.

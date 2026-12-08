@@ -53,7 +53,8 @@ assert.equal(run("settleFarmSewing(62000)"),"unavailable");assert.equal(writes,b
 assert.deepEqual(Array.from(state.poultry.wardrobe.outfits),["sewing-christmas"]);
 assert.equal(run('equipFarmOutfit("sewing-christmas")'),"ok");
 assert.equal(run('activeFarmOutfit().id'),"sewing-christmas");
-assert.equal(run('activeFarmOutfit().trim'),"#fff0d6");
+assert.equal(run('activeFarmOutfit().trim'),"#fff8e8");
+assert.equal(run('activeFarmOutfit().tailoring'),"santa");
 assert.equal(run('startFarmSewing("sewing-christmas",62000)'),"crafted");
 delete state.poultry.wardrobe.outfits;delete state.poultry.wardrobe.equipped;
 reduce=.2;chance=.5;
