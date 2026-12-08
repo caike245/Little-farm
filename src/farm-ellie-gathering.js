@@ -3,29 +3,29 @@ const FARM_ELLIE_WORM_PRICE=8000,FARM_ELLIE_WORM_AFK_PRICE=10000,FARM_ELLIE_FISH
 const FARM_ELLIE_GATHER_COPY={
   "pt-BR":{
     worm:"Criadora de minhocas",wormAfk:"Criadora de minhocas AFK",fishAfk:"Pesca AFK",
-    intro:"No criadouro, Ellie usa uma fruta ou legume comum que você tenha em maior quantidade. Depois, recolhe as 10 minhocas quando estiverem prontas e houver espaço.",
-    wormAway:"Ao voltar ao jogo, receba as minhocas que a Ellie preparou em até 8 horas. Ela só usa ingredientes do inventário e espera se faltar espaço.",
+    intro:"Ellie só inicia um lote se não houver nenhuma minhoca no inventário. Ela usa uma unidade da fruta ou do legume comum que você tem em maior quantidade e recolhe as 10 minhocas quando estiverem prontas e houver espaço.",
+    wormAway:"Ao voltar ao jogo, receba as minhocas que a Ellie preparou em até 8 horas. Mesmo offline, ela só inicia um lote com zero minhocas no inventário e espera se faltar espaço.",
     fishAway:"Ao voltar ao jogo, receba as pescarias de até 8 horas. A Ellie mantém o intervalo de 5 a 10 minutos, precisa de minhocas e espaço e não pesca na chuva, na neve ou em seca.",
     buy:"Aprender por {price} moedas",level:"Libera no nível 5.",active:"Criação ativa.",paused:"Criação pausada.",pause:"Pausar criação",resume:"Retomar criação",
-    learned:"Habilidade aprendida",noBuilding:"Construa o Criadouro de minhocas na loja para a Ellie começar.",waiting:"A Ellie aguarda frutas, legumes ou espaço no inventário.",
+    learned:"Habilidade aprendida",noBuilding:"Construa o Criadouro de minhocas na loja para a Ellie começar.",waiting:"A Ellie aguarda frutas, legumes ou espaço no inventário.",stocked:"A Ellie espera acabar o estoque de minhocas antes de começar outro lote.",
     started:"Ellie colocou {food} no criadouro.",collected:"Ellie guardou 10 minhocas.",away:"Enquanto você estava fora, Ellie guardou {worms} minhocas e {fish} peixes."
   },
   en:{
     worm:"Worm Keeper",wormAfk:"AFK Worm Keeper",fishAfk:"AFK Fishing",
-    intro:"Ellie feeds the worm farm with whichever regular fruit or vegetable you have most of. She puts the 10 worms away when they are ready and there’s room.",
-    wormAway:"When you return, Ellie catches up on up to 8 hours of worm raising. She uses your inventory and waits if there is no room.",
+    intro:"Ellie starts a batch only when you have no worms in your inventory. She uses one of your most abundant regular fruit or vegetable and stores the 10 worms when ready if there’s room.",
+    wormAway:"When you return, Ellie catches up on up to 8 hours of worm raising. Even offline, she only starts a batch at zero worms and waits if there is no inventory room.",
     fishAway:"When you return, Ellie catches up on up to 8 hours of fishing. She still waits 5–10 minutes between catches, needs worms and room, and stops during rain, snow or drought.",
     buy:"Learn for {price} coins",level:"Unlocks at level 5.",active:"Worm raising enabled.",paused:"Worm raising paused.",pause:"Pause raising worms",resume:"Resume raising worms",
-    learned:"Skill learned",noBuilding:"Build a Worm Farm in the shop before Ellie can start.",waiting:"Ellie is waiting for produce or inventory room.",
+    learned:"Skill learned",noBuilding:"Build a Worm Farm in the shop before Ellie can start.",waiting:"Ellie is waiting for produce or inventory room.",stocked:"Ellie waits until you run out of worms before starting another batch.",
     started:"Ellie added {food} to the worm farm.",collected:"Ellie stored 10 worms.",away:"While you were away, Ellie stored {worms} worms and {fish} fish."
   },
   zh:{
     worm:"蚯蚓养殖员",wormAfk:"离线养殖蚯蚓",fishAfk:"离线钓鱼",
-    intro:"艾莉会用背包里数量最多的普通水果或蔬菜来养蚯蚓。有空位时，她会收取 10 条成熟的蚯蚓。",
-    wormAway:"返回游戏时，艾莉可以补做最多 8 小时的蚯蚓养殖。她使用背包里的材料，没有空间时会等待。",
+    intro:"只有背包里没有蚯蚓时，艾莉才会开始新一批。她使用一份数量最多的普通水果或蔬菜，并在成熟且背包有空间时收取 10 条蚯蚓。",
+    wormAway:"返回游戏时，艾莉可以补做最多 8 小时的蚯蚓养殖。离线时她也只在背包里没有蚯蚓时开始新一批，没有空间时会等待。",
     fishAway:"返回游戏时，艾莉可以补做最多 8 小时的钓鱼。每次仍间隔 5 到 10 分钟，需要蚯蚓和背包空位，且下雨、下雪或干旱时不会钓鱼。",
     buy:"花费 {price} 金币学习",level:"5 级解锁。",active:"养殖已启用。",paused:"养殖已暂停。",pause:"暂停养殖",resume:"继续养殖",
-    learned:"已学习",noBuilding:"请先在商店建造蚯蚓养殖箱。",waiting:"艾莉正在等待食材或背包空间。",
+    learned:"已学习",noBuilding:"请先在商店建造蚯蚓养殖箱。",waiting:"艾莉正在等待食材或背包空间。",stocked:"艾莉会等背包里的蚯蚓用完，再开始下一批。",
     started:"艾莉把{food}放入养殖箱。",collected:"艾莉已存放 10 条蚯蚓。",away:"离线期间艾莉收集了 {worms} 条蚯蚓和 {fish} 条鱼。"
   }
 };
@@ -72,6 +72,8 @@ function ellieWormAction(now=Date.now()){
   if(!poultry.wormRaising?.enabled||!wormFarmAccessible())return null;
   // An enabled keeper treats every batch in this building as available to collect.
   if(previous)return wormFarmCollectBlock(now)?null:{kind:"worm-collect",previous};
+  // A ready batch is collected above; only new batches wait for the stock to run out.
+  if((poultry.items?.worm??0)!==0)return null;
   const id=bestEllieWormFood();
   return id&&inventoryCanApply([["produce",id,-1],["worm","worm",FARM_WORM_BATCH]])?
     {kind:"worm-start",id}:null;

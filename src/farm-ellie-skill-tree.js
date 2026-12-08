@@ -157,7 +157,10 @@ function mountEllieSkillTree(panel,{host,portrait}){
       if(!FARM_ELLIE_COOK_RECIPES.some(recipe=>recipe.level<=levelFromXp(farmState.xp)))return ellieCookText("noRecipes");
       if(ellieCampfireBlocked)return ellieCookText("blocked");
       if(!bestEllieCookingRecipe())return ellieCookText("missing");
-    }else if(id==="worms"&&!poultryOwned("wormFarm"))return ellieGatherText("noBuilding");
+    }else if(id==="worms"){
+      if(!poultryOwned("wormFarm"))return ellieGatherText("noBuilding");
+      if(!farmState.poultry.wormJob&&inventoryStock("worm","worm")>0)return ellieGatherText("stocked");
+    }
     return "";
   }
   function runPurchase(id){
