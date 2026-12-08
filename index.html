@@ -28,7 +28,7 @@
   <link rel="preload" as="image" href="assets/farm-painted/wildlife-fish.webp" media="(prefers-reduced-motion: no-preference)">
   <link rel="stylesheet" href="styles/07-house-upgrades.css?v=shop-scroll-1">
   <link rel="stylesheet" href="styles/08-farm-dock.css?v=worm-cycle-1">
-  <link rel="stylesheet" href="styles/farm-skills-panel.css?v=mill-yield-1">
+  <link rel="stylesheet" href="styles/farm-skills-panel.css?v=relogio-1">
   <link rel="stylesheet" href="styles/12-farm-missions.css?v=tutorial-perks-1">
   <link rel="stylesheet" href="styles/13-farm-guided-tutorial.css?v=training-1">
   <link rel="stylesheet" href="styles/14-farm-direct-cleanup.css?v=1">
@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="styles/23-farm-interior.css?v=wool-1">
   <link rel="stylesheet" href="styles/24-farm-ellie.css?v=sewing-rear-1">
   <link rel="stylesheet" href="styles/25-farm-wardrobe.css?v=vestido-sazonal-1">
-  <link rel="stylesheet" href="styles/26-farm-bed.css?v=1">
+  <link rel="stylesheet" href="styles/26-farm-bed.css?v=2">
   <link rel="stylesheet" href="styles/farm-ellie-skill-tree.css?v=1">
   <link rel="stylesheet" href="styles/farm-fishing.css?v=worm-cycle-1">
 </head>
@@ -112,6 +112,13 @@
       <span class="farm-more-ellipsis" aria-hidden="true">…</span><span id="farmMoreLabel">Mais</span>
     </button>
     <div id="farmMoreMenu" class="farm-more-menu" role="group" aria-labelledby="farmMoreLabel" hidden>
+      <div id="farmMoreClock" class="farm-more-clock" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <g class="farm-more-clock-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+          <g class="farm-more-clock-moon"><path d="M20 15a8 8 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></g>
+        </svg>
+        <span id="farmMoreClockLabel">Hora da fazenda</span><time id="farmMoreClockTime" datetime="00:00">00:00</time>
+      </div>
       <button id="farmRankingButton" type="button" disabled>
         <img class="farm-ui-sprite" alt="" data-farm-sprite="ranking"><span id="farmRankingLabel">Ranking</span>
       </button>
@@ -258,7 +265,7 @@
 <script src="src/farm-house-and-storage.js?v=renovation-slots-1"></script>
 <script src="src/farm-interior-layout.js?v=textiles-1"></script>
 <script src="src/farm-wardrobe.js?v=vestido-sazonal-1"></script>
-<script src="src/farm-bed.js?v=1"></script>
+<script src="src/farm-bed.js?v=2"></script>
 <script src="src/farm-textile.js?v=dye-palette-3"></script>
 <script src="src/farm-stove.js?v=wool-1"></script>
 <script src="src/farm-missions-core.js?v=tutorial-perks-1"></script>
@@ -279,11 +286,11 @@
 <script src="src/farm-livestock.js?v=wool-1"></script>
 <script src="src/farm-sheep.js?v=motion-1"></script>
 <script src="src/farm-interior-camera.js?v=wool-1"></script>
-<script src="src/farm-interior.js?v=cama-ellie-1"></script>
+<script src="src/farm-interior.js?v=cama-ellie-2"></script>
 <script src="src/08-plots-shop-and-inventory.js?v=cama-ellie-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=ellie-menu-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=relogio-1"></script>
 <script src="src/farm-skill-board-pan.js?v=1"></script>
-<script src="src/farm-skills-panel.js?v=cama-ellie-1"></script>
+<script src="src/farm-skills-panel.js?v=cama-ellie-2"></script>
 
 
 
@@ -310,7 +317,7 @@
 
 
 
-<script src="src/farm-day-night-and-bird.js?v=utc-slots-1"></script>
+<script src="src/farm-day-night-and-bird.js?v=cama-relogio-1"></script>
 <script src="src/pixel-art-assets.js"></script>
 <script src="src/farm-land-zones.js?v=free-beds-1"></script>
 <script src="src/farm-wildlife.js?v=river-1"></script>

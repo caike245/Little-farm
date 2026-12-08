@@ -308,7 +308,7 @@ function renderFarmInterior(){
     appliance.style.setProperty("--furniture-w",w);appliance.style.setProperty("--furniture-h",h);
     farmCookArt(appliance,houseFurnitureArt(kind),"interior-range-art"+(kind==="sewing"?" house-interior-sewing-art":""));
     if(kind==="bed"){
-      farmCookArt(appliance,"assets/farm-interior/ellie-bed-asleep.svg","house-bed-asleep");
+      farmCookArt(appliance,FARM_BED.asleepArt,"house-bed-asleep");
       farmCookNode(appliance,"span","house-bed-zzz","z z z").setAttribute("aria-hidden","true");
       appliance.setAttribute("aria-label",farmBedText("bed"));
     }

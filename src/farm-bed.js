@@ -1,10 +1,10 @@
 /* Rest is personal to this farm. The cooldown and brief clear spells travel with its private save. */
-const FARM_BED=Object.freeze({price:0,w:2,h:2,art:"assets/farm-interior/ellie-bed.svg",wood:12,wool:10});
+const FARM_BED=Object.freeze({price:0,w:2,h:2,art:"assets/farm-interior/ellie-bed.webp",asleepArt:"assets/farm-interior/ellie-bed-asleep.webp",wood:12,wool:10});
 const FARM_BED_COOLDOWN=3_600_000,FARM_BED_CLEAR=180_000,FARM_BED_NAP=15_000,FARM_BED_HISTORY=128;
 const FARM_BED_COPY={
-  "pt-BR":{bed:"Cama da Ellie",info:"À noite, a Ellie descansa na cama. Você também pode pô-la para dormir para limpar o tempo da sua fazenda por 3 minutos.",craft:"Construir · 0 moedas",materials:"10 lãs e 12 madeiras comuns",missing:"Faltam materiais para construir a cama.",owned:"Construída. Posicione dentro da casa.",installed:"Instalada dentro da casa",rest:"Colocar Ellie para dormir",ready:"Pode usar agora. Sem habilidade, o descanso recarrega em 1 hora.",remaining:"Disponível em {time}",busy:"A Ellie está costurando agora.",success:"Ellie foi descansar. O céu da sua fazenda está limpo!",save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",sleeping:"Ellie está dormindo"},
-  en:{bed:"Ellie’s bed",info:"Ellie sleeps here at night. You can also put her to bed to clear your farm’s weather for 3 minutes.",craft:"Build · 0 coins",materials:"10 wool and 12 common wood",missing:"Not enough materials to build the bed.",owned:"Built. Place it inside the house.",installed:"Placed inside the house",rest:"Put Ellie to bed",ready:"Ready to use. The base cooldown is 1 hour.",remaining:"Ready in {time}",busy:"Ellie is sewing right now.",success:"Ellie is resting. The sky over your farm is clear!",save:"Couldn't save. Please try again.",unavailable:"Action unavailable now.",sleeping:"Ellie is asleep"},
-  zh:{bed:"艾莉的床",info:"艾莉夜里会在这里睡觉。也可以让她休息，使农场天气放晴 3 分钟。",craft:"建造 · 0 金币",materials:"10 份羊毛和 12 根普通木材",missing:"建造床所需的材料不足。",owned:"已建造。请放置在农舍内。",installed:"已放置在农舍内",rest:"让艾莉睡觉",ready:"可以使用。基础冷却时间为 1 小时。",remaining:"剩余 {time}",busy:"艾莉正在缝纫。",success:"艾莉去休息了，你的农场放晴了！",save:"保存失败，请重试。",unavailable:"目前无法执行。",sleeping:"艾莉正在睡觉"}
+  "pt-BR":{bed:"Cama da Ellie",info:"À noite, a Ellie descansa na cama. Você também pode pô-la para dormir para amanhecer às 06:00, com sol por 3 minutos na sua fazenda.",craft:"Construir · 0 moedas",materials:"10 lãs e 12 madeiras comuns",missing:"Faltam materiais para construir a cama.",owned:"Construída. Posicione dentro da casa.",installed:"Instalada dentro da casa",rest:"Colocar Ellie para dormir",ready:"Pode usar agora. Sem habilidade, o descanso recarrega em 1 hora.",remaining:"Disponível em {time}",busy:"A Ellie está costurando agora.",success:"Ellie foi descansar. São 06:00 e o sol saiu na sua fazenda!",save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",sleeping:"Ellie está dormindo"},
+  en:{bed:"Ellie’s bed",info:"Ellie sleeps here at night. You can also put her to bed to start the morning at 06:00, with 3 minutes of clear skies on your farm.",craft:"Build · 0 coins",materials:"10 wool and 12 common wood",missing:"Not enough materials to build the bed.",owned:"Built. Place it inside the house.",installed:"Placed inside the house",rest:"Put Ellie to bed",ready:"Ready to use. The base cooldown is 1 hour.",remaining:"Ready in {time}",busy:"Ellie is sewing right now.",success:"Ellie is resting. It’s 06:00 and the sun is out on your farm!",save:"Couldn't save. Please try again.",unavailable:"Action unavailable now.",sleeping:"Ellie is asleep"},
+  zh:{bed:"艾莉的床",info:"艾莉夜里会在这里睡觉。也可以让她休息，让农场迎来早上 06:00，天气放晴 3 分钟。",craft:"建造 · 0 金币",materials:"10 份羊毛和 12 根普通木材",missing:"建造床所需的材料不足。",owned:"已建造。请放置在农舍内。",installed:"已放置在农舍内",rest:"让艾莉睡觉",ready:"可以使用。基础冷却时间为 1 小时。",remaining:"剩余 {time}",busy:"艾莉正在缝纫。",success:"艾莉去休息了，你的农场迎来了晴朗的早上 06:00！",save:"保存失败，请重试。",unavailable:"目前无法执行。",sleeping:"艾莉正在睡觉"}
 };
 const farmBedText=(key,values={})=>FARM_BED_COPY[language in FARM_BED_COPY?language:"pt-BR"][key].replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
 function normalizeFarmBed(raw,now=Date.now()){
@@ -12,7 +12,8 @@ function normalizeFarmBed(raw,now=Date.now()){
   const position=houseFootprint(raw.position,FARM_BED.w,FARM_BED.h).length===4?raw.position:null;
   const clear=Array.isArray(raw.clear)?[...new Set(raw.clear.filter(n=>Number.isSafeInteger(n)&&n>0&&n<=now))].sort((a,b)=>a-b).slice(-FARM_BED_HISTORY):[];
   const readyAt=Number.isSafeInteger(raw.readyAt)&&raw.readyAt>0?Math.min(raw.readyAt,now+FARM_BED_COOLDOWN):0;
-  return {purchased:true,position,...(readyAt?{readyAt}:{}),...(clear.length?{clear}:{})};
+  const morningAt=Number.isSafeInteger(raw.morningAt)&&raw.morningAt>0&&raw.morningAt<=now?raw.morningAt:0;
+  return {purchased:true,position,...(readyAt?{readyAt}:{}),...(clear.length?{clear}:{}),...(morningAt?{morningAt}:{})};
 }
 const farmBedState=()=>typeof farmState==="undefined"?null:farmState.poultry?.bed||null;
 function farmBedClearStarts(){return farmBedState()?.clear||[];}
@@ -25,7 +26,7 @@ function farmBedSewing(now){
   return typeof farmSewingJob==="function"&&farmSewingJob()?.readyAt>now;
 }
 function farmEllieInBed(now=Date.now()){
-  const night=Math.floor(now/300_000)%2===1,last=farmBedState()?.clear?.at(-1);
+  const night=farmGameClock(now).night,last=farmBedState()?.clear?.at(-1);
   return (night||(last<=now&&now<last+FARM_BED_NAP))&&farmBedInstalled()&&!farmBedSewing(now)&&window.LittleFarmTrainingActive!==true;
 }
 function farmBedBuildBlock(){
@@ -51,8 +52,9 @@ function startFarmBedRest(now=Date.now()){
   if(farmBedSewing(now))return "busy";
   const reduction=typeof farmBedCooldownReduction==="function"?farmBedCooldownReduction():0;
   const readyAt=now+Math.round(FARM_BED_COOLDOWN*(1-Math.max(0,Math.min(.9,reduction||0))));
-  const p=farmState.poultry;p.bed={...bed,readyAt,clear:[...(bed.clear||[]),now].slice(-FARM_BED_HISTORY)};
+  const p=farmState.poultry;p.bed={...bed,readyAt,morningAt:now,clear:[...(bed.clear||[]),now].slice(-FARM_BED_HISTORY)};
   if(!persistFarmState()){p.bed=bed;return "save";}
+  window.dispatchEvent(new Event("littlefarm-clock-change"));
   window.dispatchEvent(new Event("littlefarm-weather-change"));
   window.dispatchEvent(new Event("littlefarm-ellie-rest"));
   updateFarmScreen();syncFarmBed();
@@ -108,6 +110,8 @@ function openFarmBed(){
 }
 function syncFarmBed(now=Date.now()){
   if(typeof houseRoom!=="undefined"&&houseRoom&&!houseRoom.hidden){
+    const period=farmGameClock(now).night?"night":"day";
+    if(houseRoom.dataset.gamePeriod!==period)houseRoom.dataset.gamePeriod=period;
     const bed=houseRoom.querySelector("#houseInteriorBed"), asleep=!!bed&&!housePlacing&&farmEllieInBed(now);
     if(bed){
       bed.classList.toggle("has-sleeping-ellie",asleep);

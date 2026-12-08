@@ -116,7 +116,7 @@
     extraWool:["assets/farm-painted/wool.webp",10],woolTime:["assets/farm-painted/sheep.webp",2],
     threadTime:["assets/farm-painted/loom.webp",2],threadDouble:["assets/farm-painted/thread-white.webp",6],
     wardrobeSlots:["assets/farm-interior/wardrobe.webp",11],sewingTime:["assets/farm-interior/sewing-machine.webp",2],
-    sewingThreadSave:["assets/farm-painted/thread-white.webp",6],bedCooldown:["assets/farm-interior/ellie-bed.svg",2],
+    sewingThreadSave:["assets/farm-painted/thread-white.webp",6],bedCooldown:["assets/farm-interior/ellie-bed.webp",2],
     bag:["inventory",0],stackSize:["shop",9],fishSale:["assets/farm-painted/wildlife-fish.webp",3],
     directWormStart:["assets/farm-fishing/worm-farm.webp",7],directWormCollect:["assets/farm-fishing/worm.webp",7],
     wormTime:["assets/farm-fishing/worm-farm.webp",2],fishBaitLoss:["assets/farm-poultry/worm.webp",6],fishBaitWin:["assets/game-sprites/tools/worm.webp",6],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],

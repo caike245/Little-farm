@@ -18,3 +18,8 @@
   #houseInteriorBed.has-sleeping-ellie .house-bed-zzz{animation:none}
 }
 .farm-bed-dialog #farmBedRest{white-space:normal}
+.farm-interior-room .interior-scene{transition:filter 500ms ease}
+.farm-interior-room[data-game-period="night"] .interior-scene{
+  filter:brightness(.83) saturate(.82) hue-rotate(-7deg)
+}
+@media(prefers-reduced-motion:reduce){.farm-interior-room .interior-scene{transition:none}}

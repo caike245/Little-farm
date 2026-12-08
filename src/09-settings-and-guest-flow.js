@@ -36,24 +36,54 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     document.getElementById("goFarmButton").addEventListener("click",()=>document.body.classList.add("farm-view"));
     const dock=document.getElementById("farmDock"),dockFarm=document.getElementById("farmActionsButton");
     const dockMore=document.getElementById("farmMoreButton"),dockMoreMenu=document.getElementById("farmMoreMenu");
+    const dockClock=document.getElementById("farmMoreClock"),dockClockTime=document.getElementById("farmMoreClockTime");
+    const farmMoreCopy=()=>({
+      "pt-BR":["Mais","Mais opções","Hora da fazenda","Dia","Noite"],
+      en:["More","More options","Farm time","Day","Night"],
+      zh:["更多","更多选项","农场时间","白天","夜晚"]
+    })[language]||["Mais","Mais opções","Hora da fazenda","Dia","Noite"];
+    let dockClockTimer=null;
+    function drawFarmMoreClock(){
+      if(dockMoreMenu.hidden||document.hidden||typeof farmGameClock!=="function")return;
+      const {hours,minutes,night}=farmGameClock();
+      const value=[hours,minutes].map(part=>String(part).padStart(2,"0")).join(":");
+      if(dockClockTime.dateTime!==value){dockClockTime.dateTime=value;dockClockTime.textContent=value;}
+      const period=String(night===true);
+      if(dockClock.dataset.night!==period)dockClock.dataset.night=period;
+      const copy=farmMoreCopy(),title=copy[night?4:3];
+      if(dockClock.title!==title)dockClock.title=title;
+      if(dockClock.hidden)dockClock.hidden=false;
+    }
+    function syncFarmMoreClock(){
+      if(dockMoreMenu.hidden||document.hidden){
+        if(dockClockTimer!==null)clearInterval(dockClockTimer);
+        dockClockTimer=null;
+        return;
+      }
+      drawFarmMoreClock();
+      if(dockClockTimer===null)dockClockTimer=setInterval(drawFarmMoreClock,400);
+    }
+    document.addEventListener("visibilitychange",syncFarmMoreClock);
+    window.addEventListener("littlefarm-clock-change",drawFarmMoreClock);
     function closeFarmMore(restoreFocus=false){
       if(dockMoreMenu.hidden)return;
       dockMoreMenu.hidden=true;
+      syncFarmMoreClock();
       dockMore.setAttribute("aria-expanded","false");
       updateDockSelection();
       if(restoreFocus)dockMore.focus({preventScroll:true});
     }
     function localizeFarmMore(){
-      const copy=({
-        "pt-BR":["Mais","Mais opções"],en:["More","More options"],zh:["更多","更多选项"]
-      })[language]||["Mais","Mais opções"];
+      const copy=farmMoreCopy();
       document.getElementById("farmMoreLabel").textContent=copy[0];
       dockMore.setAttribute("aria-label",copy[1]);
+      document.getElementById("farmMoreClockLabel").textContent=copy[2];
     }
     dockMore.addEventListener("click",()=>{
       if(!dockMoreMenu.hidden){closeFarmMore();return;}
       if(!puzzleScreen.classList.contains("screen-hidden")||dock.inert)return;
       dockMoreMenu.hidden=false;dockMore.setAttribute("aria-expanded","true");
+      syncFarmMoreClock();
       updateDockSelection();
     });
     document.addEventListener("pointerdown",event=>{
@@ -111,5 +141,6 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
       window.LittleFarmWorld.loadAccountWorld(snapshot.world?JSON.stringify(snapshot.world):null);
       returnToFarm();
       createBoard();updateFarmScreen();
+      window.dispatchEvent(new Event("littlefarm-clock-change"));
     };
   
