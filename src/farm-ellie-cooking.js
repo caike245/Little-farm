@@ -1,4 +1,5 @@
 /* Ellie uses one normal campfire job, even when the diary is closed. */
+let ellieCampfireBlocked=false;
 const ELLIE_COOK_COPY={
   "pt-BR":{
     diary:"Diário",skills:"Habilidades da Ellie",title:"Cozinheira",intro:"Na fogueira, Ellie cozinha o prato comum de maior valor de venda entre as receitas liberadas que ela consegue preparar. Não usa itens dourados nem precisa de Match-3.",
@@ -6,21 +7,21 @@ const ELLIE_COOK_COPY={
     buy:"Aprender por {price} moedas",poor:"Faltam moedas.",noRecipes:"As primeiras receitas liberam no nível 10.",
     start:"Retomar cozinha",pause:"Pausar",paused:"Cozinha pausada.",save:"Não foi possível salvar. Nada foi gasto.",
     noFire:"Construa uma Fogueira com panela na loja para a Ellie cozinhar.",busy:"A fogueira está com um prato que você colocou. Ellie vai esperar.",
-    cooking:"Ellie está preparando {name}.",ready:"{name} pronto. Ellie guarda o prato assim que houver espaço.",missing:"Faltam ingredientes comuns ou madeira comum para cozinhar.",waiting:"Ellie vai começar {name} assim que a fogueira estiver disponível."
+    cooking:"Ellie está preparando {name}.",ready:"{name} pronto. Ellie guarda o prato assim que houver espaço.",missing:"Faltam ingredientes comuns ou madeira comum para cozinhar.",waiting:"Ellie vai até a fogueira para começar {name}.",blocked:"Deixe um caminho livre até a fogueira para a Ellie."
   },
   en:{
     diary:"Diary",skills:"Ellie’s skills",title:"Cook",intro:"At the campfire, Ellie cooks the highest-selling regular dish she can make from unlocked recipes, without golden items or Match-3.",
     help:"She chooses again for every dish based on the regular ingredients and wood available. You can pause anytime.",buy:"Learn for {price} coins",poor:"Not enough coins.",noRecipes:"The first recipes unlock at level 10.",
     start:"Resume cooking",pause:"Pause",paused:"Cooking paused.",save:"Couldn’t save. Nothing was spent.",
     noFire:"Build a campfire with a pot from the shop so Ellie can cook.",busy:"Your own dish is in the campfire. Ellie will wait.",
-    cooking:"Ellie is cooking {name}.",ready:"{name} is ready. Ellie will put it away when there’s room.",missing:"Ellie needs regular ingredients or regular wood to cook.",waiting:"Ellie will start {name} when the campfire is free."
+    cooking:"Ellie is cooking {name}.",ready:"{name} is ready. Ellie will put it away when there’s room.",missing:"Ellie needs regular ingredients or regular wood to cook.",waiting:"Ellie will go to the campfire to start {name}.",blocked:"Clear a path to the campfire for Ellie."
   },
   zh:{
     diary:"日记",skills:"艾莉的技能",title:"厨师",intro:"艾莉在篝火上制作已解锁且能够制作的售价最高的普通菜肴，无需三消，也不会使用黄金物品。",
     help:"每道菜开始前，她会根据现有的普通食材和木材重新挑选。可随时暂停。",buy:"花费 {price} 金币学习",poor:"金币不足。",noRecipes:"首批食谱在 10 级解锁。",
     start:"继续烹饪",pause:"暂停",paused:"已暂停烹饪。",save:"无法保存，没有消耗资源。",
     noFire:"请先在商店建造带锅篝火。",busy:"锅里有你放入的菜肴，艾莉会等待。",
-    cooking:"艾莉正在准备{name}。",ready:"{name}已完成，有空位时艾莉会收取。",missing:"烹饪还需要普通食材或普通木材。",waiting:"篝火空闲后，艾莉就会开始制作{name}。"
+    cooking:"艾莉正在准备{name}。",ready:"{name}已完成，有空位时艾莉会收取。",missing:"烹饪还需要普通食材或普通木材。",waiting:"艾莉会去篝火旁制作{name}。",blocked:"请为艾莉清出一条通往篝火的小路。"
   }
 };
 function ellieCookText(key,values={}){
@@ -56,18 +57,23 @@ function bestEllieCookingRecipe(){
 function ellieOwnsCookingJob(job){
   return job?.ellie===true&&!job.gold&&farmEllieCommonRecipe(FARM_RECIPE_MAP.get(job.id));
 }
-function stepEllieCooking(now=Date.now()){
+function planEllieCooking(now=Date.now()){
   if(!farmCookingCanPlay()||!hasFarmCampfire()||document.hidden||
      window.LittleFarmCanAutomate?.()===false||
-     document.querySelector("dialog[open]:not(#farmEllieDialog), .overlay.show, #seedShop.show, #farmInventory.show"))return "unavailable";
-  const state=farmState,config=state.ellieCooking,previous=state.cookingJob;
-  if(!config?.unlocked)return "unavailable";
-  if(previous&&(!ellieOwnsCookingJob(previous)||now<previous.readyAt))return "busy";
+     document.querySelector("dialog[open]:not(#farmEllieDialog), .overlay.show, #seedShop.show, #farmInventory.show"))return {block:"unavailable"};
+  const {ellieCooking:config,cookingJob:previous}=farmState;
+  if(!config?.unlocked)return {block:"unavailable"};
+  if(previous&&(!ellieOwnsCookingJob(previous)||now<previous.readyAt))return {block:"busy"};
   const amount=previous?1+(previous.bonus||0):0;
-  if(previous&&!farmCanStoreOutput("dish",previous.id,amount,0))return "noRoom";
+  if(previous&&!farmCanStoreOutput("dish",previous.id,amount,0))return {block:"noRoom"};
   const recipe=config.enabled?bestEllieCookingRecipe():null;
-  const start=!!recipe;
-  if(!previous&&!start)return "waiting";
+  if(!previous&&!recipe)return {block:"waiting"};
+  return {kind:previous?"collect":"start",recipe,previous,amount};
+}
+function stepEllieCooking(now=Date.now()){
+  const plan=planEllieCooking(now);
+  if(plan.block)return plan.block;
+  const state=farmState,{previous,recipe,amount}=plan;
   const oldWood=state.wood,oldMissions=previous?structuredClone(state.missions):null;
   const oldCount=previous?state.cookedInventory[previous.id]:undefined;
   let rollbackIngredients=null;
@@ -76,7 +82,7 @@ function stepEllieCooking(now=Date.now()){
     state.cookingJob=null;
     FarmMissionState.record("cook",amount,previous.id);
   }
-  if(start){
+  if(recipe){
     rollbackIngredients=farmRecipeDebit(state,recipe);
     state.wood--;
     const bonus=farmExtraDishes(1);
@@ -96,12 +102,6 @@ function stepEllieCooking(now=Date.now()){
   if(previous)window.dispatchEvent(new Event("littlefarm-missions-change"));
   return previous?"collected":"started";
 }
-let ellieCookingRetryAt=0,ellieCookingLastState=null;
-window.addEventListener("DOMContentLoaded",()=>setInterval(()=>{
-  if(ellieCookingLastState!==farmState){ellieCookingLastState=farmState;ellieCookingRetryAt=0;}
-  if(!farmState.ellieCooking?.unlocked||Date.now()<ellieCookingRetryAt)return;
-  if(stepEllieCooking()==="save")ellieCookingRetryAt=Date.now()+10000;
-},1500));
 function mountEllieCookingSkills(panel){
   let shape="",status=null,error=null;
   function sync(now=Date.now()){
@@ -109,13 +109,13 @@ function mountEllieCookingSkills(panel){
     const cfg=farmState.ellieCooking,job=farmState.cookingJob;
     let key,item;
     if(!hasFarmCampfire())key="noFire";
-    else if(ellieOwnsCookingJob(job)){key=now<job.readyAt?"cooking":"ready";item=job.id;}
+    else if(ellieOwnsCookingJob(job)){key=now<job.readyAt?"cooking":ellieCampfireBlocked?"blocked":"ready";item=job.id;}
     else if(!cfg?.enabled)key="paused";
     else if(job)key="busy";
     else if(levelFromXp(farmState.xp)<FARM_COOKING_START)key="noRecipes";
     else{
       const recipe=bestEllieCookingRecipe();
-      key=recipe?"waiting":"missing";item=recipe?.id;
+      key=recipe?(ellieCampfireBlocked?"blocked":"waiting"):"missing";item=recipe?.id;
     }
     const text=ellieCookText(key,{name:item?farmCookingName(item):""});
     if(status.textContent!==text)status.textContent=text;

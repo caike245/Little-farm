@@ -1612,7 +1612,10 @@
       const tread=FarmEllieStory.porchTread(farmState.houseLevel);
       const seat={x:anchor.x+(tread.x-.5)*artWidth/mapWidth*COLS,
         y:anchor.y-(1-tread.y)*artHeight/mapHeight*ROWS};
-      return {cols:COLS,rows:ROWS,anchor,seat,allowed:(x,y)=>{
+      const fire=findPaidBuilding(CAMPFIRE_ASSET);
+      const footprint=fire?objectBox(fire):null;
+      const campfire=footprint?{x:footprint.x*COLS/100,y:footprint.y*ROWS/100,w:footprint.w*COLS/100,h:footprint.h*ROWS/100}:null;
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
         return placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');

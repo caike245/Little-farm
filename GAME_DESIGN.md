@@ -77,3 +77,5 @@ Ela caminha pelo terreno seco e liberado perto da casa. Os balões breves altern
 - **Cozinheira**, 1.000 moedas: no diário da Ellie, o jogador ativa a automação. A cada preparo a Ellie escolhe o prato de maior preço de venda entre as receitas comuns liberadas para as quais há ingredientes e lenha comuns. Ela respeita o tempo de preparo, mas não precisa jogar Match-3.
 - Usa uma madeira comum por preparo e apenas ingredientes comuns; só entrega pratos comuns. Não toca em preparos iniciados pelo jogador. Se a bolsa não comportar o prato pronto, ele espera na fogueira. Pausar impede novos preparos, mas não cancela o que já está no fogo.
 - A automação roda localmente durante o jogo online e usa o mesmo salvamento da fazenda. Recolher e iniciar o próximo prato no mesmo ciclo é uma única gravação.
+
+- A Ellie caminha até a fogueira antes de iniciar ou recolher um prato. Durante o preparo ela pode passear (ou se abrigar na escadinha no mau tempo). A ida é apenas visual e não consome recursos; se não houver caminho livre, ela espera. Coleta e início seguinte podem acontecer na mesma visita.

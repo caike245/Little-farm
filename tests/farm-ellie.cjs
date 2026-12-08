@@ -80,3 +80,18 @@ assert.equal(story.claimIntroduction(null,"c",fresh),false,"cannot repeat the in
 assert.equal(story.claimIntroduction(local,"",fresh),false);
 for(const lang of ["pt-BR","en","zh"])assert.notEqual(story.languageCopy(lang).cleanup,story.languageCopy(lang).intro);
 console.log("Ellie: first meeting only for a new farm, persisted locally per profile.");
+
+// The obstacle forces a detour; waypoints still end at the cooking position near the fire.
+const fire={x:8,y:3,w:1,h:1},from={x:2,y:3.5};
+const clear=(x,y)=>x>.2&&x<11&&y>.2&&y<8&&!(x>=4&&x<=6&&y>=1&&y<=5)
+  &&!(x>=fire.x-.11&&x<=fire.x+fire.w+.11&&y>=fire.y-.09&&y<=fire.y+fire.h+.09);
+assert.equal(story.route(from,{x:7.8,y:3.5},clear),false);
+const errand=story.campfirePath(from,fire,clear);
+assert.ok(errand&&errand.total>6);
+assert.deepEqual(story.walkPoint(errand,0),from);
+const arrived=errand.samples.at(-1);
+assert.ok(Math.hypot(arrived.x-8.5,arrived.y-3.5)<1.3);
+for(let i=1;i<errand.samples.length;i++)assert.ok(story.route(errand.samples[i-1],errand.samples[i],clear));
+assert.equal(story.campfirePath(from,fire,(x,y)=>clear(x,y)&&x<7),null);
+assert.ok(story.campfirePath({x:7.8,y:3.5},fire,clear).total<1e-8,"already in reach");
+console.log("Ellie: campfire path detours without crossing footprints, and waits when all approaches are blocked.");

@@ -113,7 +113,10 @@
       way.push(candidate);
     }
     if(way.length<2)return null;
-    const samples=[point];
+    return roundedWalk(way,allowed);
+  }
+  function roundedWalk(way,allowed){
+    const samples=[way[0]];
     for(let i=1;i<way.length-1;i++){
       const a=way[i-1],corner=way[i],b=way[i+1];
       const entry=lerp(a,corner,.69),exit=lerp(corner,b,.31);
@@ -129,6 +132,55 @@
     const distances=[0];
     for(let i=1;i<samples.length;i++)distances.push(distances.at(-1)+distance(samples[i-1],samples[i]));
     return {samples,distances,total:distances.at(-1)};
+  }
+  function campfirePath(start,fire,allowed){
+    const cx=fire.x+fire.w/2,cy=fire.y+fire.h/2;
+    const destinations=[];
+    for(const p of [.20,.37]){
+      const left=fire.x-p,right=fire.x+fire.w+p,top=fire.y-p,bottom=fire.y+fire.h+p;
+      destinations.push({x:cx,y:bottom},{x:left,y:cy},{x:right,y:cy},{x:cx,y:top},
+        {x:left,y:bottom},{x:right,y:bottom},{x:left,y:top},{x:right,y:top});
+    }
+    const goals=destinations.filter(({x,y})=>allowed(x,y)).sort((a,b)=>distance(start,a)-distance(start,b));
+    if(!goals.length||!allowed(start.x,start.y))return null;
+    for(const goal of goals)if(route(start,goal,allowed))return roundedWalk([start,goal],allowed);
+    // Fast direct paths are common. On crowded terrain, search a small graph of dry ground.
+    const step=.36,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+    const estimate=node=>Math.min(...goals.map(g=>distance(g,node)));
+    const memo=new Map(),canWalk=(x,y)=>{
+      const key=x.toFixed(4)+","+y.toFixed(4);
+      if(!memo.has(key))memo.set(key,allowed(x,y));
+      return memo.get(key);
+    };
+    const origin={...start,col:0,row:0,g:0};
+    const open=[{...origin,f:estimate(origin)}],seen=new Map([["0,0",0]]);
+    for(let budget=0;open.length&&budget<1600;budget++){
+      let index=0;
+      for(let i=1;i<open.length;i++)if(open[i].f<open[index].f)index=i;
+      const node=open.splice(index,1)[0];
+      if(node.g>seen.get(node.col+","+node.row)+1e-6)continue;
+      const goal=goals.find(g=>distance(g,node)<.57&&route(node,g,canWalk));
+      if(goal){
+        const points=[goal];
+        for(let at=node;at;at=at.parent)points.push({x:at.x,y:at.y});
+        points.reverse();
+        const short=[points[0]];
+        for(let j=0;j<points.length-1;){
+          let next=Math.min(points.length-1,j+16);
+          while(next>j+1&&!route(points[j],points[next],canWalk))next--;
+          short.push(points[next]);j=next;
+        }
+        return roundedWalk(short,canWalk);
+      }
+      for(const [dx,dy] of dirs){
+        const col=node.col+dx,row=node.row+dy,key=col+","+row;
+        const x=start.x+col*step,y=start.y+row*step,g=node.g+step*Math.hypot(dx,dy);
+        if((seen.get(key)??Infinity)<=g+1e-6||!canWalk(x,y)||!route(node,{x,y},canWalk))continue;
+        const n={x,y,col,row,g,parent:node};n.f=g+estimate(n);
+        seen.set(key,g);open.push(n);
+      }
+    }
+    return null;
   }
   // Ease just the first and last fractions, with a steady pace through the path.
   function walkProgress(t){
@@ -164,7 +216,7 @@
       return true;
     }catch(_){return false;} // No greeting if we cannot remember that it was shown.
   }
-  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,walkProgress,walkPoint,shelterWeather,porchTread,claimIntroduction});
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,campfirePath,walkProgress,walkPoint,shelterWeather,porchTread,claimIntroduction});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.FarmEllieStory=api;
 })(globalThis);
