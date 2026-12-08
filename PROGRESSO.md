@@ -133,3 +133,6 @@ A fogueira prepara um prato por vez. Escolha uma receita com ingredientes e lenh
 
 ### Cama da Ellie
 Na loja em Construções, a cama custa 10 lãs comuns e 12 madeiras comuns, sem moedas. Deve ser posicionada num espaço 2×2 dentro da casa. À noite Ellie dorme automaticamente, sem consumir a recarga. A ação manual na cama adianta a própria fazenda para as 06:00 e deixa o céu limpo por três minutos. Só o relógio visual muda: produção, recarga e outras contagens seguem o tempo real. A hora do jogo está no menu “…”. A cama vazia e a Ellie dormindo usam sprites pintadas da mesma perspectiva dos móveis. O descanso manual tem recarga de uma hora, reduzida pelo nó Descanso (1% no primeiro nível e mais 0,2 ponto percentual a cada melhoria no nó). A ação registra o intervalo e a recarga no save privado existente; não há leituras novas nem gravações por segundo.
+
+### Edição da casa
+O interior usa um painel flutuante como o da fazenda, com alça, minimizar, concluir e os controles de câmera. Arrastar um móvel mostra o espaço verde ou vermelho e salva somente ao soltar num lugar válido. Móveis comprados ainda sem posição são colocados tocando num piso livre. O modo de mover a câmera, a pinça e o cancelamento do gesto não salvam alterações.

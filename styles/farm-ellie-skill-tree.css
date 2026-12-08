@@ -20,8 +20,12 @@
 .ellie-tree .farm-skill-node.ellie-tree-level-locked{
   --skill-light:#666858;--skill-dark:#444d42;border-color:#a89e7c
 }
+/* Ellie's tall portrait is the focal node. Leave a separate row for the caption. */
+.ellie-tree .farm-skill-node.map-origin{
+  height:70px;grid-template-rows:46px auto;row-gap:2px
+}
 .ellie-tree .farm-skill-node.map-origin img{
-  object-position:50% 25%;object-fit:cover;border-radius:7px
+  width:52px;height:46px;object-position:center;object-fit:contain
 }
 .ellie-tree .farm-skill-node .farm-skill-level{width:auto;min-width:17px}
 .farm-ellie-card .ellie-tree .farm-skill-name{
