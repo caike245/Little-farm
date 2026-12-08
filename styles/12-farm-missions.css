@@ -81,13 +81,16 @@
   white-space:nowrap;pointer-events:none;
 }
 
-/* Historical completion lives below the label; red dots still mean rewards to claim. */
+/* Give progress the full card width instead of sharing it with the icon. */
+.farm-missions-panel .farm-missions-tabs .shop-tab {
+  flex-direction:column;gap:2px;min-height:54px;
+}
 .farm-missions-tabs .farm-mission-tab-text,.farm-account-mission-filters .farm-mission-category{
-  display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;
+  display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;max-width:100%;text-align:center;
 }
 .farm-mission-tab-progress{
   color:inherit;opacity:.89;font:800 10px/1.15 system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;white-space:nowrap;
+  font-variant-numeric:tabular-nums;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;
 }
 .farm-account-mission-filters .farm-mission-tab-progress{font-size:11px}
 @media(max-width:355px){
