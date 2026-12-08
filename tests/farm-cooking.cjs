@@ -322,7 +322,7 @@ console.log("Ellie: best sale price, level and stock filters, automatic fallback
 ctx.document.addEventListener=()=>{};
 run(read("farm-ellie-afk.js"));
 const leaving=1_000_000;
-Object.assign(ctx.farmState,{xp:10,houseLevel:10,coins:3000,wood:1500,harvestInventory:{carrot:4000},cookingJob:null,cookedInventory:{},missions:{cooked:0},seeds:{}});
+Object.assign(ctx.farmState,{xp:10,houseLevel:10,coins:3000,wood:580,harvestInventory:{carrot:1160},cookingJob:null,cookedInventory:{},missions:{cooked:0},seeds:{}});
 delete ctx.farmState.ellieCooking;
 assert.equal(run("purchaseEllieAfk("+leaving+")"),false,"AFK requires Cook");
 assert.equal(run("purchaseEllieCooking()"),true);
