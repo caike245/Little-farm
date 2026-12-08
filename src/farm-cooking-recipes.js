@@ -14,7 +14,7 @@ const FARM_FISH_CATALOG=Object.freeze(Object.fromEntries([
   ["tuna",52,18,"Atum","Tuna","金枪鱼"],
   ["salmon",65,12,"Salmão","Salmon","三文鱼"]
 ].map(([id,price,chance,pt,en,zh])=>[id,Object.freeze({id,level:5,price,salePrice:price,chance,
-  name:Object.freeze({"pt-BR":pt,en,zh}),art:"assets/farm-fishing/"+id+".webp"})])));
+  name:Object.freeze({"pt-BR":pt,en,zh}),art:"assets/farm-fishing/"+id+".webp?v=painted-3"})])));
 const FARM_FISH_ITEM_IDS=Object.freeze(["worm",...Object.keys(FARM_FISH_CATALOG)]);
 const FARM_FISH_ITEM_COPY={
  "pt-BR":{fish:"Peixe",worm:"Minhoca",bait:"Isca",wormInfo:"Produzida no criadouro de minhocas. Use como isca no rio.",fishInfo:"Pescado no rio. Pode ser vendido ou usado em receitas. Chance de captura: {n}%."},
@@ -23,7 +23,7 @@ const FARM_FISH_ITEM_COPY={
 };
 function farmFishItem(id,locale=language){
   const t=FARM_FISH_ITEM_COPY[locale]||FARM_FISH_ITEM_COPY["pt-BR"];
-  if(id==="worm")return {id,name:t.worm,category:t.bait,description:t.wormInfo,price:1,art:"assets/farm-fishing/worm.webp"};
+  if(id==="worm")return {id,name:t.worm,category:t.bait,description:t.wormInfo,price:1,art:"assets/farm-fishing/worm.webp?v=painted-3"};
   const fish=Object.hasOwn(FARM_FISH_CATALOG,id)?FARM_FISH_CATALOG[id]:null;
   return fish?{...fish,name:fish.name[locale]||fish.name["pt-BR"],category:t.fish,description:t.fishInfo.replace("{n}",fish.chance)}:null;
 }

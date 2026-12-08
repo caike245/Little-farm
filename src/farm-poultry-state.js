@@ -6,6 +6,28 @@ const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIV
 const MILL_FLOUR_LEVEL=25,MILL_FLOUR_WHEAT=4,MILL_FLOUR_MIN=4,MILL_FLOUR_MAX=6,MILL_FLOUR_SALE_PRICE=8;
 const MILL_SUGAR_SALE_PRICE=5;
 const LIVESTOCK_MILK_MS=25*60_000, LIVESTOCK_STORAGE_FEE=50;
+const FARM_ELLIE_FISHING_MIN_MS=300_000,FARM_ELLIE_FISHING_MAX_MS=600_000,FARM_ELLIE_FISHING_CADENCE=2;
+function rollEllieFishingDelay(rng=Math.random){
+  return FARM_ELLIE_FISHING_MIN_MS+Math.floor(rng()*(FARM_ELLIE_FISHING_MAX_MS-FARM_ELLIE_FISHING_MIN_MS+1));
+}
+function normalizeEllieFishing(raw,now=Date.now()){
+  if(typeof raw?.enabled!=="boolean")return null;
+  const stored=Number.isSafeInteger(raw.nextAt)&&raw.nextAt>0?raw.nextAt:0;
+  let nextAt=now+FARM_ELLIE_FISHING_MAX_MS;
+  if(stored){
+    const newest=now+FARM_ELLIE_FISHING_MAX_MS;
+    if(raw.cadence===FARM_ELLIE_FISHING_CADENCE)nextAt=Math.min(stored,newest);
+    else{
+      // A legacy deadline was either the initial activation time or one
+      // minute after a catch. Add 5–9 minutes to that deadline to give
+      // either case a 5–10 minute wait without rerolling on reload.
+      const span=FARM_ELLIE_FISHING_MAX_MS-FARM_ELLIE_FISHING_MIN_MS-60_000;
+      const stable=(Math.imul(stored^(stored/4_294_967_296|0),0x9e3779b1)>>>0)%(span+1);
+      nextAt=Math.min(stored+FARM_ELLIE_FISHING_MIN_MS+stable,newest);
+    }
+  }
+  return {enabled:raw.enabled,nextAt,cadence:FARM_ELLIE_FISHING_CADENCE,...(raw.afk===true?{afk:true}:{})};
+}
 function normalizeStoredLivestock(raw,now){
   const out={};
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
@@ -54,10 +76,7 @@ function normalizePoultry(saved,now=Date.now()){
   const baitAndFish=Object.fromEntries(["worm","traira","tilapia","tuna","salmon"].flatMap(id=>{
     const n=farmCookingCount(saved?.items?.[id]);return n?[[id,n]]:[];
   }));
-  const rawFishing=saved?.fishing;
-  const fishing=typeof rawFishing?.enabled==="boolean"?{enabled:rawFishing.enabled,
-    nextAt:Number.isSafeInteger(rawFishing.nextAt)&&rawFishing.nextAt>0?Math.min(rawFishing.nextAt,now+60_000):0,
-    ...(rawFishing.afk===true?{afk:true}:{})}:null;
+  const fishing=normalizeEllieFishing(saved?.fishing,now);
   const rawRaising=saved?.wormRaising,rawJob=saved?.wormJob;
   const wormRaising=typeof rawRaising?.enabled==="boolean"?{enabled:rawRaising.enabled,...(rawRaising.afk===true?{afk:true}:{})}:null;
   const wormJob=Number.isSafeInteger(rawJob?.readyAt)&&rawJob.readyAt>0?

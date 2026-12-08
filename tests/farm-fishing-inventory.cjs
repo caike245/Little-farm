@@ -25,11 +25,23 @@ assert.ok(run("Object.keys(FARM_FISH_CATALOG).every(id=>FARM_GOLD_RECIPE_BY_INPU
 assert.equal(run("farmRecipeIngredientStock('fish:tilapia')"),16);
 assert.equal(run("farmRecipeIngredientStock('gold:fish:tilapia')"),2);
 assert.equal(run("farmRecipeIngredientStock('fish:worm')"),0);
-assert.deepEqual(plain(run("farmGoldItemInfo('fish','tilapia')")),{name:"Tilápia de ouro",art:"assets/farm-fishing/tilapia-gold.webp",level:5,price:320});
+assert.deepEqual(plain(run("farmGoldItemInfo('fish','tilapia')")),{name:"Tilápia de ouro",art:"assets/farm-fishing/tilapia-gold.webp?v=painted-3",level:5,price:320});
 assert.deepEqual(plain(run("normalizeFarmGold({'fish:tuna':2,'fish:alien':3,'fish:worm':100})")),{"fish:tuna":2});
 assert.deepEqual(plain(run("normalizePoultry({items:{worm:13,tilapia:12,tuna:-9,alien:9},fishing:{enabled:false,nextAt:200}},100).items")),
  {worm:13,tilapia:12,egg:0,milk:0,feed:0,flour:0,sugar:0});
-assert.deepEqual(plain(run("normalizePoultry({fishing:{enabled:false,nextAt:200}},100).fishing")),{enabled:false,nextAt:200});
+const legacy={enabled:false,afk:true,nextAt:1_700_000_060_000};
+const legacyAt=1_700_000_000_000;
+const normalizeFish=(raw,at)=>plain(run("normalizePoultry({fishing:"+JSON.stringify(raw)+"},"+at+").fishing"));
+const migrated=normalizeFish(legacy,legacyAt);
+assert.equal(migrated.cadence,2);assert.equal(migrated.enabled,false);assert.equal(migrated.afk,true);
+assert.ok(migrated.nextAt>=legacy.nextAt+300_000&&migrated.nextAt<=legacy.nextAt+540_000);
+assert.deepEqual(normalizeFish(legacy,legacyAt+25_000),migrated,"migration of a valid legacy timer cannot reroll");
+assert.deepEqual(normalizeFish(migrated,legacyAt+10_000),migrated,"a migrated cadence is not extended again");
+const modern={enabled:true,cadence:2,nextAt:legacyAt+530_000};
+assert.deepEqual(normalizeFish(modern,legacyAt),modern,"the new valid interval is not clamped to the old minute");
+assert.equal(normalizeFish({...modern,nextAt:legacyAt+999_999},legacyAt).nextAt,legacyAt+600_000);
+assert.equal(normalizeFish({...modern,nextAt:0},legacyAt).nextAt,legacyAt+600_000);
+assert.equal(normalizeFish({...modern,nextAt:legacyAt-200_000},legacyAt).nextAt,legacyAt-200_000);
 assert.equal(run("normalizePoultry({fishing:{enabled:'true',nextAt:200}},100).fishing"),undefined);
 assert.equal(run("inventoryStackSize('fish')"),15);
 assert.equal(run("inventoryQuantity()"),7,"fish, bait and golden fish occupy separate normal slots");
@@ -39,7 +51,7 @@ assert.equal(run("allInventorySalePlan().count"),4,"bulk crop sale does not sell
 assert.equal(run("farmRecipeIngredientLevel('fish:tilapia')"),5);
 assert.equal(run("farmRecipeIngredientPrice('gold:fish:tilapia')"),320);
 assert.equal(run("farmRecipeIngredientName('fish:tilapia')"),"Tilápia");
-assert.equal(run("farmRecipeIngredientArt('gold:fish:tilapia')"),"assets/farm-fishing/tilapia-gold.webp");
+assert.equal(run("farmRecipeIngredientArt('gold:fish:tilapia')"),"assets/farm-fishing/tilapia-gold.webp?v=painted-3");
 run("globalThis.restoreNormal=farmRecipeDebit(farmState,FARM_RECIPE_MAP.get('tilapia-broth'));");
 assert.equal(state.poultry.items.tilapia,13);
 run("restoreNormal(); globalThis.restoreGold=farmRecipeDebit(farmState,FARM_GOLD_RECIPE_BY_INPUT.get('fish:tilapia'),2);");

@@ -1,5 +1,5 @@
 /* Fishing: one bait per declared attempt, independent catch and gold rolls. */
-const FARM_FISHING_MIN_LEVEL=5,FARM_ELLIE_FISHING_PRICE=3000,FARM_ELLIE_FISHING_MS=60_000;
+const FARM_FISHING_MIN_LEVEL=5,FARM_ELLIE_FISHING_PRICE=3000;
 const FARM_FISH_WEIGHTS=Object.freeze([["traira",50],["tilapia",20],["tuna",18],["salmon",12]]);
 const FISH_MATCH_KINDS=["fish-fish","fish-worm","fish-hook","fish-algae","fish-frog","fish-old-shoe"];
 const FARM_FISHING_MATCH={kinds:FISH_MATCH_KINDS,weights:[27,16,16,16,15,10],goal:9,danger:"fish-old-shoe",copy:farmFishingText};
@@ -9,7 +9,7 @@ const FARM_FISHING_COPY={
     goal:"Junte peças de peixe",warn:"Uma minhoca por tentativa. Não junte 3 sapatos velhos.",back:"Voltar à fazenda",retry:"Pescar de novo",
     level:"A pesca libera no nível 5.",bait:"Você precisa de uma minhoca. Use o Criadouro de minhocas para conseguir mais.",space:"Deixe um espaço livre no inventário para o peixe.",dry:"Este rio está seco ou congelado.",river:"Encontre um trecho de rio no seu terreno.",
     success:"Peixe no anzol!",bad:"Você pescou um sapato!",lost:"O peixe escapou!",fail:"A pesca não foi salva.",found:"{name} foi para o inventário.",used:"1 minhoca usada.",saved:"Você não gastou a minhoca.",
-    ellie:"Pescadora",blurb:"A Ellie vai até o rio pescar por conta própria, no máximo uma vez por minuto, se estiver online, tiver uma minhoca e houver um espaço livre. Ela não pesca na chuva, na neve ou com o rio seco.",
+    ellie:"Pescadora",blurb:"Quando você está online, a Ellie vai ao rio pescar. Ela espera de 5 a 10 minutos antes da primeira pesca e entre pescas, e precisa de uma minhoca e um espaço livre. Ela não pesca na chuva, na neve ou com o rio seco.",
     buy:"Aprender por 3.000 moedas",pause:"Pausar pesca",resume:"Retomar pesca",active:"Pesca ativa",paused:"Pesca pausada",poor:"Faltam moedas.",ellieCatch:"Ellie pescou {name}!"
   },
   en:{
@@ -17,7 +17,7 @@ const FARM_FISHING_COPY={
     goal:"Match fish pieces",warn:"One worm per attempt. Don't match 3 old shoes.",back:"Back to the farm",retry:"Fish again",
     level:"Fishing unlocks at level 5.",bait:"You need a worm. Use a Worm Farm to get more.",space:"Keep an inventory slot open for the fish.",dry:"This river is dry or frozen.",river:"Find a section of river on your land.",
     success:"You caught a fish!",bad:"You caught a shoe!",lost:"The fish got away!",fail:"The catch couldn't be saved.",found:"{name} went into your inventory.",used:"1 worm used.",saved:"You saved your worm.",
-    ellie:"Angler",blurb:"Ellie heads to the river and fishes on her own at most once a minute while you're online, if you have a worm and a free slot. She doesn't fish when it rains or snows, or when the river is dry.",
+    ellie:"Angler",blurb:"While you're online, Ellie heads to the river to fish. She waits 5–10 minutes before the first catch and between catches, and needs a worm and a free slot. She doesn't fish when it rains or snows, or when the river is dry.",
     buy:"Learn for 3,000 coins",pause:"Pause fishing",resume:"Resume fishing",active:"Fishing enabled",paused:"Fishing paused",poor:"Not enough coins.",ellieCatch:"Ellie caught {name}!"
   },
   zh:{
@@ -25,14 +25,16 @@ const FARM_FISHING_COPY={
     goal:"消除鱼棋子",warn:"每次消耗一条蚯蚓，不要消除 3 只旧鞋。",back:"返回农场",retry:"再钓一次",
     level:"5 级解锁钓鱼。",bait:"需要蚯蚓。可在蚯蚓养殖箱获得。",space:"请留一个背包空位。",dry:"河流已干涸或结冰。",river:"请在已解锁土地上找一处水域。",
     success:"钓到鱼了！",bad:"钓到了一只鞋！",lost:"鱼逃走了！",fail:"保存失败。",found:"{name}已放入背包。",used:"已使用 1 条蚯蚓。",saved:"这次没有消耗蚯蚓。",
-    ellie:"钓鱼能手",blurb:"在线时，如果有鱼饵和背包空间，艾莉会自行到河边钓鱼，最多每分钟一次。下雨、下雪或河床干涸时不钓鱼。",
+    ellie:"钓鱼能手",blurb:"在线时，艾莉会自行到河边钓鱼。首次钓鱼前和每次钓鱼之间都要等待 5 到 10 分钟，并且需要蚯蚓和背包空位。下雨、下雪或河床干涸时不钓鱼。",
     buy:"花费 3000 金币学习",pause:"暂停钓鱼",resume:"恢复钓鱼",active:"钓鱼已启用",paused:"钓鱼已暂停",poor:"金币不足。",ellieCatch:"艾莉钓到了{name}！"
   }
 };
 function farmFishingText(key,values={}){
   return (FARM_FISHING_COPY[language]||FARM_FISHING_COPY["pt-BR"])[key]?.replace(/\{(\w+)\}/g,(_,name)=>values[name]??"")||"";
 }
-function fishMatchArt(type){return "assets/farm-fishing/"+type.slice(5)+".webp";}
+function fishMatchArt(type){
+  return "assets/farm-fishing/"+type.slice(5)+".webp"+(type==="fish-fish"||type==="fish-worm"?"?v=painted-3":"");
+}
 function rollFarmFish(rng=Math.random){
   let roll=rng()*100;
   for(const [id,weight] of FARM_FISH_WEIGHTS)if((roll-=weight)<0)return id;
@@ -183,16 +185,22 @@ function setEllieFishing(enable,now=Date.now()){
   const poultry=farmState.poultry,config=poultry.fishing,coins=farmState.coins;
   if(!config&&(!enable||coins<FARM_ELLIE_FISHING_PRICE))return false;
   if(!config)farmState.coins-=FARM_ELLIE_FISHING_PRICE;
-  poultry.fishing={...config,enabled:enable===true,nextAt:config?.nextAt||now};
+  const schedule=config?normalizeEllieFishing(config,now):
+    {nextAt:now+rollEllieFishingDelay(),cadence:FARM_ELLIE_FISHING_CADENCE};
+  poultry.fishing={...schedule,enabled:enable===true};
   if(!persistFarmState()){
     if(config)poultry.fishing=config;else delete poultry.fishing;
     farmState.coins=coins;return false;
   }
   updateFarmScreen();return true;
 }
+function ellieFishingReady(config,now){
+  return config?.enabled===true&&config.cadence===FARM_ELLIE_FISHING_CADENCE&&
+    Number.isSafeInteger(config.nextAt)&&config.nextAt>0&&config.nextAt<=now;
+}
 function planEllieFishing(spots,now=Date.now()){
   const cfg=farmState.poultry?.fishing;
-  if(!cfg?.enabled||cfg.nextAt>now||!farmFishingCanPlay()||document.hidden||window.LittleFarmCanAutomate?.()===false||
+  if(!ellieFishingReady(cfg,now)||!farmFishingCanPlay()||document.hidden||window.LittleFarmCanAutomate?.()===false||
      !puzzleScreen.classList.contains("screen-hidden")||
      document.querySelector("dialog[open], .overlay.show, #seedShop.show, #farmInventory.show"))return null;
   return spots?.length&&!farmFishingBlock(spots[0],true)?spots:null;
@@ -200,12 +208,12 @@ function planEllieFishing(spots,now=Date.now()){
 // No save here: both the live and offline callers commit in one transaction.
 function produceEllieFish(spot,now,weather=farmFishingWeather()){
   const poultry=farmState.poultry,config=poultry.fishing,stock=poultry.items;
-  if(!config?.enabled||config.nextAt>now||farmFishingBlock(spot,true,weather))return null;
+  if(!ellieFishingReady(config,now)||farmFishingBlock(spot,true,weather))return null;
   const id=rollFarmFish(),gold=rollFarmGold(1)>0;
   if(!farmCanStoreOutput("fish",id,1,Number(gold)))return null;
   if(!farmFishingOdds("fishBaitWin"))stock.worm--;
   creditFarmOutput("fish",id,1,Number(gold),stock,id);
-  poultry.fishing={...config,nextAt:now+FARM_ELLIE_FISHING_MS};
+  poultry.fishing={...config,nextAt:now+rollEllieFishingDelay()};
   return {id,gold};
 }
 function stepEllieFishing(spot,now=Date.now()){
@@ -217,7 +225,8 @@ function stepEllieFishing(spot,now=Date.now()){
     poultry.fishing=priorConfig;poultry.items=priorStock;farmState.goldenInventory=priorGold;
     return false;
   }
-  updateFarmScreen();showFarmToast(farmFishingText("ellieCatch",{name:getFarmFishName(caught.id,caught.gold)}));return true;
+  updateFarmScreen();showFarmToast(farmFishingText("ellieCatch",{name:getFarmFishName(caught.id,caught.gold)}));
+  return caught;
 }
 function mountEllieFishingSkills(panel){
   let shape="";

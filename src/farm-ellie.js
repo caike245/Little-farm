@@ -46,6 +46,19 @@
     const oppositeArt=add(sprite,"img","farm-ellie-sprite ellie-opposite");oppositeArt.alt="";oppositeArt.draggable=false;
     const idleArt=add(sprite,"img","farm-ellie-sprite ellie-idle");idleArt.alt="";idleArt.draggable=false;
     const seatArt=add(sprite,"img","farm-ellie-sprite ellie-seated");seatArt.alt="";seatArt.draggable=false;
+    // Props stay in world coordinates, independent of the walking sprite's mirror.
+    const props=add(actor,"div","farm-ellie-work");props.hidden=true;props.setAttribute("aria-hidden","true");
+    const svgElement=(parent,tag,cls)=>{
+      const el=document.createElementNS("http://www.w3.org/2000/svg",tag);el.setAttribute("class",cls);
+      parent.append(el);return el;
+    };
+    const tackle=svgElement(props,"svg","farm-ellie-tackle");
+    const rod=svgElement(tackle,"path","farm-ellie-rod");
+    const line=svgElement(tackle,"path","farm-ellie-line");
+    const bobber=svgElement(tackle,"circle","farm-ellie-bobber");bobber.setAttribute("r","2.8");
+    const ripple=svgElement(tackle,"ellipse","farm-ellie-ripple");
+    const propArt=add(props,"img","farm-ellie-work-item");propArt.alt="";propArt.draggable=false;
+    const steam=add(props,"span","farm-ellie-steam");
     const dismissed=new Set();
     const bubble=button(actor,"farm-ellie-bubble","",event=>{
       event.stopPropagation();
@@ -114,7 +127,7 @@
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
-      view=null,width=0,height=0,lastTurn=0,seated=false,
+      view=null,width=0,height=0,lastTurn=0,seated=false,workFx=null,workRaf=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
@@ -149,7 +162,7 @@
       if(!visible()||dialog.open||document.querySelector("dialog[open]")||(source==="sprite"&&suppressClick()))return;
       openedFromMenu=source==="menu";
       if(openedFromMenu)closeFarmMore();
-      cancelErrand(performance.now());stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
+      stopWorkFx();cancelErrand(performance.now());stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
       showPane(false);renderStory();dialog.showModal();
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
     }
@@ -212,7 +225,7 @@
       walkingRaf=requestAnimationFrame(moveFrame);
     }
     function arriveAtFire(ts){
-      actor.classList.toggle("facing-right",errand.centerX>point.x);
+      actor.classList.toggle("facing-right",errand.centerX>=point.x);
       actor.dataset.errand=errand.spot?"at-river":errand.worm?"at-worm-farm":"at-fire";
       errand.arrived=ts+230;
     }
@@ -220,6 +233,86 @@
       if(!errand)return;
       if(walk?.work===errand)stopWalk(ts);
       errand=null;delete actor.dataset.errand;
+    }
+    const workCovered=()=>!!document.querySelector("dialog[open],.overlay.show,#seedShop.show,#farmInventory.show");
+    const blend=(a,b,t)=>a+(b-a)*t;
+    const clamp01=t=>Math.min(1,Math.max(0,t));
+    const ease=t=>t*t*(3-2*t);
+    function stopWorkFx(){
+      if(!workFx)return;
+      workFx=null;cancelAnimationFrame(workRaf);workRaf=0;props.hidden=true;
+      delete actor.dataset.work;props.removeAttribute("data-phase");
+      propArt.removeAttribute("src");
+    }
+    function startWorkFx(phases,ts,context){
+      stopWorkFx();
+      if(!phases.length)return;
+      workFx={phases,phase:0,ts,context,owner:farmState};
+      props.hidden=false;bubble.hidden=true;
+      workRaf=requestAnimationFrame(paintWorkFx);
+    }
+    function paintWorkFx(ts){
+      workRaf=0;
+      const fx=workFx;if(!fx)return;
+      if(fx.owner!==farmState||!visible()||workCovered()||window.LittleFarmCanAutomate?.()===false){
+        stopWorkFx();return;
+      }
+      let phase=fx.phases[fx.phase];
+      let t=clamp01((ts-fx.ts)/(reduce.matches?phase.short:phase.ms));
+      if(t===1){
+        pauseUntil=ts+380;
+        if(phase.kind==="cast"){
+          const caught=stepEllieFishing(fx.context.spot,Date.now());
+          if(!caught){workRetryAt=ts+10000;stopWorkFx();return;}
+          const info=caught.gold?farmGoldItemInfo("fish",caught.id):farmFishItem(caught.id);
+          fx.phases.push({kind:"reel",art:info?.art,ms:1800,short:1200});
+        }
+        fx.phase++;fx.ts=ts;phase=fx.phases[fx.phase];t=0;
+        if(!phase){stopWorkFx();return;}
+      }
+      const {x,y}=fx.context;
+      const dx=(x-point.x)*width/zoomGeometry.cols,dy=(y-point.y)*height/zoomGeometry.rows;
+      const h=sprite.offsetHeight||68,w=sprite.offsetWidth||44;
+      const face=actor.classList.contains("facing-right")?1:-1;
+      const hand={x:face*w*.28,y:-h*.48};
+      const flying=phase.kind==="cast"||phase.kind==="reel";
+      if(actor.dataset.work!==phase.kind){
+        actor.dataset.work=phase.kind;props.dataset.phase=phase.kind;
+        if(phase.art)propArt.src=phase.art;else propArt.removeAttribute("src");
+      }
+      propArt.hidden=!phase.art;
+      steam.style.transform="translate("+dx+"px,"+dy+"px)";
+      if(flying){
+        const isCast=phase.kind==="cast";
+        const rodL=h*.63;
+        const angle=reduce.matches?-0.62:isCast?blend(-2.15,-.52,ease(clamp01(t/.42))):
+          blend(-.55,-1.75,ease(clamp01(t/.79)))+Math.sin(t*19)*.07;
+        const tx=hand.x+face*Math.cos(angle)*rodL,ty=hand.y+Math.sin(angle)*rodL;
+        const castT=reduce.matches?1:ease(clamp01(t/.55));
+        const reelT=reduce.matches?1:ease(clamp01(t/.76));
+        const endX=isCast?blend(tx,dx,castT):blend(dx,hand.x+face*10,reelT);
+        const endY=isCast?blend(ty,dy,castT)-(reduce.matches?0:Math.sin(castT*Math.PI)*24):
+          blend(dy,hand.y+6,reelT)-(reduce.matches?0:Math.sin(reelT*Math.PI)*31);
+        // Paths are relative to the feet. Preserve the actual nearby water tile.
+        rod.setAttribute("d","M "+hand.x+" "+hand.y+" Q "+(tx-face*rodL*.13)+" "+(ty+rodL*.21)+" "+tx+" "+ty);
+        line.setAttribute("d","M "+tx+" "+ty+" Q "+((tx+endX)/2)+" "+((ty+endY)/2+5)+" "+endX+" "+endY);
+        bobber.setAttribute("cx",endX);bobber.setAttribute("cy",endY);
+        bobber.style.opacity=isCast?"1":"0";
+        const wave=isCast?clamp01((t-.46)/.48):clamp01(t/.32);
+        ripple.setAttribute("cx",dx);ripple.setAttribute("cy",dy);
+        ripple.setAttribute("rx",4+wave*15);ripple.setAttribute("ry",2+wave*5);
+        ripple.style.opacity=reduce.matches?"0":String(wave>0?(1-wave)*.78:0);
+        propArt.style.transform="translate("+endX+"px,"+endY+"px) translate(-50%,-55%) rotate("+(reduce.matches?0:Math.sin(t*20)*(1-reelT)*24)+"deg)";
+        propArt.style.opacity="1";
+      }else{
+        const collect=phase.kind==="collect";
+        const transfer=reduce.matches?1:ease(clamp01((t-.13)/.64));
+        const fxX=collect?blend(dx,hand.x,transfer):blend(hand.x,dx,transfer);
+        const fxY=(collect?blend(dy,hand.y,transfer):blend(hand.y,dy,transfer))-Math.sin(transfer*Math.PI)*h*.31;
+        propArt.style.transform="translate("+fxX+"px,"+fxY+"px) translate(-50%,-50%)";
+        propArt.style.opacity=String(reduce.matches?1:collect?Math.min(1,t*12):1-clamp01((t-.68)/.27));
+      }
+      workRaf=requestAnimationFrame(paintWorkFx);
     }
     function workAtCampfire(g,task,fireKey,ts){
       if(!task?.kind||!fireKey){ellieCampfireBlocked=false;cancelErrand(ts);return false;}
@@ -229,9 +322,31 @@
           if(!g.allowed(point.x,point.y)||Math.hypot(point.x-against.x,point.y-against.y)>.07){
             cancelErrand(ts);return false;
           }
-          const result=errand.spot?(stepEllieFishing(errand.spot)?"fished":"save"):errand.worm?stepEllieWorms(g.wormFarm):stepEllieCooking();
+          const work=errand;
           cancelErrand(ts);pauseUntil=ts+730;
-          if(result==="save")workRetryAt=ts+10000;
+          if(work.spot){
+            startWorkFx([{kind:"cast",ms:1550,short:400}],ts,{
+              spot:work.spot,x:work.spot.x+.5,y:work.spot.y+.5
+            });
+          }else if(work.worm){
+            if(stepEllieWorms(g.wormFarm)==="save")workRetryAt=ts+10000;
+          }else{
+            const prior=farmState.cookingJob,result=stepEllieCooking();
+            if(result==="save")workRetryAt=ts+10000;
+            if(g.campfire&&(result==="collected"||result==="started")){
+              const phases=[],job=farmState.cookingJob;
+              if(result==="collected"&&prior?.id){
+                phases.push({kind:"collect",art:farmCookingArt(prior.id),ms:1280,short:840});
+              }
+              if(job&&job!==prior&&job.ellie){
+                const ingredients=Object.keys(FARM_RECIPE_MAP.get(job.id)?.ingredients||{});
+                const ingredient=ingredients[0];
+                phases.push({kind:"start",art:ingredient?farmRecipeIngredientArt(ingredient):farmCookingArt(job.id),ms:1250,short:780});
+              }
+              const {x,y,w,h}=g.campfire;
+              startWorkFx(phases,ts,{x:x+w/2,y:y+h*.37});
+            }
+          }
         }
         return true;
       }
@@ -281,12 +396,12 @@
       const ts=performance.now();
       settings.hidden=!live()||screen.classList.contains("screen-hidden")||document.body.classList.contains("farm-interior-view");
       if(!visible()){
-        if(visibleBefore){cancelErrand(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
+        if(visibleBefore){stopWorkFx();cancelErrand(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
         visibleBefore=false;return;
       }
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
-        cancelErrand(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
+        stopWorkFx();cancelErrand(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
         seated=false;actor.classList.remove("seated");
         tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
@@ -301,10 +416,14 @@
       const resized=width!==worldWidth||height!==worldHeight;
       width=worldWidth;height=worldHeight;
       const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
-      if(stamp!==worldStamp){cancelErrand(ts);stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;workRetryAt=0;}
-      const covered=!!document.querySelector("dialog[open],.overlay.show,#seedShop.show,#farmInventory.show");
+      if(stamp!==worldStamp){stopWorkFx();cancelErrand(ts);stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;workRetryAt=0;}
+      const covered=workCovered();
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
       const afkReady=window.syncEllieAfk?.()!==false;
+      if(workFx){
+        if(!afkReady||covered||!point||!g.allowed(point.x,point.y))stopWorkFx();
+        else {if(resized)draw(point);return;}
+      }
       const cookingTask=afkReady&&!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
       const wormTask=afkReady&&!covered&&!cookingTask?.kind&&typeof planEllieWorms==="function"?planEllieWorms(g.wormFarm):null;
       const fishingSpots=afkReady&&!covered&&!cookingTask?.kind&&!wormTask&&typeof planEllieFishing==="function"?planEllieFishing(g.fishingSpots):null;

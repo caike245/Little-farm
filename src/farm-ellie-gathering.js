@@ -5,7 +5,7 @@ const FARM_ELLIE_GATHER_COPY={
     worm:"Criadora de minhocas",wormAfk:"Criadora de minhocas AFK",fishAfk:"Pesca AFK",
     intro:"No criadouro, Ellie usa uma fruta ou legume comum que você tenha em maior quantidade. Depois, recolhe as 10 minhocas quando estiverem prontas e houver espaço.",
     wormAway:"Ao voltar ao jogo, receba as minhocas que a Ellie preparou em até 8 horas. Ela só usa ingredientes do inventário e espera se faltar espaço.",
-    fishAway:"Ao voltar ao jogo, receba as pescarias de até 8 horas. A Ellie precisa de minhocas e espaço e só pesca quando não estiver chovendo, nevando ou em seca.",
+    fishAway:"Ao voltar ao jogo, receba as pescarias de até 8 horas. A Ellie mantém o intervalo de 5 a 10 minutos, precisa de minhocas e espaço e não pesca na chuva, na neve ou em seca.",
     buy:"Aprender por {price} moedas",level:"Libera no nível 5.",active:"Criação ativa.",paused:"Criação pausada.",pause:"Pausar criação",resume:"Retomar criação",
     learned:"Habilidade aprendida",noBuilding:"Construa o Criadouro de minhocas na loja para a Ellie começar.",waiting:"A Ellie aguarda frutas, legumes ou espaço no inventário.",
     started:"Ellie colocou {food} no criadouro.",collected:"Ellie guardou 10 minhocas.",away:"Enquanto você estava fora, Ellie guardou {worms} minhocas e {fish} peixes."
@@ -14,7 +14,7 @@ const FARM_ELLIE_GATHER_COPY={
     worm:"Worm Keeper",wormAfk:"AFK Worm Keeper",fishAfk:"AFK Fishing",
     intro:"Ellie feeds the worm farm with whichever regular fruit or vegetable you have most of. She puts the 10 worms away when they are ready and there’s room.",
     wormAway:"When you return, Ellie catches up on up to 8 hours of worm raising. She uses your inventory and waits if there is no room.",
-    fishAway:"When you return, Ellie catches up on up to 8 hours of fishing. She needs worms and room, and stops during rain, snow or drought.",
+    fishAway:"When you return, Ellie catches up on up to 8 hours of fishing. She still waits 5–10 minutes between catches, needs worms and room, and stops during rain, snow or drought.",
     buy:"Learn for {price} coins",level:"Unlocks at level 5.",active:"Worm raising enabled.",paused:"Worm raising paused.",pause:"Pause raising worms",resume:"Resume raising worms",
     learned:"Skill learned",noBuilding:"Build a Worm Farm in the shop before Ellie can start.",waiting:"Ellie is waiting for produce or inventory room.",
     started:"Ellie added {food} to the worm farm.",collected:"Ellie stored 10 worms.",away:"While you were away, Ellie stored {worms} worms and {fish} fish."
@@ -23,7 +23,7 @@ const FARM_ELLIE_GATHER_COPY={
     worm:"蚯蚓养殖员",wormAfk:"离线养殖蚯蚓",fishAfk:"离线钓鱼",
     intro:"艾莉会用背包里数量最多的普通水果或蔬菜来养蚯蚓。有空位时，她会收取 10 条成熟的蚯蚓。",
     wormAway:"返回游戏时，艾莉可以补做最多 8 小时的蚯蚓养殖。她使用背包里的材料，没有空间时会等待。",
-    fishAway:"返回游戏时，艾莉可以补做最多 8 小时的钓鱼。需要蚯蚓和背包空位，且下雨、下雪或干旱时不会钓鱼。",
+    fishAway:"返回游戏时，艾莉可以补做最多 8 小时的钓鱼。每次仍间隔 5 到 10 分钟，需要蚯蚓和背包空位，且下雨、下雪或干旱时不会钓鱼。",
     buy:"花费 {price} 金币学习",level:"5 级解锁。",active:"养殖已启用。",paused:"养殖已暂停。",pause:"暂停养殖",resume:"继续养殖",
     learned:"已学习",noBuilding:"请先在商店建造蚯蚓养殖箱。",waiting:"艾莉正在等待食材或背包空间。",
     started:"艾莉把{food}放入养殖箱。",collected:"艾莉已存放 10 条蚯蚓。",away:"离线期间艾莉收集了 {worms} 条蚯蚓和 {fish} 条鱼。"
@@ -112,15 +112,19 @@ function prepareEllieGatherAfk(since,now){
     beforeJob=p.wormJob,beforeFishing=p.fishing,beforeAt=p.ellieGatherAt;
   let cursor=from,fishTick=spot?Math.max(from,p.fishing.nextAt||0):Infinity;
   let wormCount=0,fishCount=0,changed=false;
-  // Run the producer and consumer in time order. A minute remains the minimum
-  // interval between catches even if the worm skill shortens compost time.
+  // Keep the producer and consumer in time order. Only a successful catch
+  // advances the persisted schedule. Failed checks can retry sooner without
+  // shortening the 5–10 minute cooldown between successful catches.
   for(let i=0;i<6000&&cursor<=end;i++){
     if(worms&&p.wormJob?.ellie&&p.wormJob.readyAt<=cursor&&collectWormFarmJob(cursor,true)==="ok"){
       wormCount+=FARM_WORM_BATCH;changed=true;
     }
     if(spot&&cursor>=fishTick){
-      if(produceEllieFish(spot,cursor,FarmWeather.kindAt(cursor))){fishCount++;changed=true;}
-      fishTick=cursor+FARM_ELLIE_FISHING_MS;
+      if(produceEllieFish(spot,cursor,FarmWeather.kindAt(cursor))){
+        fishCount++;changed=true;fishTick=p.fishing.nextAt;
+      }else{
+        fishTick=cursor+60_000;
+      }
     }
     if(worms&&cursor<end){
       const task=ellieWormAction(cursor);

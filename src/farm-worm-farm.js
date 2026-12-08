@@ -115,7 +115,7 @@ function wormFarmMatchText(mode,key){
 }
 function wormFarmMatchArt(type){
   if(type==="worm-food")return cropRasterSprite(pendingPoultryPuzzle?.cropId||"carrot");
-  if(type==="worm-worm")return "assets/farm-fishing/worm.webp";
+  if(type==="worm-worm")return "assets/farm-fishing/worm.webp?v=painted-3";
   if(type==="worm-leaf")return "assets/farm-weather/piece-leaves.webp";
   return "assets/game-sprites/tools/"+type.slice(5)+".webp";
 }
@@ -151,7 +151,7 @@ function renderWormFarm(focusId,restoreFocus=false){
   const close=farmCookButton(head,"×",closeWormFarm);
   close.classList.add("farm-cooking-close");close.setAttribute("aria-label",wormFarmText("close"));close.autofocus=true;
   const stock=farmCookNode(dialog,"p","farm-cooking-fuel");
-  farmCookArt(stock,"assets/farm-fishing/worm.webp");
+  farmCookArt(stock,"assets/farm-fishing/worm.webp?v=painted-3");
   farmCookNode(stock,"strong","",wormFarmText("stock",{n:farmQuantity(inventoryStock("worm","worm"))}));
   const status=farmCookNode(dialog,"p","farm-cooking-status",wormFarmMessage);
   status.setAttribute("role","status");
@@ -168,7 +168,7 @@ function renderWormFarm(focusId,restoreFocus=false){
   if(job){
     const now=Date.now(),waiting=job.readyAt>now;
     const row=farmCookNode(list,"article","farm-cooking-recipe "+(waiting?"is-unavailable":"is-cookable"));
-    farmCookArt(row,"assets/farm-fishing/worm.webp","farm-cooking-dish");
+    farmCookArt(row,"assets/farm-fishing/worm.webp?v=painted-3","farm-cooking-dish");
     const info=farmCookNode(row,"div","farm-cooking-recipe-info");
     const heading=farmCookNode(info,"h3","",waiting?wormFarmText("wait",{time:formatGrowthTime(job.readyAt-now)}):wormFarmText("ready"));
     if(waiting)heading.dataset.wormTimer="true";
@@ -208,7 +208,7 @@ window.addEventListener("DOMContentLoaded",()=>setInterval(()=>{
       mark=farmCookNode(building,"span","farm-poultry-ready");
       mark.style.cssText="top:auto;bottom:8%;translate:-50% 0";
       mark.setAttribute("aria-hidden","true");
-      farmCookArt(mark,"assets/farm-fishing/worm.webp");farmCookNode(mark,"b","","10");
+      farmCookArt(mark,"assets/farm-fishing/worm.webp?v=painted-3");farmCookNode(mark,"b","","10");
     }
     if(mark)mark.hidden=!ready;
     const label=wormFarmText("name")+(ready?" · "+wormFarmText("ready"):"");

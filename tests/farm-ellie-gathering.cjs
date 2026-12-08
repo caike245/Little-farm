@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 let writes=0,flash=0,canSave=true,freeSlots=10,weather=()=>"sun",room=true,hidden=false,afkWorms=true;
 const t=1000000000,state={phase:20,xp:5,coins:50000,harvestInventory:{carrot:4,tomato:9,tree:99},goldenInventory:{},
-  poultry:{items:{},fishing:{enabled:true,afk:true,nextAt:t},wormRaising:{enabled:true,afk:true},ellieGatherAt:t}};
+  poultry:{items:{},fishing:{enabled:true,afk:true,cadence:2,nextAt:t+300_000},wormRaising:{enabled:true,afk:true},ellieGatherAt:t}};
 const world={fishingSpots:()=>[{id:"1"}]};
 const ctx=vm.createContext({farmState:state,window:{addEventListener(){},LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"tester",LittleFarmWorld:world},
   document:{addEventListener(){},querySelector:()=>null,body:{classList:{contains:()=>false}},get hidden(){return hidden;}},
@@ -16,7 +16,7 @@ const ctx=vm.createContext({farmState:state,window:{addEventListener(){},LittleF
   persistFarmState(){writes++;return canSave;},updateFarmScreen(){},showFarmToast(){flash++;}});
 ctx.Math.random=()=>.1;
 const expr=s=>vm.runInContext(s,ctx),json=value=>JSON.parse(JSON.stringify(value));
-for(const name of ["farm-fishing","farm-worm-farm","farm-ellie-gathering","farm-ellie-afk"])
+for(const name of ["farm-poultry-state","farm-fishing","farm-worm-farm","farm-ellie-gathering","farm-ellie-afk"])
  expr(fs.readFileSync("src/"+name+".js","utf8"));
 assert.equal(expr("bestEllieWormFood()"),"tomato","compost chooses the most abundant common produce, not timber");
 assert.equal(expr("farmFishingWeatherBlocked('rain',false)"),false);
@@ -25,7 +25,7 @@ for(const kind of ["snow","heat"]){
  assert.equal(expr(`farmFishingWeatherBlocked('${kind}',false)`),true);
  assert.equal(expr(`farmFishingWeatherBlocked('${kind}',true)`),true);
 }
-state.poultry.fishing={enabled:true,nextAt:t};delete state.poultry.wormRaising;
+state.poultry.fishing={enabled:true,cadence:2,nextAt:t+300_000};delete state.poultry.wormRaising;
 assert.equal(expr("purchaseEllieGatherAfk('wormRaising',"+t+")"),false,"base skill required");
 assert.ok(expr("setEllieWormRaising(true)"));
 assert.equal(state.coins,42000);
@@ -35,15 +35,16 @@ assert.ok(expr("purchaseEllieGatherAfk('fishing',"+t+")"));
 assert.equal(state.coins,17000);
 assert.equal(expr("purchaseEllieGatherAfk('fishing',"+t+")"),false);
 state.poultry.ellieGatherAt=t;writes=0;
-weather=ms=>({0:"snow",1:"rain",2:"heat",3:"sun",4:"wind"})[(ms-t)/60000]||"sun";
+weather=ms=>({5:"rain",6:"sun",11.5:"wind"})[(ms-t)/60000]||"sun";
 const before=json(state);canSave=false;
-assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+240000})`)),{count:0,retry:true});
+assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+690000})`)),{count:0,retry:true});
 assert.deepEqual(json(state),before);
 canSave=true;writes=0;
-assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+240000})`)),{count:0,worms:40,fish:2});
-assert.equal(writes,1);assert.equal(state.poultry.items.worm,38);assert.equal(state.poultry.items.traira,2);
-assert.equal(state.harvestInventory.tomato,5);assert.equal(state.harvestInventory.carrot,4);
-assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+240000})`)),{count:0},"same absence cannot be repeated");
+assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+690000})`)),{count:0,worms:110,fish:2});
+assert.equal(writes,1);assert.equal(state.poultry.items.worm,108);assert.equal(state.poultry.items.traira,2);
+assert.equal(state.harvestInventory.tomato+state.harvestInventory.carrot,1);
+assert.equal(state.poultry.fishing.nextAt,t+1_020_000,"first wet deadline is deferred; later catches follow the stored 330s interval");
+assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+690000})`)),{count:0},"same absence cannot be repeated");
 assert.equal(writes,1);
 
 let p=state.poultry;p.wormJob={readyAt:t,ellie:false};p.fishing.enabled=false;p.ellieGatherAt=t;
@@ -55,7 +56,7 @@ freeSlots=0;p.wormRaising.enabled=false;
 assert.equal(expr(`prepareEllieGatherAfk(${t},${t+600000})`),null,"fishing needs a free slot");
 freeSlots=10;p.items.worm=900;p.ellieGatherAt=t;p.fishing.nextAt=t;weather=()=>"sun";
 const previousFish=p.items.traira;
-assert.equal(expr(`settleEllieAfk(${t},${t+16*60*60*1000}).fish`),481,"8-hour cap includes the initial cast and boundary");
-assert.equal(p.items.traira-previousFish,481);
-assert.equal(p.items.worm,419);
+assert.equal(expr(`settleEllieAfk(${t},${t+16*60*60*1000}).fish`),88,"8-hour cap includes only casts separated by the stored 330s interval");
+assert.equal(p.items.traira-previousFish,88);
+assert.equal(p.items.worm,812);
 console.log("Ellie gathering: prices and prerequisites, timing, offline weather gates, shared worms, one write, rollback, cap and replay guards.");

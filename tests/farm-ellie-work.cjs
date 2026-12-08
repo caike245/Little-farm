@@ -1,0 +1,92 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const realStory=require("../src/farm-ellie-story.js");
+const code=fs.readFileSync(require.resolve("../src/farm-ellie.js"),"utf8");
+function fixture(mode,{reduced=false,commit=true}={}){
+  class Element{
+    constructor(){
+      this.dataset={};this.children=[];this.hidden=false;this.offsetWidth=44;this.offsetHeight=68;
+      this.set=new Set();this.attrs={};this.style={setProperty(){}};
+      this.classList={contains:k=>this.set.has(k),add:k=>this.set.add(k),remove:k=>this.set.delete(k),
+        toggle:(k,v)=>v?this.set.add(k):this.set.delete(k)};
+    }
+    append(el){this.children.push(el);}
+    addEventListener(){}
+    setAttribute(k,v){this.attrs[k]=String(v);}
+    getAttribute(k){return k==="src"?this.src:this.attrs[k];}
+    removeAttribute(k){if(k==="src")delete this.src;else if(k==="data-phase")delete this.dataset.phase;else delete this.attrs[k];}
+    querySelector(){return this.children[0]||null;}
+  }
+  const ids=new Map(),workspace=new Element(),screen=new Element();
+  workspace.offsetWidth=360;workspace.offsetHeight=760;screen.dataset.weather="sun";
+  const get=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id);};
+  get("farmEllieMenuButton").append(new Element());
+  let menu=false,automate=true,clock=0,interval,raf=0,stepCount=0;
+  const frames=new Map();
+  const document={body:new Element(),hidden:false,querySelector:()=>menu?{}:null,createElement:()=>new Element(),
+    createElementNS:()=>new Element(),getElementById:get,addEventListener(){}};
+  const farmState={phase:12,houseLevel:0,plots:[],clearedPlots:[],seeds:{},coins:0,poultry:{flock:[],cows:[]},
+    ellieCooking:{unlocked:true},cookingJob:mode==="collect"?{id:"soup",ellie:true}:null};
+  const window={matchMedia:()=>({matches:reduced}),LittleFarmCanPlay:()=>true,LittleFarmCanAutomate:()=>automate,
+    syncEllieAfk:()=>automate,LittleFarmProfileUid:"test",dispatchEvent(){}};
+  const job=()=>({id:"stew",ellie:true});
+  const globals={window,document,farmState,language:"pt-BR",CLEANUP_PHASES:10,FARM_HOUSE_MAX:10,ellieCampfireBlocked:false,
+    CROP_BY_ID:{},LittleFarmWorld:{hasPoultryBuilding:()=>false},inventoryStock:()=>0,readyHarvestEntries:()=>[],
+    nextHouseCost:()=>100,mountEllieCookingSkills:()=>({render(){}}),performance:{now:()=>clock},
+    MutationObserver:class{observe(){}},setInterval:init=>interval=init,
+    requestAnimationFrame:fn=>{frames.set(++raf,fn);return raf;},cancelAnimationFrame:id=>frames.delete(id),
+    FarmEllieStory:{...realStory,findDrySpot:()=>({x:2,y:2}),campfirePath:()=>({total:.02,samples:[{x:2,y:2}]}),buildWalk:()=>null},
+    planEllieCooking:()=>stepCount||mode==="fish"?null:{kind:mode,previous:farmState.cookingJob},
+    stepEllieCooking:()=>{stepCount++;if(!commit)return "save";farmState.cookingJob=job();return mode==="collect"?"collected":"started";},
+    planEllieFishing:spots=>mode==="fish"&&!stepCount?spots:null,
+    stepEllieFishing:spot=>{stepCount++;assert.equal(spot.id,"river");return commit?{id:"salmon",gold:true}:false;},
+    farmGoldItemInfo:(kind,id)=>({art:kind+"-"+id+"-gold.webp"}),farmFishItem:id=>({art:id+".webp"}),
+    farmCookingArt:id=>id+".webp",farmRecipeIngredientArt:id=>id+".webp",
+    FARM_RECIPE_MAP:new Map([["stew",{ingredients:{carrot:2}}]])
+  };
+  vm.runInNewContext(code,globals);
+  window.installFarmEllie({screen,workspace,suppressClick:()=>false,camera:()=>({width:360,height:760,zoom:1,x:0,y:0}),
+    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},
+      fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
+  const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
+  const advance=t=>{clock=t;for(const [id,fn] of Array.from(frames)){frames.delete(id);fn(t);}};
+  function tick(t){advance(t);interval();}
+  tick(0);tick(500);advance(520);
+  return {actor,props,art,tackle,advance,tick,count:()=>stepCount,cover:()=>menu=true,pause:()=>automate=false,hide:()=>document.hidden=true};
+}
+const fishing=fixture("fish");
+assert.equal(fishing.actor.dataset.work,"cast");
+assert.ok(fishing.tackle.children[1].attrs.d);
+assert.equal(fishing.count(),0,"do not credit before the cast is shown");
+fishing.advance(2051);
+assert.equal(fishing.actor.dataset.work,"reel");
+assert.equal(fishing.art.src,"fish-salmon-gold.webp","use actual committed species and gold art");
+fishing.tick(2450);
+assert.equal(fishing.count(),1,"no parallel live catches during the reel");
+fishing.advance(4000);
+assert.equal(fishing.props.hidden,true);
+
+const failed=fixture("fish",{commit:false});
+failed.advance(2100);
+assert.equal(failed.count(),1);
+assert.equal(failed.props.hidden,true);
+assert.equal(failed.art.src,undefined,"rolled back catch never displays a fish");
+for(const interrupt of ["cover","hide","pause"]){
+  const stopped=fixture("fish");
+  stopped[interrupt]();stopped.advance(2100);
+  assert.equal(stopped.count(),0,"no cast mutation if "+interrupt);
+  assert.equal(stopped.props.hidden,true);
+}
+const cook=fixture("collect");
+assert.equal(cook.actor.dataset.work,"collect");
+assert.equal(cook.art.src,"soup.webp");
+cook.advance(1790);
+assert.equal(cook.actor.dataset.work,"start");
+assert.equal(cook.art.src,"carrot.webp");
+cook.tick(2000);
+assert.equal(cook.count(),1,"collect and refill effects share only one save");
+const start=fixture("start",{reduced:true});
+assert.equal(start.actor.dataset.work,"start");
+assert.equal(start.art.src,"carrot.webp");
+start.advance(1290);
+assert.equal(start.props.hidden,true,"reduced motion uses a short, static pose");
+console.log("Ellie work: cast and saved fish art, cancellation, compound cooking animation, reduced motion.");
