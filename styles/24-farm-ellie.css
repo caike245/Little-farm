@@ -21,18 +21,10 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
   pointer-events:none;filter:drop-shadow(0 2px 1px #22351760);transform-origin:50% 96%;
 }
-.farm-ellie-hit .farm-ellie-sprite{opacity:0}
-.farm-ellie-hit .ellie-idle{opacity:1}
+/* Exactly one decoded sprite is rendered; bitmap changes never overlap or fade out. */
+.farm-ellie-hit .farm-ellie-sprite{visibility:hidden}
+.farm-ellie-hit .farm-ellie-sprite.is-ellie-frame{visibility:visible}
 .farm-ellie.facing-right .farm-ellie-hit{scale:-1 1}
-.farm-ellie.walking .ellie-idle{opacity:0}
-.farm-ellie.walking .farm-ellie-hit{animation:ellie-bob .5s ease-in-out infinite var(--ellie-gait,0s) paused}
-.farm-ellie.walking .ellie-stride{animation:ellie-stride 1s linear infinite var(--ellie-gait,0s) paused}
-.farm-ellie.walking .ellie-pass{animation:ellie-pass 1s linear infinite var(--ellie-gait,0s) paused}
-.farm-ellie.walking .ellie-opposite{animation:ellie-opposite 1s linear infinite var(--ellie-gait,0s) paused}
-@keyframes ellie-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.7px)}}
-@keyframes ellie-stride{0%,21%,100%{opacity:1}27%,95%{opacity:0}}
-@keyframes ellie-pass{0%,20%,49%,70%,100%{opacity:0}26%,45%,76%,95%{opacity:1}}
-@keyframes ellie-opposite{0%,45%,77%,100%{opacity:0}50%,71%{opacity:1}}
 .farm-ellie-shadow{
   position:absolute;z-index:0;left:-15px;bottom:-3px;width:30px;height:8px;border-radius:50%;
   background:#243b27;opacity:.38;filter:blur(1px);
@@ -57,8 +49,6 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-speech-layer.speech-below .farm-ellie-bubble::after{bottom:auto;top:-5px;transform:rotate(225deg);background:#fff7dc}
 /* The seated image is pinned by its hips to the upper tread rather than the feet. */
 .farm-ellie.seated .farm-ellie-hit{left:calc(var(--ellie-height)*-.085);bottom:calc(var(--ellie-height)*-.25);animation:ellie-settle .22s ease-out}
-.farm-ellie.seated .ellie-idle{opacity:0}
-.farm-ellie.seated .ellie-seated{opacity:1}
 .farm-ellie.seated .farm-ellie-shadow{bottom:-5px;opacity:.26}
 .farm-ellie-speech-layer.seated:not(.speech-below) .farm-ellie-bubble{bottom:calc(var(--ellie-height)*.50 + 8px)}
 .farm-ellie-speech-layer.seated.speech-below .farm-ellie-bubble{top:calc(var(--ellie-height)*.25 + 8px)}
@@ -95,8 +85,6 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-nav button:disabled{opacity:.49;cursor:default}
 .farm-ellie-wealth{width:100%;margin-top:7px;background:#a17842;color:#fff9e3}
 @media(prefers-reduced-motion:reduce){
-  .farm-ellie.walking .farm-ellie-hit,.farm-ellie.walking .farm-ellie-sprite{animation:none}
-  .farm-ellie.walking .ellie-idle{opacity:1}
   .farm-ellie.seated .farm-ellie-hit{animation:none}
 }
 
@@ -154,15 +142,15 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 @keyframes ellie-pot-puff{
   15%{opacity:.83}100%{opacity:0;transform:translate(4px,-25px) scale(1.45)}
 }
-.farm-ellie[data-work="start"] .ellie-idle{animation:ellie-lean-pot 1.15s ease-in-out}
-.farm-ellie[data-work="collect"] .ellie-idle{animation:ellie-lean-pot 1.2s ease-in-out}
-.farm-ellie[data-work="cast"] .ellie-idle{animation:ellie-cast-body 1.32s ease-in-out}
-.farm-ellie[data-work="reel"] .ellie-idle{animation:ellie-reel-body 1.2s ease-in-out}
+.farm-ellie[data-work="start"] .is-ellie-frame{animation:ellie-lean-pot 1.15s ease-in-out}
+.farm-ellie[data-work="collect"] .is-ellie-frame{animation:ellie-lean-pot 1.2s ease-in-out}
+.farm-ellie[data-work="cast"] .is-ellie-frame{animation:ellie-cast-body 1.32s ease-in-out}
+.farm-ellie[data-work="reel"] .is-ellie-frame{animation:ellie-reel-body 1.2s ease-in-out}
 @keyframes ellie-lean-pot{35%{transform:rotate(-11deg) translate(-3px,1px)}75%{transform:rotate(1deg)}}
 @keyframes ellie-cast-body{18%{transform:rotate(9deg)}43%{transform:rotate(-10deg)}65%{transform:rotate(-2deg)}}
 @keyframes ellie-reel-body{22%,44%{transform:rotate(9deg) translate(2px,0)}32%,57%{transform:rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){
-  .farm-ellie[data-work] .ellie-idle,.farm-ellie-steam::before,.farm-ellie-steam::after{animation:none}
+  .farm-ellie[data-work] .is-ellie-frame,.farm-ellie-steam::before,.farm-ellie-steam::after{animation:none}
 }
 
 /* A separate waist/forearm rig preserves Ellie's fixed feet and existing painted outfit. */
@@ -172,7 +160,7 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   pointer-events:none;display:none;filter:drop-shadow(0 2px 1px #22351760)
 }
 .farm-ellie.has-work-pose .ellie-work-pose{display:block}
-.farm-ellie.has-work-pose .ellie-idle{opacity:0;animation:none}
+.farm-ellie.has-work-pose .is-ellie-frame{visibility:hidden;animation:none}
 #farmScreen.is-night .ellie-work-pose{filter:brightness(.75) saturate(.8) drop-shadow(0 2px 1px #091b2960)}
 .farm-ellie-work[data-phase^="worm-"] .farm-ellie-work-item{
   width:calc(var(--ellie-height)*.46);height:calc(var(--ellie-height)*.46)

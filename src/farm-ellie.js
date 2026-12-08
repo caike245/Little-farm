@@ -41,11 +41,77 @@
     add(actor,"span","farm-ellie-shadow").setAttribute("aria-hidden","true");
     const sprite=button(actor,"farm-ellie-hit","",()=>openStory("sprite"));
     sprite.setAttribute("aria-haspopup","dialog");sprite.setAttribute("aria-controls","farmEllieDialog");
-    const image=add(sprite,"img","farm-ellie-sprite ellie-stride");image.alt="";image.draggable=false;
-    const stepArt=add(sprite,"img","farm-ellie-sprite ellie-pass");stepArt.alt="";stepArt.draggable=false;
-    const oppositeArt=add(sprite,"img","farm-ellie-sprite ellie-opposite");oppositeArt.alt="";oppositeArt.draggable=false;
-    const idleArt=add(sprite,"img","farm-ellie-sprite ellie-idle");idleArt.alt="";idleArt.draggable=false;
-    const seatArt=add(sprite,"img","farm-ellie-sprite ellie-seated");seatArt.alt="";seatArt.draggable=false;
+    const frames=new Map();
+    let shownFrame=null,lastSideIdle=null;
+    const strides=["stride","step","opposite","step"];
+    const side=direction=>direction==="left"||direction==="right";
+    function frameSource(stage,direction,pose){
+      const base="assets/farm-ellie/ellie-"+stage;
+      if(pose==="seated")return base+"-seated.webp";
+      if(side(direction))return pose==="stride"?art(stage):base+"-"+pose+".webp";
+      return base+"-"+direction+"-"+pose+".webp";
+    }
+    function requestFrame(source){
+      if(frames.has(source))return frames.get(source);
+      const ready={node:add(sprite,"img","farm-ellie-sprite"),ready:false};
+      const {node}=ready;
+      node.alt="";node.draggable=false;node.decoding="async";
+      frames.set(source,ready);
+      const publish=()=>{
+        if(ready.ready||!node.naturalWidth)return;
+        ready.ready=true;paintActorFrame();
+      };
+      if(typeof node.decode==="function"){
+        node.src=source;
+        node.decode().then(publish,()=>{
+          // Some browsers reject decode after a suspended page. Only use it if loaded.
+          if(node.complete)publish();
+        });
+      }else{
+        node.addEventListener("load",publish,{once:true});
+        node.src=source;
+        if(node.complete!==false)publish();
+      }
+      return ready;
+    }
+    function hasFrame(stage,direction,pose){
+      const entry=frames.get(frameSource(stage,direction,pose));
+      return entry?.ready?entry.node:null;
+    }
+    function chooseFrame(direction,pose){
+      let frame=hasFrame(skin,direction,pose);
+      if(!frame&&pose!=="idle")frame=hasFrame(skin,direction,"idle");
+      if(frame)return {frame,direction};
+      const fallback=direction==="right"?"right":"left";
+      frame=hasFrame(skin,fallback,pose)||hasFrame(skin,fallback,"idle");
+      return frame?{frame,direction:fallback}:null;
+    }
+    function paintActorFrame(){
+      if(skin<0)return;
+      const direction=seated?"left":walkHeading;
+      const pose=seated?"seated":walk&&!reduce.matches?strides[walk.gait]:"idle";
+      const next=chooseFrame(direction,pose);
+      if(!next)return; // Keep the last loaded image if the next outfit is still decoding.
+      if(actor.dataset.facing!==next.direction){
+        actor.classList.toggle("facing-right",next.direction==="right");
+        actor.dataset.facing=next.direction;
+      }
+      if(next.frame===shownFrame)return;
+      // Show the new decoded node and retire the old one within the same paint.
+      next.frame.classList.add("is-ellie-frame");
+      shownFrame?.classList.remove("is-ellie-frame");
+      shownFrame=next.frame;
+    }
+    function motionHeading(dx,dy,prior){
+      const horizontal=Math.abs(dx),vertical=Math.abs(dy);
+      if(horizontal+vertical<.35)return prior;
+      const priorSide=side(prior);
+      const newSide=priorSide?horizontal*1.22>=vertical:horizontal>vertical*1.22;
+      return newSide?(dx>0?"right":"left"):(dy>0?"front":"back");
+    }
+    function pathHeading(from,to){return motionHeading((to.x-from.x)*width/zoomGeometry.cols,
+      (to.y-from.y)*height/zoomGeometry.rows,walkHeading);}
+    function faceWork(direction){walkHeading=direction;paintActorFrame();}
     const rig=add(sprite,"canvas","ellie-work-pose");rig.width=224;rig.height=270;
     rig.setAttribute("aria-hidden","true");
     const rigContext=rig.getContext?.("2d");
@@ -131,7 +197,7 @@
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,millRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
-      view=null,width=0,height=0,lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
+      view=null,width=0,height=0,walkHeading="left",lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
@@ -201,40 +267,41 @@
     function stopWalk(now){
       if(!walk)return;
       point=at(now);walk=null;actor.classList.remove("walking");
-      cancelAnimationFrame(walkingRaf);walkingRaf=0;draw(point);
+      cancelAnimationFrame(walkingRaf);walkingRaf=0;paintActorFrame();draw(point);
     }
     function moveFrame(ts){
       walkingRaf=0;if(!walk)return;
       if(!visible()){stopWalk(ts);return;}
-      const pos=at(ts),ahead=at(ts+220);
-      // Advance the gait by ground distance, so the feet slow down with Ellie.
-      const stride=story.walkProgress((ts-walk.start)/walk.ms)*walk.path.total;
-      const tileSize=Math.sqrt(width/zoomGeometry.cols*height/zoomGeometry.rows);
-      actor.style.setProperty("--ellie-gait",(-stride*tileSize/36%1)+"s");
-      if(ts-lastTurn>280&&Math.abs(ahead.x-pos.x)>.045){
-        const faceRight=ahead.x>pos.x;
-        if(actor.classList.contains("facing-right")!==faceRight){
-          actor.classList.toggle("facing-right",faceRight);lastTurn=ts;
-        }
+      const pos=at(ts),ahead=at(ts+230);
+      // Accumulate on-screen world distance, not time; pauses never cycle feet.
+      walk.distance+=Math.hypot((pos.x-walk.previous.x)*width/zoomGeometry.cols,
+        (pos.y-walk.previous.y)*height/zoomGeometry.rows);
+      walk.previous=pos;
+      walk.gait=Math.floor(walk.distance/Math.max(5,sprite.offsetHeight*.145))%strides.length;
+      if(ts-lastTurn>155){
+        const next=pathHeading(pos,ahead);
+        if(next!==walkHeading){walkHeading=next;lastTurn=ts;}
       }
-      draw(pos);
+      paintActorFrame();draw(pos);
       if(ts>=walk.start+walk.ms){
         const completed=walk;
         point=walk.path.samples.at(-1);walk=null;actor.classList.remove("walking");pauseUntil=ts+360+Math.random()*660;
+        paintActorFrame();
         if(completed.work===errand&&errand)arriveAtFire(ts);
         else if(completed.work===porchTrip&&porchTrip)finishPorchTrip(ts);
       }else walkingRaf=requestAnimationFrame(moveFrame);
     }
     function beginWalk(path,ts,work=null){
       const lead=story.walkPoint(path,.12);
-      if(Math.abs(lead.x-point.x)>.04)actor.classList.toggle("facing-right",lead.x>point.x);
-      lastTurn=ts;actor.style.setProperty("--ellie-gait","0s");actor.classList.add("walking");
-      walk={path,work,start:ts,ms:Math.max(800,path.total*(work?1430:1700))};
+      walkHeading=pathHeading(point,lead);
+      lastTurn=ts;actor.classList.add("walking");
+      walk={path,work,start:ts,ms:Math.max(800,path.total*(work?1430:1700)),previous:point,distance:0,gait:0};
+      paintActorFrame();
       walkingRaf=requestAnimationFrame(moveFrame);
     }
     function sitOnPorch(seat){
-      seated=true;actor.classList.add("seated");actor.classList.remove("facing-right");
-      point=seat;draw(seat);
+      seated=true;actor.classList.add("seated");walkHeading="left";
+      point=seat;paintActorFrame();draw(seat);
     }
     function cancelPorchTrip(ts){
       if(!porchTrip)return;
@@ -254,7 +321,7 @@
       if(!path){porchRetryAt=ts+2200;return false;}
       const trip={seat:g.seat,leaving};
       porchTrip=trip;actor.dataset.porch=leaving?"leaving":"returning";
-      seated=false;actor.classList.remove("seated");
+      seated=false;actor.classList.remove("seated");paintActorFrame();
       bubble.hidden=true;
       // Animate even with motion reduction (without the gait bounce). The
       // character should not blink across the farm or the stairs.
@@ -263,7 +330,7 @@
       return true;
     }
     function arriveAtFire(ts){
-      actor.classList.toggle("facing-right",errand.centerX>=point.x);
+      faceWork(errand.centerX>=point.x?"right":"left");
       actor.dataset.errand=errand.spot?"at-river":errand.worm?"at-worm-farm":"at-fire";
       errand.arrived=ts+230;
     }
@@ -280,7 +347,9 @@
     // Coordinates use the original outfit frame's 148×224 canvas. The reaching arm is independent
     // of the waist and its hand provides the contact point for every carried item.
     function drawWorkPose(phase,t,h,face,dx,dy){
-      if(!rigContext||!sourceContext||!idleArt.naturalWidth)return null;
+      const idleArt=hasFrame(skin,"left","idle")||lastSideIdle;
+      if(!rigContext||!sourceContext||!idleArt?.naturalWidth)return null;
+      lastSideIdle=idleArt;
       if(workBodySource!==idleArt.src){
         sourceContext.clearRect(0,0,148,224);
         sourceContext.drawImage(idleArt,0,0,148,224);
@@ -524,10 +593,13 @@
     }
     function paintOutfit(stage){
       if(skin===stage)return;
-      skin=stage;image.src=art(stage);
+      skin=stage;
       const base="assets/farm-ellie/ellie-"+stage;
-      stepArt.src=base+"-step.webp";oppositeArt.src=base+"-opposite.webp";idleArt.src=base+"-idle.webp";
-      seatArt.src=base+"-seated.webp";
+      requestFrame(frameSource(stage,"left","idle"));
+      requestFrame(frameSource(stage,"left","seated"));
+      for(const direction of ["left","front","back"])
+        for(const pose of ["idle","stride","step","opposite"])requestFrame(frameSource(stage,direction,pose));
+      paintActorFrame();
       if(menuPortrait.getAttribute("src")!==base+"-idle.webp")menuPortrait.src=base+"-idle.webp";
       actor.dataset.look=String(stage);
     }
@@ -541,7 +613,7 @@
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
         stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;millRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
-        seated=false;returnAfterWork=false;porchRetryAt=0;actor.classList.remove("seated");
+        seated=false;walkHeading="left";returnAfterWork=false;porchRetryAt=0;actor.classList.remove("seated");paintActorFrame();
         tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
       visibleBefore=true;
@@ -622,7 +694,7 @@
           if(point){draw(point);pauseUntil=ts+900;}
         }
       }
-      if(!point){actor.hidden=true;return;}
+      if(!point||!shownFrame){actor.hidden=true;return;}
       actor.hidden=false;
       if(resized)draw(at(ts));
       if(!bubble.hidden&&ts>=bubbleUntil)bubble.hidden=true;

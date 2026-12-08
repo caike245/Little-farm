@@ -64,3 +64,9 @@ assert.equal(run("farmState.poultry.items.wool"),25);
 assert.equal(run("typeof normalizePoultry({sheepCarry:-10}).sheepCarry"),"undefined");
 assert.equal(run('auth=false;livestockPuzzleBlock("feed-sheep")'),"unavailable");
 console.log("Sheepfold: prices, level and capacity; Match 3 only feeds on win, 1 hay for flock, 30min persisted output, full bag and rollback, wool bonus and gold.");
+assert.equal(run(`(()=>{const a={},b={},c={};return chooseSheepStep({edges:[a,b,c]},c,new Set([a]),()=>0)===b;})()`),true,
+  "walking favors an unoccupied route instead of immediately doubling back");
+assert.equal(run(`(()=>{const a={};return chooseSheepStep({edges:[a]},null,new Set([a]),()=>0);})()`),null,
+  "sheep graze where they are when another sheep has reserved the only destination");
+assert.equal(run(`chooseSheepStep({edges:[]},null,new Set(),()=>0)`),null,"blocked pasture permits stationary grazing");
+console.log("Sheep roaming: safe adjacent destinations only, group spacing, no movement needed to graze.");

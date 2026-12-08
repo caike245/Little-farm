@@ -139,7 +139,98 @@ function syncSheepfoldDialog(dialog,now){
   if(note.textContent!==msg)note.textContent=msg;
   dialog.querySelector("#livestockCollectWool").disabled=!!collectBlock;
 }
-const sheepPastures=new WeakMap();
+const sheepPastures=new WeakMap(),sheepRoutes=new WeakMap();
+const sheepReducedMotion=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
+function sheepMayAnimate(actor){
+  const screen=actor.closest("#farmScreen");
+  return !!screen&&actor.isConnected&&!document.hidden&&!sheepReducedMotion?.matches&&
+    !screen.matches('.is-night,.screen-hidden,.is-world-editing,[hidden],[data-weather="rain"],[data-weather="snow"]')&&
+    !document.body.classList.contains("farm-interior-view");
+}
+function sheepMoveTo(actor,point,ms=0){
+  actor.style.setProperty("--sheep-trip",ms+"ms");
+  actor.style.setProperty("--sheep-x",point.x+"%");
+  actor.style.setProperty("--sheep-y",point.y+"%");
+}
+function stopSheepMotion(actor,route){
+  clearTimeout(route.timer);route.timer=null;route.active=false;
+  actor.dataset.sheepAction="idle";
+  route.previous=null;route.point=route.home;
+  sheepMoveTo(actor,route.home);
+}
+function chooseSheepStep(point,previous,reserved,rng=Math.random){
+  const safe=point.edges.filter(next=>!reserved.has(next));
+  const forward=safe.filter(next=>next!==previous);
+  const choices=forward.length&&rng()<.82?forward:safe;
+  return choices[Math.floor(rng()*choices.length)]||null;
+}
+function sheepPause(actor,route,ms){
+  route.timer=setTimeout(()=>sheepNibble(actor,route),ms);
+}
+function sheepNibble(actor,route){
+  if(!sheepMayAnimate(actor)){stopSheepMotion(actor,route);return;}
+  // Bends, bites and lifts the head while both front hooves stay planted.
+  actor.dataset.sheepAction="graze";
+  const grazingMs=2700+Math.floor(Math.random()*1100);
+  route.timer=setTimeout(()=>{
+    if(!sheepMayAnimate(actor)){stopSheepMotion(actor,route);return;}
+    actor.dataset.sheepAction="idle";
+    route.timer=setTimeout(()=>sheepWalk(actor,route),450+Math.floor(Math.random()*800));
+  },grazingMs);
+}
+function sheepWalk(actor,route){
+  if(!sheepMayAnimate(actor)){stopSheepMotion(actor,route);return;}
+  const reserved=new Set();
+  for(const other of actor.parentElement.children){
+    if(other===actor)continue;
+    const peer=sheepRoutes.get(other);
+    if(peer){reserved.add(peer.point);if(peer.movingFrom)reserved.add(peer.movingFrom);}
+  }
+  const from=route.point,to=chooseSheepStep(from,route.previous,reserved);
+  if(!to){sheepPause(actor,route,480+Math.floor(Math.random()*650));return;}
+  const dx=to.x-from.x,ms=FarmCowRoaming.duration(from,to)+180;
+  if(Math.abs(dx)>3)actor.style.setProperty("--sheep-facing",dx<0?"-1":"1");
+  actor.dataset.sheepAction="walk";
+  route.movingFrom=from;route.previous=from;route.point=to;
+  sheepMoveTo(actor,to,ms);
+  route.timer=setTimeout(()=>{
+    route.movingFrom=null;
+    if(!sheepMayAnimate(actor)){stopSheepMotion(actor,route);return;}
+    actor.dataset.sheepAction="idle";
+    sheepPause(actor,route,260+Math.floor(Math.random()*490));
+  },ms);
+}
+function makeSheepGrazer(herd,point,index){
+  const actor=farmCookNode(herd,"span","farm-sheep-grazer");
+  actor.dataset.sheepAction="idle";
+  actor.style.setProperty("--sheep-facing",index%2?"-1":"1");
+  actor.style.setProperty("--sheep-offset",(-index*.11)+"s");
+  sheepMoveTo(actor,point);
+  farmCookNode(actor,"span","farm-sheep-shadow");
+  const coat=farmCookNode(actor,"span","farm-sheep-coat");
+  const sprite=kind=>{
+    const image=farmCookArt(coat,livestockArt("sheep"),"farm-sheep-pose farm-sheep-"+kind);
+    image.draggable=false;return image;
+  };
+  sprite("still");
+  for(const leg of ["hind","front"])sprite("hoof-"+leg);
+  sprite("body");
+  sprite("head");
+  sheepRoutes.set(actor,{home:point,point,previous:null,movingFrom:null,active:false,timer:null,index});
+  return actor;
+}
+function syncSheepGrazer(actor){
+  const route=sheepRoutes.get(actor);
+  if(!route)return;
+  if(!sheepMayAnimate(actor)){
+    if(route.active)stopSheepMotion(actor,route);
+    return;
+  }
+  if(!route.active){
+    route.active=true;route.movingFrom=null;
+    sheepPause(actor,route,350+route.index*400+Math.floor(Math.random()*950));
+  }
+}
 function syncSheepfoldMap(now){
   const ready=sheepReadyWool(now),count=farmSheepFlock().length;
   for(const building of document.querySelectorAll('.farm-livestock-button[data-livestock-kind="sheepfold"]')){
@@ -153,19 +244,20 @@ function syncSheepfoldMap(now){
         available=window.LittleFarmWorld?.cowPasture?.(building.dataset.objectId,"sheepfold")||[];
         sheepPastures.set(building,available);
       }
+      for(const actor of herd.children){
+        const route=sheepRoutes.get(actor);if(route)stopSheepMotion(actor,route);
+      }
       herd.replaceChildren();
       const used=new Set();
       for(let i=0;i<count;i++){
         const point=FarmCowRoaming.start(available,i,used);
-        if(!point||!available.includes(point)||used.has(point))continue; // Hide sheep that cannot stand safely outside.
+        if(!point||!available.includes(point)||used.has(point))continue; // No animation in blocked ground.
         used.add(point);
-        const art=farmCookArt(herd,livestockArt("sheep"),"farm-sheep-map-art");
-        Object.assign(art.style,{position:"absolute",width:"23%",height:"23%",objectFit:"contain",
-          left:point.x+"%",top:point.y+"%",transform:"translate(-50%,-90%) scaleX("+(i%2?"-1":"1")+")"});
+        makeSheepGrazer(herd,point,i);
       }
-      // Cache count too: a crowded map can hide some of the animals.
       herd.dataset.count=String(count);
     }
+    if(herd)for(const actor of herd.children)syncSheepGrazer(actor);
     let badge=building.querySelector(".farm-poultry-ready");
     if(!badge){
       badge=farmCookNode(building,"span","farm-poultry-ready");badge.setAttribute("aria-hidden","true");

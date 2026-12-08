@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const realStory=require("../src/farm-ellie-story.js");
 const code=fs.readFileSync(require.resolve("../src/farm-ellie.js"),"utf8");
-function fixture(mode,{reduced=false,commit=true,due=0}={}){
+function fixture(mode,{reduced=false,commit=true,due=0,heading="front",deferVertical=false}={}){
   class Element{
     constructor(){
       this.dataset={};this.children=[];this.hidden=false;this.offsetWidth=44;this.offsetHeight=68;
@@ -21,7 +21,7 @@ function fixture(mode,{reduced=false,commit=true,due=0}={}){
   const get=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id);};
   get("farmEllieMenuButton").append(new Element());
   let menu=false,automate=true,clock=0,interval,raf=0,stepCount=0,millCount=0,millReady=false;
-  const frames=new Map();
+  const frames=new Map(),fetching=new Map();
   const canvas=()=>{
     const el=new Element(),moves=[];
     const noop=()=>{};
@@ -33,7 +33,18 @@ function fixture(mode,{reduced=false,commit=true,due=0}={}){
     el.getContext=()=>ctx;return el;
   };
   const document={body:new Element(),hidden:false,querySelector:()=>menu?{}:null,
-    createElement:tag=>{if(tag==="canvas")return canvas();const el=new Element();if(tag==="img")el.naturalWidth=148;return el;},
+    createElement:tag=>{
+      if(tag==="canvas")return canvas();
+      const el=new Element();
+      if(tag==="img"){
+        el.naturalWidth=148;
+        el.decode=()=>({then(publish){
+          if(deferVertical&&/-(front|back)-/.test(el.src))fetching.set(el.src,publish);
+          else publish();
+        }});
+      }
+      return el;
+    },
     createElementNS:()=>new Element(),getElementById:get,addEventListener(){}};
   const farmState={phase:12,houseLevel:0,plots:[],clearedPlots:[],seeds:{},coins:0,poultry:{flock:[],cows:[]},
     ellieCooking:{unlocked:true},cookingJob:mode==="collect"?{id:"soup",ellie:true}:null};
@@ -45,8 +56,16 @@ function fixture(mode,{reduced=false,commit=true,due=0}={}){
     nextHouseCost:()=>100,mountEllieCookingSkills:()=>({render(){}}),performance:{now:()=>clock},
     MutationObserver:class{observe(){}},setInterval:init=>interval=init,
     requestAnimationFrame:fn=>{frames.set(++raf,fn);return raf;},cancelAnimationFrame:id=>frames.delete(id),
-    FarmEllieStory:{...realStory,findDrySpot:()=>({x:2,y:2}),campfirePath:()=>({total:.02,samples:[{x:2,y:2}]}),buildWalk:()=>null},
-    planEllieCooking:()=>stepCount||mode==="fish"?null:{kind:mode,previous:farmState.cookingJob},
+    FarmEllieStory:{...realStory,findDrySpot:()=>({x:2,y:2}),campfirePath:()=>({total:.02,samples:[{x:2,y:2}]}),
+      buildWalk:from=>{
+        if(mode!=="walk")return null;
+        const offsets={front:[0,1],back:[0,-1],left:[-1,0],right:[1,0]};
+        const [x,y]=offsets[heading];
+        return {linear:true,total:1,samples:[from,{x:from.x+x,y:from.y+y}]};
+      },
+      walkPoint:(p,t)=>p.linear?{x:p.samples[0].x+(p.samples[1].x-p.samples[0].x)*t,
+        y:p.samples[0].y+(p.samples[1].y-p.samples[0].y)*t}:realStory.walkPoint(p,t)},
+    planEllieCooking:()=>stepCount||mode==="fish"||mode==="walk"?null:{kind:mode,previous:farmState.cookingJob},
     stepEllieCooking:()=>{stepCount++;if(!commit)return "save";farmState.cookingJob=job();return mode==="collect"?"collected":"started";},
     planEllieFishing:(spots,now,lead=0)=>mode==="fish"&&!stepCount&&screen.dataset.weather==="sun"&&now+lead>=due?spots:null,
     planEllieMill:()=>millReady&&!millCount?{kind:"mill"}:null,
@@ -62,11 +81,12 @@ function fixture(mode,{reduced=false,commit=true,due=0}={}){
     geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},fenceClear:()=>true,allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
       fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
   const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
-  const rig=actor.children[1].children.at(-1);
+  const rig=actor.children[1].children.find(el=>el.className==="ellie-work-pose");
   const advance=t=>{clock=t;for(const [id,fn] of Array.from(frames)){frames.delete(id);fn(t);}};
   function tick(t){advance(t);interval();}
   tick(0);tick(500);advance(520);
-  return {actor,bubble:workspace.children[1].children[0],props,art,tackle,rig,advance,tick,count:()=>stepCount,millCount:()=>millCount,
+  return {actor,frames:()=>actor.children[1].children.filter(el=>el.classList.contains("is-ellie-frame")),
+    loadArt:()=>{for(const load of fetching.values())load();fetching.clear();},bubble:workspace.children[1].children[0],props,art,tackle,rig,advance,tick,count:()=>stepCount,millCount:()=>millCount,
     cover:()=>menu=true,uncover:()=>menu=false,mill:()=>millReady=true,rain:()=>screen.dataset.weather="rain",
     pause:()=>automate=false,hide:()=>document.hidden=true};
 }
@@ -150,3 +170,26 @@ start.advance(1290);
 assert.equal(start.props.hidden,true,"reduced motion uses a short, static pose");
 assert.equal(start.actor.classList.contains("has-work-pose"),false,"the resting sprite returns after work");
 console.log("Ellie work: cast and saved fish art, cancellation, compound cooking animation, reduced motion.");
+
+for(const heading of ["front","back","right","left"]){
+  const walker=fixture("walk",{heading,deferVertical:true}),vertical=heading==="front"||heading==="back";
+  walker.tick(1000);walker.advance(1190);
+  assert.equal(walker.frames().length,1,"a decoded fallback must survive an unfinished sprite");
+  if(vertical)assert.equal(walker.actor.dataset.facing,"left");
+  walker.loadArt();
+  const sequence=new Set();
+  for(let clock=1200;clock<2690;clock+=16){
+    walker.advance(clock);
+    assert.equal(walker.frames().length,1,"no frame gaps or overlaps while walking "+heading);
+    assert.equal(walker.actor.dataset.facing,heading);
+    const shown=walker.frames()[0].src;
+    if(vertical)assert.ok(shown.includes("-"+heading+"-"),shown);
+    assert.equal(walker.actor.classList.contains("facing-right"),heading==="right");
+    sequence.add(shown);
+  }
+  assert.ok(sequence.size>=3,"walk cycles three decoded gait images");
+  walker.advance(2700);
+  assert.equal(walker.frames().length,1);
+  assert.match(walker.frames()[0].src,/-idle\.webp$/,"standing after arrival is continuous");
+}
+console.log("Ellie walking: true front/back frames, mirrored sides, delayed assets retain the fallback, and exactly one frame per paint.");
