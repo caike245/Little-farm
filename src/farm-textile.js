@@ -5,8 +5,8 @@ const FARM_TEXTILE=Object.freeze({
   basin:{price:500,ms:5*60_000,w:2,h:1,art:"assets/farm-painted/dye-basin.webp"}
 });
 const FARM_THREAD_DYES=Object.freeze({
-  strawberry:"pink",blueberry:"blue",banana:"yellow",orange:"orange",grape:"purple",apple:"red",
-  pear:"green",peach:"pink",pineapple:"yellow",watermelon:"green",
+  strawberry:"red",blueberry:"blue",banana:"yellow",orange:"orange",grape:"purple",apple:"red",
+  pear:"green",peach:"pink",pineapple:"yellow",watermelon:"pink",
   blackberry:"purple",raspberry:"pink",cherry:"red",coconut:"brown",kiwi:"green",mango:"orange",
   plum:"purple",lemon:"yellow",melon:"orange",avocado:"green",fig:"brown",guava:"pink"
 });

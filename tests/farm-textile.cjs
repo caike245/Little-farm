@@ -3,7 +3,7 @@ const read=name=>fs.readFileSync("src/"+name+".js","utf8");
 let allowSave=true,writes=0,reduction=0,chance=0,goal=true;
 const state={coins:3200,xp:24,phase:11,houseLevel:0,stove:{purchased:true,position:22},
   poultry:{items:{wool:2},stored:{}},goldenInventory:{"wool:":1,"produce:carrot":1},
-  seeds:{},harvestInventory:{strawberry:1,grape:1},wood:0,cookedInventory:{}};
+  seeds:{},harvestInventory:{strawberry:1,grape:1,watermelon:1},wood:0,cookedInventory:{}};
 const env=vm.createContext({
   farmState:state,language:"pt-BR",shopBrowseOnly:()=>false,interiorCanOpen:()=>true,
   window:{LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"a",addEventListener(){}},
@@ -13,7 +13,7 @@ const env=vm.createContext({
   pendingPoultryPuzzle:null,missionComplete:()=>goal,puzzleScreen:{classList:{contains:()=>false}},structuredClone,
   persistFarmState(){writes++;return allowSave;},updateFarmScreen(){},
   farmThreadTimeReduction:()=>reduction,farmThreadDoubleChance:()=>chance,
-  CROP_BY_ID:{strawberry:{id:"strawberry",category:"fruit"},grape:{id:"grape",category:"fruit"},
+  CROP_BY_ID:{strawberry:{id:"strawberry",category:"fruit"},grape:{id:"grape",category:"fruit"},watermelon:{id:"watermelon",category:"fruit"},
     carrot:{id:"carrot",category:"vegetable"},"wood-tree":{id:"wood-tree",category:"wood"}}
 });
 for(const file of ["farm-textile-items","farm-gold","farm-house-and-storage","farm-interior-layout","farm-poultry","farm-textile"])
@@ -53,6 +53,11 @@ assert.equal(won("basin-dye","carrot"),"ingredients","ordinary vegetables are no
 assert.equal(won("basin-dye","strawberry"),"ok");
 assert.equal(state.harvestInventory.strawberry,0);assert.equal(state.poultry.items["thread-white"],0);
 assert.equal(state.poultry.textile.basin.job.readyAt,301000);
+assert.equal(run('collectFarmTextile("basin",301000)'),"ok");
+assert.equal(state.poultry.items["thread-red"],1);
+state.poultry.items["thread-white"]=1;
+assert.equal(won("basin-dye","watermelon"),"ok");
+assert.equal(state.harvestInventory.watermelon,0);
 assert.equal(run('collectFarmTextile("basin",301000)'),"ok");
 assert.equal(state.poultry.items["thread-pink"],1);
 reduction=.5;chance=1;
