@@ -80,3 +80,16 @@
   background:#a61d33;color:#fff;font:900 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
   white-space:nowrap;pointer-events:none;
 }
+
+/* Historical completion lives below the label; red dots still mean rewards to claim. */
+.farm-missions-tabs .farm-mission-tab-text,.farm-account-mission-filters .farm-mission-category{
+  display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;
+}
+.farm-mission-tab-progress{
+  color:inherit;opacity:.89;font:800 10px/1.15 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.farm-account-mission-filters .farm-mission-tab-progress{font-size:11px}
+@media(max-width:355px){
+  .farm-missions-tabs .shop-tab .farm-mission-tab-progress{font-size:9px}
+}

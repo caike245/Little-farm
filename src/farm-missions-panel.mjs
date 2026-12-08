@@ -5,7 +5,7 @@ const text = {
     missions:"Missões",badgeAria:"{n} missões prontas para resgatar",badgeAriaOne:"1 missão pronta para resgatar",daily:"Diárias",account:"Da conta",tutorial:"Tutorial",close:"Fechar",guide:"Jogar na fazenda de treino",guideHelp:"Escolha uma aula prática ou faça o curso completo. Nada muda na sua fazenda real.",
     goldGoals:"Dourados",goldSearch:"Buscar item dourado",goldNoResults:"Nenhum item dourado corresponde à busca.",goldEmpty:"As entregas douradas aparecem conforme você desbloqueia os itens e pratos.",
     generalGoals:"Gerais",skillGoals:"Aprimoramentos",skillInfo:"Compre ou melhore nós em Mais → Habilidades. O que você já fez conta, e resgatar a recompensa não gasta moedas.",skillNodes:"Compre {n} nós de habilidade",skillNodesOne:"Compre seu primeiro nó de habilidade",skillUpgrades:"Faça {n} melhorias de nó",skillUpgradesOne:"Melhore um nó pela primeira vez",skillNodeLevel:"Leve um nó ao nível {n}",skillDirectPlant:"Desbloqueie Plantio Direto",skillDirectFeed:"Desbloqueie Alimentação Direta",dishGoals:"Pratos",dishSearch:"Buscar prato",dishMore:"Mostrar mais missões",dishNoResults:"Nenhum prato corresponde à busca.",dishEmpty:"As missões de pratos aparecem conforme você desbloqueia as receitas e monta uma fogueira ou fogão.",dishShown:"{shown} de {total} missões",cookDish:"Prepare {n} unid. de {recipe}",cookDishOne:"Prepare 1 unid. de {recipe}",accountCookInfo:"Contam as porções recolhidas na fogueira ou no fogão. Resgatar não gasta o prato.",
-    sections:"Seções das missões",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
+    sections:"Seções das missões",completedSummary:"{done} de {total} missões resgatadas ({percent})",refresh:"Novas missões às {time} (horário de Brasília)",dailyInfo:"Complete as metas e resgate suas recompensas.",
     accountInfo:"Estas metas são permanentes e ajudam a evoluir sua fazenda.",
     empty:"Nenhuma missão disponível.",offline:"Entre na sua conta para ver suas missões.",
     claim:"Resgatar",deliverAction:"Entregar {n}",claimed:"Resgatada",waiting:"Em andamento",working:"Resgatando…",
@@ -26,7 +26,7 @@ const text = {
     missions:"Missions",badgeAria:"{n} missions ready to claim",badgeAriaOne:"1 mission ready to claim",daily:"Daily",account:"Account",tutorial:"Tutorial",close:"Close",guide:"Play on the practice farm",guideHelp:"Pick a hands-on lesson or take the full course. Nothing changes on your real farm.",
     goldGoals:"Golden",goldSearch:"Search golden items",goldNoResults:"No golden items match your search.",goldEmpty:"Golden deliveries appear as you unlock items and dishes.",
     generalGoals:"General",skillGoals:"Upgrades",skillInfo:"Buy or upgrade nodes in More → Skills. Previous progress counts, and claiming rewards costs no coins.",skillNodes:"Buy {n} skill nodes",skillNodesOne:"Buy your first skill node",skillUpgrades:"Upgrade nodes {n} times",skillUpgradesOne:"Upgrade a node for the first time",skillNodeLevel:"Get one node to level {n}",skillDirectPlant:"Unlock Direct Planting",skillDirectFeed:"Unlock Direct Feeding",dishGoals:"Dishes",dishSearch:"Search dishes",dishMore:"Show more missions",dishNoResults:"No dishes match your search.",dishEmpty:"Dish missions appear as you unlock recipes and build a campfire or stove.",dishShown:"{shown} of {total} missions",cookDish:"Cook {n}: {recipe}",cookDishOne:"Cook 1: {recipe}",accountCookInfo:"Portions collected from the campfire or stove count. Claiming does not spend a dish.",
-    sections:"Mission sections",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
+    sections:"Mission sections",completedSummary:"{done} of {total} missions claimed ({percent})",refresh:"New missions at {time} Brasília time",dailyInfo:"Complete goals and claim your rewards.",
     accountInfo:"These permanent goals help you build up your farm.",
     empty:"No missions available.",offline:"Sign in to see your missions.",
     claim:"Claim",deliverAction:"Deliver {n}",claimed:"Claimed",waiting:"In progress",working:"Claiming…",
@@ -47,7 +47,7 @@ const text = {
     missions:"任务",badgeAria:"有 {n} 个任务可领取",badgeAriaOne:"有 1 个任务可领取",daily:"每日",account:"账号",tutorial:"教程",close:"关闭",guide:"进入练习农场",guideHelp:"选择动手课程或完整教程。不改变实际农场。",
     goldGoals:"黄金物品",goldSearch:"搜索黄金物品",goldNoResults:"没有符合搜索的黄金物品。",goldEmpty:"解锁物品和菜肴后，即可查看黄金交付任务。",
     generalGoals:"通用",skillGoals:"技能升级",skillInfo:"在更多 → 技能中购买或升级节点。此前的进度也有效，领取奖励不消耗金币。",skillNodes:"购买 {n} 个技能节点",skillNodesOne:"购买第一个技能节点",skillUpgrades:"升级节点 {n} 次",skillUpgradesOne:"首次升级节点",skillNodeLevel:"让一个节点达到 {n} 级",skillDirectPlant:"解锁直接播种",skillDirectFeed:"解锁直接喂养",dishGoals:"菜肴",dishSearch:"搜索菜肴",dishMore:"显示更多任务",dishNoResults:"没有符合搜索的菜肴。",dishEmpty:"解锁食谱并建造篝火或炉灶后，即可查看菜肴任务。",dishShown:"已显示 {shown} / {total} 个任务",cookDish:"烹制 {n} 份{recipe}",cookDishOne:"烹制 1 份{recipe}",accountCookInfo:"统计从篝火或炉灶领取的份数。领取奖励不会消耗菜肴。",
-    sections:"任务分类",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
+    sections:"任务分类",completedSummary:"已领取 {done}/{total} 个任务奖励（{percent}）",refresh:"新任务刷新时间：{time}（巴西利亚时间）",dailyInfo:"完成目标即可领取奖励。",
     accountInfo:"完成这些长期目标，让农场不断成长。",
     empty:"暂时没有可用任务。",offline:"请登录后查看任务。",
     claim:"领取",deliverAction:"交付 {n} 件",claimed:"已领取",waiting:"进行中",working:"正在领取…",
@@ -70,6 +70,11 @@ const kinds={deliver:"inventory",deliverGold:"star",harvest:"crop",earn:"coin",m
 const sections={daily:"dice",account:"star",tutorial:"play"};
 const dishPageSize=12;
 const readyCount=goals=>goals.filter(goal=>goal.ready&&!goal.claimed).length;
+export function missionProgress(goals){
+  const total=goals.length,done=goals.reduce((n,goal)=>n+Number(goal.claimed===true),0);
+  // Show a tenth of a percent without rounding an unfinished list up to 100%.
+  return {total,done,share:total?Math.floor(done*1000/total)/1000:0};
+}
 const inProgressFirst=(a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.ready)-Number(a.ready);
 const searchForm=value=>value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase(lang()).trim();
 const lang=()=>typeof language!=="undefined"&&text[language]?language:"pt-BR";
@@ -122,13 +127,25 @@ export function mountFarmMissions(){
   const browse={dishes:{query:"",limit:dishPageSize},gold:{query:"",limit:dishPageSize}};
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
-  function setReadyBadge(control,marker,name,count){
+  function setReadyBadge(control,marker,name,count,progressLabel=""){
     if(marker){
       marker.textContent=count?format(count):"";
       marker.hidden=count===0;
     }
     const summary=count?t(count===1?"badgeAriaOne":"badgeAria",{n:format(count)}):"";
-    control.setAttribute("aria-label",summary?name+" · "+summary:name);
+    control.setAttribute("aria-label",[name,progressLabel,summary].filter(Boolean).join(" · "));
+  }
+  function updateProgress(marker,goals){
+    const {total,done,share}=missionProgress(goals);
+    const percent=new Intl.NumberFormat(lang(),{style:"percent",maximumFractionDigits:1}).format(share);
+    const numbers={done:format(done),total:format(total),percent};
+    marker.textContent=numbers.done+"/"+numbers.total+" · "+percent;
+    return t("completedSummary",numbers);
+  }
+  function updateTabProgress(key,goals){
+    const entry=buttons.get(key);
+    entry.progressLabel=updateProgress(entry.progress,goals);
+    setReadyBadge(entry.tab,entry.marker,t(key),readyCount(goals),entry.progressLabel);
   }
   function appendReadyBadge(control){
     control.classList.add("farm-mission-badge-host");
@@ -145,7 +162,10 @@ export function mountFarmMissions(){
     setReadyBadge(trigger,badge,t("missions"),dailyCount+accountCount);
     for(const [key,count] of [["daily",dailyCount],["account",accountCount]]){
       const entry=buttons.get(key);
-      if(entry)setReadyBadge(entry.tab,entry.marker,t(key),count);
+      if(entry){
+        if(key==="daily"&&dialog.open&&daily)entry.progressLabel=updateProgress(entry.progress,daily.goals);
+        setReadyBadge(entry.tab,entry.marker,t(key),count,entry.progressLabel);
+      }
     }
     if(daily&&Number.isFinite(daily.nextReset)){
       const wait=Math.max(70,Math.min(2147483000,daily.nextReset-Date.now()+70));
@@ -175,9 +195,12 @@ export function mountFarmMissions(){
   for(const [key,art] of Object.entries(sections)){
     const tab=button(tabs,"shop-tab","",()=>select(key));
     tab.id="farmMissionTab-"+key;tab.setAttribute("role","tab");tab.setAttribute("aria-controls",body.id);
-    icon(tab,art);const label=add(tab,"span");
+    icon(tab,art);
+    const group=add(tab,"span","farm-mission-tab-text"),label=add(group,"span");
+    const progress=key==="tutorial"?null:add(group,"small","farm-mission-tab-progress");
+    if(progress)progress.setAttribute("aria-hidden","true");
     const marker=key==="tutorial"?null:appendReadyBadge(tab);
-    buttons.set(key,{tab,label,marker});
+    buttons.set(key,{tab,label,marker,progress,progressLabel:""});
     tab.addEventListener("keydown",event=>{
       const keys=Object.keys(sections);let index=keys.indexOf(key);
       switch(event.key){
@@ -316,20 +339,21 @@ export function mountFarmMissions(){
     goals.forEach(goal=>missionCard(list,goal));
   }
   function drawAccount(goals){
-    const gold=goals.filter(goal=>goal.kind==="deliverGold");
-    const dishes=goals.filter(goal=>!!goal.recipe);
-    const skills=goals.filter(goal=>goal.group==="skills");
-    const general=goals.filter(goal=>!goal.recipe&&goal.kind!=="deliverGold"&&goal.group!=="skills");
+    const gold=[],dishes=[],skills=[],general=[];
+    for(const goal of goals)(goal.kind==="deliverGold"?gold:goal.recipe?dishes:goal.group==="skills"?skills:general).push(goal);
     const filters=add(body,"div","farm-account-mission-filters");
     [
       ["general","generalGoals",general],["skills","skillGoals",skills],["dishes","dishGoals",dishes],["gold","goldGoals",gold]
     ].forEach(([key,label,rows])=>{
-      const filter=button(filters,"seed-buy",t(label),()=>{
+      const filter=button(filters,"seed-buy farm-mission-category","",()=>{
         if(accountSection===key)return;
         accountSection=key;goldConfirmation=null;draw();
         body.querySelector('[data-mission-filter="'+key+'"]')?.focus({preventScroll:true});
       });
-      setReadyBadge(filter,appendReadyBadge(filter),t(label),readyCount(rows));
+      add(filter,"span",null,t(label));
+      const progress=add(filter,"small","farm-mission-tab-progress");
+      progress.setAttribute("aria-hidden","true");
+      setReadyBadge(filter,appendReadyBadge(filter),t(label),readyCount(rows),updateProgress(progress,rows));
       filter.dataset.missionFilter=key;
       filter.setAttribute("aria-pressed",String(accountSection===key));
     });
@@ -376,16 +400,19 @@ export function mountFarmMissions(){
 
   function draw(){
     clearTimeout(timer);timer=0;localize();body.replaceChildren();
+    const api=window.LittleFarmMissions;
+    const day=api?.daily(),account=api?.account();
+    if(day&&Array.isArray(day.goals))updateTabProgress("daily",day.goals);
+    if(Array.isArray(account))updateTabProgress("account",account);
     if(selected==="tutorial"){
       add(body,"p","seed-inventory",t("guideHelp"));
       const buttons=add(body,"div","farm-tutorial-options");
       button(buttons,"seed-buy farm-mission-claim",t("guide"),()=>openTutorial()).id="farmPracticeStart";
       return;
     }
-    const api=window.LittleFarmMissions;
     if(!api){add(body,"p","seed-inventory",t("offline"));return;}
-    const daily=selected==="daily"?api.daily():null;
-    const goals=daily?.goals??api.account();
+    const daily=selected==="daily"?day:null;
+    const goals=daily?.goals??account;
     const info=add(body,"div","seed-inventory farm-missions-summary");
     add(info,"span",null,t(daily?"dailyInfo":"accountInfo"));
     if(daily&&Number.isFinite(daily.nextReset)){
