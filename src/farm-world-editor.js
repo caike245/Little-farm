@@ -1589,6 +1589,20 @@
       obstacles.push({id:'ellie-roof',box:houseArtworkBox(here,farmState.houseLevel)});
       const padX=12/COLS,padY=8/ROWS;
       const mapWidth=cameraWorld.offsetWidth||1,mapHeight=cameraWorld.offsetHeight||1;
+      const ellieHeight=clamp(Math.min(innerWidth,innerHeight)*.102,61,87);
+      const halfBody=(Math.max(39,ellieHeight*.68)/2+3)*COLS/mapWidth;
+      const head=(ellieHeight+4)*ROWS/mapHeight;
+      // The fence is a foreground layer: test the whole projected sprite
+      // against its planks, posts, and the opaque pasture, not just her feet.
+      const fenceClear=(x,y,seated=false)=>{
+        // The seated sprite is offset around her hips instead of her feet.
+        const shiftX=seated?ellieHeight*.085*COLS/mapWidth:0;
+        const shiftY=seated?ellieHeight*.25*ROWS/mapHeight:0;
+        const left=x-originX-shiftX-halfBody-.12,right=x-originX-shiftX+halfBody+.12;
+        const top=y-originY+shiftY-head-.06,bottom=y-originY+shiftY+.37;
+        return [[left,top],[right,top],[left,bottom],[right,bottom]].every(([px,py])=>isOwnedPoint(px,py))&&
+          !boundaries().some(([a,b])=>edgeEntersRect(a,b,left,top,right,bottom));
+      };
       const artWidth=homeHouse.offsetWidth,artHeight=artWidth*(280/304); // object-fit: contain, center bottom
       const tread=FarmEllieStory.porchTread(farmState.houseLevel);
       const seat={x:anchor.x+(tread.x-.5)*artWidth/mapWidth*COLS,
@@ -1598,9 +1612,9 @@
         return box?{x:box.x*COLS/100,y:box.y*ROWS/100,w:box.w*COLS/100,h:box.h*ROWS/100}:null;
       };
       const campfire=cellsFor(CAMPFIRE_ASSET),wormFarm=cellsFor(POULTRY_BUILDINGS.get('wormFarm').asset);
-      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,mill:cellsFor(POULTRY_BUILDINGS.get('mill').asset),fishingSpots:fishingPoints,allowed:(x,y)=>{
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,fenceClear,mill:cellsFor(POULTRY_BUILDINGS.get('mill').asset),fishingSpots:fishingPoints,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
-        return placementRule(feet,null,'ellie',obstacles)==='fits'&&
+        return fenceClear(x,y)&&placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
       }};
     }

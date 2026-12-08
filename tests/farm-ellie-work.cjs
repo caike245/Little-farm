@@ -59,14 +59,14 @@ function fixture(mode,{reduced=false,commit=true,due=0}={}){
   };
   vm.runInNewContext(code,globals);
   window.installFarmEllie({screen,workspace,suppressClick:()=>false,camera:()=>({width:360,height:760,zoom:1,x:0,y:0}),
-    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
+    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},fenceClear:()=>true,allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
       fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
   const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
   const rig=actor.children[1].children.at(-1);
   const advance=t=>{clock=t;for(const [id,fn] of Array.from(frames)){frames.delete(id);fn(t);}};
   function tick(t){advance(t);interval();}
   tick(0);tick(500);advance(520);
-  return {actor,props,art,tackle,rig,advance,tick,count:()=>stepCount,millCount:()=>millCount,
+  return {actor,bubble:workspace.children[1].children[0],props,art,tackle,rig,advance,tick,count:()=>stepCount,millCount:()=>millCount,
     cover:()=>menu=true,uncover:()=>menu=false,mill:()=>millReady=true,rain:()=>screen.dataset.weather="rain",
     pause:()=>automate=false,hide:()=>document.hidden=true};
 }
@@ -88,7 +88,7 @@ assert.equal(waiting.actor.dataset.work,"fish-wait");
 assert.equal(waiting.count(),0);
 const rod=waiting.tackle.children[0].attrs.d, feet=waiting.actor.style.transform;
 waiting.tick(16500); waiting.tick(17000);
-assert.equal(waiting.actor.children[3].hidden,false,"Ellie still gives tips while waiting");
+assert.equal(waiting.bubble.hidden,false,"Ellie still gives tips while waiting");
 assert.equal(waiting.tackle.children[0].attrs.d,rod,"fishing rod remains stationary");
 assert.equal(waiting.actor.style.transform,feet,"Ellie stands still on the bank");
 waiting.tick(59999);

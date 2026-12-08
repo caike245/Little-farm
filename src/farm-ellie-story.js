@@ -201,15 +201,16 @@
   function onPorchSteps(point,seat){
     return Math.abs(point.x-seat.x)<=.40&&point.y>=seat.y-.04&&point.y<=seat.y+1.46;
   }
-  function porchPath(start,seat,allowed,leaving=false){
-    const feet=porchFeet(seat,allowed);
+  function porchPath(start,seat,allowed,leaving=false,stairAllowed=()=>true){
+    const feet=porchFeet(seat,(x,y)=>allowed(x,y)&&route({x,y},seat,stairAllowed));
     if(!feet.length)return null;
     if(leaving){
-      return roundedWalk([start,feet[0]],()=>true);
+      const end=feet.find(foot=>route(start,foot,stairAllowed));
+      return end?roundedWalk([start,end],stairAllowed):null;
     }
     if(!allowed(start.x,start.y)){
       // A menu can interrupt the last stair steps. Resume from that exact point.
-      return onPorchSteps(start,seat)?roundedWalk([start,seat],()=>true):null;
+      return onPorchSteps(start,seat)&&route(start,seat,stairAllowed)?roundedWalk([start,seat],stairAllowed):null;
     }
     const approach=walkToGoals(start,feet,allowed);
     if(!approach)return null;

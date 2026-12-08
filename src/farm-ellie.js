@@ -66,7 +66,9 @@
     const propArt=add(props,"img","farm-ellie-work-item");propArt.alt="";propArt.draggable=false;
     const steam=add(props,"span","farm-ellie-steam");
     const dismissed=new Set();
-    const bubble=button(actor,"farm-ellie-bubble","",event=>{
+    // Keep speech in a separate stacking layer from the character and scenery.
+    const speechLayer=add(workspace,"div","farm-ellie-speech-layer");
+    const bubble=button(speechLayer,"farm-ellie-bubble","",event=>{
       event.stopPropagation();
       if(bubble.hidden)return;
       dismissed.add(currentKey);bubble.hidden=true;sprite.focus({preventScroll:true});
@@ -174,7 +176,8 @@
     }
     function draw(p){
       const x=p.x/zoomGeometry.cols*width,y=p.y/zoomGeometry.rows*height;
-      actor.style.transform="translate3d("+x+"px,"+y+"px,0)";
+      const transform="translate3d("+x+"px,"+y+"px,0)";
+      actor.style.transform=transform;speechLayer.style.transform=transform;
       positionBubble(p);
     }
     function positionBubble(p){
@@ -184,10 +187,11 @@
       const y=view.y+p.y/zoomGeometry.rows*height*view.zoom;
       const half=Math.min(91,(view.width-22)/2);
       const offset=Math.max(11+half-x,Math.min(view.width-11-half-x,0));
-      actor.style.setProperty("--ellie-shift",(offset/view.zoom)+"px");
-      actor.style.setProperty("--ellie-tip-scale",1/view.zoom);
-      actor.style.setProperty("--ellie-tail-shift",offset+"px");
-      actor.classList.toggle("speech-below",y<159);
+      speechLayer.style.setProperty("--ellie-shift",(offset/view.zoom)+"px");
+      speechLayer.style.setProperty("--ellie-tip-scale",1/view.zoom);
+      speechLayer.style.setProperty("--ellie-tail-shift",offset+"px");
+      speechLayer.classList.toggle("speech-below",y<159);
+      speechLayer.classList.toggle("seated",seated);
     }
     function at(now){
       if(!walk)return point;
@@ -246,7 +250,7 @@
     function takePorchTrip(g,ts,leaving=false){
       if(porchTrip||!point||ts<porchRetryAt)return false;
       stopWalk(ts);
-      const path=story.porchPath(point,g.seat,g.allowed,leaving);
+      const path=story.porchPath(point,g.seat,g.allowed,leaving,g.fenceClear);
       if(!path){porchRetryAt=ts+2200;return false;}
       const trip={seat:g.seat,leaving};
       porchTrip=trip;actor.dataset.porch=leaving?"leaving":"returning";
@@ -588,7 +592,8 @@
         if(resized)draw(at(ts));
         return;
       }
-      const shelter=story.shelterWeather(screen.dataset.weather);
+      const shelter=story.shelterWeather(screen.dataset.weather)&&
+        g.fenceClear(g.seat.x,g.seat.y)&&g.fenceClear(g.seat.x,g.seat.y,true);
       if(!shelter)returnAfterWork=false;
       const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt)&&(!seated||ts>=pauseUntil);
       const wantsPorch=shelter&&(returnAfterWork||!busyOutside);

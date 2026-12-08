@@ -112,3 +112,7 @@ assert.equal(story.porchPath(from,rainSeat,(x,y)=>rainDry(x,y)&&x<7),null,"an in
 const stairs={x:8.1,y:3.69};
 assert.deepEqual(story.walkPoint(story.porchPath(stairs,rainSeat,rainDry),0),stairs,"an interrupted stair walk resumes at the current position");
 console.log("Ellie porch: safe walk around obstacles, approach and climb, exit stairs, interrupted walk, and blocked porch.");
+const cutsStairs=(x,y)=>Math.abs(y-rainSeat.y-.06)>.025;
+assert.equal(story.porchPath(from,rainSeat,rainDry,false,cutsStairs),null,"approach cannot bypass the fence on the stairs");
+assert.equal(story.porchPath(rainSeat,rainSeat,rainDry,true,cutsStairs),null,"leaving the porch also respects the fence");
+assert.equal(story.porchPath(stairs,rainSeat,rainDry,false,()=>false),null,"resuming an interrupted stair walk does not ignore the fence");
