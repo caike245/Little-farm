@@ -39,11 +39,13 @@ function rollFarmFish(rng=Math.random){
   return "salmon";
 }
 function farmFishingWeather(){return farmScreen.dataset.weather||"sun";}
-function farmFishingBlock(spot,automatic=false){
+function farmFishingWeatherBlocked(weather,automatic=false){
+  return weather==="snow"||weather==="heat"||(automatic&&weather==="rain");
+}
+function farmFishingBlock(spot,automatic=false,weather=farmFishingWeather()){
   if(levelFromXp(farmState.xp)<FARM_FISHING_MIN_LEVEL)return "level";
   if(!spot)return "river";
-  const weather=farmFishingWeather();
-  if(weather==="snow"||weather==="heat"||(automatic&&weather==="rain"))return "dry";
+  if(farmFishingWeatherBlocked(weather,automatic))return "dry";
   if(!(farmState.poultry?.items?.worm>0))return "bait";
   if(inventoryFree()<1)return "space";
   return null;
@@ -75,6 +77,10 @@ function fishAttemptCurrent(attempt){
 }
 function settleFishAttempt(attempt,won,reason="moves"){
   if(!fishAttemptCurrent(attempt)||attempt.result)return attempt?.result||null;
+  if(won&&(farmFishingWeatherBlocked(farmFishingWeather())||
+       (typeof FarmWeather!=="undefined"&&farmFishingWeatherBlocked(FarmWeather.kindAt(Date.now()))))){
+    won=false;reason="dry";
+  }
   const stock=farmState.poultry.items;
   const id=won?rollFarmFish():null,gold=!!id&&rollFarmGold(1)>0;
   const spare=farmFishingOdds(won?"fishBaitWin":"fishBaitLoss");
@@ -97,7 +103,7 @@ function settleFishAttempt(attempt,won,reason="moves"){
     if(id)creditFarmOutput("fish",id,1,Number(gold),stock,id);
     if(!persistFarmState()){rollback();return attempt.result={key:"fail",won:false,spare:false};}
   }
-  return attempt.result={key:won?"success":reason==="old-shoe"?"bad":"lost",won,spare,id,gold};
+  return attempt.result={key:won?"success":reason==="old-shoe"?"bad":reason==="dry"?"dry":"lost",won,spare,id,gold};
 }
 function renderFishingResult(outcome){
   if(!outcome)return;
@@ -177,7 +183,7 @@ function setEllieFishing(enable,now=Date.now()){
   const poultry=farmState.poultry,config=poultry.fishing,coins=farmState.coins;
   if(!config&&(!enable||coins<FARM_ELLIE_FISHING_PRICE))return false;
   if(!config)farmState.coins-=FARM_ELLIE_FISHING_PRICE;
-  poultry.fishing={enabled:enable===true,nextAt:config?.nextAt||now};
+  poultry.fishing={...config,enabled:enable===true,nextAt:config?.nextAt||now};
   if(!persistFarmState()){
     if(config)poultry.fishing=config;else delete poultry.fishing;
     farmState.coins=coins;return false;
@@ -191,23 +197,27 @@ function planEllieFishing(spots,now=Date.now()){
      document.querySelector("dialog[open], .overlay.show, #seedShop.show, #farmInventory.show"))return null;
   return spots?.length&&!farmFishingBlock(spots[0],true)?spots:null;
 }
-function stepEllieFishing(spot,now=Date.now()){
-  if(!spot||!planEllieFishing([spot],now))return false;
+// No save here: both the live and offline callers commit in one transaction.
+function produceEllieFish(spot,now,weather=farmFishingWeather()){
   const poultry=farmState.poultry,config=poultry.fishing,stock=poultry.items;
-  const id=rollFarmFish(),gold=rollFarmGold(1)>0,previousWorm=stock.worm,previousFish=stock[id],goldKey=farmGoldKey("fish",id);
-  const previousGoldInventory=farmState.goldenInventory,previousGold=previousGoldInventory?.[goldKey];
-  if(!farmCanStoreOutput("fish",id,1,Number(gold)))return false;
+  if(!config?.enabled||config.nextAt>now||farmFishingBlock(spot,true,weather))return null;
+  const id=rollFarmFish(),gold=rollFarmGold(1)>0;
+  if(!farmCanStoreOutput("fish",id,1,Number(gold)))return null;
   if(!farmFishingOdds("fishBaitWin"))stock.worm--;
   creditFarmOutput("fish",id,1,Number(gold),stock,id);
   poultry.fishing={...config,nextAt:now+FARM_ELLIE_FISHING_MS};
+  return {id,gold};
+}
+function stepEllieFishing(spot,now=Date.now()){
+  if(!spot||!planEllieFishing([spot],now))return false;
+  const poultry=farmState.poultry,priorConfig=poultry.fishing,priorStock={...poultry.items},priorGold=farmState.goldenInventory?{...farmState.goldenInventory}:farmState.goldenInventory;
+  const caught=produceEllieFish(spot,now);
+  if(!caught)return false;
   if(!persistFarmState()){
-    poultry.fishing=config;stock.worm=previousWorm;
-    if(previousFish===undefined)delete stock[id];else stock[id]=previousFish;
-    if(!previousGoldInventory)farmState.goldenInventory=previousGoldInventory;
-    else if(previousGold===undefined)delete previousGoldInventory[goldKey];else previousGoldInventory[goldKey]=previousGold;
+    poultry.fishing=priorConfig;poultry.items=priorStock;farmState.goldenInventory=priorGold;
     return false;
   }
-  updateFarmScreen();showFarmToast(farmFishingText("ellieCatch",{name:getFarmFishName(id,gold)}));return true;
+  updateFarmScreen();showFarmToast(farmFishingText("ellieCatch",{name:getFarmFishName(caught.id,caught.gold)}));return true;
 }
 function mountEllieFishingSkills(panel){
   let shape="";
@@ -215,7 +225,7 @@ function mountEllieFishingSkills(panel){
     const cfg=farmState.poultry?.fishing;
     const locked=levelFromXp(farmState.xp)<FARM_FISHING_MIN_LEVEL;
     const affordable=farmState.coins>=FARM_ELLIE_FISHING_PRICE;
-    const next=JSON.stringify([language,locked,affordable,cfg?.enabled]);
+    const next=JSON.stringify([language,locked,affordable,cfg?.enabled,cfg?.afk,farmState.coins>=FARM_ELLIE_FISH_AFK_PRICE]);
     if(!force&&next===shape)return;
     shape=next;panel.replaceChildren();
     const heading=farmCookNode(panel,"div","farm-ellie-cook-heading");
@@ -232,5 +242,6 @@ function mountEllieFishingSkills(panel){
     };
     if(cfg)action.addEventListener("click",apply);
     else bindFarmShopPurchase(action,{item:farmFishingText("ellie"),price:FARM_ELLIE_FISHING_PRICE},apply);
+    if(cfg)mountEllieGatherAfkOffer(panel,"fishing",()=>{shape="";},status);
   };
 }

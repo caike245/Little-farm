@@ -15,7 +15,7 @@ const poultryArtPaths=new Map([
   ["poultry-incubator","assets/farm-poultry/incubator.webp"],
   ["livestock-barn","assets/farm-livestock/barn.webp"],
   ["livestock-mill","assets/farm-painted/windmill.png"],
-  ["worm-farm","assets/farm-fishing/worm-farm.webp"]
+  ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);
 const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
 const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);

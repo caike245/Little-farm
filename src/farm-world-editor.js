@@ -37,7 +37,7 @@
     ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
     ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
     ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}],
-    ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp',w:1.04,h:.86}]
+    ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp?v=painted-2',w:1.04,h:.86}]
   ]);
   const poultryKindByAsset=new Map([...POULTRY_BUILDINGS].map(([kind,entry])=>[entry.asset,kind]));
   const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.08,h:1.18};
@@ -1633,10 +1633,12 @@
       const tread=FarmEllieStory.porchTread(farmState.houseLevel);
       const seat={x:anchor.x+(tread.x-.5)*artWidth/mapWidth*COLS,
         y:anchor.y-(1-tread.y)*artHeight/mapHeight*ROWS};
-      const fire=findPaidBuilding(CAMPFIRE_ASSET);
-      const footprint=fire?objectBox(fire):null;
-      const campfire=footprint?{x:footprint.x*COLS/100,y:footprint.y*ROWS/100,w:footprint.w*COLS/100,h:footprint.h*ROWS/100}:null;
-      return {cols:COLS,rows:ROWS,anchor,seat,campfire,fishingSpots:fishingPoints,allowed:(x,y)=>{
+      const cellsFor=asset=>{
+        const building=findPaidBuilding(asset),box=building?objectBox(building):null;
+        return box?{x:box.x*COLS/100,y:box.y*ROWS/100,w:box.w*COLS/100,h:box.h*ROWS/100}:null;
+      };
+      const campfire=cellsFor(CAMPFIRE_ASSET),wormFarm=cellsFor(POULTRY_BUILDINGS.get('wormFarm').asset);
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,fishingSpots:fishingPoints,allowed:(x,y)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
         return placementRule(feet,null,'ellie',obstacles)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');

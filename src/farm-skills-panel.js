@@ -13,6 +13,9 @@
       bag:["Inventário","Espaço no inventário","Começa com 1 espaço extra por nó. Os bônus fracionários se somam; só o total inteiro vira espaço disponível."],
       directPlant:["Plantio","Plantio sem Match-3","Planta direto as culturas de colheita única, como cenoura e árvore para madeira. O plantio consome sementes normalmente."],
       directFeed:["Alimentar","Alimentação direta","Alimenta o galinheiro ou o curral sem Match-3. Continua gastando uma ração ou um feno por ciclo. O minijogo de coleta não muda."],
+      directWormStart:["Criação direta","Iniciar criação de minhocas sem Match-3","Coloque o alimento no criadouro e comece a digestão sem jogar Match-3. Continua gastando o alimento e aguardando o tempo de digestão."],
+      directWormCollect:["Coleta direta","Recolher minhocas sem Match-3","Recolha direto as minhocas que já ficaram prontas no criadouro, desde que haja espaço no inventário."],
+      wormTime:["Digestão","Digestão mais rápida","Reduz em 1% o tempo de digestão no criadouro por nó. Cada melhoria no nó soma 0,5 ponto percentual."],
       climate:["Clima","Proteção climática","Reduz as perdas e os atrasos causados pelo clima ruim. O efeito positivo da chuva continua igual."],
       itemTime:["Produção","Produção mais rápida","Encurta o tempo de crescimento das plantas, produção de ovos e leite e incubação."],
       sale:["Vendas","Mais moedas nas vendas","Ganha mais moedas vendendo itens do inventário. A parte fracionária do bônus fica para as próximas vendas."],
@@ -37,6 +40,9 @@
       bag:["Inventory","Inventory space","Each node starts at one extra slot. Fractional bonuses add up; only whole slots become usable."],
       directPlant:["Sowing","Plant without Match-3","Sow single-harvest crops like carrots and lumber trees directly. Planting still uses seeds."],
       directFeed:["Feeding","Direct feeding","Feed the coop or barn without Match-3. Each cycle still costs one feed or hay. Collection still uses Match-3."],
+      directWormStart:["Direct breeding","Start breeding worms without Match-3","Add food to the worm farm and start digestion without playing Match-3. You still spend the food and wait for digestion."],
+      directWormCollect:["Direct collection","Collect worms without Match-3","Collect worms that are ready in the worm farm without Match-3, as long as you have room in your inventory."],
+      wormTime:["Digestion","Faster digestion","Reduces worm farm digestion time by 1% per node. Each upgrade adds 0.5 percentage points."],
       climate:["Weather","Weather protection","Reduces losses and slowdowns caused by bad weather. The rain bonus is unchanged."],
       itemTime:["Production","Faster production","Shortens crop growth, egg and milk production, and incubation."],
       sale:["Sales","More coins from sales","Earn more coins from inventory sales. Fractional bonuses carry over to future sales."],
@@ -61,6 +67,9 @@
       bag:["背包","背包空间","每个节点初始增加一格。小数加成可累计，凑满一格后才可使用。"],
       directPlant:["直接播种","无需三消即可种植","胡萝卜、木材树等单次收获作物可以直接播种，仍然消耗种子。"],
       directFeed:["直接喂养","直接喂养","喂养鸡舍或牛棚无需三消。每个周期仍消耗一份饲料或干草，收集方式不变。"],
+      directWormStart:["直接投喂","无需三消即可开始养蚯蚓","直接向蚯蚓养殖箱投喂并开始消化。仍会消耗食物，也需要等待消化完成。"],
+      directWormCollect:["直接收取","无需三消即可收取蚯蚓","背包有空间时，可以直接收取蚯蚓养殖箱里已准备好的蚯蚓。"],
+      wormTime:["消化","加快消化","每个节点将蚯蚓养殖箱的消化时间缩短 1%。每次升级增加 0.5 个百分点。"],
       climate:["天气","天气防护","减少恶劣天气造成的损失和减速，不改变雨天带来的增益。"],
       itemTime:["生产","加快生产","缩短作物生长、产蛋、产奶和孵化时间。"],
       sale:["出售","出售获得更多金币","出售背包物品时获得额外金币；不足一枚的部分会累积到之后的出售。"],
@@ -81,7 +90,8 @@
   };
   const art={
     bag:["inventory",0],stackSize:["shop",9],fishSale:["assets/farm-painted/wildlife-fish.webp",3],
-    fishBaitLoss:["assets/farm-poultry/worm.webp",6],fishBaitWin:["assets/game-sprites/tools/worm.webp",6],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
+    directWormStart:["assets/farm-fishing/worm-farm.webp",7],directWormCollect:["assets/farm-fishing/worm.webp",7],
+    wormTime:["assets/farm-fishing/worm-farm.webp",2],fishBaitLoss:["assets/farm-poultry/worm.webp",6],fishBaitWin:["assets/game-sprites/tools/worm.webp",6],directPlant:["seed",7],directFeed:["assets/farm-livestock/feed.webp",7],climate:["globe",1],itemTime:["farm",2],sale:["coin",3],
     xp:["star",4],gold:["combo",5],cookTime:["assets/farm-painted/campfire-pot.webp",2],spareIngredient:["shop",6],
     extraCrop:["assets/field-crops/carrot-ready.webp",6],extraDish:["construction",6],extraEgg:["assets/farm-poultry/egg.webp",6],extraMilk:["assets/farm-livestock/milk.webp",6],millYield:["assets/farm-livestock/mill.webp",8]
   };

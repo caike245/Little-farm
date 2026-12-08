@@ -48,6 +48,7 @@ const COOK_MATCH_COPY={
     }
     function tileSpriteUri(item){
       if(gameMode==="fish")return fishMatchArt(item.type);
+      if(gameMode==="worm-start"||gameMode==="worm-collect")return wormFarmMatchArt(item.type);
       if(livestockMatchRule())return livestockArt(item.type.slice(10));
       if(poultryMatchRule())return poultryArt(item.type.slice(9));
       if(gameMode==="cook"){
@@ -66,6 +67,7 @@ const COOK_MATCH_COPY={
     function tileLabel(itemOrType){
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
       if(gameMode==="fish")return farmFishingText(type.slice(5));
+      if(gameMode==="worm-start"||gameMode==="worm-collect")return wormFarmMatchText(gameMode,type.slice(5));
       if(livestockMatchRule())return livestockMatchRule().copy(type.slice(10));
       if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));

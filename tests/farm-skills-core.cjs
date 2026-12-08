@@ -10,7 +10,7 @@ const evalIn=s=>vm.runInContext(s,ctx),json=v=>JSON.parse(JSON.stringify(v));
 evalIn(read("farm-skills-core")+"\n"+read("farm-gold")+"\n"+read("farm-house-and-storage"));
 const core=evalIn("FarmSkillTree"),map=()=>json(evalIn("farmSkillMap()"));
 const buy=(key,cost)=>evalIn("buyFarmSkillNode("+JSON.stringify(key)+","+cost+")");
-assert.equal(core.defs.length,19);
+assert.equal(core.defs.length,22);
 assert.deepEqual(json(core.normalizeLevels({bag:60,sale:2,xp:2,gold:3,directPlant:99,extraEgg:-1,extraMilk:2,unknown:2})),
   {bag:20,directPlant:1,sale:2,xp:2,gold:3,extraMilk:2});
 assert.deepEqual(json(core.normalizeLevels({directFeed:1,xp:3,extraDish:2})),{xp:3,extraDish:2});
@@ -110,7 +110,7 @@ for(const [uid,start] of [["full-new",{}],["full-legacy",legacyLevels],["full-ne
     const offers=nodes.filter(n=>!n.bought);
     if(!offers.length)break;
     const chosen=offers[(step*7)%offers.length];
-    assert.ok(++step<=340,"growth must terminate");
+    assert.ok(++step<=360,"growth must terminate");
     const before=offers.filter(n=>n!==chosen);
     levels[chosen.id]=(levels[chosen.id]||0)+1;
     trail=json({...world.trail,steps:[...world.trail.steps,Number(chosen.key.slice(1))]});
@@ -141,9 +141,9 @@ for(let i=3;i<=10;i++){
 assert.equal(evalIn("farmSkillLevel('xp')"),1.45);
 assert.equal(map().find(n=>n.key===legacyXp.key).upgradePrice,null);
 assert.equal(buy(legacyXp.key,1),false);
-assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m340:18,m2:"18",m3:{toString:null}})),{m0:18});
+assert.deepEqual(json(core.normalizeNodeLevels({m0:18,m1:17,m360:18,m2:"18",m3:{toString:null}})),{m0:18});
 
-console.log("Skill map: per-account variation, no adjacent repeats, full 340-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
+console.log("Skill map: per-account variation, no adjacent repeats, full 360-rank reachability, stable reload, legacy migration, one-save purchases and rollback.");
 
 const oldTrail={v:1,base:Array(12).fill(0),steps:[0,1,3,5,7,9,2]};
 const oldRanks={bag:2,xp:1,gold:1,climate:2,extraDish:1};
@@ -229,7 +229,7 @@ const fishingIds=["fishSale","fishBaitLoss","fishBaitWin"];
 const v3Skills={bag:1,stackSize:1,itemTime:1,millYield:1};
 const v3Trail={v:3,base:Array(14).fill(0),steps:[0,2,1,3]};
 const fishingMigration=core.map(v3Skills,v3Trail,"fishing-v3-0");
-assert.equal(fishingMigration.trail.v,4);
+assert.equal(fishingMigration.trail.v,5);
 assert.equal(fishingMigration.trail.v3Steps,4);
 assert.deepEqual(json(regular(fishingMigration.nodes).map(compact)),[
  ["m0","bag",0,0,true,null],["m1","itemTime",-1,-2,true,"m0"],["m2","stackSize",2,-1,true,"m0"],
@@ -274,3 +274,61 @@ for(const [id,price,levelTwo,maxLevel] of [["fishSale",650,1.5,5.5],["fishBaitLo
   }
 }
 console.log("Fishing: three independent chances/bonuses through level 10, fish sale carry, preserved v3 nodes and upgrades.");
+
+const v4Uid="worm-v4-0";
+const v4Skills={directPlant:1,directFeed:1,bag:2,fishSale:1,cookTime:1,millYield:1,stackSize:1};
+const v4Trail={v:4,base:Array(17).fill(0),steps:[0,1,4,6,8,2]};
+const v4Migrated=core.map(v4Skills,v4Trail,v4Uid);
+assert.equal(v4Migrated.trail.v,5);
+assert.equal(v4Migrated.trail.v4Steps,6);
+assert.deepEqual(json(v4Migrated.nodes.slice(0,-1).map(compact)),[
+ ["m0","bag",0,0,true,null],["m1","fishSale",-1,-2,true,"m0"],["m2","stackSize",2,-1,true,"m0"],
+ ["m3","sale",1,2,false,"m0"],["m4","cookTime",-2,-3,true,"m1"],["m5","extraDish",-1,-1,false,"m1"],
+ ["m6","millYield",-2,-4,true,"m4"],["m7","cookTime",-3,-5,false,"m6"],["m8","bag",-2,-5,true,"m6"],
+ ["m9","itemTime",-2,-6,false,"m8"],["m10","bag",3,-2,false,"m2"],
+ ["directPlant","directPlant",-2,0,true,null],["directFeed","directFeed",-2,-1,true,"directPlant"]
+],"v4 revealed positions and branches must stay unchanged");
+assert.deepEqual(json(core.map(v4Skills,json(v4Migrated.trail),v4Uid)),json(v4Migrated));
+assert.deepEqual(json(core.normalizeLevels({directWormStart:1,directWormCollect:1})),{});
+assert.deepEqual(json(core.normalizeLevels({directPlant:1,directWormCollect:1})),{directPlant:1});
+assert.deepEqual(json(core.normalizeLevels({directPlant:1,directWormStart:1,directWormCollect:1})),
+  {directPlant:1,directWormStart:1,directWormCollect:1});
+const completeV4=Object.fromEntries(core.defs.filter(d=>d.max===20).slice(0,17).map(d=>[d.id,20]));
+assert.ok(core.map(completeV4,{v:4,base:Array(17).fill(20),steps:[]},"complete-v4")
+  .nodes.some(n=>!n.bought&&n.id==="wormTime"),"previously complete trees reveal the new digestion skill");
+
+window.LittleFarmProfileUid=v4Uid;
+farmState.skills={...v4Skills};farmState.skillTrail=v4Trail;farmState.coins=1000000;
+delete farmState.skillNodeLevels;delete farmState.skillCarry;
+const start=map().find(n=>n.key==="directWormStart");
+assert.equal(start.parent,"directPlant");
+assert.equal(buy("directWormCollect",8000),false);
+assert.ok(buy("directWormStart",5000));
+const collect=map().find(n=>n.key==="directWormCollect");
+assert.equal(collect.parent,start.key);
+assert.equal(new Set(map().map(n=>n.x+","+n.y)).size,map().length);
+assert.deepEqual(map().find(n=>n.key==="directWormStart"),{...start,bought:true,nodeLevel:1});
+const beforeWormCollect=farmState.coins;
+canSave=false;
+assert.equal(buy("directWormCollect",8000),false);
+assert.equal(farmState.coins,beforeWormCollect);
+assert.equal(farmState.skills.directWormCollect,undefined);
+canSave=true;
+assert.ok(buy("directWormCollect",8000));
+farmState.skills=json(farmState.skills);farmState.skillTrail=json(farmState.skillTrail);
+assert.deepEqual(map().find(n=>n.key==="directWormCollect"),{...collect,bought:true,nodeLevel:1});
+
+window.LittleFarmProfileUid=Array.from({length:300},(_,i)=>"worm-skill-"+i)
+  .find(uid=>core.map({bag:1},null,uid).nodes.some(n=>n.id==="wormTime"));
+assert.ok(window.LittleFarmProfileUid);
+farmState.skills={bag:1};delete farmState.skillTrail;
+const wormTime=map().find(n=>n.id==="wormTime");
+assert.ok(buy(wormTime.key,650));
+assert.equal(evalIn("farmSkillLevel('wormTime')"),1);
+for(let rank=2;rank<=10;rank++){
+  const current=map().find(n=>n.key===wormTime.key);
+  assert.ok(buy(current.key,current.upgradePrice));
+  assert.equal(evalIn("farmSkillLevel('wormTime')"),1+(rank-1)*.5);
+}
+assert.equal(map().find(n=>n.key===wormTime.key).upgradePrice,null);
+console.log("Worm skills: gated shortcuts, distinct stable cells, rollback, preserved v4 path, and 1–5.5% digestion reduction.");

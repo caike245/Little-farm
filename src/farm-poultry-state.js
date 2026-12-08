@@ -56,9 +56,17 @@ function normalizePoultry(saved,now=Date.now()){
   }));
   const rawFishing=saved?.fishing;
   const fishing=typeof rawFishing?.enabled==="boolean"?{enabled:rawFishing.enabled,
-    nextAt:Number.isSafeInteger(rawFishing.nextAt)&&rawFishing.nextAt>0?Math.min(rawFishing.nextAt,now+60_000):0}:null;
+    nextAt:Number.isSafeInteger(rawFishing.nextAt)&&rawFishing.nextAt>0?Math.min(rawFishing.nextAt,now+60_000):0,
+    ...(rawFishing.afk===true?{afk:true}:{})}:null;
+  const rawRaising=saved?.wormRaising,rawJob=saved?.wormJob;
+  const wormRaising=typeof rawRaising?.enabled==="boolean"?{enabled:rawRaising.enabled,...(rawRaising.afk===true?{afk:true}:{})}:null;
+  const wormJob=Number.isSafeInteger(rawJob?.readyAt)&&rawJob.readyAt>0?
+    {readyAt:Math.min(rawJob.readyAt,now+60_000),...(rawJob.ellie===true?{ellie:true}:{})}:null;
+  const ellieGatherAt=Number.isSafeInteger(saved?.ellieGatherAt)&&saved.ellieGatherAt>0&&
+    (fishing?.afk||wormRaising?.afk)?Math.min(saved.ellieGatherAt,now):null;
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
-    ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),items:{
+    ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),...(wormRaising?{wormRaising}:{}),...(wormJob?{wormJob}:{}),
+    ...(ellieGatherAt?{ellieGatherAt}:{}),items:{
     ...baitAndFish,
     egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour),sugar:farmCookingCount(saved?.items?.sugar)
   }};

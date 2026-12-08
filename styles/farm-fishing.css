@@ -3,5 +3,5 @@
 .farm-fish-spot img{width:24px;height:24px;object-fit:contain;pointer-events:none}
 .farm-fish-spot:focus-visible{outline:3px solid #fff3bb;outline-offset:3px}
 .is-world-editing .farm-fishing-spots,.farm-interior-view .farm-fishing-spots{display:none}
-#farmEllieFishingSkills{margin-top:14px;border-top:1px solid #b2855240;padding-top:12px}
-#farmEllieFishingSkills:empty{display:none}
+#farmEllieFishingSkills,#farmEllieWormSkills{margin-top:14px;border-top:1px solid #b2855240;padding-top:12px}
+#farmEllieFishingSkills:empty,#farmEllieWormSkills:empty{display:none}

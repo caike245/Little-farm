@@ -22,7 +22,7 @@ const FARM_FISH_RECIPES=(()=>{
       ["salmon-roasted","Salmão assado com ervas","Herb-roasted salmon","香草烤三文鱼",3,110]
     ],["Salmão dourado nobre","Royal golden salmon","皇家黄金三文鱼"]]
   ];
-  const art=id=>"assets/farm-fishing/"+id+".webp";
+  const art=id=>"assets/farm-fishing/"+id+".webp?v=painted-2";
   function dish(id,ingredients,name,prepSeconds,salePrice,goldInput){
     return Object.freeze({id,ingredients:Object.freeze(ingredients),level:5,
       name:Object.freeze({"pt-BR":name[0],en:name[1],zh:name[2]}),prepSeconds,salePrice,

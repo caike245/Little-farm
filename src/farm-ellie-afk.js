@@ -1,14 +1,14 @@
 /* Reconcile time away on return, in one ordinary farm save. No background network work. */
-function settleEllieAfk(since,now=Date.now()){
+function prepareEllieCookingAfk(since,now){
   const state=farmState,config=state.ellieCooking;
-  if(!config?.unlocked||!config.afk||!config.enabled||!hasFarmCampfire())return {count:0};
+  if(!config?.unlocked||!config.afk||!config.enabled||!hasFarmCampfire())return null;
   const initial=state.cookingJob;
-  if(initial&&!ellieOwnsCookingJob(initial))return {count:0}; // Never touch the player's pan.
+  if(initial&&!ellieOwnsCookingJob(initial))return null; // Never touch the player's pan.
   const from=Math.max(Number(since)||0,config.afkAt||0);
-  if(!Number.isSafeInteger(from)||from<=0||!Number.isSafeInteger(now)||now-from<3000)return {count:0};
+  if(!Number.isSafeInteger(from)||from<=0||!Number.isSafeInteger(now)||now-from<3000)return null;
   const end=Math.min(now,from+FARM_ELLIE_AFK_LIMIT);
-  if(initial?.readyAt>end)return {count:0};
-  if(!initial&&!bestEllieCookingRecipe())return {count:0};
+  if(initial?.readyAt>end)return null;
+  if(!initial&&!bestEllieCookingRecipe())return null;
   const restore={
     wood:state.wood,cookedInventory:{...state.cookedInventory},cookingJob:initial,
     harvestInventory:{...state.harvestInventory},missions:structuredClone(state.missions),ellieCooking:config
@@ -32,7 +32,7 @@ function settleEllieAfk(since,now=Date.now()){
     if(!recipe)break;
     startEllieCookingRecipe(state,recipe,cursor);changed=true;
   }
-  if(!changed)return {count:0};
+  if(!changed)return null;
   const last=state.cookingJob;
   if(last&&last!==initial&&last.readyAt>end&&now>end){
     // A partial dish keeps only the remaining counter beyond the absence cap.
@@ -40,14 +40,23 @@ function settleEllieAfk(since,now=Date.now()){
   }
   for(const [id,amount] of cooked)FarmMissionState.record("cook",amount,id);
   state.ellieCooking={...config,afkAt:now};
-  if(!persistFarmState()){
+  return {count,undo(){
     Object.assign(state,restore);
     if(oldPantry)state.poultry.items=oldPantry;
+  }};
+}
+function settleEllieAfk(since,now=Date.now()){
+  const cooking=prepareEllieCookingAfk(since,now);
+  const gathering=typeof prepareEllieGatherAfk==="function"?prepareEllieGatherAfk(since,now):null;
+  if(!cooking&&!gathering)return {count:0};
+  if(!persistFarmState()){
+    gathering?.undo();cooking?.undo();
     return {count:0,retry:true};
   }
-  updateFarmScreen();syncFarmCookingTimer();
-  if(count)window.dispatchEvent(new Event("littlefarm-missions-change"));
-  return {count};
+  updateFarmScreen();
+  if(cooking)syncFarmCookingTimer();
+  if(cooking?.count)window.dispatchEvent(new Event("littlefarm-missions-change"));
+  return {count:cooking?.count||0,...(gathering?{worms:gathering.worms,fish:gathering.fish}:{})};
 }
 (function(){
   const key="ellie-afk-presence";
@@ -66,22 +75,26 @@ function settleEllieAfk(since,now=Date.now()){
     activeUid=null;seenState=null;lastSeen=0;storedAt=0;resumeAt=0;retryAt=0;
   }
   function sample(){
-    if(document.hidden||window.LittleFarmCanAutomate?.()!==true){leave();return;}
+    if(document.hidden||window.LittleFarmCanAutomate?.()!==true){leave();return false;}
     const uid=window.LittleFarmProfileUid;
-    if(!uid||!farmState.ellieCooking?.afk){leave();return;}
+    if(!uid||(!farmState.ellieCooking?.afk&&!(typeof hasEllieGatherAfk==="function"&&hasEllieGatherAfk()))){leave();return true;}
     const now=Date.now();
     if(activeUid!==uid||seenState!==farmState){
       leave();activeUid=uid;seenState=farmState;resumeAt=now;
     }
     if(resumeAt){
-      if(now<retryAt||!farmCookingCanPlay()||document.querySelector("dialog[open]:not(#farmEllieDialog),.overlay.show,#seedShop.show,#farmInventory.show"))return;
+      if(now<retryAt||!farmCookingCanPlay()||document.querySelector("dialog[open]:not(#farmEllieDialog),.overlay.show,#seedShop.show,#farmInventory.show"))return false;
       const result=settleEllieAfk(local(uid),resumeAt);
-      if(result.retry){retryAt=now+10000;return;}
-      if(result.count)showFarmToast(ellieCookText(result.count===1?"afkToastOne":"afkToast",{n:farmQuantity(result.count)}));
+      if(result.retry){retryAt=now+10000;return false;}
+      const notices=[];
+      if(result.count)notices.push(ellieCookText(result.count===1?"afkToastOne":"afkToast",{n:farmQuantity(result.count)}));
+      if(result.worms||result.fish)notices.push(ellieGatherText("away",{worms:farmQuantity(result.worms||0),fish:farmQuantity(result.fish||0)}));
+      if(notices.length)showFarmToast(notices.join(" "));
       resumeAt=0;
     }
     lastSeen=now;
     if(now-storedAt>=20000){stamp(uid,now);storedAt=now;}
+    return true;
   }
   // Check immediately before Ellie can start a live campfire task.
   window.syncEllieAfk=sample;

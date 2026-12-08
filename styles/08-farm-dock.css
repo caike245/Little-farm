@@ -6,6 +6,13 @@ body {
   --dock-h:69px;
   --dock-reserve:calc(var(--dock-h) + var(--dock-bottom) + 7px);
 }
+/* Keep long notices inside the visible farm on narrow screens. */
+#farmScreen #farmToast {
+  box-sizing:border-box;
+  width:max-content;max-width:min(32rem,calc(100% - 24px));
+  white-space:normal;overflow-wrap:anywhere;
+  line-height:1.35;border-radius:16px;
+}
 #farmScreen .farm-profile,body #farmDock {
   box-sizing:border-box;
   position:absolute;z-index:77;

@@ -33,8 +33,18 @@ function renderCleanupScene(){
       if(previousEllieCooking?.afk){
         farmState.ellieCooking={...previousEllieCooking,afkAt:Math.max(previousEllieCooking.afkAt||0,Date.now())};
       }
+      const trackGather=typeof hasEllieGatherAfk==="function"&&hasEllieGatherAfk();
+      const previousGatherAt=trackGather?farmState.poultry.ellieGatherAt:undefined;
+      if(trackGather)farmState.poultry.ellieGatherAt=Math.max(previousGatherAt||0,Date.now());
       try{FarmSaveStore.set(FARM_SAVE_KEY,JSON.stringify(farmState));return true;}
-      catch(error){if(previousEllieCooking?.afk)farmState.ellieCooking=previousEllieCooking;console.warn("Little Farm could not save progress",error);return false;}
+      catch(error){
+        if(previousEllieCooking?.afk)farmState.ellieCooking=previousEllieCooking;
+        if(trackGather){
+          if(previousGatherAt===undefined)delete farmState.poultry.ellieGatherAt;
+          else farmState.poultry.ellieGatherAt=previousGatherAt;
+        }
+        console.warn("Little Farm could not save progress",error);return false;
+      }
     }
     function saveFarmState(){persistFarmState();updateFarmScreen();}
     function renderPreparationMatchDetails(danger,warning){
@@ -68,7 +78,7 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
       document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):poultry?poultry.copy("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
       if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
-      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":"+poultry.kinds[0]:batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":"+poultry.kinds[0]+(gameMode==="worm-start"?":"+pendingPoultryPuzzle?.cropId:""):batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
         if(cook||poultry){

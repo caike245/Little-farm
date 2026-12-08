@@ -784,6 +784,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("henHotspot").addEventListener("click",()=>{});
     function returnToFarm(stoveMenu=false){
       if(gameMode==="fish")leaveFishAttempt();
+      if(gameMode==="worm-start"||gameMode==="worm-collect")cancelPoultryPuzzle(gameMode);
       const returnToStove=gameMode==="cook"&&pendingCook?.source==="stove";
       if(gameMode==="cook")cancelFarmCookingPuzzle();
       cancelPoultryIncubationPuzzle();cancelPoultryEggCollectionPuzzle();cancelLivestockPuzzle();document.body.classList.add("farm-view");overlay.classList.remove("show");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
@@ -812,6 +813,11 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("giveUpButton").addEventListener("click",()=>{if(finished)return;quitRun=true;busy=false;finished=true;overlay.classList.remove("show");returnToFarm();});
     document.getElementById("playAgain").addEventListener("click",()=>{
       if(gameMode==="fish"){if(resultWon)returnToFarm();else retryFishAttempt();return;}
+      if(gameMode==="worm-start"||gameMode==="worm-collect"){
+        if(resultWon){returnToFarm();openWormFarm();}
+        else{overlay.classList.remove("show");createBoard();}
+        return;
+      }
       const feeding=postCollectionFeedingMode();
       if(feeding&&overlay.classList.contains("show")){
         if(!livestockPuzzleCanStart(feeding)){syncPostCollectionActions();return;}

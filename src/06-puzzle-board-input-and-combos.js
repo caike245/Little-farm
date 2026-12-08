@@ -4,7 +4,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       "collect-egg":{kinds:["egg-gath-egg","egg-gath-corn","egg-gath-worm","egg-gath-nest","egg-gath-hen"],weights:[27,21,21,21,10],goal:9,danger:"egg-gath-hen",copy:key=>eggCollectionMatchText(key),commit:()=>commitPoultryEggCollection()}
     };
     let pendingCook=null,pendingPoultryPuzzle=null,pendingFishing=null;
-    const poultryMatchRule=()=>POULTRY_MATCH_RULES[gameMode]||null;
+    const poultryMatchRule=()=>gameMode==="worm-start"||gameMode==="worm-collect"?
+      wormFarmMatchRule(gameMode):POULTRY_MATCH_RULES[gameMode]||null;
     const LIVESTOCK_MATCH_RULES=Object.fromEntries([
       ["feed-hens",["feed","hen","egg","insect","soil"]],
       ["feed-cows",["hay","cow","milk","insect","soil"]],

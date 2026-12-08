@@ -19,7 +19,10 @@ const FarmSkillTree=(()=>{
     {id:"stackSize",group:"storage",requires:null,base:600,max:20},
     {id:"fishSale",group:"economy",requires:null,base:650,max:20},
     {id:"fishBaitLoss",group:"animals",requires:null,base:700,max:20},
-    {id:"fishBaitWin",group:"animals",requires:null,base:750,max:20}
+    {id:"fishBaitWin",group:"animals",requires:null,base:750,max:20},
+    {id:"wormTime",group:"animals",requires:null,base:650,max:20},
+    {id:"directWormStart",group:"shortcut",requires:"directPlant",base:5000,max:1},
+    {id:"directWormCollect",group:"shortcut",requires:"directWormStart",base:8000,max:1}
   ].map(Object.freeze));
   const byId=new Map(defs.map(def=>[def.id,def]));
   const record=value=>value&&typeof value==="object"&&!Array.isArray(value);
@@ -37,18 +40,21 @@ const FarmSkillTree=(()=>{
     return levels;
   }
   // Saved steps are node indices, so replay each epoch with its original catalog.
-  const v1Count=12,v2Count=13,v3Count=14;
+  const v1Count=12,v2Count=13,v3Count=14,v4Count=17;
   const repeatable=defs.filter(def=>def.max>1);
   const ids=repeatable.map(def=>def.id);
   const rankLimit=repeatable.reduce((n,def)=>n+def.max,0);
   function normalizeTrail(raw){
-    const v=raw?.v,width=v===1?v1Count:v===2?v2Count:v===3?v3Count:v===4?ids.length:0;
+    const v=raw?.v,width=v===1?v1Count:v===2?v2Count:v===3?v3Count:v===4?v4Count:v===5?ids.length:0;
     if(!width||!Array.isArray(raw.base)||raw.base.length!==width||
        !Array.isArray(raw.steps)||raw.steps.length>width*20)return null;
     const legacySteps=v===1?raw.steps.length:raw.legacySteps;
     const v2Steps=v>=3?raw.v2Steps:raw.steps.length;
-    const v3Steps=v===4?raw.v3Steps:raw.steps.length;
-    if(v3Steps!==undefined&&(!Number.isSafeInteger(v3Steps)||v3Steps<0||v3Steps>raw.steps.length||
+    const v3Steps=v>=4?raw.v3Steps:raw.steps.length;
+    const v4Steps=v===5?raw.v4Steps:raw.steps.length;
+    if(v4Steps!==undefined&&(!Number.isSafeInteger(v4Steps)||v4Steps<0||v4Steps>raw.steps.length||
+       v4Steps>v4Count*20||raw.base.slice(v4Count).some(n=>n!==0)))return null;
+    if(v3Steps!==undefined&&(!Number.isSafeInteger(v3Steps)||v3Steps<0||v3Steps>(v4Steps??-1)||
        v3Steps>v3Count*20||raw.base.slice(v3Count).some(n=>n!==0)))return null;
     if(v2Steps!==undefined&&(!Number.isSafeInteger(v2Steps)||v2Steps<0||v2Steps>(v3Steps??-1)||
        v2Steps>v2Count*20||(v>=3&&raw.base[v2Count]!==0)))return null;
@@ -56,10 +62,11 @@ const FarmSkillTree=(()=>{
        legacySteps>v1Count*20||(v>1&&raw.base[v1Count]!==0)))return null;
     if(raw.base.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>repeatable[i].max)||
        raw.steps.some((n,i)=>!Number.isSafeInteger(n)||n<0||
-         n>=(i<(legacySteps??0)?v1Count*20:i<(v2Steps??0)?v2Count*20:i<(v3Steps??0)?v3Count*20:rankLimit)))return null;
-    return {v:4,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],
+         n>=(i<(legacySteps??0)?v1Count*20:i<(v2Steps??0)?v2Count*20:i<(v3Steps??0)?v3Count*20:
+           i<(v4Steps??0)?v4Count*20:rankLimit)))return null;
+    return {v:5,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],
       ...(legacySteps===undefined?{}:{legacySteps}),...(v2Steps===undefined?{}:{v2Steps}),
-      ...(v3Steps===undefined?{}:{v3Steps})};
+      ...(v3Steps===undefined?{}:{v3Steps}),...(v4Steps===undefined?{}:{v4Steps})};
   }
   function hash(text){
     let n=2166136261;
@@ -68,10 +75,11 @@ const FarmSkillTree=(()=>{
     n=Math.imul(n^(n>>>13),0xc2b2ae35);
     return (n^(n>>>16))>>>0;
   }
-  function expandMap(seed,trail,target){
+  function expandMap(seed,trail,target,shortcuts){
     const levels=Object.fromEntries(ids.map((id,i)=>[id,trail.base[i]]));
-    const {legacySteps,v2Steps,v3Steps}=trail;
-    let catalogWidth=legacySteps!==undefined?v1Count:v2Steps!==undefined?v2Count:v3Steps!==undefined?v3Count:ids.length;
+    const {legacySteps,v2Steps,v3Steps,v4Steps}=trail;
+    let catalogWidth=legacySteps!==undefined?v1Count:v2Steps!==undefined?v2Count:v3Steps!==undefined?v3Count:
+      v4Steps!==undefined?v4Count:ids.length;
     const nodes=[],bought=[],open=new Set(),reserve=new Map(),occupied=new Set(["-2,0","-2,-1"]);
     const tile=(x,y)=>x+","+y;
     const roll=(label)=>hash(seed+":"+label);
@@ -129,13 +137,29 @@ const FarmSkillTree=(()=>{
         if(reveal(parent,"tail-"+nodes.length))break;
       }
     }
+    let wormStart,wormCollect;
+    const plantShortcut={key:"directPlant",parent:null,id:"directPlant",x:-2,y:0,bought:!!shortcuts.directPlant};
+    function reserveWormSlots(){
+      // Reserve cells only after replaying old position rolls, so a v4 offer
+      // already standing here wins the space. Future reveals respect the cells.
+      function reserve(id,parent){
+        const above=[parent.x,parent.y+1];
+        const [x,y]=occupied.has(tile(...above))?position(parent,id):above;
+        occupied.add(tile(x,y));
+        return {key:id,parent:parent.key,id,x,y,bought:!!shortcuts[id]};
+      }
+      wormStart=reserve("directWormStart",plantShortcut);
+      wormCollect=reserve("directWormCollect",wormStart);
+    }
     const root=add("bag",null,0,0,levels.bag>0);
+    if(v4Steps===undefined)reserveWormSlots();
     if(root.bought){revealFirst(root);finishFrontier();}
     function expandCatalog(step){
       // Keep the existing frontier intact; extend trees that had no open nodes.
       if(step===legacySteps){catalogWidth=v2Count;finishFrontier();}
       if(step===v2Steps){catalogWidth=v3Count;finishFrontier();}
-      if(step===v3Steps){catalogWidth=ids.length;finishFrontier();}
+      if(step===v3Steps){catalogWidth=v4Count;finishFrontier();}
+      if(step===v4Steps){catalogWidth=ids.length;reserveWormSlots();finishFrontier();}
     }
     for(const [step,index] of trail.steps.entries()){
       expandCatalog(step);
@@ -151,19 +175,24 @@ const FarmSkillTree=(()=>{
       finishFrontier();
     }
     expandCatalog(trail.steps.length);
-    return ids.every(id=>levels[id]===target[id])?nodes:null;
+    if(!ids.every(id=>levels[id]===target[id]))return null;
+    nodes.push(plantShortcut);
+    if(plantShortcut.bought){
+      nodes.push({key:"directFeed",parent:plantShortcut.key,id:"directFeed",x:-2,y:-1,bought:!!shortcuts.directFeed});
+      nodes.push(wormStart);
+    }
+    if(wormStart.bought)nodes.push(wormCollect);
+    return nodes;
   }
   function map(rawLevels,rawTrail,uid=""){
     const levels=normalizeLevels(rawLevels),target=Object.fromEntries(ids.map(id=>[id,levels[id]||0]));
     const seed=String(hash("little-farm-skill-map/v1:"+uid));
-    let trail=normalizeTrail(rawTrail),nodes=trail&&expandMap(seed,trail,target);
+    let trail=normalizeTrail(rawTrail),nodes=trail&&expandMap(seed,trail,target,levels);
     // Legacy levels stay intact and become the baseline for a new route.
     if(!nodes){
-      trail={v:4,base:ids.map(id=>target[id]),steps:[]};
-      nodes=expandMap(seed,trail,target);
+      trail={v:5,base:ids.map(id=>target[id]),steps:[]};
+      nodes=expandMap(seed,trail,target,levels);
     }
-    nodes.push({key:"directPlant",parent:null,id:"directPlant",x:-2,y:0,bought:!!levels.directPlant});
-    if(levels.directPlant)nodes.push({key:"directFeed",parent:"directPlant",id:"directFeed",x:-2,y:-1,bought:!!levels.directFeed});
     return {nodes,trail};
   }
   function price(id,levels){
@@ -178,7 +207,7 @@ const FarmSkillTree=(()=>{
     // Ten ranks include the purchase at level 1. The final upgrade is +2,
     // so the perk starts at +5, climbs by one, and ends at the requested +15.
     if(id==="stackSize")return (n===maxNodeLevel?15:n+4)*bonusUnits;
-    if(id==="fishSale")return bonusUnits+(n-1)*10; // +0.5 pp
+    if(id==="fishSale"||id==="wormTime")return bonusUnits+(n-1)*10; // +0.5 pp
     if(id==="fishBaitLoss")return n*bonusUnits; // +1 pp
     if(id==="fishBaitWin")return bonusUnits+(n-1)*4; // +0.2 pp
     return (bonusUnits+n-1)*effectScale(id);
