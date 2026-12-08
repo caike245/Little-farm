@@ -5,10 +5,12 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     };
     let pendingCook=null,pendingPoultryPuzzle=null,pendingFishing=null;
     const poultryMatchRule=()=>gameMode==="worm-start"||gameMode==="worm-collect"?
-      wormFarmMatchRule(gameMode):POULTRY_MATCH_RULES[gameMode]||null;
+      wormFarmMatchRule(gameMode):gameMode==="loom-spin"||gameMode==="basin-dye"?
+        textileMatchRule(gameMode):POULTRY_MATCH_RULES[gameMode]||null;
     const LIVESTOCK_MATCH_RULES=Object.fromEntries([
       ["feed-hens",["feed","hen","egg","insect","soil"]],
       ["feed-cows",["hay","cow","milk","insect","soil"]],
+      ["feed-sheep",["hay","sheep","wool","insect","soil"]],
       ["collect-milk",["milk","cow","hay","insect","soil"]],
       ["mill-feed",["feed","corn","mill","gear","straw"]],
       ["mill-sugar",["sugar","sugarcane","mill","gear","straw"]],

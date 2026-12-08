@@ -40,6 +40,8 @@ const COOK_MATCH_COPY={
     };
     function livestockMatchText(mode,key){
       const copy=LIVESTOCK_MATCH_COPY[language]||LIVESTOCK_MATCH_COPY["pt-BR"];
+      if(mode==="feed-sheep"&&key==="title")return sheepText("matchTitle");
+      if(mode==="feed-sheep"&&(key==="sheep"||key==="wool"))return sheepText(key);
       if(key==="title")return copy[mode==="feed-hens"?"hens":mode==="feed-cows"?"cows":mode==="collect-milk"?"milkTask":mode==="mill-sugar"?"sugarTask":mode==="mill-flour"?"flourTask":"millTask"];
       if(key==="success"||key==="successInfo")return copy[(mode==="mill-sugar"?"sugarDone":mode==="mill-flour"?"flourDone":mode==="mill-feed"?"made":mode==="collect-milk"?"milkStored":"fed")+(key==="successInfo"?"Info":"")];
       if(mode==="collect-milk"&&key==="warn")return copy.milkWarn;
@@ -49,6 +51,7 @@ const COOK_MATCH_COPY={
     function tileSpriteUri(item){
       if(gameMode==="fish")return fishMatchArt(item.type);
       if(gameMode==="worm-start"||gameMode==="worm-collect")return wormFarmMatchArt(item.type);
+      if(gameMode==="loom-spin"||gameMode==="basin-dye")return textileMatchArt(item.type);
       if(livestockMatchRule())return livestockArt(item.type.slice(10));
       if(poultryMatchRule())return poultryArt(item.type.slice(9));
       if(gameMode==="cook"){
@@ -68,6 +71,7 @@ const COOK_MATCH_COPY={
       const item=typeof itemOrType==="object"?itemOrType:{type:itemOrType},type=item.type;
       if(gameMode==="fish")return farmFishingText(type.slice(5));
       if(gameMode==="worm-start"||gameMode==="worm-collect")return wormFarmMatchText(gameMode,type.slice(5));
+      if(gameMode==="loom-spin"||gameMode==="basin-dye")return textileMatchText(type.slice(8));
       if(livestockMatchRule())return livestockMatchRule().copy(type.slice(10));
       if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));

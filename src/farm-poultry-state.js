@@ -1,11 +1,12 @@
 /* Outdoor livestock limits and normalization of private account state. */
 const FARM_ELLIE_MILL_MS=5*60_000;
-const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},barn:{level:20,price:1500},mill:{level:18,price:150},wormFarm:{level:5,price:100}});
+const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},sheepfold:{level:25,price:10000},barn:{level:20,price:1500},mill:{level:18,price:150},wormFarm:{level:5,price:100}});
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
 const LIVESTOCK_COW_LIMIT=5,LIVESTOCK_COW_PRICE=500,LIVESTOCK_MILK_PRICE=100,LIVESTOCK_FEED_SALE_PRICE=3;
 const MILL_FLOUR_LEVEL=25,MILL_FLOUR_WHEAT=4,MILL_FLOUR_MIN=4,MILL_FLOUR_MAX=6,MILL_FLOUR_SALE_PRICE=8;
 const MILL_SUGAR_SALE_PRICE=5;
+const LIVESTOCK_SHEEP_LIMIT=5,LIVESTOCK_SHEEP_PRICE=1000,LIVESTOCK_WOOL_MS=30*60_000,LIVESTOCK_WOOL_MAX=105;
 const LIVESTOCK_MILK_MS=25*60_000, LIVESTOCK_STORAGE_FEE=50;
 const FARM_ELLIE_FISHING_MIN_MS=300_000,FARM_ELLIE_FISHING_MAX_MS=600_000,FARM_ELLIE_FISHING_CADENCE=2;
 function rollEllieFishingDelay(rng=Math.random){
@@ -73,8 +74,16 @@ function normalizePoultry(saved,now=Date.now()){
     const gold=normalizeFarmGoldCount(cow.gold,amount);
     return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})}];
   }):[];
+  const sheep=Array.isArray(saved?.sheep)?saved.sheep.slice(0,LIVESTOCK_SHEEP_LIMIT).flatMap(animal=>{
+    if(!animal||!Number.isSafeInteger(animal.readyAt)||animal.readyAt<0)return [];
+    const amount=animal.readyAt?Math.max(1,Math.min(LIVESTOCK_WOOL_MAX,farmCookingCount(animal.amount))):0;
+    const gold=normalizeFarmGoldCount(animal.gold,amount);
+    return [{readyAt:Math.min(animal.readyAt,now+LIVESTOCK_WOOL_MS),amount,...(gold?{gold}:{})}];
+  }):[];
+  const sheepCarry=Number.isSafeInteger(saved?.sheepCarry)&&saved.sheepCarry>0&&saved.sheepCarry<10_000?saved.sheepCarry:0;
   const stored=normalizeStoredLivestock(saved?.stored,now);
-  const baitAndFish=Object.fromEntries(["worm","traira","tilapia","tuna","salmon"].flatMap(id=>{
+  const extraIds=["worm","traira","tilapia","tuna","salmon","wool",...(typeof FARM_THREAD_IDS==="undefined"?[]:FARM_THREAD_IDS)];
+  const extraItems=Object.fromEntries(extraIds.flatMap(id=>{
     const n=farmCookingCount(saved?.items?.[id]);return n?[[id,n]]:[];
   }));
   const fishing=normalizeEllieFishing(saved?.fishing,now);
@@ -92,9 +101,11 @@ function normalizePoultry(saved,now=Date.now()){
   const ellieGatherAt=Number.isSafeInteger(saved?.ellieGatherAt)&&saved.ellieGatherAt>0&&
     (fishing?.afk||wormRaising?.afk)?Math.min(saved.ellieGatherAt,now):null;
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
+    ...(sheep.length?{sheep}:{}),...(sheepCarry?{sheepCarry}:{}),
+    ...(saved?.textile&&typeof normalizeFarmTextile==="function"?{textile:normalizeFarmTextile(saved.textile,now)}:{}),
     ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),...(wormRaising?{wormRaising}:{}),...(wormJob?{wormJob}:{}),
     ...(milling?{milling}:{}),...(ellieGatherAt?{ellieGatherAt}:{}),items:{
-    ...baitAndFish,
+    ...extraItems,
     egg:farmCookingCount(saved?.items?.egg),milk:farmCookingCount(saved?.items?.milk),feed:farmCookingCount(saved?.items?.feed),flour:farmCookingCount(saved?.items?.flour),sugar:farmCookingCount(saved?.items?.sugar)
   }};
 }

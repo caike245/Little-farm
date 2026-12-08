@@ -14,6 +14,7 @@ const poultryArtPaths=new Map([
   ["poultry-coop","assets/farm-poultry/coop.webp"],
   ["poultry-incubator","assets/farm-poultry/incubator.webp"],
   ["livestock-barn","assets/farm-livestock/barn.webp"],
+  ["livestock-sheepfold","assets/farm-painted/sheepfold.webp"],
   ["livestock-mill","assets/farm-painted/windmill.png"],
   ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);

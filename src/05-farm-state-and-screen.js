@@ -81,7 +81,9 @@ function renderCleanupScene(){
       puzzleScreen.classList.toggle("mode-batch-harvest",!!batch);
       document.querySelector(".goal-count").setAttribute("aria-label",(cook?cookingMatchText("goal"):poultry?poultry.copy("goal"):batch?FarmBatchHarvest.text("goal",language):phaseGoalText())+": "+Math.min(collected,GOAL)+"/"+GOAL);
       if(batch)document.getElementById("phaseChip").textContent=FarmBatchHarvest.text("title",language);
-      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":"+poultry.kinds[0]+(gameMode==="worm-start"?":"+pendingPoultryPuzzle?.cropId:""):batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
+      const goalKey=cook?"cook:"+pendingCook?.recipeId:poultry?gameMode+":"+poultry.kinds[0]+
+        (gameMode==="worm-start"?":"+pendingPoultryPuzzle?.cropId:gameMode==="loom-spin"||gameMode==="basin-dye"?":"+pendingPoultryPuzzle?.key:""):
+        batch?"batch:"+Object.keys(batch.goals).join(","):gameMode==="cleanup"?(activeTarget||"mixed"):gameMode+":"+activeCropId;
       if (goalIcon.dataset.kind !== goalKey) {
         goalIcon.dataset.kind = goalKey;
         if(cook||poultry){

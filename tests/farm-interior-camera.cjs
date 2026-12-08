@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const cameraCode=fs.readFileSync("src/farm-interior-camera.js","utf8");
 const editorCode=fs.readFileSync("src/farm-interior.js","utf8");
-const start=editorCode.slice(editorCode.indexOf("function enterHouseEditor("),editorCode.indexOf("function updateStovePlacementPreview("));
+const start=editorCode.slice(editorCode.indexOf("function houseFurnitureKinds("),editorCode.indexOf("function updateStovePlacementPreview("));
 const viewport={getBoundingClientRect:()=>({width:360,height:450,left:0,top:0}),
   handlers:{},addEventListener(type,handler){this.handlers[type]=handler;},setPointerCapture(){}};
 const world={offsetWidth:700,offsetHeight:600,style:{}};

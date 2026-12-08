@@ -104,6 +104,7 @@ function closeFarmInterior(restoreFocus=false,keepReturn=false){
   if(!keepReturn)clearFarmInteriorPuzzleReturn();
   if(farmHouseCard?.open)farmHouseCard.close();
   if(stoveDialog?.open)stoveDialog.close();
+  if(typeof closeFarmTextile==="function")closeFarmTextile();
   if(!houseRoom||houseRoom.hidden)return;
   houseCameraControls?.stop();
   houseRoom.hidden=true;resetHouseEditor();houseFloorDraft=null;
@@ -129,76 +130,97 @@ function roomButton(parent,label,handler,id){
 function resetHouseEditor(){
   housePlacing=false;houseDraft=null;
 }
-function suspendFarmInteriorForPuzzle(){
-  if(!houseRoom||houseRoom.hidden||!stoveDialog?.open||!interiorCanOpen())return false;
-  interiorReturn={state:farmState,uid:window.LittleFarmProfileUid};
+function suspendFarmInteriorForPuzzle(kind="stove"){
+  const hasDialog=kind==="stove"?stoveDialog?.open:document.getElementById("farmTextileDialog")?.open;
+  if(!houseRoom||houseRoom.hidden||!hasDialog||!interiorCanOpen())return false;
+  interiorReturn={state:farmState,kind,uid:window.LittleFarmProfileUid};
   closeFarmInterior(false,true);
   return true;
 }
 function clearFarmInteriorPuzzleReturn(){interiorReturn=null;}
-function restoreFarmInteriorAfterPuzzle(openStove=false){
+function restoreFarmInteriorAfterPuzzle(openWorkstation=false){
   const origin=interiorReturn;
   clearFarmInteriorPuzzleReturn();
   if(!origin||origin.state!==farmState||origin.uid!==window.LittleFarmProfileUid||!openFarmInterior(true))return false;
-  if(openStove)openStoveDialog();
+  if(openWorkstation){if(origin.kind==="stove")openStoveDialog();else openFarmTextile(origin.kind);}
   return true;
+}
+function houseFurnitureKinds(){return ["stove",...(typeof FARM_TEXTILE!=="undefined"?Object.keys(FARM_TEXTILE):[])];}
+function houseFurniture(kind){return kind==="stove"?farmState.stove:getFarmTextile(kind);}
+function houseFurnitureSize(kind){return kind==="stove"?[2,2]:[FARM_TEXTILE[kind].w,FARM_TEXTILE[kind].h];}
+function houseFurnitureTiles(kind,position){return houseFootprint(position,...houseFurnitureSize(kind));}
+function houseFurnitureFits(kind,position){
+  if(!houseFurnitureKinds().includes(kind))return false;
+  const tiles=houseFurnitureTiles(kind,position);
+  const [w,h]=houseFurnitureSize(kind);
+  if(tiles.length!==w*h||tiles.some(tile=>!houseFloorUsable(tile,farmState.houseLevel)))return false;
+  return houseFurnitureKinds().every(other=>kind===other||
+    !houseFurnitureTiles(other,houseFurniture(other)?.position).some(tile=>tiles.includes(tile)));
+}
+function houseFurnitureDraft(kind){return {kind,position:houseFurniture(kind).position};}
+function houseFurnitureArt(kind){return kind==="stove"?interiorArt("stove"):FARM_TEXTILE[kind].art;}
+function houseFurniturePlaceText(kind){
+  const key=Number.isInteger(houseFurniture(kind)?.position)?"move":"place";
+  return kind==="stove"?interiorText(key):textileText(key,{name:textileText(kind)});
 }
 function enterHouseEditor(move=false){
   if(!interiorCanOpen()||!houseRoom||houseRoom.hidden)return;
-  const stove=farmState.stove;
   housePlacing=true;
-  // An installed stove is draggable as soon as the editor opens.
-  houseDraft=stove?.purchased&&(move||Number.isInteger(stove.position))?{position:stove.position}:null;
+  const preferred=typeof move==="string"?move:move===true?"stove":houseFurnitureKinds().find(kind=>houseFurniture(kind)?.purchased&&Number.isInteger(houseFurniture(kind).position));
+  houseDraft=preferred&&houseFurniture(preferred)?.purchased?houseFurnitureDraft(preferred):null;
   renderFarmInterior();
 }
 function updateStovePlacementPreview(index){
   if(!housePlacing||!houseDraft)return;
   houseDraft.position=index;
-  const floor=houseRoom.querySelector(".interior-floor");
-  const tiles=houseFootprint(index,2,2),valid=houseCanPlaceStove(index,farmState.houseLevel);
+  const kind=houseDraft.kind,floor=houseRoom.querySelector(".interior-floor");
+  const tiles=houseFurnitureTiles(kind,index),valid=houseFurnitureFits(kind,index);
   for(const cell of floor.querySelectorAll(".interior-cell")){
     const preview=tiles.includes(Number(cell.dataset.cell));
     cell.classList.toggle("preview-good",preview&&valid);
     cell.classList.toggle("preview-bad",(preview||Number(cell.dataset.cell)===index)&&!valid);
   }
-  const appliance=floor.querySelector(".interior-stove"),ghost=floor.querySelector(".interior-stove-ghost");
-  const preview=appliance||ghost,anchor=index??farmState.stove.position;
-  if(preview){
-    preview.hidden=!Number.isInteger(anchor);
-    preview.classList.toggle("invalid-placement",index!==null&&!valid);
+  // Moving another appliance updates the real element instead of recreating
+  // the camera mid-gesture; nonselected furniture stays put.
+  for(const appliance of floor.querySelectorAll("[data-house-furniture]")){
+    const key=appliance.dataset.houseFurniture,chosen=key===kind;
+    const anchor=chosen?index??houseFurniture(key)?.position:houseFurniture(key)?.position;
+    const unplaced=appliance.classList.contains("interior-stove-ghost");
+    appliance.hidden=!Number.isInteger(anchor)||(unplaced&&!chosen);
+    appliance.classList.toggle("invalid-placement",chosen&&index!==null&&!valid);
     if(Number.isInteger(anchor)){
-      preview.style.setProperty("--stove-col",anchor%HOUSE_INTERIOR_COLS);
-      preview.style.setProperty("--stove-row",Math.floor(anchor/HOUSE_INTERIOR_COLS));
+      appliance.style.setProperty("--stove-col",anchor%HOUSE_INTERIOR_COLS);
+      appliance.style.setProperty("--stove-row",Math.floor(anchor/HOUSE_INTERIOR_COLS));
     }
   }
   const pending=houseRoom.querySelector("#houseApplyChanges"),note=houseRoom.querySelector(".interior-message");
   pending.disabled=!houseEditorCanSave();
-  note.textContent=interiorText(index===null||index===farmState.stove.position?"placeHint":valid?"fits":"position");
+  note.textContent=kind==="stove"?
+    interiorText(index===null||index===houseFurniture(kind)?.position?"placeHint":valid?"fits":"position"):
+    textileText(index!==null&&index!==houseFurniture(kind)?.position&&valid?"fits":"editHint");
 }
 function houseEditorCanSave(){
   if(!houseDraft)return houseFloorDraft!==null;
-  const at=houseDraft.position;
-  return houseCanPlaceStove(at,farmState.houseLevel)&&(houseFloorDraft!==null||at!==farmState.stove.position);
+  const {kind,position}=houseDraft,entry=houseFurniture(kind);
+  return !!entry?.purchased&&houseFurnitureFits(kind,position)&&(houseFloorDraft!==null||position!==entry.position);
 }
 function commitHouseEditor(){
   if(!interiorCanOpen()||!housePlacing||!houseEditorCanSave())return;
-  if(houseDraft&&farmState.stove?.purchased){
-    // Position and texture are saved as one user-confirmed edit.
-    const at=houseDraft.position,level=farmState.houseLevel,state=farmState;
-    if(!houseCanPlaceStove(at,level))return;
-    const before={stove:state.stove,interior:state.interior};
-    state.stove={...state.stove,position:at,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
-    state.interior=normalizeHouseInterior({floor:houseFloorDraft??state.interior.floor},level);
-    if(!persistFarmState()){
-      Object.assign(state,before);houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;
-    }
-  }else if(houseFloorDraft!==null){
-    const before=farmState.interior;
-    farmState.interior=normalizeHouseInterior({floor:houseFloorDraft},farmState.houseLevel);
-    if(!persistFarmState()){farmState.interior=before;houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;}
+  // Save the selected position and floor together, preserving paid positions on failed sync.
+  const state=farmState,poultry=state.poultry,before={stove:state.stove,interior:state.interior},priorTextile=poultry?.textile;
+  const selected=houseDraft?.kind;
+  if(houseDraft){
+    const {kind,position}=houseDraft;
+    if(kind==="stove")state.stove={...state.stove,position,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
+    else poultry.textile={...priorTextile,[kind]:{...priorTextile[kind],position}};
+  }
+  state.interior=normalizeHouseInterior({floor:houseFloorDraft??state.interior.floor},state.houseLevel);
+  if(!persistFarmState()){
+    Object.assign(state,before);if(poultry&&poultry.textile!==priorTextile)poultry.textile=priorTextile;
+    houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;
   }
   resetHouseEditor();houseFloorDraft=null;renderFarmInterior();
-  (houseRoom.querySelector("#houseInteriorStove")||houseRoom.querySelector("#houseEditor")).focus({preventScroll:true});
+  (houseRoom.querySelector(selected?'[data-house-furniture="'+selected+'"]':"#houseEditor")||houseRoom.querySelector("#houseEditor")).focus({preventScroll:true});
 }
 function decorateHouseWall(wall,level){
   const window=interiorArt(level<3?"window-broken":"window");
@@ -239,8 +261,8 @@ function renderFarmInterior(){
   }
   floor.addEventListener("pointerleave",()=>hintHouseFootprint(floor,null));
   if(Number.isInteger(stove?.position)){
-    const appliance=roomButton(floor,"",()=>{if(housePlacing){houseDraft??={position:stove.position};renderFarmInterior();}else openStoveDialog();},"houseInteriorStove");
-    appliance.className="interior-stove";if(housePlacing)appliance.dataset.dragStove="true";
+    const appliance=roomButton(floor,"",()=>{if(housePlacing){houseDraft=houseFurnitureDraft("stove");renderFarmInterior();}else openStoveDialog();},"houseInteriorStove");
+    appliance.className="interior-stove";appliance.dataset.houseFurniture="stove";if(housePlacing)appliance.dataset.dragStove="true";
     appliance.style.setProperty("--stove-col",stove.position%HOUSE_INTERIOR_COLS);
     appliance.style.setProperty("--stove-row",Math.floor(stove.position/HOUSE_INTERIOR_COLS));
     const visual=farmCookNode(appliance,"span","interior-stove-visual");
@@ -251,18 +273,41 @@ function renderFarmInterior(){
     farmCookArt(firebox,interiorArt("stove-embers"),"interior-stove-flames");
     const burners=farmCookNode(visual,"span","interior-burners");burners.setAttribute("aria-hidden","true");
     const marker=farmCookNode(appliance,"span","interior-ready");marker.setAttribute("aria-hidden","true");
-  }else if(houseDraft){
-    const ghost=farmCookArt(floor,interiorArt("stove"),"interior-stove-ghost");
-    ghost.setAttribute("aria-hidden","true");ghost.dataset.dragStove="true";ghost.hidden=true;
+  }
+  for(const kind of houseFurnitureKinds()){
+    const entry=houseFurniture(kind);if(!entry?.purchased)continue;
+    const [w,h]=houseFurnitureSize(kind);
+    if(!Number.isInteger(entry.position)){
+      if(houseDraft?.kind!==kind)continue;
+      const ghost=farmCookArt(floor,houseFurnitureArt(kind),"interior-stove-ghost");
+      if(kind!=="stove")ghost.classList.add("interior-textile-furniture");
+      ghost.dataset.houseFurniture=kind;
+      ghost.style.setProperty("--furniture-w",w);ghost.style.setProperty("--furniture-h",h);
+      ghost.setAttribute("aria-hidden","true");ghost.dataset.dragStove="true";ghost.hidden=true;
+      continue;
+    }
+    if(kind==="stove")continue;
+    const appliance=roomButton(floor,"",()=>{
+      if(housePlacing){houseDraft=houseFurnitureDraft(kind);renderFarmInterior();}
+      else openFarmTextile(kind);
+    },kind==="loom"?"houseInteriorLoom":"houseInteriorDyeBasin");
+    appliance.className="interior-stove interior-textile-furniture";
+    appliance.dataset.houseFurniture=kind;if(housePlacing)appliance.dataset.dragStove="true";
+    appliance.style.setProperty("--stove-col",entry.position%HOUSE_INTERIOR_COLS);
+    appliance.style.setProperty("--stove-row",Math.floor(entry.position/HOUSE_INTERIOR_COLS));
+    appliance.style.setProperty("--furniture-w",w);appliance.style.setProperty("--furniture-h",h);
+    farmCookArt(appliance,houseFurnitureArt(kind),"interior-range-art");
+    farmCookNode(appliance,"span","interior-ready",textileText("ready")).setAttribute("aria-hidden","true");
   }
   houseCameraControls=mountHouseCamera(viewport,scenery,houseCamera,{
-    holdStove:()=>enterHouseEditor(true),
+    holdStove:kind=>enterHouseEditor(kind||"stove"),
     grabStove:(stove,x,y)=>{
       const box=floor.getBoundingClientRect(),object=stove.getBoundingClientRect();
-      return {col:(x-object.left)/(box.width/HOUSE_INTERIOR_COLS),row:(y-object.top)/(box.height/HOUSE_INTERIOR_ROWS)};
+      return {kind:stove.dataset.houseFurniture||"stove",col:(x-object.left)/(box.width/HOUSE_INTERIOR_COLS),row:(y-object.top)/(box.height/HOUSE_INTERIOR_ROWS)};
     },
     dragStove:(x,y,grip)=>{
-      if(!houseDraft||!grip)return;
+      if(!grip||!houseFurniture(grip.kind)?.purchased)return;
+      if(houseDraft?.kind!==grip.kind)houseDraft=houseFurnitureDraft(grip.kind);
       const box=floor.getBoundingClientRect();
       const c=Math.round((x-box.left)/(box.width/HOUSE_INTERIOR_COLS)-grip.col);
       const r=Math.round((y-box.top)/(box.height/HOUSE_INTERIOR_ROWS)-grip.row);
@@ -280,7 +325,8 @@ function renderFarmInterior(){
   message.setAttribute("role","status");
   const tools=farmCookNode(foot,"div","interior-edit-tools");
   if(housePlacing){
-    if(stove?.purchased&&!houseDraft)roomButton(tools,interiorText(stove.position===null?"place":"move"),()=>{houseDraft={position:stove.position};renderFarmInterior();},"housePositionButton");
+    for(const kind of houseFurnitureKinds())if(houseFurniture(kind)?.purchased&&houseDraft?.kind!==kind)
+      roomButton(tools,houseFurniturePlaceText(kind),()=>{houseDraft=houseFurnitureDraft(kind);renderFarmInterior();},kind==="stove"?"housePositionButton":"housePlace-"+kind);
     const floorLabel=farmCookNode(tools,"label","interior-floor-label",interiorText("floorStyle")+" ");
     const select=farmCookNode(floorLabel,"select","");
     select.id="houseFloorStyle";
@@ -300,15 +346,18 @@ function renderFarmInterior(){
     roomButton(tools,interiorText("cancel"),()=>{resetHouseEditor();houseFloorDraft=null;renderFarmInterior();},"houseCancelEdit");
   }else{
     roomButton(tools,interiorText("edit"),()=>enterHouseEditor(false),"houseEditor");
-    if(stove?.purchased&&stove.position===null)roomButton(tools,interiorText("place"),()=>enterHouseEditor(true),"housePositionButton");
+    for(const kind of houseFurnitureKinds())if(houseFurniture(kind)?.purchased&&!Number.isInteger(houseFurniture(kind).position))
+      roomButton(tools,houseFurniturePlaceText(kind),()=>enterHouseEditor(kind),kind==="stove"?"housePositionButton":"housePlace-"+kind);
     if(!stove?.purchased)roomButton(tools,interiorText("openShop"),()=>{closeFarmInterior();openSeedShop("build");});
   }
   if(houseDraft)updateStovePlacementPreview(houseDraft.position);
   syncFarmStoveVisuals();
+  if(typeof syncFarmTextileVisuals==="function")syncFarmTextileVisuals();
 }
 function hintHouseFootprint(floor,index){
-  const tiles=houseFootprint(index,2,2);
-  const fits=houseCanPlaceStove(index,farmState.houseLevel);
+  if(!houseDraft)return;
+  const tiles=houseFurnitureTiles(houseDraft.kind,index);
+  const fits=houseFurnitureFits(houseDraft.kind,index);
   for(const cell of floor.querySelectorAll(".interior-cell")){
     const current=Number(cell.dataset.cell);
     cell.classList.toggle("hint-good",fits&&tiles.includes(current));
@@ -407,7 +456,7 @@ function renderStoveDialog(){
 }
 function syncFarmStoveVisuals(now=Date.now()){
   const job=farmState.stove?.job,busy=!!job&&now<job.readyAt,ready=!!job&&!busy;
-  const stove=houseRoom&&!houseRoom.hidden?houseRoom.querySelector(".interior-stove"):null;
+  const stove=houseRoom&&!houseRoom.hidden?houseRoom.querySelector("#houseInteriorStove"):null;
   if(stove){
     stove.classList.toggle("is-cooking",busy);
     const fire=stove.querySelector(".interior-stove-firebox");
@@ -430,4 +479,4 @@ function syncFarmStoveVisuals(now=Date.now()){
     }
   }
 }
-window.addEventListener("DOMContentLoaded",()=>setInterval(()=>{if(houseRoom&&!houseRoom.hidden)syncFarmStoveVisuals();},1000));
+window.addEventListener("DOMContentLoaded",()=>setInterval(()=>{if(houseRoom&&!houseRoom.hidden){syncFarmStoveVisuals();if(typeof syncFarmTextileVisuals==="function")syncFarmTextileVisuals();}},1000));

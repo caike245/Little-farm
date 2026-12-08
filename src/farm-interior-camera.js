@@ -34,8 +34,9 @@ function mountHouseCamera(viewport,world,camera,events){
       dragged=false;mode=stove?"object":"camera";
       base={...xy(event),cameraX:camera.x,cameraY:camera.y,pointer:event.pointerId,
         grip:stove?events.grabStove?.(stove,event.clientX,event.clientY):null};
-      if(event.target.closest(".interior-stove")&&mode==="camera")hold=setTimeout(()=>{
-        suppressUntil=performance.now()+600;events.holdStove?.();
+      const piece=event.target.closest(".interior-stove");
+      if(piece&&mode==="camera")hold=setTimeout(()=>{
+        suppressUntil=performance.now()+600;events.holdStove?.(piece.dataset.houseFurniture);
       },520);
     }else if(points.size===2){
       clearHold();const [a,b]=points.values();

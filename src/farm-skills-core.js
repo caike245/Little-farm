@@ -21,6 +21,10 @@ const FarmSkillTree=(()=>{
     {id:"fishBaitLoss",group:"animals",requires:null,base:700,max:20},
     {id:"fishBaitWin",group:"animals",requires:null,base:750,max:20},
     {id:"wormTime",group:"animals",requires:null,base:650,max:20},
+    {id:"extraWool",group:"animals",requires:null,base:800,max:20},
+    {id:"woolTime",group:"animals",requires:null,base:700,max:20},
+    {id:"threadTime",group:"milling",requires:null,base:850,max:20},
+    {id:"threadDouble",group:"milling",requires:null,base:950,max:20},
     {id:"directWormStart",group:"shortcut",requires:"directPlant",base:5000,max:1},
     {id:"directWormCollect",group:"shortcut",requires:"directWormStart",base:8000,max:1}
   ].map(Object.freeze));
@@ -39,34 +43,40 @@ const FarmSkillTree=(()=>{
     }
     return levels;
   }
-  // Saved steps are node indices, so replay each epoch with its original catalog.
-  const v1Count=12,v2Count=13,v3Count=14,v4Count=17;
+  // Saved steps are node indices, so replay each epoch with its original
+  // catalog, position rules and offer distribution before drawing new nodes.
   const repeatable=defs.filter(def=>def.max>1);
   const ids=repeatable.map(def=>def.id);
+  const widths=[12,13,14,17,18,ids.length];
+  const stepKeys=["legacySteps","v2Steps","v3Steps","v4Steps","v5Steps"];
   const rankLimit=repeatable.reduce((n,def)=>n+def.max,0);
+  const trailVersion=widths.length;
   function normalizeTrail(raw){
-    const v=raw?.v,width=v===1?v1Count:v===2?v2Count:v===3?v3Count:v===4?v4Count:v===5?ids.length:0;
+    const v=raw?.v,width=Number.isSafeInteger(v)?widths[v-1]:0;
     if(!width||!Array.isArray(raw.base)||raw.base.length!==width||
        !Array.isArray(raw.steps)||raw.steps.length>width*20)return null;
-    const legacySteps=v===1?raw.steps.length:raw.legacySteps;
-    const v2Steps=v>=3?raw.v2Steps:raw.steps.length;
-    const v3Steps=v>=4?raw.v3Steps:raw.steps.length;
-    const v4Steps=v===5?raw.v4Steps:raw.steps.length;
-    if(v4Steps!==undefined&&(!Number.isSafeInteger(v4Steps)||v4Steps<0||v4Steps>raw.steps.length||
-       v4Steps>v4Count*20||raw.base.slice(v4Count).some(n=>n!==0)))return null;
-    if(v3Steps!==undefined&&(!Number.isSafeInteger(v3Steps)||v3Steps<0||v3Steps>(v4Steps??-1)||
-       v3Steps>v3Count*20||raw.base.slice(v3Count).some(n=>n!==0)))return null;
-    if(v2Steps!==undefined&&(!Number.isSafeInteger(v2Steps)||v2Steps<0||v2Steps>(v3Steps??-1)||
-       v2Steps>v2Count*20||(v>=3&&raw.base[v2Count]!==0)))return null;
-    if(legacySteps!==undefined&&(!Number.isSafeInteger(legacySteps)||legacySteps<0||legacySteps>(v2Steps??-1)||
-       legacySteps>v1Count*20||(v>1&&raw.base[v1Count]!==0)))return null;
+    const boundary={};
+    let upper=raw.steps.length;
+    for(let i=stepKeys.length-1;i>=0;i--){
+      const cut=v<=i+1?raw.steps.length:raw[stepKeys[i]];
+      if(cut!==undefined&&(!Number.isSafeInteger(cut)||cut<0||cut>upper||
+        cut>widths[i]*20||raw.base.slice(widths[i]).some(n=>n!==0)))return null;
+      if(cut!==undefined)boundary[stepKeys[i]]=cut;
+      upper=cut??-1;
+    }
     if(raw.base.some((n,i)=>!Number.isSafeInteger(n)||n<0||n>repeatable[i].max)||
-       raw.steps.some((n,i)=>!Number.isSafeInteger(n)||n<0||
-         n>=(i<(legacySteps??0)?v1Count*20:i<(v2Steps??0)?v2Count*20:i<(v3Steps??0)?v3Count*20:
-           i<(v4Steps??0)?v4Count*20:rankLimit)))return null;
-    return {v:5,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],
-      ...(legacySteps===undefined?{}:{legacySteps}),...(v2Steps===undefined?{}:{v2Steps}),
-      ...(v3Steps===undefined?{}:{v3Steps}),...(v4Steps===undefined?{}:{v4Steps})};
+       raw.steps.some((n,i)=>{
+         const epoch=stepKeys.findIndex(key=>i<(boundary[key]??0));
+         return !Number.isSafeInteger(n)||n<0||n>=(epoch<0?rankLimit:widths[epoch]*20);
+       }))return null;
+    return {v:trailVersion,base:[...raw.base,...Array(ids.length-width).fill(0)],steps:[...raw.steps],...boundary};
+  }
+  function pickOffer(candidates,seen,categoryRoll,typeRoll){
+    if(!candidates.length)return null;
+    const unseen=candidates.filter(({id})=>!seen.has(id));
+    const known=candidates.filter(({id})=>seen.has(id));
+    const pool=unseen.length&&known.length?((categoryRoll&1)===0?unseen:known):candidates;
+    return pool[typeRoll%pool.length].id;
   }
   function hash(text){
     let n=2166136261;
@@ -77,16 +87,19 @@ const FarmSkillTree=(()=>{
   }
   function expandMap(seed,trail,target,shortcuts){
     const levels=Object.fromEntries(ids.map((id,i)=>[id,trail.base[i]]));
-    const {legacySteps,v2Steps,v3Steps,v4Steps}=trail;
-    let catalogWidth=legacySteps!==undefined?v1Count:v2Steps!==undefined?v2Count:v3Steps!==undefined?v3Count:
-      v4Steps!==undefined?v4Count:ids.length;
+    const {v4Steps}=trail;
+    const firstEpoch=stepKeys.findIndex(key=>trail[key]!==undefined);
+    let epoch=firstEpoch<0?stepKeys.length:firstEpoch;
     const nodes=[],bought=[],open=new Set(),reserve=new Map(),occupied=new Set(["-2,0","-2,-1"]);
+    // Both purchased and merely revealed types count as seen. Replaying the
+    // route reconstructs discovery in reveal order without extra saved data.
+    const seen=new Set(ids.filter(id=>levels[id]>0));
     const tile=(x,y)=>x+","+y;
     const roll=(label)=>hash(seed+":"+label);
     const directions=[[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]];
     function add(id,parent,x,y,buy=false){
       const index=nodes.length,node={key:"m"+index,parent:parent?.key??null,id,x,y,bought:buy,...(buy?{rank:1}:{})};
-      nodes.push(node);occupied.add(tile(x,y));
+      nodes.push(node);occupied.add(tile(x,y));seen.add(id);
       if(buy)bought.push(node);
       else{open.add(index);reserve.set(id,(reserve.get(id)||0)+1);}
       return node;
@@ -110,9 +123,11 @@ const FarmSkillTree=(()=>{
       throw new Error("Could not place skill node");
     }
     function reveal(parent,n,preferred){
-      const candidates=repeatable.filter(({id,max},i)=>i<catalogWidth&&id!==parent.id&&levels[id]+(reserve.get(id)||0)<max);
+      const candidates=repeatable.filter(({id,max},i)=>i<widths[epoch]&&id!==parent.id&&levels[id]+(reserve.get(id)||0)<max);
       if(!candidates.length)return false;
-      const id=candidates[roll("offer:"+parent.key+":"+n)%candidates.length].id;
+      const key=parent.key+":"+n,typeRoll=roll("offer:"+key);
+      const id=epoch===stepKeys.length?pickOffer(candidates,seen,roll("offer-pool:"+key),typeRoll):
+        candidates[typeRoll%candidates.length].id;
       const pos=preferred&&!occupied.has(tile(...preferred))?preferred:position(parent,n);
       add(id,parent,...pos);return true;
     }
@@ -156,10 +171,12 @@ const FarmSkillTree=(()=>{
     if(root.bought){revealFirst(root);finishFrontier();}
     function expandCatalog(step){
       // Keep the existing frontier intact; extend trees that had no open nodes.
-      if(step===legacySteps){catalogWidth=v2Count;finishFrontier();}
-      if(step===v2Steps){catalogWidth=v3Count;finishFrontier();}
-      if(step===v3Steps){catalogWidth=v4Count;finishFrontier();}
-      if(step===v4Steps){catalogWidth=ids.length;reserveWormSlots();finishFrontier();}
+      for(const [i,key] of stepKeys.entries()){
+        if(step!==trail[key])continue;
+        epoch=i+1;
+        if(key==="v4Steps")reserveWormSlots();
+        finishFrontier();
+      }
     }
     for(const [step,index] of trail.steps.entries()){
       expandCatalog(step);
@@ -190,7 +207,7 @@ const FarmSkillTree=(()=>{
     let trail=normalizeTrail(rawTrail),nodes=trail&&expandMap(seed,trail,target,levels);
     // Legacy levels stay intact and become the baseline for a new route.
     if(!nodes){
-      trail={v:5,base:ids.map(id=>target[id]),steps:[]};
+      trail={v:trailVersion,base:ids.map(id=>target[id]),steps:[]};
       nodes=expandMap(seed,trail,target,levels);
     }
     return {nodes,trail};
@@ -209,7 +226,8 @@ const FarmSkillTree=(()=>{
     if(id==="stackSize")return (n===maxNodeLevel?15:n+4)*bonusUnits;
     if(id==="fishSale"||id==="wormTime")return bonusUnits+(n-1)*10; // +0.5 pp
     if(id==="fishBaitLoss")return n*bonusUnits; // +1 pp
-    if(id==="fishBaitWin")return bonusUnits+(n-1)*4; // +0.2 pp
+    if(id==="fishBaitWin"||id==="woolTime"||id==="threadTime")return bonusUnits+(n-1)*4; // +0.2 pp
+    if(id==="extraWool"||id==="threadDouble")return bonusUnits+(n-1)*2; // +0.1 unit or pp
     return (bonusUnits+n-1)*effectScale(id);
   }
   const carryPerks=["xp","sale","millYield","fishSale"];
@@ -257,7 +275,7 @@ const FarmSkillTree=(()=>{
     const extra=base*BigInt(units)+BigInt(carryValue(carry,rewardDenominator)),bonus=extra/denominator;
     return {amount:base+bonus,bonus,carry:Number(extra%denominator)};
   }
-  return Object.freeze({defs,level,normalizeLevels,normalizeCarry,normalizeTrail,normalizeNodeLevels,map,price,effectScale,contributionUnits,
+  return Object.freeze({defs,pickOffer,level,normalizeLevels,normalizeCarry,normalizeTrail,normalizeNodeLevels,map,price,effectScale,contributionUnits,
     reward,carryUnits,nodeLevel,levelCode,upgradePrice,maxNodeLevel,bonusUnits});
 })();
 function farmSkillState(){
@@ -291,6 +309,10 @@ function farmSkillPowerUnits(id){
 }
 // Effects consume the power, not the count of bought nodes.
 function farmSkillLevel(id){return farmSkillPowerUnits(id)/FarmSkillTree.bonusUnits;}
+function farmSheepWoolBonus(){return farmSkillLevel("extraWool");}
+function farmSheepWoolTimeReduction(){return Math.min(1,farmSkillLevel("woolTime")/100);}
+function farmThreadTimeReduction(){return Math.min(1,farmSkillLevel("threadTime")/100);}
+function farmThreadDoubleChance(){return Math.min(1,farmSkillLevel("threadDouble")/100);}
 function farmSkillRoll(id,rng=Math.random){
   const units=farmSkillPowerUnits(id);
   return units>0&&rng()<units/(100*FarmSkillTree.bonusUnits);

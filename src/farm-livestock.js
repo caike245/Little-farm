@@ -66,10 +66,11 @@ const LIVESTOCK_COPY={
     collect:"玩三消收取所有牛奶",collected:"牛奶已放入背包。",close:"关闭"
   }
 };
-const livestockText=(key,values={})=>((LIVESTOCK_COPY[language]||LIVESTOCK_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
+const livestockText=(key,values={})=>((LIVESTOCK_COPY[language]||LIVESTOCK_COPY["pt-BR"])[key]||(typeof sheepText==="function"?sheepText(key,values):"")).replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
 const livestockArt=id=>({
   hen:"assets/farm-poultry/hen.webp",egg:"assets/farm-poultry/egg.webp",soil:"assets/game-sprites/tools/soil.webp",
   sugarcane:"assets/game-sprites/crops/sugarcane.webp",insect:"assets/game-sprites/tools/bug.webp",corn:"assets/game-sprites/crops/corn.webp",
+  sheepfold:"assets/farm-painted/sheepfold.webp",sheep:"assets/farm-painted/sheep.webp",wool:"assets/farm-painted/wool.webp",
   mill:"assets/farm-painted/windmill.png",wheat:"assets/game-sprites/crops/wheat.webp",flour:"assets/farm-livestock/flour.svg",gear:"assets/ui-painted/settings.webp",straw:"assets/farm-livestock/hay.webp"
 })[id]||"assets/farm-livestock/"+id+".webp";
 const livestockRoll=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
@@ -268,6 +269,7 @@ function applyLivestockMillBatch(poultry,recipe,{amount,carry,rare}){
 }
 function livestockPuzzleBlock(mode,now=Date.now()){
   if(!poultryCanPlay())return "unavailable";
+  if(mode==="feed-sheep")return sheepFeedBlock();
   const {flock,cows,items}=farmState.poultry;
   if(mode==="feed-hens"){
     if(!poultryOwned("coop")||!flock.length)return "unavailable";
@@ -339,6 +341,7 @@ function livestockPuzzleCommit(mode){
      pendingPoultryPuzzle.uid!==window.LittleFarmProfileUid||pendingPoultryPuzzle.result||!finished||!resultWon||quitRun||
      !missionComplete()||!shopBrowseOnly())return "unavailable";
   const now=Date.now(),block=livestockPuzzleBlock(mode,now);if(block)return block;
+  if(mode==="feed-sheep")return applySheepFeed(now);
   if(livestockFeedMode(mode))return applyLivestockFeed(mode,now);
   const mill=livestockMillRecipe(mode);
   const batch=mill?livestockMillBatch(mill):null;
@@ -373,13 +376,14 @@ function renderLivestockShopCard(parent,kind,price,level,block,onBuy,building=fa
   });
 }
 function renderLivestockBuildingCards(parent){
-  for(const kind of ["barn","mill"]){
+  for(const kind of ["barn","mill","sheepfold"]){
     const {price,level}=POULTRY_BUILDINGS[kind];
     renderLivestockShopCard(parent,kind,price,level,poultryBuildBlock(kind),()=>purchasePoultryBuilding(kind),true);
   }
 }
 function renderLivestockAnimalCards(parent){
   renderLivestockShopCard(parent,"cow",LIVESTOCK_COW_PRICE,POULTRY_BUILDINGS.barn.level,livestockCowBlock(),buyLivestockCow);
+  renderLivestockShopCard(parent,"sheep",LIVESTOCK_SHEEP_PRICE,POULTRY_BUILDINGS.sheepfold.level,sheepBuyBlock(),buyFarmSheep);
 }
 function renderLivestockPuzzleButton(parent,mode,key){
   const label=livestockDirectFeedingActive(mode)?(mode==="feed-hens"?"directHens":"directCows"):key;
@@ -418,7 +422,7 @@ let livestockDialog=null,livestockDialogKind=null,livestockDialogState=null;
 function closeLivestockDialog(){if(livestockDialog?.open)livestockDialog.close();}
 function closeLivestockForPuzzle(){closeLivestockDialog();closePoultryDialog();}
 function openLivestockDialog(kind){
-  if(!["barn","mill"].includes(kind)||!poultryCanPlay()||!poultryOwned(kind)||shopBrowseOnly())return false;
+  if(!["barn","mill","sheepfold"].includes(kind)||!poultryCanPlay()||!poultryOwned(kind)||shopBrowseOnly())return false;
   closeOtherMenus();
   if(!livestockDialog){
     livestockDialog=farmCookNode(document.body,"dialog","farm-account-dialog farm-poultry-dialog");
@@ -452,6 +456,8 @@ function renderLivestockDialog(){
     const collect=renderLivestockPuzzleButton(body,"collect-milk","collect");
     collect.id="livestockCollectMilk";
     renderLivestockRemoval(body,"barn",renderLivestockDialog);
+  }else if(kind==="sheepfold"){
+    renderSheepfoldBody(body);
   }else{
     const bonus=typeof farmSkillLevel==="function"?farmSkillLevel("millYield"):0;
     if(bonus>0){
@@ -469,6 +475,7 @@ function syncLivestockDialog(now,rendering=false){
   const dialog=livestockDialog;
   if(!dialog?.open&&!rendering)return;
   if(!poultryCanPlay()||livestockDialogState!==farmState){closeLivestockDialog();return;}
+  if(livestockDialogKind==="sheepfold"){syncSheepfoldDialog(dialog,now);return;}
   if(livestockDialogKind==="mill"){
     for(const recipe of LIVESTOCK_MILL_RECIPES)syncLivestockMillRecipe(dialog,recipe);
     return;
@@ -540,6 +547,7 @@ function syncCowRoaming(cow,herd,points,index){
   }
 }
 function syncLivestockMap(now=Date.now()){
+  if(typeof syncSheepfoldMap==="function")syncSheepfoldMap(now);
   const count=livestockReadyMilk(now);
   for(const building of document.querySelectorAll('.farm-livestock-button[data-livestock-kind="barn"]')){
     let herd=building.querySelector(".farm-livestock-map-herd");

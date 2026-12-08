@@ -27,7 +27,7 @@ function stovePurchase(){
 function stovePlace(index){
   const state=farmState;
   if(!farmCookingCanPlay()||!state.stove.purchased)return "unavailable";
-  if(!Number.isInteger(index)||!houseCanPlaceStove(index,state.houseLevel))return "space";
+  if(!Number.isInteger(index)||!(typeof houseFurnitureFits==="function"?houseFurnitureFits("stove",index):houseCanPlaceStove(index,state.houseLevel)))return "space";
   if(index===state.stove.position)return "ok";
   const stove=state.stove;
   state.stove={...stove,position:index,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};

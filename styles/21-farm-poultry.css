@@ -19,12 +19,12 @@
 .farm-poultry-ready[hidden]{display:none}
 .farm-poultry-ready img{width:1rem;height:1rem;object-fit:contain}
 .farm-poultry-button[data-poultry-kind="coop"] .farm-poultry-ready,
-.farm-livestock-button[data-livestock-kind="barn"] .farm-poultry-ready{
+.farm-livestock-button:is([data-livestock-kind="barn"],[data-livestock-kind="sheepfold"]) .farm-poultry-ready{
   top:auto;bottom:8%;translate:-50% 0;width:max-content;max-width:94%;box-sizing:border-box;
   gap:.2rem;padding:.12rem .28rem;z-index:3
 }
 .farm-poultry-button[data-poultry-kind="coop"] .farm-poultry-ready>b,
-.farm-livestock-button[data-livestock-kind="barn"] .farm-poultry-ready>b{
+.farm-livestock-button:is([data-livestock-kind="barn"],[data-livestock-kind="sheepfold"]) .farm-poultry-ready>b{
   min-width:0;white-space:normal;text-align:center;overflow-wrap:anywhere
 }
 .farm-poultry-ready img{flex:none}

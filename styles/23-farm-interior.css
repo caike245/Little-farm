@@ -146,3 +146,15 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
   73%{transform:translateX(-.5%) scale(1,1.06);opacity:.98}
 }
 @media(prefers-reduced-motion:reduce){.interior-stove-flames{animation:none}}
+
+.interior-textile-furniture {
+  width:calc(var(--furniture-w) * 10%);
+  height:calc(var(--furniture-h) * 12.5%);
+}
+.interior-textile-furniture[hidden]{display:none}
+.interior-textile-furniture.is-making-textile .interior-range-art{
+  animation:interior-textile-work 1.55s ease-in-out infinite;
+  transform-origin:50% 92%;
+}
+@keyframes interior-textile-work{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
+@media(prefers-reduced-motion:reduce){.interior-textile-furniture.is-making-textile .interior-range-art{animation:none}}

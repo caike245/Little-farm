@@ -15,7 +15,8 @@ function farmGoldEntries(){
     ...CROP_CATALOG.filter(c=>c.category==="vegetable"||c.category==="fruit").map(c=>["produce",c.id]),
     ...FARM_RECIPES.map(r=>["dish",r.id]),
     ...(typeof FARM_FISH_RECIPES==="undefined"||typeof FARM_FISH_CATALOG==="undefined"?[]:Object.keys(FARM_FISH_CATALOG).map(id=>["fish",id])),
-    ...["egg","milk","feed","flour","sugar","wood"].map(k=>[k])
+    ...["egg","milk","feed","flour","sugar","wood"].map(k=>[k]),
+    ...(typeof farmWoolItem==="function"?[["wool"],["thread","thread-white"]]:[])
   ];
 }
 function normalizeFarmGold(raw){
@@ -64,6 +65,13 @@ function farmGoldText(key,values={},locale=language){
   return (FARM_GOLD_COPY[locale]||FARM_GOLD_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
 }
 function farmGoldItemInfo(kind,id,locale=language){
+  if(typeof farmWoolItem==="function"&&(kind==="wool"||kind==="thread"&&id==="thread-white")){
+    const wool=kind==="wool",normal=wool?farmWoolItem(locale):farmThreadItem(id,locale);
+    const copy=FARM_TEXTILE_INVENTORY_COPY[locale]||FARM_TEXTILE_INVENTORY_COPY["pt-BR"];
+    return {...normal,name:wool?farmGoldText("name",{name:normal.name},locale):copy.goldName,
+      art:FARM_TEXTILE_ITEMS_ART+(wool?"wool-gold.webp":"thread-gold.webp"),
+      price:normal.price*FARM_GOLD_MULTIPLIER,description:wool?copy.woolGold:copy.threadGold};
+  }
   if(kind==="fish"){
     const fish=typeof farmFishItem==="function"&&id!=="worm"?farmFishItem(id,locale):null;
     return fish?{name:farmGoldText("name",{name:fish.name},locale),art:fish.art.replace(".webp","-gold.webp"),level:fish.level,price:fish.salePrice*FARM_GOLD_MULTIPLIER}:null;

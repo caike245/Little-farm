@@ -36,6 +36,7 @@
     ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
     ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
     ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
+    ['sheepfold',{asset:'livestock-sheepfold',id:'purchased-livestock-sheepfold',label:'Aprisco das Ovelhas',src:'assets/farm-painted/sheepfold.webp',w:1.58,h:1.40}],
     ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}],
     ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp?v=painted-2',w:1.04,h:.86}]
   ]);
@@ -476,8 +477,9 @@
   const findPaidBuilding=(asset,scene=state)=>scene.objects.find(object=>object.asset===asset);
   const hasCampfire=()=>!!findPaidBuilding(CAMPFIRE_ASSET);
   const hasPoultryBuilding=kind=>POULTRY_BUILDINGS.has(kind)&&!!findPaidBuilding(POULTRY_BUILDINGS.get(kind).asset);
-  function cowPasture(objectId){
-    const barn=findPaidBuilding(POULTRY_BUILDINGS.get('barn').asset);
+  function cowPasture(objectId,kind='barn'){
+    if(kind!=='barn'&&kind!=='sheepfold')return [];
+    const barn=findPaidBuilding(POULTRY_BUILDINGS.get(kind).asset);
     if(!barn||barn.id!==objectId)return [];
     const obstacles=occupiedBoxes();
     return FarmCowRoaming.pasture((x,y)=>{
@@ -932,7 +934,7 @@
       if(!editing && object.stage==='cleared' && phase<=10) return;
       if(!occupiesGround(object))return;
       const poultryKind=poultryKindByAsset.get(object.asset);
-      const isLivestock=poultryKind==='barn'||poultryKind==='mill';
+      const isLivestock=poultryKind==='barn'||poultryKind==='mill'||poultryKind==='sheepfold';
       const isWormFarm=poultryKind==='wormFarm';
       const interactiveCampfire=object.asset===CAMPFIRE_ASSET&&!editing;
       const interactivePoultry=!!poultryKind&&!editing;
