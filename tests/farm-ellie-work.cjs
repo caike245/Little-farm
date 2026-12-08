@@ -193,3 +193,15 @@ for(const heading of ["front","back","right","left"]){
   assert.match(walker.frames()[0].src,/-idle\.webp$/,"standing after arrival is continuous");
 }
 console.log("Ellie walking: true front/back frames, mirrored sides, delayed assets retain the fallback, and exactly one frame per paint.");
+
+const sewingPaths=vm.runInNewContext(code.slice(code.indexOf("  const sewingFrameSource="),code.indexOf("  const currentOutfit="))+
+  "Array.from({length:4},(_,stage)=>[0,1].map(pose=>sewingFrameSource(stage,pose))).flat()");
+const paintingDigests=new Set();
+for(const file of sewingPaths){
+  assert.match(file,/-sewing-rear-[01]\.webp$/,"no side-facing pose used at the machine");
+  const blob=fs.readFileSync(require("node:path").join(__dirname,"..",file));
+  assert.equal(blob.toString("ascii",8,12),"WEBP");
+  paintingDigests.add(require("node:crypto").createHash("sha256").update(blob).digest("hex"));
+}
+assert.equal(paintingDigests.size,8,"two animated rear poses for all four shared outfits");
+console.log("Ellie sewing: two back-facing artwork frames per base outfit.");

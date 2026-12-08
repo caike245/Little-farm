@@ -4,6 +4,7 @@
   const story=FarmEllieStory;
   const words=()=>story.languageCopy(language);
   const art=stage=>"assets/farm-ellie/ellie-"+stage+".webp";
+  const sewingFrameSource=(stage,pose)=>"assets/farm-ellie/ellie-"+stage+"-sewing-rear-"+pose+".webp";
   const currentOutfit=()=>typeof activeFarmOutfit==="function"?activeFarmOutfit():null;
   const wardrobeStage=(outfit,fallback)=>Number.isInteger(outfit?.stage)&&outfit.stage>=0&&outfit.stage<=3?outfit.stage:fallback;
   const rgbOf=color=>/^#[0-9a-f]{6}$/i.test(color||"")?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):null;
@@ -11,40 +12,78 @@
   const clamp01=n=>Math.max(0,Math.min(1,n));
   const luma=(r,g,b)=>.30*r+.59*g+.11*b;
   const tintedFrames=new Map();
-  // The hat is one accessory layer, aligned to the head in every shared pose.
-  function paintSantaHat(ctx,px,w,h,seated,faceOn){
-    let top=0,left=w,right=-1;
-    for(let y=0;y<h*.46;y++){
-      let n=0;
-      for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>170)n++;
-      if(n>=12){top=y;break;}
+  // Fit the accessory to the opaque head silhouette. A hat is a layer, not a new sprite family.
+  function paintSantaHat(ctx,px,w,h,front,rear){
+    let top=-1,left=w,right=-1;
+    for(let y=0;y<h*.40;y++){
+      let count=0;
+      for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>185)count++;
+      if(count>=13){top=y;break;}
     }
-    const anchorY=Math.min(h-1,top+12);
-    for(let x=0;x<w;x++)if(px[(anchorY*w+x)*4+3]>165){left=Math.min(left,x);right=Math.max(right,x);}
-    if(right-left<10)return;
-    const center=(left+right)/2,size=(right-left)/48;
+    if(top<0)return;
+    const measure=top+11;
+    for(let x=0;x<w;x++)if(px[(measure*w+x)*4+3]>180){left=Math.min(left,x);right=Math.max(right,x);}
+    if(right-left<13)return;
+    const size=Math.min(1.12,(right-left)/54),center=(left+right)/2;
+    const brimY=Math.max(22.5*size,top+(rear?19:front?13:14)*size);
+    // Clean away the old red kerchief, but leave her blonde fringe, braids and face.
+    // On the rear-facing view, the central exposed nape is hair rather than a hole.
+    const clear=ctx.getImageData(0,0,w,h),data=clear.data;
+    for(let y=Math.max(0,top-2);y<Math.min(h,top+57*size);y++){
+      for(let x=Math.max(0,left-13);x<Math.min(w,right+15);x++){
+        const i=(y*w+x)*4,r=px[i],g=px[i+1],b=px[i+2],dx=(x-center)/size;
+        const scarf=clamp01((r-g-15)/17)*clamp01((44-g+b)/14)*clamp01((137-g)/24);
+        if(px[i+3]<16||scarf<.18||y<brimY-2*size)continue;
+        if(rear){
+          const outer=clamp01((Math.abs(dx)-17)/6);
+          data[i+3]*=1-outer*scarf;
+          data[i]=r*(1-scarf*.36)+62*scarf*.36;
+          data[i+1]=g+scarf*13;
+          data[i+2]=b+scarf*8;
+        }else{
+          // The profile scarf trails behind her. Never edit pixels over eyes, fringe, or cheek.
+          const outer=front?clamp01((Math.abs(dx)-24)/7):clamp01((dx-17)/7);
+          data[i+3]*=1-outer*scarf;
+        }
+      }
+    }
+    ctx.putImageData(clear,0,0);
     ctx.save();
-    ctx.translate(center+(faceOn?0:2),Math.max(22,top+16));
+    ctx.translate(center+(front||rear?0:-1)*size,brimY);
     ctx.scale(size,size);
-    ctx.rotate(faceOn ? .025 : .13);
-    const velvet=ctx.createLinearGradient(-14,-20,12,16);
-    velvet.addColorStop(0,"#fa6d51");velvet.addColorStop(.45,"#c63139");velvet.addColorStop(1,"#711f2b");
-    const crown=new Path2D("M-29 4 C-26 -7 -22 -12 -14 -16 C-2 -23 11 -21 20 -16 C31 -13 34 -1 35 11 Q31 16 24 11 L18 2 Q9 -2 -7 2 Z");
-    ctx.lineJoin="round";ctx.lineWidth=1.7;ctx.strokeStyle="#74282c";ctx.fillStyle=velvet;ctx.fill(crown);ctx.stroke(crown);
-    const sheen=new Path2D("M-20 -8 Q-7 -19 12 -15 Q17 -14 21 -12 M24 -8 Q29 -5 30 2");
-    ctx.lineWidth=2;ctx.strokeStyle="#ffd29350";ctx.stroke(sheen);
-    const fleece=ctx.createLinearGradient(0,-1,0,11);
-    fleece.addColorStop(0,"#fff8e5");fleece.addColorStop(.5,"#fff3d9");fleece.addColorStop(1,"#bd966e");
-    const brim=new Path2D("M-29 2 Q-13 -1 3 -2 Q18 -2 26 2 Q29 4 26 8 Q23 10 18 8 Q2 5 -13 8 Q-25 11 -31 9 Q-34 6 -29 2Z");
-    ctx.fillStyle=fleece;ctx.strokeStyle="#967453";ctx.lineWidth=1.35;ctx.fill(brim);ctx.stroke(brim);
-    ctx.fillStyle="#ffffef94";
-    for(const [x,y,r] of [[-25,5,2],[-17,3,2.3],[-8,2,1.6],[1,1,2.5],[10,2,2.1],[19,3,2],[-19,6,1.4],[4,4,1.1]]){
-      ctx.beginPath();ctx.ellipse(x,y,r,r*.68,-.10,0,Math.PI*2);ctx.fill();
+    ctx.rotate(rear?-.03:front ? .025 : .115);
+    // Long crown folding away from her face. The folds and fleece use warm painted shadows.
+    const crown=new Path2D("M-31 1 C-24 -4 -21 -15 -12 -18 C-2 -23 11 -23 21 -18 C31 -14 37 -4 40 7 Q42 10 39 13 Q34 14 31 12 C30 5 26 0 22 -4 C21 3 17 6 13 7 C0 7 -17 7 -31 1Z");
+    const velvet=ctx.createLinearGradient(-13,-22,13,12);
+    velvet.addColorStop(0,"#ec7362");velvet.addColorStop(.22,"#d54643");velvet.addColorStop(.69,"#ac2936");velvet.addColorStop(1,"#702333");
+    ctx.lineJoin="round";ctx.lineCap="round";ctx.lineWidth=1.1;ctx.strokeStyle="#6b2830";ctx.fillStyle=velvet;
+    ctx.fill(crown);ctx.stroke(crown);
+    const fold=new Path2D("M-18 -10 Q-7 -23 8 -18 Q19 -17 24 -11 M14 -16 C27 -14 34 -4 36 5");
+    ctx.lineWidth=1.75;ctx.strokeStyle="#f9ad7e78";ctx.stroke(fold);
+    ctx.strokeStyle="#792433a6";ctx.lineWidth=2;
+    ctx.stroke(new Path2D("M20 -13 C25 -11 27 -6 28 -1 M7 0 Q15 -7 20 -5"));
+    const brim=new Path2D(rear
+      ?"M-30 0 Q-20 2 -13 2 Q1 6 17 3 Q25 1 28 0 Q32 1 31 5 Q29 10 24 10 Q8 14 -9 12 Q-24 12 -31 7 Q-34 3 -30 0Z"
+      :"M-32 1 Q-29 -2 -24 -2 Q-15 -6 -4 -5 Q7 -6 17 -2 Q25 0 29 3 Q31 6 27 9 Q24 12 19 9 Q10 6 0 5 Q-16 4 -27 9 Q-32 9 -34 5 Q-35 2 -32 1Z");
+    const wool=ctx.createLinearGradient(0,-6,0,13);
+    wool.addColorStop(0,"#fff9e8");wool.addColorStop(.48,"#fff1d6");wool.addColorStop(1,"#c19a75");
+    ctx.fillStyle=wool;ctx.strokeStyle="#a17b59";ctx.lineWidth=.8;ctx.fill(brim);ctx.stroke(brim);
+    ctx.save();ctx.clip(brim);
+    for(let j=0;j<46;j++){
+      const x=-34+(j*23%65),y=-5+(j*19%17),r=1+(j%6)*.20;
+      ctx.fillStyle=j%4===1?"#c09c735e":"#fff9e99b";
+      ctx.beginPath();ctx.ellipse(x,y,r,r*.75,(j%7)*.23,0,Math.PI*2);ctx.fill();
     }
-    const pom=ctx.createRadialGradient(32,9,1,34,12,9);
-    pom.addColorStop(0,"#fffbed");pom.addColorStop(.62,"#fff0d2");pom.addColorStop(1,"#be946c");
-    ctx.beginPath();ctx.ellipse(35,11,seated?8.5:9,8.2,.3,0,Math.PI*2);
-    ctx.fillStyle=pom;ctx.fill();ctx.lineWidth=1.15;ctx.stroke();
+    ctx.restore();
+    const pom=ctx.createRadialGradient(36,10,0,39,13,7.7);
+    pom.addColorStop(0,"#fffbea");pom.addColorStop(.64,"#f3e0bf");pom.addColorStop(1,"#b58b67");
+    ctx.fillStyle=pom;ctx.strokeStyle="#a27c5e";ctx.lineWidth=.68;ctx.beginPath();
+    for(let j=0;j<32;j++){
+      const a=j*Math.PI/16,r=6.5+Math.cos(j*2.7)*.75;
+      const x=39+Math.cos(a)*r,y=13+Math.sin(a)*r;
+      if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.fill();ctx.stroke();
     ctx.restore();
   }
   // A recipe uses shared poses with an optional clothing color, hem trim and buttons.
@@ -60,7 +99,7 @@
     const w=canvas.width=node.naturalWidth,h=canvas.height=node.naturalHeight;
     const ctx=canvas.getContext("2d",{willReadFrequently:true});
     if(!ctx)return null;
-    const seated=/-sewing-|-seated/.test(source),back=source.includes("-back-"),front=source.includes("-front-");
+    const seated=/-sewing-|-seated/.test(source),back=/-back-|-sewing-rear-/.test(source),front=source.includes("-front-");
     ctx.drawImage(node,0,0);
     const image=ctx.getImageData(0,0,w,h),px=image.data,mask=new Float32Array(w*h);
     const rowMin=new Int32Array(h).fill(w),rowMax=new Int32Array(h).fill(-1);
@@ -93,7 +132,7 @@
       const inner=y>h*.34&&x>rowMin[y]&&x<rowMax[y]&&luma(r,g,b)<155&&r-g<15;
       const sleeve=santa&&px[i+3]>64&&y>h*(seated ? .471 : .294)&&y<h*(seated ? .59 : .444)&&
         r>=g&&g>=b&&r-g<53&&g-b<57&&g>69&&
-        (seated ? x>Math.max(w*.36,rowMax[y]-1) : x<w*.365||x>w*.638);
+        (seated&&!back ? x>Math.max(w*.36,rowMax[y]-1) : x<w*.365||x>w*.638);
       const boots=santa&&px[i+3]>64&&y>h*.861&&r>g+5&&g>b+5;
       const fabricWidth=rowMax[y]-rowMin[y],within=fullDress&&fabricWidth>w*.14&&x>=rowMin[y]&&x<=rowMax[y]&&
         y>h*(seated ? .49 : .316)&&y<h*(seated ? .826 : .772)&&px[i+3]>100&&r-g<30;
@@ -112,7 +151,7 @@
       for(let c=0;c<3;c++)px[i+c]=px[i+c]*(1-amount)+Math.min(255,rgb[c]*shade)*amount;
     }
     ctx.putImageData(image,0,0);
-    if(santa)paintSantaHat(ctx,px,w,h,seated,front||back);
+    if(santa)paintSantaHat(ctx,px,w,h,front,back);
     const result=canvas.toDataURL("image/png");
     tintedFrames.set(key,result);
     // A few recently-used outfit palettes only. The catalog can grow without accumulating generations.
@@ -791,9 +830,8 @@
       // Hold the guiding hand at the fabric longer than the short return stroke.
       const phase=(ts-sewingOutfit.startedAt)%1320;
       const pose=reduce.matches||phase<860?0:1;
-      const image=id=>"assets/farm-ellie/ellie-"+stage+"-sewing-"+id+".webp";
       const loaded=(id,tint)=>{
-        const entry=sewingFrames.get(frameKey(image(id),tint));
+        const entry=sewingFrames.get(frameKey(sewingFrameSource(stage,id),tint));
         return entry?.ready?entry.node:null;
       };
       const next=loaded(pose,color)||loaded(0,color)||loaded(pose,"")||loaded(0,"");
@@ -813,9 +851,10 @@
       stopSewing();
       sewingNode=add(active.machine,"span","farm-ellie-sewing");
       sewingNode.setAttribute("aria-hidden","true");
+      sewingNode.dataset.facing="machine";
       sewingKey=key;sewingOutfit={stage,color,readyAt:active.job.readyAt,startedAt:performance.now()};
       for(const i of [0,1]){
-        const path="assets/farm-ellie/ellie-"+stage+"-sewing-"+i+".webp";
+        const path=sewingFrameSource(stage,i);
         requestFrame(path,"",sewingNode,sewingFrames);
         if(color)requestFrame(path,color,sewingNode,sewingFrames);
       }

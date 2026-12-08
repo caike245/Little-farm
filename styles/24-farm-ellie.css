@@ -166,7 +166,7 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   width:calc(var(--ellie-height)*.46);height:calc(var(--ellie-height)*.46)
 }
 
-/* Match Ellie's hand anchor to the cloth in the square painted sewing station. */
+/* Ellie sits on the near side of the table, centered on the needle, facing the machine. */
 #houseInteriorSewing {container-type:size}
 #farmInterior #houseInteriorSewing.is-sewing .house-interior-sewing-art {animation:none}
 #houseInteriorSewing .farm-ellie-sewing {
@@ -174,11 +174,11 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
   width:min(100cqw,100cqh);aspect-ratio:1;pointer-events:none;
 }
 #houseInteriorSewing .farm-ellie-sewing-frame {
-  position:absolute;bottom:19.5%;left:57%;z-index:1;width:57%;height:auto;
+  position:absolute;bottom:7%;left:63%;translate:-50% 0;z-index:1;width:60%;height:auto;
   pointer-events:none;visibility:hidden;filter:drop-shadow(0 2px 1px #2c1d1566);
 }
 #houseInteriorSewing .farm-ellie-sewing-frame.is-ellie-sewing-frame {visibility:visible}
 #houseInteriorSewing .farm-ellie-sewing:has(.is-ellie-sewing-frame)::before {
-  content:"";position:absolute;left:75%;bottom:3%;width:34%;height:46%;
-  background:center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 48'%3E%3Cellipse cx='20' cy='45' rx='18' ry='3' fill='%233b291c' opacity='.28'/%3E%3Cpath d='M9 12 6 43m21-34 5 32M12 28l17-1' fill='none' stroke='%234b2a17' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='m9 13-3 29m21-30 5 29' fill='none' stroke='%23965f33' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M2 6 27 2l10 7-2 6-27 3-6-5Z' fill='%237f4927'/%3E%3Cpath d='M2 6 27 2l10 7-28 6Z' fill='%23b77c46'/%3E%3Cpath d='m7 8 21-4M12 12l20-4' stroke='%23d79c61' opacity='.58'/%3E%3C/svg%3E");
+  content:"";position:absolute;left:63%;translate:-50% 0;bottom:4%;width:34%;height:32%;
+  background:center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 41'%3E%3Cellipse cx='22' cy='37' rx='21' ry='4' fill='%23392618' opacity='.33'/%3E%3Cpath d='m8 9-4 25m31-25 5 25m-30-7 26 0' fill='none' stroke='%234b2a17' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='m8 11-4 23m31-23 5 23' fill='none' stroke='%23965f33' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M2 5 10 0h24l8 5v6l-6 4H8l-6-4Z' fill='%23754729'/%3E%3Cpath d='M2 5 10 0h24l8 5-6 5H8Z' fill='%23b47c46'/%3E%3Cpath d='M7 5h30M11 8h23' stroke='%23d79c61' opacity='.56'/%3E%3C/svg%3E");
 }
