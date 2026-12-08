@@ -161,4 +161,9 @@ body:has(#puzzleScreen.screen-hidden) :is(.seed-shop-overlay .seed-shop-card,#se
 #farmScreen.app.farm-home #homeFarmLevel[data-digits="3"],#puzzleScreen.app #gameFarmLevel[data-digits="3"] { font-size:9px }
 #farmScreen.app.farm-home #homeFarmLevel:is([data-digits="4"],[data-digits="5"]),#puzzleScreen.app #gameFarmLevel:is([data-digits="4"],[data-digits="5"]) { font-size:7px }
 
+body #farmDock #farmMissionsReadyCount {
+  top:3px;right:3px;z-index:2;box-sizing:border-box;min-width:18px;height:18px;
+  border-color:#ffd3cd;background:#b52234;color:#fff;
+  font:850 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:none;
+}
 body #farmDock #farmMissionsReadyCount[hidden] { display:none }

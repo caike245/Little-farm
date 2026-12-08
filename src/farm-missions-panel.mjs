@@ -254,8 +254,10 @@ export function mountFarmMissions(){
     const art=add(card,"div","farm-mission-art");
     const isFood=["cook","cookDish","cookAny","deliverFood","deliverFoodAny"].includes(goal.kind);
     const dishArt=isFood?((goal.recipe&&typeof farmCookingArt==="function"?farmCookingArt(goal.recipe):null)||"assets/farm-painted/cooking-dish.webp"):null;
-    if(golden?.art||dishArt){
-      const img=add(art,"img","farm-ui-sprite"+(isGolden?" farm-golden-art":""));img.src=golden?.art||dishArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
+    const cropArt=goal.crop&&typeof cropRasterSprite==="function"?cropRasterSprite(goal.crop,"produce"):null;
+    const itemArt=golden?.art||dishArt||cropArt;
+    if(itemArt){
+      const img=add(art,"img","farm-ui-sprite"+(isGolden?" farm-golden-art":""));img.src=itemArt;img.alt="";img.draggable=false;img.setAttribute("aria-hidden","true");
     }else icon(art,kinds[goal.kind]||"star");
     const summary=add(card,"div","farm-mission-summary");
     add(summary,"h3",null,title);
