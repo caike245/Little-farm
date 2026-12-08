@@ -74,6 +74,6 @@ Ellie tem 16 anos quando encontra uma cabana na floresta. Abandonada pelos pais,
 Ela caminha pelo terreno seco e liberado perto da casa. Os balões breves alternam os lembretes adequados à fazenda naquele momento: limpeza, canteiro, colheita, reforma, galinhas, ovos, leite, feno e incubadora. Toque na Ellie (ou abra sua história pelas configurações) para ler o diário ou ir diretamente ao ranking de moedas. O estado das falas, a posição e o visual são derivados no aparelho; não são salvos nem criam consultas ao banco.
 
 ### Habilidades da Ellie
-- **Cozinheira**, 1.000 moedas: no diário da Ellie, o jogador escolhe qual receita comum liberada ela deve repetir na fogueira. A compra sozinha não gasta ingredientes. Ela respeita o tempo de preparo, mas não precisa jogar Match-3.
+- **Cozinheira**, 1.000 moedas: no diário da Ellie, o jogador ativa a automação. A cada preparo a Ellie escolhe o prato de maior preço de venda entre as receitas comuns liberadas para as quais há ingredientes e lenha comuns. Ela respeita o tempo de preparo, mas não precisa jogar Match-3.
 - Usa uma madeira comum por preparo e apenas ingredientes comuns; só entrega pratos comuns. Não toca em preparos iniciados pelo jogador. Se a bolsa não comportar o prato pronto, ele espera na fogueira. Pausar impede novos preparos, mas não cancela o que já está no fogo.
 - A automação roda localmente durante o jogo online e usa o mesmo salvamento da fazenda. Recolher e iniciar o próximo prato no mesmo ciclo é uma única gravação.
