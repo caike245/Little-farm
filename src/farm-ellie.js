@@ -96,14 +96,9 @@
     skillsButton.id="farmEllieSkillsButton";skillsButton.setAttribute("aria-controls","farmEllieSkills");
     diaryButton.setAttribute("aria-controls","farmEllieDiary");
     const diary=add(card,"section","");diary.id="farmEllieDiary";
-    const skills=add(card,"section","farm-ellie-cook");skills.id="farmEllieSkills";skills.hidden=true;
-    const cooking=add(skills,"div","");
-    const fishing=add(skills,"div","");fishing.id="farmEllieFishingSkills";
-    const cookingSkills=mountEllieCookingSkills(cooking);
-    const fishingSkills=typeof mountEllieFishingSkills==="function"?mountEllieFishingSkills(fishing):()=>{};
-    const worm=add(skills,"div","");worm.id="farmEllieWormSkills";
-    const wormSkills=typeof mountEllieWormSkills==="function"?mountEllieWormSkills(worm):()=>{};
-    const skillUi={render(force=false){cookingSkills.render(force);wormSkills(force);fishingSkills(force);}};
+    const skills=add(card,"section","ellie-tree");skills.id="farmEllieSkills";skills.hidden=true;
+    const skillUi=typeof mountEllieSkillTree==="function"?
+      mountEllieSkillTree(skills,{host:dialog,portrait:()=>art(story.stage(farmState.houseLevel))}):mountEllieCookingSkills(skills);
     const chapterTitle=add(diary,"h3","");
     const chapterBody=add(diary,"p","farm-ellie-chapter");
     const nowTip=add(diary,"p","farm-ellie-diary-tip");
@@ -118,6 +113,7 @@
     dialog.addEventListener("keydown",e=>{if(e.key==="Escape")e.stopPropagation();});
     dialog.addEventListener("close",()=>{
       if(dialog.open){if(!skills.hidden)skillUi.render();return;}
+      skillUi.stopPan?.();
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
       if(openedFromMenu&&visible()&&!document.querySelector("dialog[open]"))
         document.getElementById("farmMoreButton").focus({preventScroll:true});
@@ -137,9 +133,10 @@
     }
     function showPane(isSkills){
       diary.hidden=isSkills;skills.hidden=!isSkills;
+      dialog.classList.toggle("has-ellie-tree",isSkills);
       diaryButton.setAttribute("aria-pressed",String(!isSkills));
       skillsButton.setAttribute("aria-pressed",String(isSkills));
-      if(isSkills)skillUi.render(true);
+      if(isSkills)skillUi.render(true);else skillUi.stopPan?.();
       dialog.scrollTop=0;
     }
     function renderStory(){
