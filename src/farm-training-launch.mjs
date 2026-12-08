@@ -113,7 +113,7 @@ export function startFarmTraining({onDone,initial=false}={}){
    try{
      const text=await markup();if(run!==generation||closed)return;
      key=crypto.randomUUID();
-     frame=add(dialog,"iframe","");frame.setAttribute("sandbox","allow-scripts");frame.title=words.title;
+     frame=add(dialog,"iframe","");frame.setAttribute("sandbox","allow-scripts allow-forms");frame.title=words.title;
      frame.style.visibility="hidden";frame.srcdoc=practiceDocument(text,active.id,locale,key);
    }catch(_){clearTimeout(timeout);failure();}
  }

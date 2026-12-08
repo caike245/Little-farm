@@ -1,4 +1,4 @@
-import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=guided-full-1";
+import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=guided-full-2";
 
 const text = {
   "pt-BR": {

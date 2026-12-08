@@ -24,7 +24,7 @@ for(const [mode,target] of [["cleanup","stone"],["plant","seed"],["plant","soil"
 const sourceHtml=source("training/index.html"),launch=source("src/farm-training-launch.mjs");
 assert.match(sourceHtml,/connect-src 'none'/);
 assert.doesNotMatch(sourceHtml,/farm-account|firebase|farm-save-store|farm-realtime/);
-assert.match(launch,/setAttribute\("sandbox","allow-scripts"\)/);
+assert.match(launch,/setAttribute\("sandbox","allow-scripts allow-forms"\)/);
 assert.match(launch,/event.source!==frame\.contentWindow/);
 assert.match(launch,/event.origin!=="null"/);
 assert.match(launch,/script\[type=module\]/);
