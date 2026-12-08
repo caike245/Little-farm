@@ -1,7 +1,14 @@
 let audioSuspendedForBackground=document.hidden===true;
 const activeAudioSources=new Set();
-const farmThemeUrl="assets/audio/entre-canteiros.mp3?v=1";
-let themeUnlocked=false,themeBuffer=null,themeLoading=null,themeSource=null,themeStartedAt=0,themeOffset=0,themeRetryAt=0;
+const weatherMusicKinds=new Set(["sun","rain","snow","wind","heat"]);
+const weatherMusicScreen=document.getElementById("farmScreen");
+const themeBuffers=new Map(),themePending=new Map(),themeRetryAt=new Map(),themePositions=new Map();
+const fadingThemes=new Set();
+let themeUnlocked=false,themeSource=null;
+function farmThemeKind(){
+  const kind=weatherMusicScreen?.dataset.weather;
+  return weatherMusicKinds.has(kind)?kind:"sun";
+}
 function pauseAudioForBackground(){
       audioSuspendedForBackground=true;
       stopMusic();
@@ -45,36 +52,72 @@ function pauseAudioForBackground(){
       activeAudioSources.add(oscillator);oscillator.addEventListener('ended',()=>activeAudioSources.delete(oscillator),{once:true});
       oscillator.start(start);oscillator.stop(start+duration+.025);
     }
+    function mayPlayTheme(){
+      return themeUnlocked&&musicEnabled&&!audioSuspendedForBackground&&!document.hidden;
+    }
+    function loadTheme(ctx,kind){
+      if(themePending.has(kind)||Date.now()<(themeRetryAt.get(kind)||0))return;
+      const pending=fetch("assets/audio/weather/"+kind+".mp3?v=1",{cache:"force-cache"})
+        .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();})
+        .then(bytes=>ctx.decodeAudioData(bytes))
+        .then(buffer=>{
+          themeBuffers.delete(kind);themeBuffers.set(kind,buffer);
+          // Keep a short decoded cache; encoded music still uses the browser cache.
+          for(const key of themeBuffers.keys()){
+            if(themeBuffers.size<=2)break;
+            if(key!==kind&&key!==themeSource?.kind&&key!==farmThemeKind())themeBuffers.delete(key);
+          }
+        }).catch(()=>{themeRetryAt.set(kind,Date.now()+30_000);});
+      themePending.set(kind,pending);
+      pending.then(()=>{
+        themePending.delete(kind);
+        if(mayPlayTheme()&&farmThemeKind()===kind&&themeBuffers.has(kind))startMusic();
+      });
+    }
+    function releaseTheme(theme){
+      try{theme.source.stop();}catch(_){}
+      theme.source.disconnect();theme.gain.disconnect();fadingThemes.delete(theme);
+    }
     function startMusic(){
-      if(audioSuspendedForBackground||document.hidden||!musicEnabled||!themeUnlocked||themeSource)return;
+      if(!mayPlayTheme())return;
+      const kind=farmThemeKind();
+      if(themeSource?.kind===kind)return;
       const ctx=getAudioContext();
       if(!ctx)return;
-      if(!themeBuffer){
-        if(themeLoading||Date.now()<themeRetryAt)return;
-        themeLoading=fetch(farmThemeUrl,{cache:"force-cache"})
-          .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();})
-          .then(bytes=>ctx.decodeAudioData(bytes))
-          .then(buffer=>{themeBuffer=buffer;}).catch(()=>{themeRetryAt=Date.now()+30_000;})
-          .finally(()=>{themeLoading=null;if(themeBuffer)startMusic();});
-        return;
+      const buffer=themeBuffers.get(kind);
+      if(!buffer){loadTheme(ctx,kind);return;}
+      const prev=themeSource,time=ctx.currentTime,fade=prev?1.8:.28;
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      const offset=(themePositions.get(kind)||0)%buffer.duration;
+      source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(musicBus);
+      gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(1,time+fade);
+      themeSource={kind,source,gain,offset,startedAt:time,gainIn:fade};
+      source.start(time,offset);
+      if(prev){
+        // In a very fast second change, fade from the previous ramp's current value.
+        const level=Math.min(1,Math.max(0,(time-prev.startedAt)/prev.gainIn));
+        prev.gain.gain.cancelScheduledValues(time);
+        prev.gain.gain.setValueAtTime(level,time);
+        prev.gain.gain.linearRampToValueAtTime(0,time+fade);
+        prev.source.onended=()=>{prev.source.disconnect();prev.gain.disconnect();fadingThemes.delete(prev);};
+        prev.source.stop(time+fade);
+        fadingThemes.add(prev);
       }
-      const source=ctx.createBufferSource();
-      source.buffer=themeBuffer;source.loop=true;source.connect(musicBus);
-      themeStartedAt=ctx.currentTime;themeSource=source;
-      source.start(0,themeOffset%themeBuffer.duration);
     }
     function stopMusic(){
-      if(!themeSource)return;
-      themeOffset=(themeOffset+Math.max(0,audioContext.currentTime-themeStartedAt))%themeBuffer.duration;
-      const source=themeSource;themeSource=null;
-      try{source.stop();}catch(_){}
-      source.disconnect();
+      if(themeSource){
+        const saved=themeSource;themeSource=null;
+        themePositions.set(saved.kind,(saved.offset+Math.max(0,audioContext.currentTime-saved.startedAt))%saved.source.buffer.duration);
+        releaseTheme(saved);
+      }
+      for(const theme of fadingThemes)releaseTheme(theme);
     }
+    if(weatherMusicScreen)new MutationObserver(()=>startMusic()).observe(weatherMusicScreen,{attributes:true,attributeFilter:["data-weather"]});
     // Only browser-approved input unlocks audio. Keep listening so an account
     // login, a failed fetch, or an initially disabled theme can recover later.
     function tryFarmTheme(event){
       if(!event.isTrusted||document.hidden||audioSuspendedForBackground||
-         window.LittleFarmCanPlay?.()===false||!musicEnabled||themeSource)return;
+         window.LittleFarmCanPlay?.()===false||!musicEnabled||themeSource?.kind===farmThemeKind())return;
       themeUnlocked=true;startMusic();
     }
     document.addEventListener("click",tryFarmTheme);
