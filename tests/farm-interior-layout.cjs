@@ -26,3 +26,27 @@ for(let level=0;level<=10;level++){
  }
 }
 console.log("House: continuous floor progression, 80 spaces, safe migration of every old stove, locked finishes and damaged/out-of-bounds placement.");
+const sizes={wardrobe:[2,2],bed:[2,2],stove:[2,2],loom:[2,2],sewing:[2,2],basin:[2,1]};
+for(let level=0;level<=10;level++){
+  const entries=Object.entries(sizes);
+  for(let mask=0;mask<64;mask++){
+    const owned=Object.fromEntries(entries.filter((_,i)=>mask&(1<<i)));
+    const layout=call("suggestHouseLayout("+JSON.stringify(owned)+","+level+")");
+    assert.deepEqual(Object.keys(layout),Object.keys(owned));
+    const occupied=new Set();
+    for(const [kind,index] of Object.entries(layout)){
+      const [w,h]=sizes[kind];
+      const tiles=call("houseFootprint("+[index,w,h]+")");
+      assert.equal(tiles.length,w*h);
+      for(const tile of tiles){
+        assert.equal(call("houseFloorUsable("+tile+","+level+")"),true);
+        assert.equal(occupied.has(tile),false);
+        assert.ok(tile%10!==4&&tile%10!==5,"the first steps inside the door must stay clear");
+        occupied.add(tile);
+      }
+    }
+  }
+}
+const levelSeven=call("suggestHouseLayout("+JSON.stringify(sizes)+",7)");
+assert.equal(levelSeven.wardrobe,8,"the renovated house docks the wardrobe against the wall");
+assert.equal(levelSeven.bed,28,"the bed belongs in the same nook");

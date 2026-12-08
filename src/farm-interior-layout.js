@@ -31,3 +31,27 @@ function normalizeHouseInterior(raw,level){
 function houseInteriorFloorStyle(interior,level){
   return normalizeHouseInterior(interior,level).floor||(level>=7?"polished":level>=3?"honey":"old");
 }
+
+// Use the sides for furniture and leave the middle clear from the front door.
+// Fall back to sound floor when a renovation has not uncovered a preferred spot.
+const HOUSE_FURNITURE_ZONES=Object.freeze({
+  wardrobe:[8,0,18,28,38],bed:[28,38,26,48],stove:[0,12,20,22,10],
+  loom:[30,40,41,51,42],sewing:[50,52,51,60],basin:[32,42,52,62,31]
+});
+function suggestHouseLayout(sizes,level){
+  const result={},occupied=new Set();
+  const fits=tiles=>tiles.every(tile=>houseFloorUsable(tile,level)&&!occupied.has(tile)&&![4,5].includes(tile%HOUSE_INTERIOR_COLS));
+  for(const [kind,preferred] of Object.entries(HOUSE_FURNITURE_ZONES)){
+    if(!Object.hasOwn(sizes,kind))continue;
+    const [w,h]=sizes[kind];
+    const candidates=[...preferred,...Array.from({length:HOUSE_INTERIOR_COLS*HOUSE_INTERIOR_ROWS},(_,n)=>n)];
+    const slot=candidates.find(index=>{
+      const tiles=houseFootprint(index,w,h);
+      return tiles.length===w*h&&fits(tiles);
+    });
+    if(slot===undefined)return null;
+    result[kind]=slot;
+    houseFootprint(slot,w,h).forEach(tile=>occupied.add(tile));
+  }
+  return result;
+}

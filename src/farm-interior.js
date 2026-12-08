@@ -45,9 +45,9 @@ const INTERIOR_COPY={
 };
 const interiorText=(key,values={})=>((INTERIOR_COPY[language]||INTERIOR_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
 const INTERIOR_EDIT_COPY={
-  "pt-BR":{title:"Editar casa",done:"Concluir edição",minimize:"Minimizar",restore:"Abrir controles",movePanel:"Mover painel de edição",pan:"Mover câmera",hint:"Arraste um móvel para mudar de lugar. Verde cabe, vermelho não.",place:"Toque em um piso livre para colocar o móvel.",bad:"O móvel não cabe aí. Nada foi movido.",fits:"Cabe aqui",saved:"Alteração salva.",pick:"Selecione um móvel para mover",select:"Mover {name}"},
-  en:{title:"Edit house",done:"Finish editing",minimize:"Minimize",restore:"Show controls",movePanel:"Move editor panel",pan:"Move camera",hint:"Drag furniture to move it. Green fits; red is blocked.",place:"Tap a free floor tile to place the furniture.",bad:"It doesn't fit there. Nothing moved.",fits:"Fits here",saved:"Change saved.",pick:"Select furniture to move",select:"Move {name}"},
-  zh:{title:"编辑农舍",done:"完成编辑",minimize:"最小化",restore:"展开控制面板",movePanel:"拖动编辑面板",pan:"移动视角",hint:"拖动家具即可移动。绿色可放置，红色不可放置。",place:"点击空闲地板格放置家具。",bad:"这里放不下家具，未移动。",fits:"可以放置",saved:"已保存修改。",pick:"选择要移动的家具",select:"移动{name}"}
+  "pt-BR":{title:"Editar casa",done:"Concluir edição",minimize:"Minimizar",restore:"Abrir controles",movePanel:"Mover painel de edição",pan:"Mover câmera",hint:"Arraste um móvel para mudar de lugar. Verde cabe, vermelho não.",place:"Toque em um piso livre para colocar o móvel.",bad:"O móvel não cabe aí. Nada foi movido.",fits:"Cabe aqui",saved:"Alteração salva.",pick:"Selecione um móvel para mover",select:"Mover {name}",arrange:"Organizar móveis",arranged:"Móveis organizados. Você ainda pode movê-los.",arrangedAlready:"Os móveis já estão nessa disposição.",arrangeUnavailable:"Ainda não há espaço para organizar todos os móveis."},
+  en:{title:"Edit house",done:"Finish editing",minimize:"Minimize",restore:"Show controls",movePanel:"Move editor panel",pan:"Move camera",hint:"Drag furniture to move it. Green fits; red is blocked.",place:"Tap a free floor tile to place the furniture.",bad:"It doesn't fit there. Nothing moved.",fits:"Fits here",saved:"Change saved.",pick:"Select furniture to move",select:"Move {name}",arrange:"Arrange furniture",arranged:"Furniture arranged. You can still move it.",arrangedAlready:"The furniture is already arranged this way.",arrangeUnavailable:"There is not enough room to arrange all furniture yet."},
+  zh:{title:"编辑农舍",done:"完成编辑",minimize:"最小化",restore:"展开控制面板",movePanel:"拖动编辑面板",pan:"移动视角",hint:"拖动家具即可移动。绿色可放置，红色不可放置。",place:"点击空闲地板格放置家具。",bad:"这里放不下家具，未移动。",fits:"可以放置",saved:"已保存修改。",pick:"选择要移动的家具",select:"移动{name}",arrange:"整理家具",arranged:"家具已整理，仍可自由移动。",arrangedAlready:"家具已按此方式摆放。",arrangeUnavailable:"目前没有足够空间摆放所有家具。"}
 };
 const houseEditText=(key,name="")=>(INTERIOR_EDIT_COPY[language]||INTERIOR_EDIT_COPY["pt-BR"])[key].replace("{name}",name);
 const interiorArt=name=>"assets/farm-interior/"+name+".webp";
@@ -169,6 +169,41 @@ function houseFurnitureFits(kind,position){
   return houseFurnitureKinds().every(other=>kind===other||
     !houseFurnitureTiles(other,houseFurniture(other)?.position).some(tile=>tiles.includes(tile)));
 }
+function positionHouseFurniture(element,anchor){
+  const col=anchor%HOUSE_INTERIOR_COLS,row=Math.floor(anchor/HOUSE_INTERIOR_COLS);
+  element.style.setProperty("--stove-col",col);
+  element.style.setProperty("--stove-row",row);
+  element.style.zIndex=4+row;
+  element.classList.toggle("against-wall",element.dataset.houseFurniture==="wardrobe"&&row===0&&(col===0||col===HOUSE_INTERIOR_COLS-2));
+}
+function setHouseFurniturePosition(state,kind,position){
+  if(kind==="stove")state.stove={...state.stove,position,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
+  else if(kind==="bed")state.poultry.bed={...state.poultry.bed,position};
+  else{
+    const collection=houseFurnitureWardrobe(kind)?"wardrobe":"textile";
+    const before=state.poultry[collection];
+    state.poultry[collection]={...before,[kind]:{...before[kind],position}};
+  }
+}
+function arrangeHouseFurniture(){
+  if(!housePlacing||!interiorCanOpen()||!houseRoom||houseRoom.hidden)return false;
+  const sizes=Object.fromEntries(houseFurnitureKinds().filter(kind=>houseFurniture(kind)?.purchased).map(kind=>[kind,houseFurnitureSize(kind)]));
+  const layout=suggestHouseLayout(sizes,farmState.houseLevel);
+  const note=()=>houseRoom.querySelector(".interior-message");
+  if(!layout){note().textContent=houseEditText("arrangeUnavailable");return false;}
+  const moves=Object.entries(layout).filter(([kind,anchor])=>houseFurniture(kind).position!==anchor);
+  if(!moves.length){note().textContent=houseEditText("arrangedAlready");return false;}
+  const state=farmState,poultry=state.poultry;
+  const before=state.stove,previous={wardrobe:poultry.wardrobe,textile:poultry.textile,bed:poultry.bed};
+  for(const [kind,anchor] of moves)setHouseFurniturePosition(state,kind,anchor);
+  if(!persistFarmState()){
+    state.stove=before;Object.assign(poultry,previous);note().textContent=interiorText("save");return false;
+  }
+  houseDraft=null;renderFarmInterior();
+  note().textContent=houseEditText("arranged");
+  houseRoom.querySelector("#houseArrangeFurniture")?.focus({preventScroll:true});
+  return true;
+}
 function houseFurnitureDraft(kind){return {kind,position:houseFurniture(kind).position};}
 function houseFurnitureArt(kind){return kind==="stove"?interiorArt("stove"):houseFurnitureSpec(kind).art;}
 function houseFurniturePlaceText(kind){
@@ -200,10 +235,7 @@ function updateStovePlacementPreview(index){
     const unplaced=appliance.classList.contains("interior-stove-ghost");
     appliance.hidden=!Number.isInteger(anchor)||(unplaced&&!chosen);
     appliance.classList.toggle("invalid-placement",chosen&&index!==null&&!valid);
-    if(Number.isInteger(anchor)){
-      appliance.style.setProperty("--stove-col",anchor%HOUSE_INTERIOR_COLS);
-      appliance.style.setProperty("--stove-row",Math.floor(anchor/HOUSE_INTERIOR_COLS));
-    }
+    if(Number.isInteger(anchor))positionHouseFurniture(appliance,anchor);
   }
   const note=houseRoom.querySelector(".interior-message");
   if(note)note.textContent=index===houseFurniture(kind)?.position?
@@ -219,13 +251,7 @@ function commitHouseEditor({keepEditing=false}={}){
   // Save the selected position and floor together, preserving paid positions on failed sync.
   const state=farmState,poultry=state.poultry,before={stove:state.stove,interior:state.interior},priorTextile=poultry?.textile,priorWardrobe=poultry?.wardrobe,priorBed=poultry?.bed;
   const selected=houseDraft?.kind;
-  if(houseDraft){
-    const {kind,position}=houseDraft;
-    if(kind==="stove")state.stove={...state.stove,position,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
-    else if(kind==="bed")poultry.bed={...priorBed,position};
-    else if(houseFurnitureWardrobe(kind))poultry.wardrobe={...priorWardrobe,[kind]:{...priorWardrobe[kind],position}};
-    else poultry.textile={...priorTextile,[kind]:{...priorTextile[kind],position}};
-  }
+  if(houseDraft)setHouseFurniturePosition(state,houseDraft.kind,houseDraft.position);
   state.interior=normalizeHouseInterior({floor:houseFloorDraft??state.interior.floor},state.houseLevel);
   if(!persistFarmState()){
     Object.assign(state,before);if(poultry&&poultry.textile!==priorTextile)poultry.textile=priorTextile;
@@ -278,6 +304,8 @@ function mountHouseEditorPanel(panel,handle,viewport){
 }
 function decorateHouseWall(wall,level){
   const window=interiorArt(level<3?"window-broken":"window");
+  farmCookNode(wall,"span","interior-wall-print west").setAttribute("aria-hidden","true");
+  farmCookNode(wall,"span","interior-wall-print east").setAttribute("aria-hidden","true");
   farmCookArt(wall,window,"interior-window west");
   farmCookArt(wall,window,"interior-window east");
   const doorway=roomButton(wall,"",()=>{if(!housePlacing)closeFarmInterior(true);});
@@ -315,12 +343,12 @@ function renderFarmInterior(){
       square.addEventListener("focus",()=>hintHouseFootprint(floor,i));
     }
   }
+  farmCookNode(floor,"span","interior-woven-rug").setAttribute("aria-hidden","true");
   floor.addEventListener("pointerleave",()=>hintHouseFootprint(floor,null));
   if(Number.isInteger(stove?.position)){
     const appliance=roomButton(floor,"",()=>{if(housePlacing){houseDraft=houseFurnitureDraft("stove");renderFarmInterior();}else openStoveDialog();},"houseInteriorStove");
     appliance.className="interior-stove";appliance.setAttribute("aria-label",housePlacing?houseEditText("select",houseFurnitureTitle("stove")):houseFurnitureTitle("stove"));appliance.dataset.houseFurniture="stove";if(housePlacing)appliance.dataset.dragStove="true";
-    appliance.style.setProperty("--stove-col",stove.position%HOUSE_INTERIOR_COLS);
-    appliance.style.setProperty("--stove-row",Math.floor(stove.position/HOUSE_INTERIOR_COLS));
+    positionHouseFurniture(appliance,stove.position);
     const visual=farmCookNode(appliance,"span","interior-stove-visual");
     visual.setAttribute("aria-hidden","true");
     farmCookArt(visual,interiorArt("stove"),"interior-range-art");
@@ -350,8 +378,7 @@ function renderFarmInterior(){
     },{loom:"houseInteriorLoom",basin:"houseInteriorDyeBasin",wardrobe:"houseInteriorWardrobe",sewing:"houseInteriorSewing",bed:"houseInteriorBed"}[kind]);
     appliance.className="interior-stove interior-textile-furniture";
     appliance.dataset.houseFurniture=kind;if(housePlacing)appliance.dataset.dragStove="true";
-    appliance.style.setProperty("--stove-col",entry.position%HOUSE_INTERIOR_COLS);
-    appliance.style.setProperty("--stove-row",Math.floor(entry.position/HOUSE_INTERIOR_COLS));
+    positionHouseFurniture(appliance,entry.position);
     appliance.style.setProperty("--furniture-w",w);appliance.style.setProperty("--furniture-h",h);
     farmCookArt(appliance,houseFurnitureArt(kind),"interior-range-art"+(kind==="sewing"?" house-interior-sewing-art":""));
     if(kind==="bed"){
@@ -446,6 +473,8 @@ function renderFarmInterior(){
       option.value=key;option.disabled=requires>level;
     }
     select.value=floor.dataset.wood;
+    if(houseFurnitureKinds().some(kind=>houseFurniture(kind)?.purchased))
+      roomButton(tools,houseEditText("arrange"),arrangeHouseFurniture,"houseArrangeFurniture");
     select.addEventListener("change",()=>{
       if(select.options[select.selectedIndex]?.disabled||select.value===floor.dataset.wood)return;
       houseDraft=null;houseFloorDraft=select.value;commitHouseEditor({keepEditing:true});

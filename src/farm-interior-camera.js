@@ -12,12 +12,12 @@ function mountHouseCamera(viewport,world,camera,events){
   }
   function center(){
     const view=rect();
-    camera.scale=clamp(Math.min(view.width/560,view.height/460),.56,1);
+    camera.scale=clamp(Math.min((view.width-24)/world.offsetWidth,(view.height-24)/world.offsetHeight),.36,1);
     camera.x=(view.width-world.offsetWidth*camera.scale)/2;
     camera.y=(view.height-world.offsetHeight*camera.scale)/2;camera.initialized=true;layout();
   }
   function zoom(scale,cx,cy,oldX=cx,oldY=cy,x=camera.x,y=camera.y,oldScale=camera.scale){
-    camera.scale=clamp(scale,.45,1.8);
+    camera.scale=clamp(scale,.36,1.8);
     camera.x=cx-(oldX-x)*camera.scale/oldScale;camera.y=cy-(oldY-y)*camera.scale/oldScale;layout();
   }
   function step(factor){
