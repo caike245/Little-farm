@@ -1,47 +1,11 @@
-/* All wildlife is decorative and stays below the property line and interactive overlays. */
-#farmScreen .farm-wildlife {
-  position:absolute;inset:0;z-index:54;pointer-events:none;
-  --wild-cols:6;
-}
-#farmScreen .farm-wildlife-actor,
-#farmScreen .farm-wildlife-ripple {
-  position:absolute;pointer-events:none;
-}
-#farmScreen .farm-wildlife-actor { height:0 }
+/* A permanent, input-transparent canvas for the ambient animals. */
 #farmScreen .farm-flight-canvas {
   position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
-  transform:translateZ(0);contain:strict;
-}
-#farmScreen .farm-wildlife-fish { width:calc(50% / var(--wild-cols)) }
-#farmScreen .farm-wildlife-fish-art {
-  display:block;width:100%;aspect-ratio:1;position:absolute;left:0;top:0;
-  background-repeat:no-repeat;transform-origin:50% 56%;
-}
-#farmScreen .farm-wildlife-fish-art {
-  left:-50%;top:0;translate:0 -50%;
-  background:url("../assets/farm-painted/wildlife-fish.webp") center / contain no-repeat;
-  filter:drop-shadow(0 1px 1px #18464180);
-}
-#farmScreen .farm-wildlife-ripple {
-  width:calc(40% / var(--wild-cols));aspect-ratio:2.9;border-radius:50%;
-  box-sizing:border-box;border:1px solid #e4fcda;
-  box-shadow:0 0 2px #b0e3d2,inset 0 0 2px #7ecab8;
-  opacity:0;
-}
-#farmScreen .farm-wildlife-ripple::after {
-  content:"";position:absolute;inset:24%;border:1px solid #c8f2d6a8;border-radius:50%;
+  contain:strict;
 }
 @media(prefers-reduced-motion:reduce){
-  #farmScreen :is(.farm-wildlife,.farm-flight-canvas) {display:none}
+  #farmScreen .farm-flight-canvas{display:none}
 }
-
-#farmScreen .farm-wildlife-dragonfly { width:calc(38% / var(--wild-cols)) }
-#farmScreen .farm-wildlife-dragonfly-art {
-  position:absolute;left:0;top:0;width:100%;aspect-ratio:72/64;
-  background:url("../assets/farm-painted/wildlife-dragonfly.webp") 0 0 / 200% 100% no-repeat;
-  animation:farm-dragonfly-wing .14s steps(1,end) infinite;
-}
-@keyframes farm-dragonfly-wing { 50% { background-position:100% 0 } }
 
 #farmScreen .farm-house-motion {
   position:absolute;inset:0;
@@ -94,18 +58,4 @@
 }
 @media (prefers-reduced-motion:reduce) {
   #farmScreen .farm-house-motion > div { animation:none!important }
-}
-
-#farmScreen .farm-wildlife-firefly { width:calc(28% / var(--wild-cols)) }
-#farmScreen .farm-wildlife-firefly-glow {
-  position:absolute;inset:0 auto auto 0;
-  width:100%;aspect-ratio:1;transform:translate(-50%,-66%);
-  border-radius:50%;
-  background:radial-gradient(circle,#f9ffbb8a 0%,#e3f08478 14%,#bedb702f 38%,#b1d46611 58%,transparent 72%);
-}
-#farmScreen .farm-wildlife-firefly-glow::after {
-  content:"";position:absolute;left:50%;top:50%;width:23%;aspect-ratio:1;
-  translate:-50% -50%;border-radius:50%;
-  background:radial-gradient(circle at 32% 30%,#ffffe6,#eefa92 66%,#9cc34d);
-  box-shadow:0 0 4px #d9ff8ab8;
 }

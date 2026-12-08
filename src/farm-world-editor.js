@@ -423,8 +423,7 @@
     return mapBox(anchor.x-w/2,anchor.y-h,w,h);
   }
   const touchCenter=box=>mapBox(box.x+box.w*.42,box.y+box.h*.42,box.w*.16,box.h*.16);
-  function bedDimensions(){
-    const width=world.offsetWidth,height=world.offsetHeight;
+  function bedDimensions(width=world.offsetWidth,height=world.offsetHeight){
     const side=Math.max(44,1.5*width/COLS);
     return {w:width?side/width*100:25*BASE_COLS/COLS,h:height?side/height*100:15*BASE_ROWS/ROWS};
   }
@@ -432,8 +431,7 @@
   function occupiesGround(object) {
     return !object.debris||remainingDirectCleanup()[object.debris]>0;
   }
-  function occupiedBoxes(scene=state){
-    const size=bedDimensions();
+  function occupiedBoxes(scene=state,size=bedDimensions()){
     return [
       {id:'house',box:houseBox(scene.houseAnchor)},
       ...scene.plantingPlots.flatMap((p,i)=>p&&farmState.clearedPlots[i]?[{id:'bed:'+i,box:bedBox(p,size)}]:[]),
@@ -722,7 +720,7 @@
     // canvases with the gesture can briefly expose the fallback grass at their seam.
     const transform='translate3d('+camera.x+'px,'+camera.y+'px,0px) scale('+camera.zoom+')';
     if(cameraWorld.style.transform!==transform)cameraWorld.style.transform=transform;
-    updateWildlifeCamera?.({width,height,x:camera.x,y:camera.y,unitX,unitY,polygons:land.owned,originX,originY});
+    updateWildlifeCamera?.({width,height,x:camera.x,y:camera.y,unitX,unitY,zoom:camera.zoom,polygons:land.owned,originX,originY});
     const scale=String(1/camera.zoom);
     if(offerLabels.style.getPropertyValue('--land-label-scale')!==scale){
       offerLabels.style.setProperty('--land-label-scale',scale);
@@ -1582,8 +1580,8 @@
   weatherSurface=FarmWeatherSurface.install({screen,terrainLayer,scene:()=>state,owned:()=>land.owned,
     obstacles:()=>occupiedBoxes().map(({box})=>box)});
   updateWildlifeCamera=window.installFarmWildlife?.({
-    screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,house:homeHouse,
-    owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
+    screen,viewport:cameraViewport,scene:()=>state,house:homeHouse,
+    owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:frame=>occupiedBoxes(state,bedDimensions(frame.unitX*COLS/frame.zoom,frame.unitY*ROWS/frame.zoom)).map(({box})=>box)
   });
   if(updateWildlifeCamera)applyCamera();
   window.installFarmEllie?.({

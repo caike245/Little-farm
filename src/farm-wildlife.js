@@ -1,7 +1,5 @@
 /* Small ambient animals, in world coordinates. They don't occupy tiles or alter saves. */
-window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,house})=>{
-  const layer=document.createElement('div');
-  layer.className='farm-wildlife';layer.setAttribute('aria-hidden','true');workspace.append(layer);
+window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const rand=(lo,hi)=>lo+Math.random()*(hi-lo);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -9,24 +7,32 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   const smooth=t=>t*t*(3-2*t);
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const actors=[];
-  const flightSheets=[
-    'assets/farm-painted/wildlife-bird.webp','assets/farm-painted/wildlife-owl.webp'
-  ];
-  // Keep a permanent, viewport-sized transparent surface outside the zoomed
-  // workspace. An arriving bird never adds a layer, image or filter to the map.
+  // Every nearby critter uses one small software canvas, mounted from startup.
+  // Preparing a visit does not add DOM nodes, promote a new layer or load a sprite.
   const flightCanvas=document.createElement('canvas');
   flightCanvas.className='farm-flight-canvas';flightCanvas.setAttribute('aria-hidden','true');
   viewport.append(flightCanvas);
-  const flightContext=flightCanvas.getContext('2d'),preloadedFlights=new Map();
-  let projection=null,flightClip=null,dirtyFlight=null,lastFlightKey=null;
-  function preloadFlight(isOwl){
-    const path=flightSheets[Number(isOwl)];
-    if(!preloadedFlights.has(path)){
-      const texture=new Image();texture.src=path;preloadedFlights.set(path,texture);
-      texture.decode?.().catch(()=>{});
+  const flightContext=flightCanvas.getContext('2d',{willReadFrequently:true});
+  const sheets={},decoded=new WeakSet();
+  let projection=null,flightClip=null,dirtyFlight=null,lastFlightKey=null,landRects=null,fireflyArt=null;
+  function prepareArt(){
+    if(!flightContext||Object.keys(sheets).length)return;
+    for(const kind of ['bird','owl','fish','dragonfly']){
+      const image=new Image();image.src='assets/farm-painted/wildlife-'+kind+'.webp';
+      sheets[kind]=image;
+      if(typeof image.decode==='function')image.decode().then(()=>decoded.add(image),()=>{});
+      else decoded.add(image);
     }
-    return preloadedFlights.get(path);
+    fireflyArt=document.createElement('canvas');
+    fireflyArt.width=fireflyArt.height=40;
+    const ctx=fireflyArt.getContext('2d');
+    if(!ctx){fireflyArt=null;return;}
+    const glow=ctx.createRadialGradient(20,20,0,20,20,20);
+    for(const [offset,color] of [[0,'#fffff3'],[.14,'#fffac1'],[.22,'#e5f18ebd'],[.49,'#d5e66d3c'],[1,'#b3d27300']])
+      glow.addColorStop(offset,color);
+    ctx.fillStyle=glow;ctx.fillRect(0,0,40,40);
   }
+  const readySheet=kind=>{const sheet=sheets[kind];return sheet&&decoded.has(sheet)&&sheet.complete&&sheet.naturalWidth?sheet:null;};
   function updateFlightCamera(frame){
     if(!flightContext||frame.width<=0||frame.height<=0)return;
     const {width,height,x,y,unitX,unitY,polygons,originX,originY}=frame;
@@ -43,7 +49,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       flightContext.setTransform(w/width,0,0,h/height,0,0);dirtyFlight=null;
     }
     projection={...frame,ratioWidth:w,ratioHeight:h,signature:[width,height,x,y,unitX,unitY,originX,originY]};
-    flightClip=null;lastFlightKey=null;paintFlights();
+    flightClip=null;landRects=null;lastFlightKey=null;paintFlights();
   }
   function propertyClip(){
     if(flightClip)return flightClip;
@@ -58,42 +64,69 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     }
     return flightClip;
   }
+  function overlapsOwned(rect){
+    if(!landRects){
+      const {polygons,originX,originY,x,y,unitX,unitY}=projection;
+      landRects=polygons.map(poly=>{
+        const xs=poly.map(p=>x+(p[0]+originX)*unitX),ys=poly.map(p=>y+(p[1]+originY)*unitY);
+        return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+      });
+    }
+    return landRects.some(b=>b[0]<rect[2]&&b[2]>rect[0]&&b[1]<rect[3]&&b[3]>rect[1]);
+  }
   function paintFlights(){
     if(!flightContext||!projection)return;
     const {width,height,x,y,unitX,unitY}=projection;
     const drawings=[];
-    for(const {flight} of actors){
-      if(!flight||!flight.sheet.complete||!flight.sheet.naturalWidth||flight.opacity<=0)continue;
-      const size=unitX*(flight.isOwl?.67:.51),cx=x+flight.x*unitX,cy=y+flight.y*unitY;
-      const top=cy-(flight.anchor+flight.alt*1.68)*size;
-      if(cx+size/2<0||cx-size/2>width||cy+size*.15<0||top>height)continue;
-      drawings.push({...flight,cx,cy,top,size});
+    for(const {visuals} of actors)for(const v of visuals){
+      if(!(v.opacity>.015)||v.sheet&&(!v.sheet.complete||!v.sheet.naturalWidth))continue;
+      const size=unitX*v.size,cx=x+v.x*unitX,cy=y+v.y*unitY;
+      const top=v.kind==='bird'?cy-(v.anchor+v.alt*1.68)*size:cy-size*.72;
+      const rect=v.kind==='bird'?
+        [cx-size/2,top,cx+size/2,Math.max(top+size,cy+(v.alt<.91?size*.08:0))]:
+        [cx-size*.73,top,cx+size*.73,cy+size*.73];
+      // Do not submit any transparent/off-property approach frames to the canvas.
+      if(rect[2]<=0||rect[0]>=width||rect[3]<=0||rect[1]>=height||!overlapsOwned(rect))continue;
+      drawings.push({...v,cx,cy,top,size,rect});
     }
-    const key=drawings.map(d=>[d.cx,d.cy,d.top,d.size,d.opacity,d.frame,d.dir,d.isOwl].join(':')).join(',');
+    const key=drawings.map(d=>[d.kind,d.cx,d.cy,d.top,d.size,d.opacity,d.frame,d.dir,d.angle,d.brightness].join(':')).join(',');
     if(key===lastFlightKey)return;
     if(dirtyFlight){flightContext.clearRect(...dirtyFlight);dirtyFlight=null;}
     lastFlightKey=key;
     if(!drawings.length)return;
-    const left=Math.floor(Math.min(...drawings.map(d=>d.cx-d.size/2)))-2;
-    const top=Math.floor(Math.min(...drawings.map(d=>d.top)))-2;
-    const right=Math.ceil(Math.max(...drawings.map(d=>d.cx+d.size/2)))+2;
-    const bottom=Math.ceil(Math.max(...drawings.map(d=>d.cy+d.size*.15)))+2;
+    const left=Math.floor(Math.min(...drawings.map(d=>d.rect[0])))-2;
+    const top=Math.floor(Math.min(...drawings.map(d=>d.rect[1])))-2;
+    const right=Math.ceil(Math.max(...drawings.map(d=>d.rect[2])))+2;
+    const bottom=Math.ceil(Math.max(...drawings.map(d=>d.rect[3])))+2;
     dirtyFlight=[left,top,right-left,bottom-top];
-    flightContext.save();flightContext.clip(propertyClip());
+    const ctx=flightContext;
+    ctx.save();ctx.clip(propertyClip());
     for(const d of drawings){
-      const shadow=clamp(.42-d.alt*.46,0,.42);
-      if(shadow){
-        flightContext.globalAlpha=d.opacity*shadow*.65;flightContext.fillStyle='#1e291b';
-        flightContext.beginPath();flightContext.ellipse(d.cx,d.cy,d.size*.28,d.size*.075,0,0,Math.PI*2);flightContext.fill();
+      ctx.save();ctx.globalAlpha=d.opacity;
+      if(d.kind==='ripple'){
+        ctx.strokeStyle='#e4fcda';ctx.lineWidth=1;
+        ctx.beginPath();ctx.ellipse(d.cx,d.cy,d.size*.5,d.size*.175,0,0,Math.PI*2);ctx.stroke();
+      }else if(d.kind==='firefly'){
+        ctx.globalAlpha*=d.brightness;
+        if(fireflyArt)ctx.drawImage(fireflyArt,d.cx-d.size/2,d.cy-d.size/2,d.size,d.size);
+      }else if(d.kind==='bird'){
+        const shadow=clamp(.42-d.alt*.46,0,.42);
+        if(shadow){
+          ctx.globalAlpha=d.opacity*shadow*.65;ctx.fillStyle='#1e291b';
+          ctx.beginPath();ctx.ellipse(d.cx,d.cy,d.size*.28,d.size*.075,0,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=d.opacity;ctx.translate(d.cx,d.top);ctx.scale(d.dir,1);
+        const frameWidth=d.sheet.naturalWidth/4;
+        ctx.drawImage(d.sheet,d.frame*frameWidth,0,frameWidth,d.sheet.naturalHeight,-d.size/2,0,d.size,d.size);
+      }else{
+        ctx.translate(d.cx,d.cy);ctx.rotate(d.angle);ctx.scale(d.dir||1,1);
+        const frameWidth=d.sheet.naturalWidth/(d.kind==='fish'?1:2);
+        const tall=d.kind==='fish'?d.size:d.size*8/9;
+        ctx.drawImage(d.sheet,d.frame*frameWidth,0,frameWidth,d.sheet.naturalHeight,-d.size/2,-tall/2,d.size,tall);
       }
-      flightContext.save();
-      flightContext.globalAlpha=d.opacity;
-      flightContext.translate(d.cx,d.top);flightContext.scale(d.dir,1);
-      const frameWidth=d.sheet.naturalWidth/4;
-      flightContext.drawImage(d.sheet,d.frame*frameWidth,0,frameWidth,d.sheet.naturalHeight,-d.size/2,0,d.size,d.size);
-      flightContext.restore();
+      ctx.restore();
     }
-    flightContext.restore();
+    ctx.restore();
   }
   const dayKinds=['fish','bird','dragonfly'],dryDayKinds=['bird'],nightKinds=['owl','firefly'];
   const riverLiquid=()=>screen.dataset.weather!=='snow'&&screen.dataset.weather!=='heat';
@@ -102,7 +135,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   let timeout=0,raf=0,lastScene,lastNight,lastLiquid;
   const night=()=>screen.classList.contains('is-night');
   const playing=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
-    !screen.hidden&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
+    !screen.hidden&&!screen.inert&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
   if(house){
     const detail=node('farm-house-motion',house);
     detail.setAttribute('aria-hidden','true');
@@ -111,17 +144,12 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   function node(className,parent){
     const el=document.createElement('div');el.className=className;parent.append(el);return el;
   }
-  function position(el,x,y,map){
-    el.style.left=x*100/map.cols+'%';el.style.top=y*100/map.rows+'%';
-  }
   function view(map){
-    const world=workspace.getBoundingClientRect(),box=viewport.getBoundingClientRect();
-    if(!world.width||!world.height||!box.width||!box.height)return null;
+    if(!projection)return null;
+    const {width,height,x,y,unitX,unitY}=projection;
     return {
-      left:clamp((box.left-world.left)*map.cols/world.width,0,map.cols),
-      right:clamp((box.right-world.left)*map.cols/world.width,0,map.cols),
-      top:clamp((box.top+box.height*.10-world.top)*map.rows/world.height,0,map.rows),
-      bottom:clamp((box.bottom-box.height*.14-world.top)*map.rows/world.height,0,map.rows)
+      left:clamp(-x/unitX,0,map.cols),right:clamp((width-x)/unitX,0,map.cols),
+      top:clamp((height*.10-y)/unitY,0,map.rows),bottom:clamp((height*.86-y)/unitY,0,map.rows)
     };
   }
   function candidates(map,box,test){
@@ -135,34 +163,34 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     return hits;
   }
   function spawnFish(map,box,now){
+    const sheet=readySheet('fish');if(!sheet)return false;
     const water=candidates(map,box,tile=>tile==='water_tile')
       .filter(({x,y})=>owned(x-.28,y)&&owned(x+.28,y)&&owned(x,y-.13));
     if(!water.length)return false;
     const {x,y}=choose(water),dir=Math.random()<.5?-1:1;
-    const el=node('farm-wildlife-actor farm-wildlife-fish',layer);
-    const art=node('farm-wildlife-fish-art',el);
-    const departure=node('farm-wildlife-ripple',layer),landing=node('farm-wildlife-ripple',layer);
+    const fish={kind:'fish',sheet,dir,size:.5,frame:0};
     const rise=rand(.39,.57),duration=rand(680,880);
     const start=x-.24*dir,end=x+.24*dir;
-    position(departure,start,y,map);position(landing,end,y,map);
+    const departure={kind:'ripple',x:start,y},landing={kind:'ripple',x:end,y};
     const ripple=(ring,age)=>{
       const p=clamp(age/760,0,1);
-      ring.style.opacity=age<0||p===1?'0':String((1-p)*.88);
-      ring.style.transform='translate(-50%,-50%) scale('+lerp(.45,1.5,p)+')';
+      ring.opacity=age<0||p===1?0:(1-p)*.88;
+      ring.size=.4*lerp(.45,1.5,p);
     };
-    actors.push({aquatic:true,start:now,end:now+duration+760,elements:[el,departure,landing],step(age){
+    actors.push({aquatic:true,start:now,end:now+duration+760,visuals:[departure,landing,fish],step(age){
       const p=clamp(age/duration,0,1);
-      position(el,lerp(start,end,p),y-4*p*(1-p)*rise,map);
-      art.style.transform='scaleX('+dir+') rotate('+lerp(-51,58,p)+'deg)';
-      el.style.opacity=String(clamp(Math.min((p+.035)*10,(1-p)*13),0,1));
+      fish.x=lerp(start,end,p);fish.y=y-4*p*(1-p)*rise;
+      fish.angle=dir*lerp(-51,58,p)*Math.PI/180;
+      fish.opacity=clamp(Math.min((p+.035)*10,(1-p)*13),0,1);
       ripple(departure,age);ripple(landing,age-duration);
     }});
     return true;
   }
   function spawnBird(map,box,now,isOwl=false){
+    const sheet=readySheet(isOwl?'owl':'bird');if(!sheet)return false;
     const grass=candidates(map,box,tile=>tile?.startsWith('grass_')||tile==='soil');
     if(!grass.length)return false;
-    const busy=obstacles();
+    const busy=obstacles(projection);
     const open=(x,y)=>{
       const tile=map.tiles[Math.floor(y)*map.cols+Math.floor(x)];
       if(!tile?.startsWith('grass_')&&tile!=='soil')return false;
@@ -181,11 +209,11 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       start=null;
     }
     if(!start)return false;
-    const flight={sheet:preloadFlight(isOwl),isOwl,dir,anchor:isOwl?.92:.945};
+    const flight={kind:'bird',sheet,size:isOwl?.67:.51,dir,anchor:isOwl?.92:.945};
     const inTime=isOwl?rand(1550,2100):rand(1100,1700),groundTime=isOwl?rand(5900,7500):rand(4000,5600),outTime=isOwl?1800:rand(1050,1500);
     const approach={x:dir===1?box.left-.5:box.right+.5,y:clamp(start.y-rand(.65,1.15),box.top,box.bottom)};
     const exit={x:dir===1?box.right+.55:box.left-.55,y:clamp(end.y-rand(.55,1.2),box.top,box.bottom)};
-    actors.push({start:now,end:now+inTime+groundTime+outTime,elements:[],flight,step(age){
+    actors.push({start:now,end:now+inTime+groundTime+outTime,visuals:[flight],step(age){
       let frame,x,y,alt,opacity=1;
       if(age<inTime){
         const t=age/inTime,p=1-(1-t)**1.32;
@@ -213,6 +241,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     return true;
   }
   function spawnDragonflies(map,box,now){
+    const sheet=readySheet('dragonfly');if(!sheet)return false;
     const water=candidates(map,box,tile=>tile==='water_tile');
     if(!water.length)return false;
     const byTile=new Map(water.map(p=>[p.x+','+p.y,p]));
@@ -223,11 +252,9 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       const neighbors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>byTile.get((a.x+x)+','+(a.y+y))).filter(Boolean);
       const b=neighbors.length?choose(neighbors):a;
       const horizontal=a.y===b.y;
-      const el=node('farm-wildlife-actor farm-wildlife-dragonfly',layer);
-      const art=node('farm-wildlife-dragonfly-art',el);
+      const dart={kind:'dragonfly',size:.38,sheet,opacity:0};
       const start=now+i*rand(470,740),duration=rand(7200,10100),period=rand(2200,3100);
-      el.style.opacity='0';
-      actors.push({aquatic:true,start,end:start+duration,elements:[el],step(age){
+      actors.push({aquatic:true,start,end:start+duration,visuals:[dart],step(age){
         if(age<0)return;
         const angle=age/period*2*Math.PI+i*2.2,wave=Math.sin(angle),p=(wave+1)/2;
         const linked=a!==b;
@@ -235,11 +262,10 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
         const along=linked?0:wave*.28;
         const x=lerp(a.x,b.x,p)+(horizontal?along:across);
         const y=lerp(a.y,b.y,p)+(horizontal?across:along);
-        position(el,x,y,map);
         const dx=horizontal?(b.x-a.x||1)*Math.cos(angle):-Math.sin(angle)*.22;
         const dy=horizontal?-Math.sin(angle)*.22:(b.y-a.y)*Math.cos(angle);
-        art.style.transform='translate(-50%,-88%) rotate('+Math.atan2(dy,dx)*180/Math.PI+'deg)';
-        el.style.opacity=String(clamp(Math.min(age/380,(duration-age)/520),0,1));
+        dart.x=x;dart.y=y-.105;dart.angle=Math.atan2(dy,dx);dart.frame=Math.floor(age/70)%2;
+        dart.opacity=clamp(Math.min(age/380,(duration-age)/520),0,1);
       }});
     }
     return true;
@@ -248,7 +274,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     const meadow=tile=>tile?.startsWith('grass_')||tile==='soil'||tile?.startsWith('path_');
     const grass=candidates(map,box,meadow);
     if(!grass.length)return false;
-    const available=new Set(grass.map(p=>p.x+','+p.y)),spots=[...grass],busy=obstacles();
+    const available=new Set(grass.map(p=>p.x+','+p.y)),spots=[...grass],busy=obstacles(projection);
     const open=(x,y)=>{
       if(x<=box.left+.08||x>=box.right-.08||y<=box.top+.10||y>=box.bottom-.05||
          !meadow(map.tiles[Math.floor(y)*map.cols+Math.floor(x)])||!owned(x-.06,y)||!owned(x+.06,y)||!owned(x,y-.06))return false;
@@ -276,21 +302,18 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
         }
       }
       if(!flight)continue;
-      const {b,sideX,sideY}=flight,el=node('farm-wildlife-actor farm-wildlife-firefly',layer);
-      const glow=node('farm-wildlife-firefly-glow',el);
+      const {b,sideX,sideY}=flight,spark={kind:'firefly',size:.28,opacity:0};
       const start=now+count*rand(125,340),duration=rand(10800,14500);
       const travel=rand(4500,6900),flash=rand(1550,3150),phase=rand(0,Math.PI*2);
-      el.style.opacity='0';
-      actors.push({start,end:start+duration,elements:[el],step(age){
+      actors.push({start,end:start+duration,visuals:[spark],step(age){
         if(age<0)return;
         const angle=age/travel*Math.PI*2;
         const path=.5-.5*Math.cos(angle),flutter=Math.sin(angle*1.65+phase);
         const x=lerp(a.x,b.x,path)+sideX*flutter,y=lerp(a.y,b.y,path)+sideY*flutter;
-        position(el,x,y,map);
         // Long, staggered pulses instead of a strobe. Ease into and out of the scene.
         const glint=(.5+.5*Math.cos(age/flash*Math.PI*2+phase))**4;
-        glow.style.opacity=String(.22+.76*glint);
-        el.style.opacity=String(clamp(Math.min(age/680,(duration-age)/900),0,1));
+        spark.x=x;spark.y=y-.024;spark.brightness=.22+.76*glint;
+        spark.opacity=clamp(Math.min(age/680,(duration-age)/900),0,1);
       }});
       count++;
     }
@@ -303,10 +326,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     dragonfly:[spawnDragonflies,11800,17100,1000,2500],
     firefly:[spawnFireflies,15100,18800,420,1150]
   };
-  function clearActors(){
-    for(const actor of actors)for(const el of actor.elements)el.remove();
-    actors.length=0;
-  }
+  function clearActors(){actors.length=0;}
   function wake(now=performance.now()){
     if(!playing())return stop();
     const map=scene(),dark=night(),liquid=riverLiquid(),kinds=dark?nightKinds:liquid?dayKinds:dryDayKinds;
@@ -314,19 +334,15 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
       lastLiquid=liquid;
       if(!liquid)for(let i=actors.length-1;i>=0;i--){
         if(!actors[i].aquatic)continue;
-        for(const el of actors[i].elements)el.remove();
         actors.splice(i,1);
       }
       else if(!dark)for(const kind of ['fish','dragonfly'])due[kind]=now+rand(breed[kind][3],breed[kind][4]);
     }
     if(lastScene!==map||lastNight!==dark){
       clearActors();lastScene=map;lastNight=dark;
-      preloadFlight(dark);
-      layer.style.setProperty('--wild-cols',String(map.cols));
       for(const kind of kinds)due[kind]=now+rand(breed[kind][3],breed[kind][4]);
     }
     for(let i=actors.length-1;i>=0;i--)if(now>=actors[i].end){
-      for(const el of actors[i].elements)el.remove();
       actors.splice(i,1);
     }
     if(kinds.some(kind=>now>=due[kind])){
@@ -347,6 +363,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   }
   function sync(){
     const active=playing();
+    if(active)prepareArt();
     house?.classList.toggle('is-ambient-active',active);
     if(!active)return stop();
     if(lastNight!==night()){
@@ -359,10 +376,11 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     if(!timeout&&!raf)wake();
   }
   const observer=new MutationObserver(sync);
-  observer.observe(screen,{attributes:true,attributeFilter:['class','hidden','data-weather']});
+  observer.observe(screen,{attributes:true,attributeFilter:['class','hidden','inert','data-weather']});
   if(loginGate)observer.observe(loginGate,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
+  if(!reduced.matches)prepareArt();
   sync();
   return updateFlightCamera;
 };
