@@ -48,8 +48,15 @@ assert.deepEqual(json(expr(`settleEllieAfk(${t},${t+690000})`)),{count:0},"same 
 assert.equal(writes,1);
 
 let p=state.poultry;p.wormJob={readyAt:t,ellie:false};p.fishing.enabled=false;p.ellieGatherAt=t;
-assert.equal(expr(`prepareEllieGatherAfk(${t},${t+600000})`),null,"manual worms are not collected by Ellie");
-p.wormJob={readyAt:t,ellie:true};room=false;
+state.harvestInventory={};
+const oldWorms=p.items.worm;
+assert.equal(expr(`settleEllieAfk(${t},${t+600000}).worms`),10,"AFK keeper collects a batch previously started by the player");
+assert.equal(p.items.worm,oldWorms+10);assert.equal(p.wormJob,undefined);
+p.wormJob={readyAt:t};p.ellieGatherAt=t;
+assert.equal(expr(`farmScreen.dataset.weather="snow";planEllieWorms({x:1},${t+30}).kind`),"worm-collect");
+assert.equal(expr(`stepEllieWorms({x:1},${t+30})`),"ok","live keeper collects the ready manual batch even in snow");
+assert.equal(p.items.worm,oldWorms+20);
+p.wormJob={readyAt:t};room=false;
 assert.equal(expr(`prepareEllieGatherAfk(${t},${t+600000})`),null,"ready batch waits when stock does not fit");
 room=true;p.fishing.enabled=true;
 freeSlots=0;p.wormRaising.enabled=false;

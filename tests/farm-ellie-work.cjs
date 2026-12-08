@@ -22,7 +22,18 @@ function fixture(mode,{reduced=false,commit=true}={}){
   get("farmEllieMenuButton").append(new Element());
   let menu=false,automate=true,clock=0,interval,raf=0,stepCount=0;
   const frames=new Map();
-  const document={body:new Element(),hidden:false,querySelector:()=>menu?{}:null,createElement:()=>new Element(),
+  const canvas=()=>{
+    const el=new Element(),moves=[];
+    const noop=()=>{};
+    const ctx={moves,clearRect:()=>{moves.length=0;},save:noop,restore:noop,beginPath:noop,
+      closePath:noop,drawImage:noop,translate:noop,rotate:noop,ellipse:noop,stroke:noop,fill:noop,
+      moveTo:(x,y)=>moves.push(["start",x,y]),lineTo:(x,y)=>moves.push(["segment",x,y]),
+      quadraticCurveTo:(x,y,a,b)=>moves.push(["arc",a,b]),
+      createLinearGradient:()=>({addColorStop:noop})};
+    el.getContext=()=>ctx;return el;
+  };
+  const document={body:new Element(),hidden:false,querySelector:()=>menu?{}:null,
+    createElement:tag=>{if(tag==="canvas")return canvas();const el=new Element();if(tag==="img")el.naturalWidth=148;return el;},
     createElementNS:()=>new Element(),getElementById:get,addEventListener(){}};
   const farmState={phase:12,houseLevel:0,plots:[],clearedPlots:[],seeds:{},coins:0,poultry:{flock:[],cows:[]},
     ellieCooking:{unlocked:true},cookingJob:mode==="collect"?{id:"soup",ellie:true}:null};
@@ -48,10 +59,11 @@ function fixture(mode,{reduced=false,commit=true}={}){
     geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},
       fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
   const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
+  const rig=actor.children[1].children.at(-1);
   const advance=t=>{clock=t;for(const [id,fn] of Array.from(frames)){frames.delete(id);fn(t);}};
   function tick(t){advance(t);interval();}
   tick(0);tick(500);advance(520);
-  return {actor,props,art,tackle,advance,tick,count:()=>stepCount,cover:()=>menu=true,pause:()=>automate=false,hide:()=>document.hidden=true};
+  return {actor,props,art,tackle,rig,advance,tick,count:()=>stepCount,cover:()=>menu=true,pause:()=>automate=false,hide:()=>document.hidden=true};
 }
 const fishing=fixture("fish");
 assert.equal(fishing.actor.dataset.work,"cast");
@@ -79,6 +91,15 @@ for(const interrupt of ["cover","hide","pause"]){
 const cook=fixture("collect");
 assert.equal(cook.actor.dataset.work,"collect");
 assert.equal(cook.art.src,"soup.webp");
+assert.equal(cook.actor.classList.contains("has-work-pose"),true);
+const forearm=rig=>rig.getContext().moves.find(step=>step[0]==="segment").slice(1);
+const [restX,restY]=forearm(cook.rig);
+cook.advance(1070); // full reach, just before pickup
+const [reachX,reachY]=forearm(cook.rig);
+assert.ok(reachX<restX-18&&reachY>restY+6,"hand moves forward and down relative to the torso");
+cook.advance(1570);
+const [heldX,heldY]=forearm(cook.rig);
+assert.ok(heldX>reachX+17&&heldY<reachY-5,"the grasping hand lifts the dish back");
 cook.advance(1790);
 assert.equal(cook.actor.dataset.work,"start");
 assert.equal(cook.art.src,"carrot.webp");
@@ -89,4 +110,5 @@ assert.equal(start.actor.dataset.work,"start");
 assert.equal(start.art.src,"carrot.webp");
 start.advance(1290);
 assert.equal(start.props.hidden,true,"reduced motion uses a short, static pose");
+assert.equal(start.actor.classList.contains("has-work-pose"),false,"the resting sprite returns after work");
 console.log("Ellie work: cast and saved fish art, cancellation, compound cooking animation, reduced motion.");

@@ -141,6 +141,9 @@
       destinations.push({x:cx,y:bottom},{x:left,y:cy},{x:right,y:cy},{x:cx,y:top},
         {x:left,y:bottom},{x:right,y:bottom},{x:left,y:top},{x:right,y:top});
     }
+    return walkToGoals(start,destinations,allowed);
+  }
+  function walkToGoals(start,destinations,allowed){
     const goals=destinations.filter(({x,y})=>allowed(x,y)).sort((a,b)=>distance(start,a)-distance(start,b));
     if(!goals.length||!allowed(start.x,start.y))return null;
     for(const goal of goals)if(route(start,goal,allowed))return roundedWalk([start,goal],allowed);
@@ -182,6 +185,38 @@
     }
     return null;
   }
+  // The porch tread may be inside the house collision mask. Approach from
+  // the front on dry ground, then animate the final short stair segment.
+  function porchFeet(seat,allowed){
+    const feet=[];
+    for(const dy of [.16,.24,.34,.46,.62,.80,1.02,1.24,1.46]){
+      for(const dx of [0,-.12,.12,-.27,.27,-.40,.40]){
+        const point={x:seat.x+dx,y:seat.y+dy};
+        if(allowed(point.x,point.y))feet.push(point);
+      }
+      if(feet.length)break;
+    }
+    return feet;
+  }
+  function onPorchSteps(point,seat){
+    return Math.abs(point.x-seat.x)<=.40&&point.y>=seat.y-.04&&point.y<=seat.y+1.46;
+  }
+  function porchPath(start,seat,allowed,leaving=false){
+    const feet=porchFeet(seat,allowed);
+    if(!feet.length)return null;
+    if(leaving){
+      return roundedWalk([start,feet[0]],()=>true);
+    }
+    if(!allowed(start.x,start.y)){
+      // A menu can interrupt the last stair steps. Resume from that exact point.
+      return onPorchSteps(start,seat)?roundedWalk([start,seat],()=>true):null;
+    }
+    const approach=walkToGoals(start,feet,allowed);
+    if(!approach)return null;
+    const end=approach.samples.at(-1);
+    const total=approach.total+distance(end,seat);
+    return {samples:[...approach.samples,seat],distances:[...approach.distances,total],total};
+  }
   // Ease just the first and last fractions, with a steady pace through the path.
   function walkProgress(t){
     const ramp=.17;
@@ -216,7 +251,7 @@
       return true;
     }catch(_){return false;} // No greeting if we cannot remember that it was shown.
   }
-  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,campfirePath,walkProgress,walkPoint,shelterWeather,porchTread,claimIntroduction});
+  const api=Object.freeze({languageCopy,stage,unlocked,tips,route,findDrySpot,nextStep,buildWalk,campfirePath,porchPath,walkProgress,walkPoint,shelterWeather,porchTread,claimIntroduction});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.FarmEllieStory=api;
 })(globalThis);

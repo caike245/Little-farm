@@ -46,6 +46,12 @@
     const oppositeArt=add(sprite,"img","farm-ellie-sprite ellie-opposite");oppositeArt.alt="";oppositeArt.draggable=false;
     const idleArt=add(sprite,"img","farm-ellie-sprite ellie-idle");idleArt.alt="";idleArt.draggable=false;
     const seatArt=add(sprite,"img","farm-ellie-sprite ellie-seated");seatArt.alt="";seatArt.draggable=false;
+    const rig=add(sprite,"canvas","ellie-work-pose");rig.width=224;rig.height=270;
+    rig.setAttribute("aria-hidden","true");
+    const rigContext=rig.getContext?.("2d");
+    const sourceBody=document.createElement("canvas");sourceBody.width=148;sourceBody.height=224;
+    const sourceContext=sourceBody.getContext?.("2d");
+    let workBodySource="";
     // Props stay in world coordinates, independent of the walking sprite's mirror.
     const props=add(actor,"div","farm-ellie-work");props.hidden=true;props.setAttribute("aria-hidden","true");
     const svgElement=(parent,tag,cls)=>{
@@ -123,7 +129,7 @@
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
-      view=null,width=0,height=0,lastTurn=0,seated=false,workFx=null,workRaf=0,
+      view=null,width=0,height=0,lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
     const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
@@ -159,7 +165,7 @@
       if(!visible()||dialog.open||document.querySelector("dialog[open]")||(source==="sprite"&&suppressClick()))return;
       openedFromMenu=source==="menu";
       if(openedFromMenu)closeFarmMore();
-      stopWorkFx();cancelErrand(performance.now());stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
+      stopWorkFx();cancelErrand(performance.now());cancelPorchTrip(performance.now());stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
       showPane(false);renderStory();dialog.showModal();
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
     }
@@ -212,6 +218,7 @@
         const completed=walk;
         point=walk.path.samples.at(-1);walk=null;actor.classList.remove("walking");pauseUntil=ts+360+Math.random()*660;
         if(completed.work===errand&&errand)arriveAtFire(ts);
+        else if(completed.work===porchTrip&&porchTrip)finishPorchTrip(ts);
       }else walkingRaf=requestAnimationFrame(moveFrame);
     }
     function beginWalk(path,ts,work=null){
@@ -220,6 +227,36 @@
       lastTurn=ts;actor.style.setProperty("--ellie-gait","0s");actor.classList.add("walking");
       walk={path,work,start:ts,ms:Math.max(800,path.total*(work?1430:1700))};
       walkingRaf=requestAnimationFrame(moveFrame);
+    }
+    function sitOnPorch(seat){
+      seated=true;actor.classList.add("seated");actor.classList.remove("facing-right");
+      point=seat;draw(seat);
+    }
+    function cancelPorchTrip(ts){
+      if(!porchTrip)return;
+      if(walk?.work===porchTrip)stopWalk(ts);
+      porchTrip=null;delete actor.dataset.porch;
+    }
+    function finishPorchTrip(ts){
+      const {leaving,seat}=porchTrip;
+      porchTrip=null;delete actor.dataset.porch;
+      if(leaving){pauseUntil=ts+260;return;}
+      returnAfterWork=false;sitOnPorch(seat);pauseUntil=ts+850;
+    }
+    function takePorchTrip(g,ts,leaving=false){
+      if(porchTrip||!point||ts<porchRetryAt)return false;
+      stopWalk(ts);
+      const path=story.porchPath(point,g.seat,g.allowed,leaving);
+      if(!path){porchRetryAt=ts+2200;return false;}
+      const trip={seat:g.seat,leaving};
+      porchTrip=trip;actor.dataset.porch=leaving?"leaving":"returning";
+      seated=false;actor.classList.remove("seated");
+      bubble.hidden=true;
+      // Animate even with motion reduction (without the gait bounce). The
+      // character should not blink across the farm or the stairs.
+      if(path.total>.015)beginWalk(path,ts,trip);
+      else finishPorchTrip(ts);
+      return true;
     }
     function arriveAtFire(ts){
       actor.classList.toggle("facing-right",errand.centerX>=point.x);
@@ -235,10 +272,77 @@
     const blend=(a,b,t)=>a+(b-a)*t;
     const clamp01=t=>Math.min(1,Math.max(0,t));
     const ease=t=>t*t*(3-2*t);
+    // Re-pose Ellie's existing painted clothes, hair and legs rather than shaking the idle sprite.
+    // Coordinates use the original outfit frame's 148×224 canvas. The reaching arm is independent
+    // of the waist and its hand provides the contact point for every carried item.
+    function drawWorkPose(phase,t,h,face,dx,dy){
+      if(!rigContext||!sourceContext||!idleArt.naturalWidth)return null;
+      if(workBodySource!==idleArt.src){
+        sourceContext.clearRect(0,0,148,224);
+        sourceContext.drawImage(idleArt,0,0,148,224);
+        // Remove the resting near arm while leaving the right edge of each outfit.
+        const edge=skin===3?[[89,69],[90,81],[91,94],[94,105],[96,118],[96,135]]:
+          [[89,69],[91,80],[90,94],[88,104],[89,116],[91,136]];
+        sourceContext.globalCompositeOperation="destination-out";
+        sourceContext.beginPath();sourceContext.moveTo(...edge[0]);
+        for(const p of edge.slice(1))sourceContext.lineTo(...p);
+        sourceContext.lineTo(122,139);sourceContext.lineTo(122,68);sourceContext.closePath();sourceContext.fill();
+        sourceContext.globalCompositeOperation="source-over";
+        workBodySource=idleArt.src;
+      }
+      const kind=phase.kind,collect=kind==="collect"||kind==="worm-collect",rodWork=kind==="cast"||kind==="reel";
+      const progress=(lo,hi)=>ease(clamp01((t-lo)/(hi-lo)));
+      const extend=reduce.matches?0:collect?progress(.03,.44)*(1-progress(.49,.88)):
+        kind==="cast"?progress(.12,.45)*(1-.28*progress(.54,.95)):
+        kind==="reel"?.68-.45*progress(.11,.86)+.13*Math.sin(Math.PI*t*4):
+        progress(.18,.55)*(1-progress(.58,.91));
+      const pick=collect?.50:.62;
+      const bend=reduce.matches?0:rodWork?(kind==="cast"?(.13*extend):(.11*Math.sin(t*Math.PI))):.46*extend;
+      const ctx=rigContext;
+      ctx.clearRect(0,0,224,270);ctx.save();ctx.translate(38,38);
+      const sinks=rodWork?0:extend*8;
+      // Boots and legs stay anchored while the hip lowers and head reaches over the worksite.
+      ctx.drawImage(sourceBody,0,123,148,101,0,123+sinks,148,101-sinks);
+      ctx.save();ctx.translate(74,128+sinks);ctx.rotate(-bend);ctx.translate(-74,-128);
+      ctx.drawImage(sourceBody,0,0,148,133,0,0,148,133);
+      // Reach target is constrained to Ellie's arm length. Across an unusually wide footprint,
+      // only the final tiny movement is carried separately by the ingredient/tool sprite.
+      const low=rodWork?0:Math.max(0,Math.min(22,(dy/h+1)*16));
+      const forward=Math.min(17,Math.abs(dx/h)*13);
+      const shake=kind==="reel"&&!reduce.matches?Math.sin(t*Math.PI*4)*7:0;
+      const sx=88,sy=72;
+      const hx=rodWork?65-36*extend+(kind==="cast"?21*(1-progress(0,.23)):0):
+        blend(58,37-forward,extend);
+      const hy=rodWork?106-29*extend+shake:blend(112,120+low,extend);
+      const ex=blend(85,64,extend),ey=blend(100,101+low*.65,extend);
+      const fore=s=>{ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(hx,hy);ctx.strokeStyle=s;ctx.stroke();};
+      const sleeve=ctx.createLinearGradient(sx,sy,ex+10,ey);
+      const fabric=skin===3?["#b4a378","#77774b","#53583a"]:["#f7e3ba","#d2b38e","#a9815e"];
+      sleeve.addColorStop(0,fabric[0]);sleeve.addColorStop(.65,fabric[1]);sleeve.addColorStop(1,fabric[2]);
+      const skinTone=ctx.createLinearGradient(ex,ey-7,hx+2,hy+7);
+      skinTone.addColorStop(0,"#d69a6c");skinTone.addColorStop(.48,"#f3bf8f");skinTone.addColorStop(1,"#dc9965");
+      ctx.lineCap="round";
+      ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+2,sy+12,ex,ey);
+      ctx.strokeStyle=fabric[2];ctx.stroke();
+      ctx.lineWidth=12;ctx.strokeStyle=sleeve;ctx.stroke();
+      ctx.lineWidth=9;fore("#ba815b");ctx.lineWidth=7;fore(skinTone);
+      const grip=rodWork||collect&&t>=pick||!collect&&t<pick;
+      ctx.save();ctx.translate(hx,hy);ctx.rotate(Math.atan2(hy-ey,hx-ex));
+      ctx.fillStyle="#ba815b";ctx.beginPath();ctx.ellipse(1,0,5.9,4.35,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=skinTone;ctx.beginPath();ctx.ellipse(1.45,-.55,4.9,3.65,0,0,Math.PI*2);ctx.fill();
+      // The thumb opens on reach, closes over the item, and opens again when releasing.
+      ctx.lineWidth=2.65;ctx.strokeStyle="#ecae7e";ctx.beginPath();ctx.moveTo(1,-1);
+      ctx.quadraticCurveTo(3,-3,grip?5:6.5,grip?-1.5:-4.6);ctx.stroke();ctx.restore();
+      ctx.restore();ctx.restore();
+      actor.classList.add("has-work-pose");
+      const angle=-bend,rx=hx-74,ry=hy-128;
+      return {x:(rx*Math.cos(angle)-ry*Math.sin(angle))*h/224*(-face),
+        y:(128+sinks+rx*Math.sin(angle)+ry*Math.cos(angle)-224)*h/224};
+    }
     function stopWorkFx(){
       if(!workFx)return;
       workFx=null;cancelAnimationFrame(workRaf);workRaf=0;props.hidden=true;
-      delete actor.dataset.work;props.removeAttribute("data-phase");
+      delete actor.dataset.work;props.removeAttribute("data-phase");actor.classList.remove("has-work-pose");
       propArt.removeAttribute("src");
     }
     function startWorkFx(phases,ts,context){
@@ -271,7 +375,7 @@
       const dx=(x-point.x)*width/zoomGeometry.cols,dy=(y-point.y)*height/zoomGeometry.rows;
       const h=sprite.offsetHeight||68,w=sprite.offsetWidth||44;
       const face=actor.classList.contains("facing-right")?1:-1;
-      const hand={x:face*w*.28,y:-h*.48};
+      const hand=drawWorkPose(phase,t,h,face,dx,dy)||{x:face*w*.28,y:-h*.48};
       const flying=phase.kind==="cast"||phase.kind==="reel";
       if(actor.dataset.work!==phase.kind){
         actor.dataset.work=phase.kind;props.dataset.phase=phase.kind;
@@ -302,12 +406,19 @@
         propArt.style.transform="translate("+endX+"px,"+endY+"px) translate(-50%,-55%) rotate("+(reduce.matches?0:Math.sin(t*20)*(1-reelT)*24)+"deg)";
         propArt.style.opacity="1";
       }else{
-        const collect=phase.kind==="collect";
-        const transfer=reduce.matches?1:ease(clamp01((t-.13)/.64));
-        const fxX=collect?blend(dx,hand.x,transfer):blend(hand.x,dx,transfer);
-        const fxY=(collect?blend(dy,hand.y,transfer):blend(hand.y,dy,transfer))-Math.sin(transfer*Math.PI)*h*.31;
-        propArt.style.transform="translate("+fxX+"px,"+fxY+"px) translate(-50%,-50%)";
-        propArt.style.opacity=String(reduce.matches?1:collect?Math.min(1,t*12):1-clamp01((t-.68)/.27));
+        const collect=phase.kind==="collect"||phase.kind==="worm-collect";
+        const transfer=reduce.matches?(collect?1:0):
+          collect?ease(clamp01((t-.40)/.13)):ease(clamp01((t-.54)/.14));
+        // The visible grasp or release is at the edge nearest the hand, not the far
+        // side of a large pot, which would make the item jump across the scene.
+        const gap=Math.hypot(dx-hand.x,dy-hand.y)||1;
+        const close=Math.min(1,h*.13/gap);
+        const edgeX=blend(hand.x,dx,close),edgeY=blend(hand.y,dy,close);
+        const fxX=collect?blend(edgeX,hand.x,transfer):blend(hand.x,edgeX,transfer);
+        const fxY=collect?blend(edgeY,hand.y,transfer):blend(hand.y,edgeY,transfer);
+        propArt.style.transform="translate("+fxX+"px,"+fxY+"px) translate(-50%,-70%)";
+        propArt.style.opacity=String(reduce.matches?1:collect?
+          clamp01((t-.33)/.14)*(1-clamp01((t-.89)/.11)):1-clamp01((t-.60)/.18));
       }
       workRaf=requestAnimationFrame(paintWorkFx);
     }
@@ -320,13 +431,20 @@
             cancelErrand(ts);return false;
           }
           const work=errand;
+          returnAfterWork=true;
           cancelErrand(ts);pauseUntil=ts+730;
           if(work.spot){
             startWorkFx([{kind:"cast",ms:1550,short:400}],ts,{
               spot:work.spot,x:work.spot.x+.5,y:work.spot.y+.5
             });
           }else if(work.worm){
-            if(stepEllieWorms(g.wormFarm)==="save")workRetryAt=ts+10000;
+            const action=planEllieWorms(g.wormFarm),result=stepEllieWorms(g.wormFarm);
+            if(result==="save")workRetryAt=ts+10000;
+            if(result==="ok"&&action){
+              const art=action.kind==="worm-collect"?farmFishItem("worm").art:cropRasterSprite(action.id,"produce");
+              const {x,y,w,h}=g.wormFarm;
+              startWorkFx([{kind:action.kind,art,ms:1350,short:850}],ts,{x:x+w/2,y:y+h*.43});
+            }
           }else{
             const prior=farmState.cookingJob,result=stepEllieCooking();
             if(result==="save")workRetryAt=ts+10000;
@@ -393,13 +511,13 @@
       const ts=performance.now();
       settings.hidden=!live()||screen.classList.contains("screen-hidden")||document.body.classList.contains("farm-interior-view");
       if(!visible()){
-        if(visibleBefore){stopWorkFx();cancelErrand(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
+        if(visibleBefore){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
         visibleBefore=false;return;
       }
       const uid=window.LittleFarmProfileUid||"farm-session";
       if(identity!==uid){
-        stopWorkFx();cancelErrand(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
-        seated=false;actor.classList.remove("seated");
+        stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);identity=uid;point=null;worldStamp="";placementRetry=0;workRetryAt=0;ellieCampfireBlocked=false;priorLevel=-1;priorClean=null;
+        seated=false;returnAfterWork=false;porchRetryAt=0;actor.classList.remove("seated");
         tipSignature="";tipQueue=0;dismissed.clear();firstRun=true;diaryOpened=false;currentKey="";pendingMilestone="";nextSpeech=0;bubble.hidden=true;spokenAt=0;
       }
       visibleBefore=true;
@@ -413,7 +531,7 @@
       const resized=width!==worldWidth||height!==worldHeight;
       width=worldWidth;height=worldHeight;
       const stamp=[g.cols,g.rows,g.anchor.x,g.anchor.y].join(":");
-      if(stamp!==worldStamp){stopWorkFx();cancelErrand(ts);stopWalk(ts);point=null;worldStamp=stamp;placementRetry=0;workRetryAt=0;}
+      if(stamp!==worldStamp){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);point=null;seated=false;returnAfterWork=false;actor.classList.remove("seated");worldStamp=stamp;placementRetry=0;workRetryAt=0;porchRetryAt=0;}
       const covered=workCovered();
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
       const afkReady=window.syncEllieAfk?.()!==false;
@@ -428,22 +546,35 @@
       const taskKey=wormTask?"worm:"+Object.values(g.wormFarm).join(":"):
         fishingSpots?"river:"+fishingSpots.map(s=>s.id+":"+s.x+":"+s.y).join(","):fireKey;
       if(errand&&(!task?.kind||errand.key!==taskKey||errand.kind!==task.kind||errand.job!==task.previous))cancelErrand(ts);
-      const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt);
-      const badWeather=story.shelterWeather(screen.dataset.weather)&&!busyOutside;
-      if(badWeather){
-        if(!seated){
-          stopWalk(ts);seated=true;
-          actor.classList.add("seated");actor.classList.remove("facing-right");
+      if(covered){
+        cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);bubble.hidden=true;
+        if(dialog.open&&!skills.hidden)skillUi.render();
+        return;
+      }
+      if(porchTrip){
+        if(resized)draw(at(ts));
+        return;
+      }
+      const shelter=story.shelterWeather(screen.dataset.weather);
+      if(!shelter)returnAfterWork=false;
+      const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt)&&(!seated||ts>=pauseUntil);
+      const wantsPorch=shelter&&(returnAfterWork||!busyOutside);
+      if(wantsPorch){
+        if(!point||seated){
+          if(!point||!seated||point.x!==g.seat.x||point.y!==g.seat.y)sitOnPorch(g.seat);
+          // On a fresh render no one saw Ellie travel, so she can start seated.
+          returnAfterWork=false;
+        }else{
+          cancelErrand(ts);const returning=takePorchTrip(g,ts);
+          actor.hidden=false;
+          if(resized)draw(at(ts));
+          if(returning||!busyOutside)return; // Wait instead of jumping through the house.
+          returnAfterWork=false; // An inaccessible porch must not freeze reachable jobs.
         }
-        // This location intentionally rests on the upper stair, inside the walker's house exclusion.
-        if(!point||point.x!==g.seat.x||point.y!==g.seat.y){point=g.seat;draw(point);}
       }else{
-        if(seated){
-          seated=false;actor.classList.remove("seated");
-          const belowStairs={x:g.seat.x,y:g.seat.y+.16};
-          point=story.findDrySpot(belowStairs,g.allowed)||story.findDrySpot(g.anchor,g.allowed);
-          placementRetry=ts+1800;
-          if(point){draw(point);pauseUntil=ts+620;}
+        if(seated||(point&&!g.allowed(point.x,point.y)&&Math.abs(point.x-g.seat.x)<=.40&&point.y>=g.seat.y&&point.y<=g.seat.y+1.46)){
+          takePorchTrip(g,ts,true);
+          return;
         }
         const location=at(ts);
         if(location&&!g.allowed(location.x,location.y)){cancelErrand(ts);stopWalk(ts);point=null;placementRetry=0;}
@@ -456,10 +587,6 @@
       if(!point){actor.hidden=true;return;}
       actor.hidden=false;
       if(resized)draw(at(ts));
-      if(dialog.open){if(!skills.hidden)skillUi.render();return;}
-      if(covered){
-        stopWalk(ts);bubble.hidden=true;return;
-      }
       if(!bubble.hidden&&ts>=bubbleUntil)bubble.hidden=true;
       const tips=currentTips(Date.now());const signature=tips.join(":");
       if(signature!==tipSignature){
@@ -495,7 +622,7 @@
     localize();setInterval(tick,500);document.addEventListener("visibilitychange",tick);
     new MutationObserver(tick).observe(screen,{attributes:true,attributeFilter:["data-weather"]});
     reduce.addEventListener?.("change",()=>{
-      if(reduce.matches){const now=performance.now();cancelErrand(now);stopWalk(now);}
+      if(reduce.matches&&!porchTrip){const now=performance.now();cancelErrand(now);stopWalk(now);}
     });
   };
 })();

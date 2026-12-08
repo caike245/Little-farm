@@ -158,3 +158,16 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 @media(prefers-reduced-motion:reduce){
   .farm-ellie[data-work] .ellie-idle,.farm-ellie-steam::before,.farm-ellie-steam::after{animation:none}
 }
+
+/* A separate waist/forearm rig preserves Ellie's fixed feet and existing painted outfit. */
+.ellie-work-pose{
+  position:absolute;left:50%;bottom:calc(var(--ellie-height) * -.035714);
+  translate:-50% 0;width:var(--ellie-height);height:calc(var(--ellie-height) * 1.205357);
+  pointer-events:none;display:none;filter:drop-shadow(0 2px 1px #22351760)
+}
+.farm-ellie.has-work-pose .ellie-work-pose{display:block}
+.farm-ellie.has-work-pose .ellie-idle{opacity:0;animation:none}
+#farmScreen.is-night .ellie-work-pose{filter:brightness(.75) saturate(.8) drop-shadow(0 2px 1px #091b2960)}
+.farm-ellie-work[data-phase^="worm-"] .farm-ellie-work-item{
+  width:calc(var(--ellie-height)*.46);height:calc(var(--ellie-height)*.46)
+}

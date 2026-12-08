@@ -95,3 +95,20 @@ for(let i=1;i<errand.samples.length;i++)assert.ok(story.route(errand.samples[i-1
 assert.equal(story.campfirePath(from,fire,(x,y)=>clear(x,y)&&x<7),null);
 assert.ok(story.campfirePath({x:7.8,y:3.5},fire,clear).total<1e-8,"already in reach");
 console.log("Ellie: campfire path detours without crossing footprints, and waits when all approaches are blocked.");
+
+const rainSeat={x:8.1,y:3.58};
+const rainDry=(x,y)=>x>.2&&x<11&&y>.2&&y<8&&!(x>=4&&x<=6&&y<=5)
+  &&!(x>=7.5&&x<=8.9&&y>=2.4&&y<=3.82);
+const back=story.porchPath(from,rainSeat,rainDry);
+assert.ok(back&&back.total>6,"Ellie takes a detour to the stairs");
+assert.deepEqual(story.walkPoint(back,0),from);
+assert.deepEqual(story.walkPoint(back,1),rainSeat);
+for(let i=1;i<back.samples.length-1;i++)assert.ok(story.route(back.samples[i-1],back.samples[i],rainDry),"only the last stair segment may enter the house mask");
+assert.notDeepEqual(story.walkPoint(back,.5),rainSeat,"a visible return has intermediate positions");
+const out=story.porchPath(rainSeat,rainSeat,rainDry,true);
+assert.deepEqual(story.walkPoint(out,0),rainSeat);
+assert.ok(rainDry(out.samples.at(-1).x,out.samples.at(-1).y));
+assert.equal(story.porchPath(from,rainSeat,(x,y)=>rainDry(x,y)&&x<7),null,"an inaccessible porch cannot teleport Ellie");
+const stairs={x:8.1,y:3.69};
+assert.deepEqual(story.walkPoint(story.porchPath(stairs,rainSeat,rainDry),0),stairs,"an interrupted stair walk resumes at the current position");
+console.log("Ellie porch: safe walk around obstacles, approach and climb, exit stairs, interrupted walk, and blocked porch.");

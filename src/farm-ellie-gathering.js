@@ -70,7 +70,8 @@ function ellieWormAction(now=Date.now()){
   const {poultry}=farmState;
   const previous=poultry.wormJob;
   if(!poultry.wormRaising?.enabled||!wormFarmAccessible())return null;
-  if(previous)return wormFarmCollectBlock(now,true)?null:{kind:"worm-collect",previous};
+  // An enabled keeper treats every batch in this building as available to collect.
+  if(previous)return wormFarmCollectBlock(now)?null:{kind:"worm-collect",previous};
   const id=bestEllieWormFood();
   return id&&inventoryCanApply([["produce",id,-1],["worm","worm",FARM_WORM_BATCH]])?
     {kind:"worm-start",id}:null;
@@ -87,7 +88,7 @@ function stepEllieWorms(footprint,now=Date.now()){
   const {poultry}=farmState,priorJob=poultry.wormJob,priorWorms=poultry.items.worm,
     priorFood=task.id?farmState.harvestInventory[task.id]:undefined;
   const collecting=task.kind==="worm-collect";
-  const result=collecting?collectWormFarmJob(now,true):startWormFarmJob(task.id,now,true);
+  const result=collecting?collectWormFarmJob(now):startWormFarmJob(task.id,now,true);
   if(result!=="ok")return result;
   if(!persistFarmState()){
     if(priorJob)poultry.wormJob=priorJob;else delete poultry.wormJob;
@@ -116,7 +117,7 @@ function prepareEllieGatherAfk(since,now){
   // advances the persisted schedule. Failed checks can retry sooner without
   // shortening the 5–10 minute cooldown between successful catches.
   for(let i=0;i<6000&&cursor<=end;i++){
-    if(worms&&p.wormJob?.ellie&&p.wormJob.readyAt<=cursor&&collectWormFarmJob(cursor,true)==="ok"){
+    if(worms&&p.wormJob&&p.wormJob.readyAt<=cursor&&collectWormFarmJob(cursor)==="ok"){
       wormCount+=FARM_WORM_BATCH;changed=true;
     }
     if(spot&&cursor>=fishTick){
@@ -130,7 +131,7 @@ function prepareEllieGatherAfk(since,now){
       const task=ellieWormAction(cursor);
       if(task?.kind==="worm-start"&&startWormFarmJob(task.id,cursor,true)==="ok")changed=true;
     }
-    const wormAt=worms&&p.wormJob?.ellie&&p.wormJob.readyAt>cursor?p.wormJob.readyAt:Infinity;
+    const wormAt=worms&&p.wormJob&&p.wormJob.readyAt>cursor?p.wormJob.readyAt:Infinity;
     cursor=Math.min(wormAt,fishTick);
   }
   if(!changed)return null;
