@@ -40,7 +40,8 @@ function wormFarmAvailable(){return wormFarmAccessible()&&!shopBrowseOnly();}
 function wormFarmFood(crop){return crop?.category==="fruit"||crop?.category==="vegetable";}
 function wormFarmJobDuration(){
   const reduction=typeof farmSkillLevel==="function"?farmSkillLevel("wormTime"):0;
-  return Math.round(FARM_WORM_BASE_MS*(1-Math.min(90,Math.max(0,reduction))/100));
+  const duration=Math.round(FARM_WORM_BASE_MS*(1-Math.min(90,Math.max(0,reduction))/100));
+  return globalThis.LittleFarmPracticeTimers?.duration(duration)??duration;
 }
 function wormFarmStartBlock(id){
   if(!wormFarmAccessible())return "unavailable";

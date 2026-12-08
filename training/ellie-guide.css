@@ -1,0 +1,39 @@
+/* The narrator is next to the farm, not over buttons in the practice iframe. */
+#farmTrainingDialog[open]{display:flex;flex-direction:column;background:#283d29}
+#farmTrainingDialog iframe{flex:1 1 0;min-height:0;width:100%;height:auto}
+.training-real-toolbar{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:4px 7px;color:#fff1cd;background:#33291b}
+.training-real-toolbar strong{font:800 12px/1.1 system-ui}
+.training-real-toolbar button,.training-real-menu button{min-height:34px;padding:4px 8px;border:1px solid #bc975d;border-radius:8px;background:#f4dfad;color:#48311e;font:750 12px/1.15 system-ui;cursor:pointer}
+.training-real-toolbar button:disabled{opacity:.56;cursor:default}
+.training-real-menu{width:min(520px,100%);box-sizing:border-box;margin:0 auto;padding:14px;min-height:0;overflow:auto;color:#faedc8}
+.training-real-menu h2{font:800 24px/1.1 Georgia,serif;margin:0 0 8px}
+.training-real-menu p{font:650 14px/1.35 system-ui;margin:0 0 13px}
+.training-real-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.training-real-list button{min-height:47px}
+.training-ellie-host{flex:0 0 auto;background:#392c20;padding:3px 6px 5px}
+.training-ellie-card,.training-ellie-story{color:#3f2b1c;box-sizing:border-box}
+.training-ellie-card{margin-inline:auto;width:min(100%,600px);border:1px solid #b58e57;border-radius:11px;background:linear-gradient(155deg,#fff5d6,#f2d6a3);box-shadow:0 2px #5c3b25;overflow:hidden}
+.training-ellie-toggle{display:grid;grid-template-columns:37px minmax(0,1fr) 19px;align-items:center;width:100%;gap:5px;min-height:39px;padding:1px 8px 1px 4px;border:0;background:#85583b12;color:inherit;text-align:start;cursor:pointer}
+.training-ellie-portrait{display:block;width:100%;height:39px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 2px #583c205a);pointer-events:none}
+.training-ellie-heading{display:grid;gap:0;min-width:0;line-height:1.1}
+.training-ellie-heading strong,.training-ellie-story small{color:#654227;font:800 10px/1.05 system-ui;letter-spacing:.08em;text-transform:uppercase}
+.training-ellie-title{font:800 clamp(12px,3.2vw,17px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+.training-ellie-arrow{justify-self:end;color:#694626;font:900 19px/1 system-ui}
+.training-ellie-toggle[aria-expanded=false] .training-ellie-arrow{rotate:180deg}
+.training-ellie-body{max-height:82px;overflow:auto;overscroll-behavior:contain;padding:4px 9px 6px}
+.training-ellie-body p{margin:0;text-wrap:pretty;font:650 clamp(11px,2.9vw,13px)/1.3 system-ui}
+.training-ellie-story{position:fixed;inset:0;margin:auto;padding:0;width:min(420px,calc(100% - 22px));max-height:calc(100dvh - 22px);overflow:auto;border:2px solid #bf9456;border-radius:18px;background:#f7e6b9;box-shadow:0 6px #654323,0 12px 44px #121a13bd}
+.training-ellie-story::backdrop{background:#111f17ce}
+.training-ellie-story-visual{display:grid;place-items:end center;height:clamp(96px,24dvh,174px);border-bottom:3px solid #ba9157;background:radial-gradient(ellipse at bottom,#b2a66a66,transparent 65%),linear-gradient(#19372c,#607148);overflow:hidden}
+.training-ellie-story-visual .training-ellie-portrait{width:82%;height:94%;max-width:none;filter:drop-shadow(0 3px 5px #192819cb)}
+.training-ellie-story-content{display:grid;gap:8px;padding:13px clamp(12px,4.5vw,21px) 17px;background:linear-gradient(135deg,#fff1cb,#edcb91)}
+.training-ellie-story-content h2{margin:0;font:850 clamp(22px,6vw,31px)/1.07 Georgia,serif}
+.training-ellie-story-content p{margin:0;font:650 clamp(14px,3.65vw,16px)/1.42 system-ui;text-wrap:pretty}
+.training-ellie-actions{display:flex;flex-wrap:wrap;gap:7px;padding-top:4px}
+.training-ellie-actions button{min-height:44px;padding:6px 12px;border:1px solid #365738;border-radius:9px;color:#fff7da;background:#426d43;font:790 13px system-ui;cursor:pointer}
+.training-ellie-actions .training-ellie-skip{background:#f6dcaa;color:#634224;border-color:#b28653}
+@media(prefers-reduced-motion:no-preference){.training-ellie-story[open] .training-ellie-portrait{animation:training-ellie-arrive .32s ease-out both}}
+@keyframes training-ellie-arrive{from{opacity:.2;translate:0 6px}to{opacity:1;translate:0 0}}
+.training-ellie-toggle .training-ellie-portrait{object-fit:cover;object-position:50% 4%;border-radius:7px;background:#dcc798}
+/* In practice Ellie's on-map sprite still moves, but the guide above the map speaks for her. */
+html[data-practice-chapter] .farm-ellie-speech-layer{display:none}

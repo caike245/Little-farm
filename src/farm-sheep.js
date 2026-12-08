@@ -64,7 +64,8 @@ function applySheepFeed(now){
   const rawReduction=typeof farmSheepWoolTimeReduction==="function"?farmSheepWoolTimeReduction():0;
   const bonus=Number.isFinite(rawBonus)?Math.max(0,Math.min(LIVESTOCK_WOOL_MAX-5,rawBonus)):0;
   const reduction=Number.isFinite(rawReduction)?Math.max(0,Math.min(.9,rawReduction)):0;
-  const readyAt=now+Math.max(60_000,Math.round(farmAnimalProductionMs(LIVESTOCK_WOOL_MS)*(1-reduction)));
+  const duration=Math.max(60_000,Math.round(farmAnimalProductionMs(LIVESTOCK_WOOL_MS,false)*(1-reduction)));
+  const readyAt=now+(globalThis.LittleFarmPracticeTimers?.duration(duration)??duration);
   // Accumulate bonus wool across animals and cycles rather than rounding each roll.
   const scale=10_000,bonusUnits=Math.round(scale*bonus);
   return poultryTransaction(p=>{

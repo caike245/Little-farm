@@ -1,4 +1,4 @@
-import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=chapters-1";
+import {startFarmTraining,stopFarmTraining} from "./farm-training-launch.mjs?v=real-practice-1";
 
 const text = {
   "pt-BR": {
@@ -248,6 +248,7 @@ export function mountFarmMissions(){
     if(!canOpen())return false;
     close();
     if(typeof closeOtherMenus==="function")closeOtherMenus();
+    if(typeof window.LittleFarmPracticeMenu==="function"){window.LittleFarmPracticeMenu();return true;}
     return startFarmTraining(options);
   }
 

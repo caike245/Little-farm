@@ -120,7 +120,8 @@ function startFarmSewing(id,now=Date.now(),random=Math.random){
   if(!Number.isSafeInteger(now)||now<=0)return "unavailable";
   const block=farmSewingBlock(id,now);if(block)return block;
   const reduction=typeof farmSewingTimeReduction==="function"?farmSewingTimeReduction():0;
-  const readyAt=now+Math.round(FARM_SEWING_BASE_MS*(1-Math.min(.9,Math.max(0,reduction))));
+  const duration=Math.round(FARM_SEWING_BASE_MS*(1-Math.min(.9,Math.max(0,reduction))));
+  const readyAt=now+(globalThis.LittleFarmPracticeTimers?.duration(duration)??duration);
   if(!Number.isSafeInteger(readyAt))return "unavailable";
   const chance=typeof farmSewingThreadSaveChance==="function"?farmSewingThreadSaveChance():0;
   const itemsBefore={...farmState.poultry.items},goldBefore=farmState.goldenInventory===undefined?undefined:{...farmState.goldenInventory};

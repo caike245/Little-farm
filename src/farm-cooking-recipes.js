@@ -164,7 +164,8 @@ const farmRecipeHasIngredients=(recipe,portions=1)=>Object.entries(recipe.ingred
   .every(([id,count])=>farmRecipeIngredientStock(id)>=count*portions);
 function farmRecipeDurationMs(recipe){
   const level=typeof farmSkillLevel==="function"?farmSkillLevel("cookTime"):0;
-  return Math.round(recipe.prepSeconds*1000*(100-level)/100);
+  const duration=Math.round(recipe.prepSeconds*1000*(100-level)/100);
+  return globalThis.LittleFarmPracticeTimers?.duration(duration)??duration;
 }
 function farmExtraDishes(portions){
   let bonus=0;

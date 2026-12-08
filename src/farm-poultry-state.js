@@ -1,5 +1,5 @@
 /* Outdoor livestock limits and normalization of private account state. */
-const FARM_ELLIE_MILL_MS=5*60_000;
+const FARM_ELLIE_MILL_MS=globalThis.LittleFarmPracticeTimers?.duration(5*60_000)??5*60_000;
 const POULTRY_BUILDINGS=Object.freeze({coop:{level:20,price:1000},incubator:{level:20,price:500},sheepfold:{level:25,price:10000},barn:{level:20,price:1500},mill:{level:18,price:150},wormFarm:{level:5,price:100}});
 const POULTRY_COOP_LIMIT=5,POULTRY_INCUBATOR_LIMIT=3,POULTRY_HEN_PRICE=100,POULTRY_EGG_PRICE=33;
 const POULTRY_INCUBATE_MS=21*60_000,POULTRY_LAY_MS=24*60_000;
@@ -10,14 +10,15 @@ const LIVESTOCK_SHEEP_LIMIT=5,LIVESTOCK_SHEEP_PRICE=1000,LIVESTOCK_WOOL_MS=30*60
 const LIVESTOCK_MILK_MS=25*60_000, LIVESTOCK_STORAGE_FEE=50;
 const FARM_ELLIE_FISHING_MIN_MS=300_000,FARM_ELLIE_FISHING_MAX_MS=600_000,FARM_ELLIE_FISHING_CADENCE=2;
 function rollEllieFishingDelay(rng=Math.random){
-  return FARM_ELLIE_FISHING_MIN_MS+Math.floor(rng()*(FARM_ELLIE_FISHING_MAX_MS-FARM_ELLIE_FISHING_MIN_MS+1));
+  const duration=FARM_ELLIE_FISHING_MIN_MS+Math.floor(rng()*(FARM_ELLIE_FISHING_MAX_MS-FARM_ELLIE_FISHING_MIN_MS+1));
+  return globalThis.LittleFarmPracticeTimers?.duration(duration)??duration;
 }
 function normalizeEllieFishing(raw,now=Date.now()){
   if(typeof raw?.enabled!=="boolean")return null;
   const stored=Number.isSafeInteger(raw.nextAt)&&raw.nextAt>0?raw.nextAt:0;
-  let nextAt=now+FARM_ELLIE_FISHING_MAX_MS;
+  const newest=now+(globalThis.LittleFarmPracticeTimers?.duration(FARM_ELLIE_FISHING_MAX_MS)??FARM_ELLIE_FISHING_MAX_MS);
+  let nextAt=newest;
   if(stored){
-    const newest=now+FARM_ELLIE_FISHING_MAX_MS;
     if(raw.cadence===FARM_ELLIE_FISHING_CADENCE)nextAt=Math.min(stored,newest);
     else{
       // A legacy deadline was either the initial activation time or one
@@ -43,9 +44,10 @@ function normalizeStoredLivestock(raw,now){
   }
   return out;
 }
-function farmAnimalProductionMs(base){
+function farmAnimalProductionMs(base,previewSpeed=true){
   const level=typeof farmSkillLevel==="function"?farmSkillLevel("itemTime"):0;
-  return Math.round(base*(100-level)/100);
+  const duration=Math.round(base*(100-level)/100);
+  return (previewSpeed?globalThis.LittleFarmPracticeTimers?.duration(duration):null)??duration;
 }
 function normalizePoultry(saved,now=Date.now()){
   const flock=[],henYield=[],henGolden=[],henGoldenYield=[];

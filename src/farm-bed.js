@@ -51,7 +51,8 @@ function startFarmBedRest(now=Date.now()){
   if(now<(bed.readyAt||0))return "cooldown";
   if(farmBedSewing(now))return "busy";
   const reduction=typeof farmBedCooldownReduction==="function"?farmBedCooldownReduction():0;
-  const readyAt=now+Math.round(FARM_BED_COOLDOWN*(1-Math.max(0,Math.min(.9,reduction||0))));
+  const duration=Math.round(FARM_BED_COOLDOWN*(1-Math.max(0,Math.min(.9,reduction||0))));
+  const readyAt=now+(globalThis.LittleFarmPracticeTimers?.duration(duration)??duration);
   const p=farmState.poultry;p.bed={...bed,readyAt,morningAt:now,clear:[...(bed.clear||[]),now].slice(-FARM_BED_HISTORY)};
   if(!persistFarmState()){p.bed=bed;return "save";}
   window.dispatchEvent(new Event("littlefarm-clock-change"));

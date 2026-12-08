@@ -25,7 +25,10 @@ const sourceHtml=source("training/index.html"),launch=source("src/farm-training-
 assert.match(sourceHtml,/connect-src 'none'/);
 assert.doesNotMatch(sourceHtml,/farm-account|firebase|farm-save-store|farm-realtime/);
 assert.match(launch,/setAttribute\("sandbox","allow-scripts"\)/);
-assert.match(launch,/event.source!==frame\?\.contentWindow/);
+assert.match(launch,/event.source!==frame\.contentWindow/);
+assert.match(launch,/event.origin!=="null"/);
+assert.match(launch,/script\[type=module\]/);
+assert.match(launch,/connect-src 'none'/);
 console.log("Training: seven deterministic objectives with real legal swaps, bug trap and safe alternative, gravity, no wrap, and sandbox without account access.");
 
 for(const [mode,target,danger] of [
@@ -47,5 +50,5 @@ for(const [mode,target,danger] of [
 }
 for(const f of ["guide-shell","guide-harvest","guide-cooking","guide-animals","guide-skills","guide-farm"])
  assert.ok(sourceHtml.includes('src="'+f+'.js'));
-assert.match(launch,/if\(initial\)url.searchParams.set\("start","basic"\)/);
+assert.match(launch,/if\(initial\).*ellie.intro/);
 console.log("Advanced training: actual goals for cooking, milling, livestock and a mixed harvest, each with retryable hazards.");

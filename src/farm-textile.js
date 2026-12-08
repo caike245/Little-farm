@@ -96,7 +96,8 @@ function textileBlocked(kind,recipe,fromPuzzle=false){
 }
 function textileTimeMs(kind){
   const reduction=kind==="loom"&&typeof farmThreadTimeReduction==="function"?farmThreadTimeReduction():0;
-  return Math.round(FARM_TEXTILE[kind].ms*(1-Math.min(.9,Math.max(0,reduction))));
+  const duration=Math.round(FARM_TEXTILE[kind].ms*(1-Math.min(.9,Math.max(0,reduction))));
+  return globalThis.LittleFarmPracticeTimers?.duration(duration)??duration;
 }
 function textileOutputCount(kind,rng=Math.random){
   const chance=kind==="loom"&&typeof farmThreadDoubleChance==="function"?farmThreadDoubleChance():0;
