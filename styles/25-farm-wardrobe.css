@@ -1,0 +1,21 @@
+.farm-wardrobe-dialog .farm-cooking-heading-art {width:3.15rem;height:3.15rem}
+.farm-wardrobe-dialog .farm-wardrobe-count {
+  display:flex;flex-wrap:wrap;align-items:center;gap:.24rem .65rem;
+  padding:.46rem .6rem;margin:0;border:1px solid #78633b;border-radius:.65rem;background:#292e21;
+}
+.farm-wardrobe-count strong{font-size:.88rem;color:#ffe9bc}
+.farm-wardrobe-count small{color:#e0cba3;font-size:.73rem}
+.farm-wardrobe-dialog .farm-wardrobe-section{margin:.2rem 0 .04rem;font-size:1rem;color:#ffe2ad}
+.farm-wardrobe-dialog .farm-wardrobe-preview{
+  width:2.6rem;height:3.15rem;object-fit:contain;object-position:center bottom;display:block
+}
+.farm-wardrobe-dialog .farm-cooking-list{min-height:4rem}
+.farm-wardrobe-dialog .farm-cooking-job .farm-wardrobe-preview{height:2.6rem}
+.farm-wardrobe-dialog .farm-cooking-job{grid-template-columns:2.6rem minmax(0,1fr)}
+.farm-wardrobe-dialog .farm-cooking-action:disabled[data-outfit-equipped="true"]{color:#dbf2b3;opacity:1;background:#35402b}
+#houseInteriorSewing.is-sewing .house-interior-sewing-art {
+  animation:sewing-machine-hum .28s ease-in-out infinite alternate;transform-origin:50% 90%;
+}
+@keyframes sewing-machine-hum{from{transform:translateY(0)}to{transform:translateY(-1px) rotate(.8deg)}}
+@media(max-width:365px){.farm-wardrobe-dialog .farm-wardrobe-preview{width:2.1rem;height:2.6rem}}
+@media(prefers-reduced-motion:reduce){#houseInteriorSewing.is-sewing .house-interior-sewing-art{animation:none}}

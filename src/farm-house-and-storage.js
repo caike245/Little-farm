@@ -18,7 +18,9 @@ function farmQuantity(n){return Number(n).toLocaleString(language==="zh"?"zh-CN"
 function houseStageName(level){return (FARM_HOUSE_STAGE_NAMES[language]||FARM_HOUSE_STAGE_NAMES["pt-BR"])[level];}
 function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(level).padStart(2,"0")+".webp";}
 function inventoryCapacity(level=farmState.houseLevel){
-  return 10*2**level+(typeof farmSkillLevel==="function"?Math.floor(farmSkillLevel("bag")):0);
+  // Each renovation adds five more slots than the previous one: +5, +10, +15, …
+  const renovationSlots=5*level*(level+1)/2;
+  return 10+renovationSlots+(typeof farmSkillLevel==="function"?Math.floor(farmSkillLevel("bag")):0);
 }
 const FARM_BASE_STACK_SIZE=10;
 function inventoryStackSize(kind){

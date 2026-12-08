@@ -4,6 +4,80 @@
   const story=FarmEllieStory;
   const words=()=>story.languageCopy(language);
   const art=stage=>"assets/farm-ellie/ellie-"+stage+".webp";
+  const currentOutfit=()=>typeof activeFarmOutfit==="function"?activeFarmOutfit():null;
+  const wardrobeStage=(outfit,fallback)=>Number.isInteger(outfit?.stage)&&outfit.stage>=0&&outfit.stage<=3?outfit.stage:fallback;
+  const rgbOf=color=>/^#[0-9a-f]{6}$/i.test(color||"")?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):null;
+  const makeup=outfit=>rgbOf(outfit?.color)?[outfit.color,outfit.trim||"",outfit.buttons||""].join(":"):"";
+  const clamp01=n=>Math.max(0,Math.min(1,n));
+  const luma=(r,g,b)=>.30*r+.59*g+.11*b;
+  const tintedFrames=new Map();
+  // A recipe uses shared poses with an optional clothing color, hem trim and buttons.
+  // Recompose just the painted fabric (not a filter on Ellie), keeping hair, skin and boots intact.
+  function tintEllieFrame(node,palette,source){
+    const [body,edge,dot]=palette.split(":").map(rgbOf);
+    if(!body)return null;
+    const key=source+"|"+palette;
+    if(tintedFrames.has(key))return tintedFrames.get(key);
+    const canvas=document.createElement("canvas");
+    const w=canvas.width=node.naturalWidth,h=canvas.height=node.naturalHeight;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    if(!ctx)return null;
+    const seated=/-sewing-|-seated/.test(source),back=source.includes("-back-"),front=source.includes("-front-");
+    ctx.drawImage(node,0,0);
+    const image=ctx.getImageData(0,0,w,h),px=image.data,mask=new Float32Array(w*h);
+    const rowMin=new Int32Array(h).fill(w),rowMax=new Int32Array(h).fill(-1);
+    for(let y=Math.round(h*(seated ? .25 : .255));y<Math.round(h*.92);y++){
+      for(let x=0;x<w;x++){
+        const j=(y*w+x)*4;
+        if(px[j+3]<24)continue;
+        const r=px[j],g=px[j+1],b=px[j+2],chroma=Math.max(r,g,b)-Math.min(r,g,b);
+        const cool=Math.max(b-r,g-r+(g-b)*.09);
+        const green=g-b-(r-g)*2.8;
+        const amount=clamp01(Math.max(cool/8,(green-9)/19))*clamp01(chroma/14);
+        if(amount<.01)continue;
+        mask[y*w+x]=amount;
+        if(amount>.45){rowMin[y]=Math.min(rowMin[y],x);rowMax[y]=Math.max(rowMax[y],x);}
+      }
+    }
+    let hem=0;
+    for(let y=Math.round(h*.52);y<h;y++)if(rowMax[y]-rowMin[y]>=w*.10)hem=y;
+    const buttons=[];
+    if(dot&&!back&&!seated)for(const height of [.433,.493,.55]){
+      const y=Math.round(h*height);
+      if(rowMax[y]-rowMin[y]>=w*.11)buttons.push([rowMin[y]+(rowMax[y]-rowMin[y])*(front ? .5 : .27),y]);
+    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const k=y*w+x,i=k*4,r=px[i],g=px[i+1],b=px[i+2];
+      const inner=y>h*.34&&x>rowMin[y]&&x<rowMax[y]&&luma(r,g,b)<155&&r-g<15;
+      const amount=Math.max(mask[k],inner&&px[i+3]>64 ? .70 : 0);
+      if(!amount)continue;
+      const trim=edge&&hem&&y>hem-h*.035&&y<=hem+2;
+      const button=buttons.some(([bx,by])=>Math.pow(x-bx,2)+Math.pow(y-by,2)<w*w*.00023);
+      const rgb=button?dot:trim?edge:body;
+      const shade=clamp01((luma(r,g,b)+31)/(luma(...rgb)*.26+119))*1.11;
+      for(let c=0;c<3;c++)px[i+c]=px[i+c]*(1-amount)+Math.min(255,rgb[c]*shade)*amount;
+    }
+    ctx.putImageData(image,0,0);
+    const result=canvas.toDataURL("image/png");
+    tintedFrames.set(key,result);
+    // A few recently-used outfit palettes only. The catalog can grow without accumulating generations.
+    if(tintedFrames.size>50)tintedFrames.delete(tintedFrames.keys().next().value);
+    return result;
+  }
+  window.paintFarmOutfitPreview=(image,selected)=>{
+    const stage=wardrobeStage(selected,story.stage(farmState.houseLevel));
+    const path="assets/farm-ellie/ellie-"+stage+"-idle.webp",palette=makeup(selected);
+    const token=path+"|"+palette;
+    if(image.dataset.elliePaint===token)return;
+    image.dataset.elliePaint=token;image.src=tintedFrames.get(token)||path;
+    if(!palette||tintedFrames.has(token))return;
+    const original=new Image();
+    original.addEventListener("load",()=>{
+      if(image.dataset.elliePaint!==token)return;
+      try{const dyed=tintEllieFrame(original,palette,path);if(dyed)image.src=dyed;}catch{/* Original preview remains visible. */}
+    },{once:true});
+    original.src=path;
+  };
   const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
   const add=(parent,tag,cls,text)=>{
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;parent.append(el);return el;
@@ -43,6 +117,8 @@
     sprite.setAttribute("aria-haspopup","dialog");sprite.setAttribute("aria-controls","farmEllieDialog");
     const frames=new Map();
     let shownFrame=null,lastSideIdle=null;
+    let sewingNode=null,sewingShown=null,sewingKey="",sewingRaf=0,sewingOutfit=null;
+    const sewingFrames=new Map();
     const strides=["stride","step","opposite","step"];
     const side=direction=>direction==="left"||direction==="right";
     function frameSource(stage,direction,pose){
@@ -51,15 +127,30 @@
       if(side(direction))return pose==="stride"?art(stage):base+"-"+pose+".webp";
       return base+"-"+direction+"-"+pose+".webp";
     }
-    function requestFrame(source){
-      if(frames.has(source))return frames.get(source);
-      const ready={node:add(sprite,"img","farm-ellie-sprite"),ready:false};
+    const outfitColor=makeup;
+    const frameKey=(source,color)=>source+"|"+color;
+    function requestFrame(source,color="",host=sprite,cache=frames){
+      const key=frameKey(source,color);
+      if(cache.has(key))return cache.get(key);
+      const ready={node:add(host,"img",host===sprite?"farm-ellie-sprite":"farm-ellie-sewing-frame"),ready:false};
       const {node}=ready;
       node.alt="";node.draggable=false;node.decoding="async";
-      frames.set(source,ready);
+      cache.set(key,ready);
+      let tinting=false;
       const publish=()=>{
         if(ready.ready||!node.naturalWidth)return;
-        ready.ready=true;paintActorFrame();
+        if(!tinting&&color){
+          tinting=true;
+          try {
+            const dyed=tintEllieFrame(node,color,source);
+            if(dyed){
+              node.addEventListener("load",publish,{once:true});
+              node.src=dyed;
+              return;
+            }
+          } catch{ /* Keep the original decoded artwork if processing is unavailable. */ }
+        }
+        ready.ready=true;if(host===sprite)paintActorFrame();
       };
       if(typeof node.decode==="function"){
         node.src=source;
@@ -75,8 +166,11 @@
       return ready;
     }
     function hasFrame(stage,direction,pose){
-      const entry=frames.get(frameSource(stage,direction,pose));
-      return entry?.ready?entry.node:null;
+      const source=frameSource(stage,direction,pose);
+      const entry=frames.get(frameKey(source,outfitColor(outfit)))||null;
+      if(entry?.ready)return entry.node;
+      const original=frames.get(frameKey(source,""));
+      return original?.ready?original.node:null;
     }
     function chooseFrame(direction,pose){
       let frame=hasFrame(skin,direction,pose);
@@ -172,7 +266,7 @@
     const diary=add(card,"section","");diary.id="farmEllieDiary";
     const skills=add(card,"section","ellie-tree");skills.id="farmEllieSkills";skills.hidden=true;
     const skillUi=typeof mountEllieSkillTree==="function"?
-      mountEllieSkillTree(skills,{host:dialog,portrait:()=>art(story.stage(farmState.houseLevel))}):mountEllieCookingSkills(skills);
+      mountEllieSkillTree(skills,{host:dialog,portrait:()=>menuPortrait.getAttribute("src")||art(story.stage(farmState.houseLevel))}):mountEllieCookingSkills(skills);
     const chapterTitle=add(diary,"h3","");
     const chapterBody=add(diary,"p","farm-ellie-chapter");
     const nowTip=add(diary,"p","farm-ellie-diary-tip");
@@ -196,10 +290,10 @@
     const languagePicker=document.getElementById("languageSelect");
     languagePicker.addEventListener("change",()=>{localize();if(dialog.open)renderStory();});
     let chapter=0,point=null,walk=null,errand=null,workRetryAt=0,millRetryAt=0,pauseUntil=0,identity=null,zoomGeometry=null,placementRetry=0,
-      currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,
+      currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,outfit=null,outfitKey="",
       view=null,width=0,height=0,walkHeading="left",lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
-    const visible=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
+    const visible=()=>live()&&!sewingInProgress()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
     function localize(){
       settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
@@ -218,8 +312,14 @@
       if(!skills.hidden)skillUi.render();
       const copy=words(),unlocked=story.unlocked(isClean(),farmState.houseLevel);
       chapter=Math.min(unlocked-1,Math.max(0,chapter));
-      const [title,body]=copy.chapters[chapter],source=art(Math.max(0,chapter-1));
-      if(portrait.getAttribute("src")!==source)portrait.src=source;
+      const [title,body]=copy.chapters[chapter];
+      const selected=currentOutfit();
+      if(selected)window.paintFarmOutfitPreview(portrait,selected);
+      else{
+        delete portrait.dataset.elliePaint;
+        const source=art(Math.max(0,chapter-1));
+        if(portrait.getAttribute("src")!==source)portrait.src=source;
+      }
       overline.textContent=copy.eyebrow;counter.textContent=format(copy.chapter,{n:chapter+1,total:copy.chapters.length});
       chapterTitle.textContent=title;chapterBody.textContent=body;
       nowTip.textContent="Ellie: "+copy[currentTips(Date.now())[0]];
@@ -591,20 +691,81 @@
       currentKey=key;speech.textContent=words()[key];labelBubble();bubble.hidden=false;spokenAt=ts;
       bubbleUntil=ts+(key==="intro"?8200:7400);nextSpeech=ts+16500;positionBubble(at(ts));
     }
-    function paintOutfit(stage){
-      if(skin===stage)return;
-      skin=stage;
-      const base="assets/farm-ellie/ellie-"+stage;
-      requestFrame(frameSource(stage,"left","idle"));
-      requestFrame(frameSource(stage,"left","seated"));
+    function paintOutfit(stage,selected){
+      stage=wardrobeStage(selected,stage);
+      const color=outfitColor(selected),key=(selected?.id||"auto")+":"+stage+":"+color;
+      if(outfitKey===key)return;
+      skin=stage;outfit=selected;outfitKey=key;
+      // Drop obsolete detached wardrobes to avoid unbounded memory while browsing dozens of colors.
+      for(const [k,entry] of frames){
+        if(k.endsWith("|")||k.endsWith("|"+color)||entry.node===shownFrame)continue;
+        entry.node.remove();frames.delete(k);
+      }
+      const warm=(direction,pose)=>{
+        const source=frameSource(stage,direction,pose);
+        requestFrame(source);
+        if(color)requestFrame(source,color);
+      };
+      warm("left","seated");
       for(const direction of ["left","front","back"])
-        for(const pose of ["idle","stride","step","opposite"])requestFrame(frameSource(stage,direction,pose));
+        for(const pose of ["idle","stride","step","opposite"])warm(direction,pose);
       paintActorFrame();
-      if(menuPortrait.getAttribute("src")!==base+"-idle.webp")menuPortrait.src=base+"-idle.webp";
-      actor.dataset.look=String(stage);
+      window.paintFarmOutfitPreview(menuPortrait,selected);
+      actor.dataset.look=String(stage);actor.dataset.outfit=selected?.id||"auto";
+    }
+    function stopSewing(){
+      cancelAnimationFrame(sewingRaf);sewingRaf=0;
+      sewingNode?.remove();sewingNode=null;sewingShown=null;sewingKey="";sewingOutfit=null;sewingFrames.clear();
+    }
+    function sewingInProgress(){
+      if(typeof farmEllieSewingKnown!=="function"||!farmEllieSewingKnown()||typeof farmSewingJob!=="function")return null;
+      const job=farmSewingJob();
+      return job&&Number.isFinite(job.readyAt)&&job.readyAt>Date.now()?job:null;
+    }
+    function activeSewing(){
+      if(!live()||document.hidden||!document.body.classList.contains("farm-interior-view"))return null;
+      const job=sewingInProgress();
+      if(!job)return null;
+      const machine=document.getElementById("houseInteriorSewing");
+      return machine&&!machine.closest(".interior-scene.placing")?{machine,job}:null;
+    }
+    function drawSewing(ts){
+      sewingRaf=0;
+      if(!sewingNode?.isConnected||document.hidden||Date.now()>=sewingOutfit?.readyAt||!live()){stopSewing();return;}
+      const {stage,color}=sewingOutfit,pose=reduce.matches?0:[0,1,0,1,0,0][Math.floor(ts/245)%6];
+      const image=id=>"assets/farm-ellie/ellie-"+stage+"-sewing-"+id+".webp";
+      const loaded=(id,tint)=>{
+        const entry=sewingFrames.get(frameKey(image(id),tint));
+        return entry?.ready?entry.node:null;
+      };
+      const next=loaded(pose,color)||loaded(0,color)||loaded(pose,"")||loaded(0,"");
+      if(next&&next!==sewingShown){
+        next.classList.add("is-ellie-sewing-frame");
+        sewingShown?.classList.remove("is-ellie-sewing-frame");
+        sewingShown=next;
+      }
+      sewingRaf=requestAnimationFrame(drawSewing);
+    }
+    function syncSewing(){
+      const active=activeSewing();
+      if(!active){if(sewingNode)stopSewing();return;}
+      const selected=currentOutfit(),stage=wardrobeStage(selected,story.stage(farmState.houseLevel)),color=outfitColor(selected);
+      const key=[active.job.readyAt,active.job.outfit,stage,color].join(":");
+      if(sewingKey===key&&sewingNode?.parentNode===active.machine)return;
+      stopSewing();
+      sewingNode=add(active.machine,"span","farm-ellie-sewing");
+      sewingNode.setAttribute("aria-hidden","true");
+      sewingKey=key;sewingOutfit={stage,color,readyAt:active.job.readyAt};
+      for(const i of [0,1]){
+        const path="assets/farm-ellie/ellie-"+stage+"-sewing-"+i+".webp";
+        requestFrame(path,"",sewingNode,sewingFrames);
+        if(color)requestFrame(path,color,sewingNode,sewingFrames);
+      }
+      sewingRaf=requestAnimationFrame(drawSewing);
     }
     function tick(){
       const ts=performance.now();
+      syncSewing();
       settings.hidden=!live()||screen.classList.contains("screen-hidden")||document.body.classList.contains("farm-interior-view");
       if(!visible()){
         if(visibleBefore){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
@@ -618,7 +779,7 @@
       }
       visibleBefore=true;
       const level=farmState.houseLevel,clean=isClean();
-      paintOutfit(story.stage(level));
+      paintOutfit(story.stage(level),currentOutfit());
       if(priorLevel>=0&&story.stage(level)>story.stage(priorLevel))pendingMilestone=level>=7?"dream":"home";
       if(priorClean===false&&clean){pendingMilestone="";tipSignature="";nextSpeech=0;}
       priorLevel=level;priorClean=clean;
@@ -730,6 +891,7 @@
       if(!bubble.hidden)positionBubble(at(ts));
     }
     localize();setInterval(tick,500);document.addEventListener("visibilitychange",tick);
+    window.addEventListener?.("littlefarm-outfit-change",tick);
     new MutationObserver(tick).observe(screen,{attributes:true,attributeFilter:["data-weather"]});
     reduce.addEventListener?.("change",()=>{
       if(reduce.matches&&!porchTrip){const now=performance.now();cancelErrand(now);stopWalk(now);}

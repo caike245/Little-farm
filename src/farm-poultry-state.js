@@ -103,6 +103,7 @@ function normalizePoultry(saved,now=Date.now()){
   return {flock,henYield,henGolden,henGoldenYield,incubation,incubationGolden,incubationGoldEgg,cows,
     ...(sheep.length?{sheep}:{}),...(sheepCarry?{sheepCarry}:{}),
     ...(saved?.textile&&typeof normalizeFarmTextile==="function"?{textile:normalizeFarmTextile(saved.textile,now)}:{}),
+    ...(saved?.wardrobe&&typeof normalizeFarmWardrobe==="function"?{wardrobe:normalizeFarmWardrobe(saved.wardrobe,now)}:{}),
     ...(Object.keys(stored).length?{stored}:{}),...(fishing?{fishing}:{}),...(wormRaising?{wormRaising}:{}),...(wormJob?{wormJob}:{}),
     ...(milling?{milling}:{}),...(ellieGatherAt?{ellieGatherAt}:{}),items:{
     ...extraItems,

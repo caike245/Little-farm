@@ -1,0 +1,65 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const state={coins:10000,phase:11,houseLevel:2,stove:{purchased:true,position:22},poultry:{items:{"thread-red":4}}};
+let slots=0,reduce=0,chance=0,writes=0,allowSave=true,automate=true;
+const env=vm.createContext({farmState:state,language:"pt-BR",CLEANUP_PHASES:10,Event,
+  window:{LittleFarmCanPlay:()=>true,LittleFarmCanAutomate:()=>automate,LittleFarmProfileUid:"tester",addEventListener(){},dispatchEvent(){}},
+  document:{hidden:false,querySelector:()=>null},
+  inventoryStock:(kind,id)=>state.poultry.items[id]||0,
+  updateFarmScreen(){},persistFarmState(){writes++;return allowSave;},
+  farmWardrobeSlotBonus:()=>slots,farmSewingTimeReduction:()=>reduce,farmSewingThreadSaveChance:()=>chance});
+const read=name=>fs.readFileSync("src/"+name+".js","utf8");
+for(const name of ["farm-interior-layout","farm-wardrobe"])vm.runInContext(read(name),env);
+const interior=read("farm-interior");
+vm.runInContext(interior.slice(interior.indexOf("function houseFurnitureKinds("),interior.indexOf("function houseFurnitureDraft(")),env);
+const run=code=>vm.runInContext(code,env);
+assert.equal(run("farmWardrobeCapacity()"),5);slots=2;assert.equal(run("farmWardrobeCapacity()"),7);
+assert.equal(run('startFarmSewing("sewing-christmas",1000)'),"unavailable");
+allowSave=false;assert.equal(run('purchaseWardrobeFurniture("sewing")'),"save");
+assert.equal(state.coins,10000);assert.equal(state.poultry.wardrobe,undefined);
+allowSave=true;
+assert.equal(run('purchaseWardrobeFurniture("sewing")'),"ok");assert.equal(state.coins,5000);
+assert.equal(run('purchaseWardrobeFurniture("wardrobe")'),"ok");assert.equal(state.coins,1500);
+assert.equal(run('purchaseWardrobeFurniture("wardrobe")'),"unavailable");
+assert.equal(run('houseFurnitureFits("wardrobe",22)'),false,"stove footprint blocks wardrobe");
+assert.equal(run('houseFurnitureFits("wardrobe",0)'),false,"broken floor blocks placement");
+assert.equal(run('houseFurnitureFits("wardrobe",25)'),true);
+state.poultry.wardrobe.wardrobe.position=25;
+assert.equal(run('houseFurnitureFits("sewing",35)'),false,"wardrobe footprint blocks machine");
+state.poultry.wardrobe.sewing.position=45;
+assert.equal(run('startFarmSewing("sewing-white",1000)'),"unavailable","only Christmas is available");
+assert.equal(run('startFarmSewing("sewing-christmas",1000)'),"skillNeeded");
+assert.equal(run("purchaseEllieSewing()"),"ok");assert.equal(state.coins,0);
+assert.equal(run("purchaseEllieSewing()"),"unavailable");
+assert.equal(run('equipFarmOutfit("house-3")'),"unavailable");
+assert.equal(run('equipFarmOutfit("house-1")'),"ok");assert.equal(run('activeFarmOutfit().stage'),1);
+assert.equal(run('equipFarmOutfit("auto")'),"ok");assert.equal(run('activeFarmOutfit()'),null);
+allowSave=false;assert.equal(run('startFarmSewing("sewing-christmas",1000)'),"save");
+assert.equal(state.poultry.items["thread-red"],4);assert.equal(state.poultry.wardrobe.job,undefined);
+allowSave=true;
+assert.equal(run('startFarmSewing("sewing-christmas",1000)'),"ok");
+assert.equal(state.poultry.items["thread-red"],2);assert.equal(run('farmSewingJob().readyAt'),61000);
+assert.equal(run('farmSewingJob().ellie'),true);
+assert.equal(run('startFarmSewing("sewing-christmas",1000)'),"busy");
+assert.equal(run('equipFarmOutfit("sewing-christmas")'),"unavailable");
+const snapshot=JSON.parse(JSON.stringify(state.poultry.wardrobe));
+env.snapshot=snapshot;state.poultry.wardrobe=run("normalizeFarmWardrobe(snapshot,25000)");
+assert.equal(run('farmSewingJob().readyAt'),61000,"reload preserves due timestamp");
+assert.equal(run("settleFarmSewing(60999)"),"unavailable");
+automate=false;assert.equal(run("settleFarmSewing(61000)"),"unavailable");
+automate=true;allowSave=false;assert.equal(run("settleFarmSewing(61000)"),"save");
+assert.equal(run('farmSewingJob().readyAt'),61000);assert.equal(state.poultry.wardrobe.outfits,undefined);
+allowSave=true;const beforeWrites=writes;assert.equal(run("settleFarmSewing(61000)"),"ok");
+assert.equal(run("settleFarmSewing(62000)"),"unavailable");assert.equal(writes,beforeWrites+1);
+assert.deepEqual(Array.from(state.poultry.wardrobe.outfits),["sewing-christmas"]);
+assert.equal(run('equipFarmOutfit("sewing-christmas")'),"ok");
+assert.equal(run('activeFarmOutfit().id'),"sewing-christmas");
+assert.equal(run('activeFarmOutfit().trim'),"#fff0d6");
+assert.equal(run('startFarmSewing("sewing-christmas",62000)'),"crafted");
+delete state.poultry.wardrobe.outfits;delete state.poultry.wardrobe.equipped;
+reduce=.2;chance=.5;
+env.rolls=0;
+assert.equal(run('startFarmSewing("sewing-christmas",1000,()=>{rolls++;return .3;})'),"ok");
+assert.equal(env.rolls,1,"the saving chance rolls once per outfit");
+assert.equal(state.poultry.items["thread-red"],2,"the successful roll saves the complete recipe");
+assert.equal(run('farmSewingJob().readyAt'),49000);
+console.log("Wardrobe: price/placement, free reform looks, red-thread tailoring, one slot promised, timer/rollback/reload, Ellie skill and resource/slot/time upgrades.");

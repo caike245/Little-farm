@@ -165,3 +165,14 @@ body.farm-interior-view #farmScreen .farm-ellie{display:none}
 .farm-ellie-work[data-phase^="worm-"] .farm-ellie-work-item{
   width:calc(var(--ellie-height)*.46);height:calc(var(--ellie-height)*.46)
 }
+
+/* Ellie sews beside the paid interior furniture; the action never masks the button. */
+#houseInteriorSewing .farm-ellie-sewing {
+  position:absolute;z-index:2;left:55%;bottom:0;width:54%;height:108%;
+  pointer-events:none;
+}
+#houseInteriorSewing .farm-ellie-sewing-frame {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:left bottom;
+  pointer-events:none;visibility:hidden;filter:drop-shadow(0 2px 1px #2c1d1566);
+}
+#houseInteriorSewing .farm-ellie-sewing-frame.is-ellie-sewing-frame {visibility:visible}

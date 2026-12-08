@@ -59,7 +59,7 @@ A câmera aplica o deslocamento a cada movimento do dedo: ao chegar ao limite, o
 
 ## Casa da fazenda e armazenamento
 
-A casa começa em ruínas e muda de sprite a cada uma das dez reformas, compradas na aba Construções da loja. A primeira custa 500 moedas e cada reforma dobra de preço. O inventário começa com 10 espaços e dobra em cada reforma; cada semente e cada unidade colhida usam um espaço. O que não couber numa colheita fica no canteiro até abrir espaço, sem repetir o Match‑3. Saves antigos preservam os itens existentes; a loja permite vender sementes para liberar espaço.
+A casa começa em ruínas e muda de sprite a cada uma das dez reformas, compradas na aba Construções da loja. A primeira custa 500 moedas e cada reforma dobra de preço. O inventário começa com 10 espaços. A reforma de nível N acrescenta 5 × N vagas: +5 na primeira, +10 na segunda, +15 na terceira e assim por diante, chegando a 285 na décima, antes dos bônus de habilidades. Cada pilha usa uma vaga; animais não empilham. O que não couber numa colheita fica no canteiro até abrir espaço, sem repetir o Match‑3. Saves antigos mantêm os itens que já tinham, mas não podem ocupar novas vagas enquanto estiverem acima do limite.
 
 ## Interface da fazenda
 

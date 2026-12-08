@@ -105,6 +105,7 @@ function closeFarmInterior(restoreFocus=false,keepReturn=false){
   if(farmHouseCard?.open)farmHouseCard.close();
   if(stoveDialog?.open)stoveDialog.close();
   if(typeof closeFarmTextile==="function")closeFarmTextile();
+  if(typeof closeFarmWardrobe==="function")closeFarmWardrobe();
   if(!houseRoom||houseRoom.hidden)return;
   houseCameraControls?.stop();
   houseRoom.hidden=true;resetHouseEditor();houseFloorDraft=null;
@@ -145,9 +146,12 @@ function restoreFarmInteriorAfterPuzzle(openWorkstation=false){
   if(openWorkstation){if(origin.kind==="stove")openStoveDialog();else openFarmTextile(origin.kind);}
   return true;
 }
-function houseFurnitureKinds(){return ["stove",...(typeof FARM_TEXTILE!=="undefined"?Object.keys(FARM_TEXTILE):[])];}
-function houseFurniture(kind){return kind==="stove"?farmState.stove:getFarmTextile(kind);}
-function houseFurnitureSize(kind){return kind==="stove"?[2,2]:[FARM_TEXTILE[kind].w,FARM_TEXTILE[kind].h];}
+function houseFurnitureKinds(){return ["stove",...(typeof FARM_TEXTILE!=="undefined"?Object.keys(FARM_TEXTILE):[]),
+  ...(typeof FARM_WARDROBE_FURNITURE!=="undefined"?Object.keys(FARM_WARDROBE_FURNITURE):[])];}
+function houseFurnitureWardrobe(kind){return typeof farmWardrobeKind==="function"&&farmWardrobeKind(kind);}
+function houseFurniture(kind){return kind==="stove"?farmState.stove:houseFurnitureWardrobe(kind)?getFarmWardrobeFurniture(kind):getFarmTextile(kind);}
+function houseFurnitureSpec(kind){return houseFurnitureWardrobe(kind)?FARM_WARDROBE_FURNITURE[kind]:FARM_TEXTILE[kind];}
+function houseFurnitureSize(kind){const spec=kind==="stove"?{w:2,h:2}:houseFurnitureSpec(kind);return [spec.w,spec.h];}
 function houseFurnitureTiles(kind,position){return houseFootprint(position,...houseFurnitureSize(kind));}
 function houseFurnitureFits(kind,position){
   if(!houseFurnitureKinds().includes(kind))return false;
@@ -158,10 +162,10 @@ function houseFurnitureFits(kind,position){
     !houseFurnitureTiles(other,houseFurniture(other)?.position).some(tile=>tiles.includes(tile)));
 }
 function houseFurnitureDraft(kind){return {kind,position:houseFurniture(kind).position};}
-function houseFurnitureArt(kind){return kind==="stove"?interiorArt("stove"):FARM_TEXTILE[kind].art;}
+function houseFurnitureArt(kind){return kind==="stove"?interiorArt("stove"):houseFurnitureSpec(kind).art;}
 function houseFurniturePlaceText(kind){
   const key=Number.isInteger(houseFurniture(kind)?.position)?"move":"place";
-  return kind==="stove"?interiorText(key):textileText(key,{name:textileText(kind)});
+  return kind==="stove"?interiorText(key):houseFurnitureWardrobe(kind)?wardrobeText(key,{name:wardrobeText(kind)}):textileText(key,{name:textileText(kind)});
 }
 function enterHouseEditor(move=false){
   if(!interiorCanOpen()||!houseRoom||houseRoom.hidden)return;
@@ -197,7 +201,7 @@ function updateStovePlacementPreview(index){
   pending.disabled=!houseEditorCanSave();
   note.textContent=kind==="stove"?
     interiorText(index===null||index===houseFurniture(kind)?.position?"placeHint":valid?"fits":"position"):
-    textileText(index!==null&&index!==houseFurniture(kind)?.position&&valid?"fits":"editHint");
+    (houseFurnitureWardrobe(kind)?wardrobeText:textileText)(index!==null&&index!==houseFurniture(kind)?.position&&valid?"fits":"editHint");
 }
 function houseEditorCanSave(){
   if(!houseDraft)return houseFloorDraft!==null;
@@ -207,16 +211,18 @@ function houseEditorCanSave(){
 function commitHouseEditor(){
   if(!interiorCanOpen()||!housePlacing||!houseEditorCanSave())return;
   // Save the selected position and floor together, preserving paid positions on failed sync.
-  const state=farmState,poultry=state.poultry,before={stove:state.stove,interior:state.interior},priorTextile=poultry?.textile;
+  const state=farmState,poultry=state.poultry,before={stove:state.stove,interior:state.interior},priorTextile=poultry?.textile,priorWardrobe=poultry?.wardrobe;
   const selected=houseDraft?.kind;
   if(houseDraft){
     const {kind,position}=houseDraft;
     if(kind==="stove")state.stove={...state.stove,position,layoutVersion:HOUSE_INTERIOR_LAYOUT_VERSION};
+    else if(houseFurnitureWardrobe(kind))poultry.wardrobe={...priorWardrobe,[kind]:{...priorWardrobe[kind],position}};
     else poultry.textile={...priorTextile,[kind]:{...priorTextile[kind],position}};
   }
   state.interior=normalizeHouseInterior({floor:houseFloorDraft??state.interior.floor},state.houseLevel);
   if(!persistFarmState()){
     Object.assign(state,before);if(poultry&&poultry.textile!==priorTextile)poultry.textile=priorTextile;
+    if(poultry&&poultry.wardrobe!==priorWardrobe)poultry.wardrobe=priorWardrobe;
     houseRoom.querySelector(".interior-message").textContent=interiorText("save");return;
   }
   resetHouseEditor();houseFloorDraft=null;renderFarmInterior();
@@ -287,17 +293,20 @@ function renderFarmInterior(){
       continue;
     }
     if(kind==="stove")continue;
+    const isWardrobe=houseFurnitureWardrobe(kind);
     const appliance=roomButton(floor,"",()=>{
       if(housePlacing){houseDraft=houseFurnitureDraft(kind);renderFarmInterior();}
-      else openFarmTextile(kind);
-    },kind==="loom"?"houseInteriorLoom":"houseInteriorDyeBasin");
+      else if(isWardrobe)openFarmWardrobe(kind);else openFarmTextile(kind);
+    },{loom:"houseInteriorLoom",basin:"houseInteriorDyeBasin",wardrobe:"houseInteriorWardrobe",sewing:"houseInteriorSewing"}[kind]);
     appliance.className="interior-stove interior-textile-furniture";
     appliance.dataset.houseFurniture=kind;if(housePlacing)appliance.dataset.dragStove="true";
     appliance.style.setProperty("--stove-col",entry.position%HOUSE_INTERIOR_COLS);
     appliance.style.setProperty("--stove-row",Math.floor(entry.position/HOUSE_INTERIOR_COLS));
     appliance.style.setProperty("--furniture-w",w);appliance.style.setProperty("--furniture-h",h);
-    farmCookArt(appliance,houseFurnitureArt(kind),"interior-range-art");
-    farmCookNode(appliance,"span","interior-ready",textileText("ready")).setAttribute("aria-hidden","true");
+    farmCookArt(appliance,houseFurnitureArt(kind),"interior-range-art"+(kind==="sewing"?" house-interior-sewing-art":""));
+    if(isWardrobe)appliance.setAttribute("aria-label",wardrobeText(kind));
+    const badge=farmCookNode(appliance,"span","interior-ready",isWardrobe?"":textileText("ready"));
+    badge.setAttribute("aria-hidden","true");badge.hidden=isWardrobe;
   }
   houseCameraControls=mountHouseCamera(viewport,scenery,houseCamera,{
     holdStove:kind=>enterHouseEditor(kind||"stove"),
@@ -353,6 +362,7 @@ function renderFarmInterior(){
   if(houseDraft)updateStovePlacementPreview(houseDraft.position);
   syncFarmStoveVisuals();
   if(typeof syncFarmTextileVisuals==="function")syncFarmTextileVisuals();
+  if(typeof syncFarmWardrobeVisuals==="function")syncFarmWardrobeVisuals();
 }
 function hintHouseFootprint(floor,index){
   if(!houseDraft)return;

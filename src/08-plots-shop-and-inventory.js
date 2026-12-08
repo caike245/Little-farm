@@ -50,6 +50,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(typeof renderWormFarmShopCard==="function")renderWormFarmShopCard(catalog);
       renderStoveShopCard(catalog);
       if(typeof renderTextileShopCards==="function")renderTextileShopCards(catalog);
+      if(typeof renderFarmWardrobeShopCards==="function")renderFarmWardrobeShopCards(catalog);
       card.className="house-shop-card";catalog.append(card);
       const heading=document.createElement("h3");heading.textContent=houseText("house");card.append(heading);
       const gallery=document.createElement("div");gallery.className="house-shop-gallery";card.append(gallery);

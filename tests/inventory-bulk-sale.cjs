@@ -22,7 +22,7 @@ const state=vm.createContext({
   inventoryStackSize:kind=>kind==="animal"?1:ordinaryStackSize,inventoryStackCount:(n,kind)=>Math.ceil(n/(kind==="animal"?1:ordinaryStackSize)),inventoryStock:(kind)=>kind==="wood"?state.farmState.wood:state.farmState.poultry?.items.egg||0,
   FARM_RECIPE_MAP:new Map([["carrot-soup",{salePrice:11}]]),
   FARM_COOKING_ASSETS:{wood:"wood.webp"},farmCookingText:key=>key,
-  FARM_HOUSE_MAX:10,INVENTORY_LOCKED_PREVIEW:10,inventoryCapacity:(level=2)=>10*2**level,
+  FARM_HOUSE_MAX:10,INVENTORY_LOCKED_PREVIEW:10,inventoryCapacity:(level=2)=>10+5*level*(level+1)/2,
   farmCookingInventoryItems:()=>[{id:"carrot-soup",name:"Sopa de cenoura",amount:3}],
   farmQuantity:n=>n,inventoryText:(key,values)=>({key,...values}),inventoryNode:()=>summary,
   openSeedPicker:i=>taps.push(["seed",i]),startHarvestRun:(i,crop)=>taps.push(["harvest",i,crop]),
@@ -42,7 +42,7 @@ assert.equal(stackView.used,9);
 assert.equal(stackView.stacks.at(-2).item.id,"carrot-soup");
 assert.equal(stackView.stacks.at(-1).kind,"wood");
 assert.equal(stackView.stacks.at(-1).amount,16);
-assert.equal(stackView.slots,50);
+assert.equal(stackView.slots,35);
 const sale=preview();
 assert.equal(sale.count,25);assert.equal(sale.coins,87);
 assert.deepEqual(Array.from(sale.quantities.keys()),["produce:carrot","produce:tomato"]);

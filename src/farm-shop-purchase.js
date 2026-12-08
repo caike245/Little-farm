@@ -18,7 +18,7 @@ function farmShopPurchaseAllowed(anchor,price){
     window.LittleFarmCanPlay?.()===true&&!shopBrowseOnly()&&
     (document.getElementById("seedShop").classList.contains("show")||
       !!anchor.closest("#farmHouseCard[open]")||
-      (["farmEllieCookBuy","farmEllieAfkBuy","farmEllieFishBuy","farmEllieWormBuy","farmEllieWormAfkBuy","farmEllieFishAfkBuy","farmEllieMillBuy","farmEllieMillAfkBuy"].includes(anchor.id)&&!!anchor.closest("#farmEllieDialog[open]")))&&
+      (["farmEllieCookBuy","farmEllieAfkBuy","farmEllieFishBuy","farmEllieWormBuy","farmEllieWormAfkBuy","farmEllieFishAfkBuy","farmEllieMillBuy","farmEllieMillAfkBuy","farmEllieSewBuy"].includes(anchor.id)&&!!anchor.closest("#farmEllieDialog[open]")))&&
     !document.getElementById("farmLoginGate").open&&
     anchor.isConnected&&!anchor.disabled&&!anchor.closest("[hidden]");
 }
