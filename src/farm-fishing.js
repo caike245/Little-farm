@@ -198,9 +198,12 @@ function ellieFishingReady(config,now){
   return config?.enabled===true&&config.cadence===FARM_ELLIE_FISHING_CADENCE&&
     Number.isSafeInteger(config.nextAt)&&config.nextAt>0&&config.nextAt<=now;
 }
-function planEllieFishing(spots,now=Date.now()){
+const FARM_ELLIE_FISHING_APPROACH_MS=60_000;
+// The lead is only for walking to shore; catches always use the zero-lead validation.
+function planEllieFishing(spots,now=Date.now(),leadMs=0){
   const cfg=farmState.poultry?.fishing;
-  if(!ellieFishingReady(cfg,now)||!farmFishingCanPlay()||document.hidden||window.LittleFarmCanAutomate?.()===false||
+  const presentationLead=Math.min(FARM_ELLIE_FISHING_APPROACH_MS,Math.max(0,Number(leadMs)||0));
+  if(!ellieFishingReady(cfg,now+presentationLead)||!farmFishingCanPlay()||document.hidden||window.LittleFarmCanAutomate?.()===false||
      !puzzleScreen.classList.contains("screen-hidden")||
      document.querySelector("dialog[open], .overlay.show, #seedShop.show, #farmInventory.show"))return null;
   return spots?.length&&!farmFishingBlock(spots[0],true)?spots:null;

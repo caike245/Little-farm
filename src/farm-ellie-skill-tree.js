@@ -162,7 +162,7 @@ function mountEllieSkillTree(panel,{host,portrait}){
       if(!FARM_ELLIE_COOK_RECIPES.some(recipe=>recipe.level<=levelFromXp(farmState.xp)))return ellieCookText("noRecipes");
       if(ellieCampfireBlocked)return ellieCookText("blocked");
       if(!bestEllieCookingRecipe())return ellieCookText("missing");
-    }else if(id==="mill"&&!poultryOwned("mill"))return ellieMillText("noMill");
+    }else if(id==="mill"||id==="millAfk")return ellieMillStatus();
     else if(id==="worms"){
       if(!poultryOwned("wormFarm"))return ellieGatherText("noBuilding");
       if(!farmState.poultry.wormJob&&inventoryStock("worm","worm")>0)return ellieGatherText("stocked");

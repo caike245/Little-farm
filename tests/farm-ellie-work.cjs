@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const realStory=require("../src/farm-ellie-story.js");
 const code=fs.readFileSync(require.resolve("../src/farm-ellie.js"),"utf8");
-function fixture(mode,{reduced=false,commit=true}={}){
+function fixture(mode,{reduced=false,commit=true,due=0}={}){
   class Element{
     constructor(){
       this.dataset={};this.children=[];this.hidden=false;this.offsetWidth=44;this.offsetHeight=68;
@@ -20,7 +20,7 @@ function fixture(mode,{reduced=false,commit=true}={}){
   workspace.offsetWidth=360;workspace.offsetHeight=760;screen.dataset.weather="sun";
   const get=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id);};
   get("farmEllieMenuButton").append(new Element());
-  let menu=false,automate=true,clock=0,interval,raf=0,stepCount=0;
+  let menu=false,automate=true,clock=0,interval,raf=0,stepCount=0,millCount=0,millReady=false;
   const frames=new Map();
   const canvas=()=>{
     const el=new Element(),moves=[];
@@ -40,7 +40,7 @@ function fixture(mode,{reduced=false,commit=true}={}){
   const window={matchMedia:()=>({matches:reduced}),LittleFarmCanPlay:()=>true,LittleFarmCanAutomate:()=>automate,
     syncEllieAfk:()=>automate,LittleFarmProfileUid:"test",dispatchEvent(){}};
   const job=()=>({id:"stew",ellie:true});
-  const globals={window,document,farmState,language:"pt-BR",CLEANUP_PHASES:10,FARM_HOUSE_MAX:10,ellieCampfireBlocked:false,
+  const globals={window,document,farmState,language:"pt-BR",CLEANUP_PHASES:10,FARM_HOUSE_MAX:10,ellieCampfireBlocked:false,FARM_ELLIE_FISHING_APPROACH_MS:60000,Date:{now:()=>clock},
     CROP_BY_ID:{},LittleFarmWorld:{hasPoultryBuilding:()=>false},inventoryStock:()=>0,readyHarvestEntries:()=>[],
     nextHouseCost:()=>100,mountEllieCookingSkills:()=>({render(){}}),performance:{now:()=>clock},
     MutationObserver:class{observe(){}},setInterval:init=>interval=init,
@@ -48,22 +48,27 @@ function fixture(mode,{reduced=false,commit=true}={}){
     FarmEllieStory:{...realStory,findDrySpot:()=>({x:2,y:2}),campfirePath:()=>({total:.02,samples:[{x:2,y:2}]}),buildWalk:()=>null},
     planEllieCooking:()=>stepCount||mode==="fish"?null:{kind:mode,previous:farmState.cookingJob},
     stepEllieCooking:()=>{stepCount++;if(!commit)return "save";farmState.cookingJob=job();return mode==="collect"?"collected":"started";},
-    planEllieFishing:spots=>mode==="fish"&&!stepCount?spots:null,
-    stepEllieFishing:spot=>{stepCount++;assert.equal(spot.id,"river");return commit?{id:"salmon",gold:true}:false;},
+    planEllieFishing:(spots,now,lead=0)=>mode==="fish"&&!stepCount&&screen.dataset.weather==="sun"&&now+lead>=due?spots:null,
+    planEllieMill:()=>millReady&&!millCount?{kind:"mill"}:null,
+    stepEllieMill:()=>{millCount++;return {result:"ok",recipe:{ingredient:"corn",item:"feed"}};},
+    cropRasterSprite:id=>id+".webp",livestockArt:id=>id+".webp",
+    stepEllieFishing:spot=>{assert.ok(clock>=due);stepCount++;assert.equal(spot.id,"river");return commit?{id:"salmon",gold:true}:false;},
     farmGoldItemInfo:(kind,id)=>({art:kind+"-"+id+"-gold.webp"}),farmFishItem:id=>({art:id+".webp"}),
     farmCookingArt:id=>id+".webp",farmRecipeIngredientArt:id=>id+".webp",
     FARM_RECIPE_MAP:new Map([["stew",{ingredients:{carrot:2}}]])
   };
   vm.runInNewContext(code,globals);
   window.installFarmEllie({screen,workspace,suppressClick:()=>false,camera:()=>({width:360,height:760,zoom:1,x:0,y:0}),
-    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},
+    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
       fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
   const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
   const rig=actor.children[1].children.at(-1);
   const advance=t=>{clock=t;for(const [id,fn] of Array.from(frames)){frames.delete(id);fn(t);}};
   function tick(t){advance(t);interval();}
   tick(0);tick(500);advance(520);
-  return {actor,props,art,tackle,rig,advance,tick,count:()=>stepCount,cover:()=>menu=true,pause:()=>automate=false,hide:()=>document.hidden=true};
+  return {actor,props,art,tackle,rig,advance,tick,count:()=>stepCount,millCount:()=>millCount,
+    cover:()=>menu=true,uncover:()=>menu=false,mill:()=>millReady=true,rain:()=>screen.dataset.weather="rain",
+    pause:()=>automate=false,hide:()=>document.hidden=true};
 }
 const fishing=fixture("fish");
 assert.equal(fishing.actor.dataset.work,"cast");
@@ -77,6 +82,39 @@ assert.equal(fishing.count(),1,"no parallel live catches during the reel");
 fishing.advance(4000);
 assert.equal(fishing.props.hidden,true);
 
+const waiting=fixture("fish",{due:60000});
+waiting.advance(2100);
+assert.equal(waiting.actor.dataset.work,"fish-wait");
+assert.equal(waiting.count(),0);
+const rod=waiting.tackle.children[0].attrs.d, feet=waiting.actor.style.transform;
+waiting.tick(16500); waiting.tick(17000);
+assert.equal(waiting.actor.children[3].hidden,false,"Ellie still gives tips while waiting");
+assert.equal(waiting.tackle.children[0].attrs.d,rod,"fishing rod remains stationary");
+assert.equal(waiting.actor.style.transform,feet,"Ellie stands still on the bank");
+waiting.tick(59999);
+assert.equal(waiting.count(),0);
+waiting.tick(60000);
+assert.equal(waiting.count(),1);
+assert.equal(waiting.actor.dataset.work,"reel");
+
+for(const interrupt of ["cover","hide","pause","rain"]){
+  const stopped=fixture("fish",{due:60000});
+  stopped.advance(2100);
+  stopped[interrupt]();
+  stopped.tick(60001);
+  assert.equal(stopped.count(),0,"invalid shore wait is canceled: "+interrupt);
+  assert.equal(stopped.props.hidden,true);
+}
+const resumes=fixture("fish",{due:60000});
+resumes.advance(2100);resumes.cover();resumes.tick(2300);resumes.uncover();
+resumes.tick(2500);resumes.tick(3000);resumes.advance(3100);
+assert.equal(resumes.actor.dataset.work,"cast","after UI closes, Ellie validates and recasts");
+
+const mill=fixture("fish",{due:60000});
+mill.advance(2100);
+mill.mill();mill.tick(2500);mill.tick(3000);
+assert.equal(mill.millCount(),1,"ready mill work preempts early shore wait");
+assert.equal(mill.count(),0,"mill doesn't craft a catch");
 const failed=fixture("fish",{commit:false});
 failed.advance(2100);
 assert.equal(failed.count(),1);

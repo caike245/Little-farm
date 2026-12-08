@@ -61,6 +61,11 @@ assert.equal(run("setEllieFishing(false,2000);setEllieFishing(true,3000)"),true)
 assert.equal(farmState.coins,500);assert.equal(farmState.poultry.fishing.nextAt,firstAt,"toggling does not reroll");
 farmState.poultry.fishing=run("normalizeEllieFishing(JSON.parse(JSON.stringify(farmState.poultry.fishing)),3000)");
 assert.equal(farmState.poultry.fishing.nextAt,firstAt,"reload preserves a cooldown beyond one minute");
+assert.equal(run(`planEllieFishing([{id:'1'}],${firstAt-60001},60000)`),null,"Ellie won't approach earlier");
+assert.equal(run(`planEllieFishing([{id:'1'}],${firstAt-60000},60000)[0].id`),"1","approach starts one minute early");
+assert.equal(run(`planEllieFishing([{id:'1'}],${firstAt-1})`),null,"normal planner never permits early catch");
+assert.equal(run(`farmScreen.dataset.weather='rain';planEllieFishing([{id:'1'}],${firstAt-60000},60000)`),null);
+run("farmScreen.dataset.weather='sun'");
 assert.equal(run("stepEllieFishing({id:'1'},"+(firstAt-1)+")"),false,"first catch must wait the full interval");
 assert.equal(run("farmScreen.dataset.weather='rain';stepEllieFishing({id:'1'},"+firstAt+")"),false);
 assert.equal(run("farmScreen.dataset.weather='snow';stepEllieFishing({id:'1'},"+firstAt+")"),false);

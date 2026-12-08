@@ -290,11 +290,11 @@
         sourceContext.globalCompositeOperation="source-over";
         workBodySource=idleArt.src;
       }
-      const kind=phase.kind,collect=kind==="collect"||kind==="worm-collect",rodWork=kind==="cast"||kind==="reel";
+      const kind=phase.kind,collect=kind==="collect"||kind==="worm-collect",rodWork=kind==="cast"||kind==="fish-wait"||kind==="reel";
       const progress=(lo,hi)=>ease(clamp01((t-lo)/(hi-lo)));
       const extend=reduce.matches?0:collect?progress(.03,.44)*(1-progress(.49,.88)):
         kind==="cast"?progress(.12,.45)*(1-.28*progress(.54,.95)):
-        kind==="reel"?.68-.45*progress(.11,.86)+.13*Math.sin(Math.PI*t*4):
+        kind==="fish-wait"?.72:kind==="reel"?.68-.45*progress(.11,.86)+.13*Math.sin(Math.PI*t*4):
         progress(.18,.55)*(1-progress(.58,.91));
       const pick=collect?.50:.62;
       const bend=reduce.matches?0:rodWork?(kind==="cast"?(.13*extend):(.11*Math.sin(t*Math.PI))):.46*extend;
@@ -349,7 +349,7 @@
       stopWorkFx();
       if(!phases.length)return;
       workFx={phases,phase:0,ts,context,owner:farmState};
-      props.hidden=false;bubble.hidden=true;
+      props.hidden=false;if(phases[0].kind!=="cast")bubble.hidden=true;
       workRaf=requestAnimationFrame(paintWorkFx);
     }
     function paintWorkFx(ts){
@@ -359,24 +359,31 @@
         stopWorkFx();return;
       }
       let phase=fx.phases[fx.phase];
-      let t=clamp01((ts-fx.ts)/(reduce.matches?phase.short:phase.ms));
+      let t=phase.kind==="fish-wait"?0:clamp01((ts-fx.ts)/(reduce.matches?phase.short:phase.ms));
       if(t===1){
         pauseUntil=ts+380;
-        if(phase.kind==="cast"){
-          const caught=stepEllieFishing(fx.context.spot,Date.now());
-          if(!caught){workRetryAt=ts+10000;stopWorkFx();return;}
-          const info=caught.gold?farmGoldItemInfo("fish",caught.id):farmFishItem(caught.id);
-          fx.phases.push({kind:"reel",art:info?.art,ms:1800,short:1200});
-        }
+        if(phase.kind==="cast")fx.phases.push({kind:"fish-wait"});
         fx.phase++;fx.ts=ts;phase=fx.phases[fx.phase];t=0;
         if(!phase){stopWorkFx();return;}
+      }
+      if(phase.kind==="fish-wait"){
+        const now=Date.now(),spots=[fx.context.spot];
+        if(!planEllieFishing(spots,now,FARM_ELLIE_FISHING_APPROACH_MS)){stopWorkFx();return;}
+        if(planEllieFishing(spots,now)){
+          const caught=stepEllieFishing(fx.context.spot,now);
+          if(!caught){workRetryAt=ts+10000;stopWorkFx();return;}
+          const info=caught.gold?farmGoldItemInfo("fish",caught.id):farmFishItem(caught.id);
+          phase={kind:"reel",art:info?.art,ms:1800,short:1200};
+          fx.phases.push(phase);fx.phase++;fx.ts=ts;
+        }
       }
       const {x,y}=fx.context;
       const dx=(x-point.x)*width/zoomGeometry.cols,dy=(y-point.y)*height/zoomGeometry.rows;
       const h=sprite.offsetHeight||68,w=sprite.offsetWidth||44;
       const face=actor.classList.contains("facing-right")?1:-1;
       const hand=drawWorkPose(phase,t,h,face,dx,dy)||{x:face*w*.28,y:-h*.48};
-      const flying=phase.kind==="cast"||phase.kind==="reel";
+      const waiting=phase.kind==="fish-wait";
+      const flying=waiting||phase.kind==="cast"||phase.kind==="reel";
       if(actor.dataset.work!==phase.kind){
         actor.dataset.work=phase.kind;props.dataset.phase=phase.kind;
         if(phase.art)propArt.src=phase.art;else propArt.removeAttribute("src");
@@ -386,19 +393,19 @@
       if(flying){
         const isCast=phase.kind==="cast";
         const rodL=h*.63;
-        const angle=reduce.matches?-0.62:isCast?blend(-2.15,-.52,ease(clamp01(t/.42))):
+        const angle=reduce.matches?-0.62:waiting?-.52:isCast?blend(-2.15,-.52,ease(clamp01(t/.42))):
           blend(-.55,-1.75,ease(clamp01(t/.79)))+Math.sin(t*19)*.07;
         const tx=hand.x+face*Math.cos(angle)*rodL,ty=hand.y+Math.sin(angle)*rodL;
         const castT=reduce.matches?1:ease(clamp01(t/.55));
         const reelT=reduce.matches?1:ease(clamp01(t/.76));
-        const endX=isCast?blend(tx,dx,castT):blend(dx,hand.x+face*10,reelT);
-        const endY=isCast?blend(ty,dy,castT)-(reduce.matches?0:Math.sin(castT*Math.PI)*24):
+        const endX=waiting?dx:isCast?blend(tx,dx,castT):blend(dx,hand.x+face*10,reelT);
+        const endY=waiting?dy:isCast?blend(ty,dy,castT)-(reduce.matches?0:Math.sin(castT*Math.PI)*24):
           blend(dy,hand.y+6,reelT)-(reduce.matches?0:Math.sin(reelT*Math.PI)*31);
         // Paths are relative to the feet. Preserve the actual nearby water tile.
         rod.setAttribute("d","M "+hand.x+" "+hand.y+" Q "+(tx-face*rodL*.13)+" "+(ty+rodL*.21)+" "+tx+" "+ty);
         line.setAttribute("d","M "+tx+" "+ty+" Q "+((tx+endX)/2)+" "+((ty+endY)/2+5)+" "+endX+" "+endY);
         bobber.setAttribute("cx",endX);bobber.setAttribute("cy",endY);
-        bobber.style.opacity=isCast?"1":"0";
+        bobber.style.opacity=isCast||waiting?"1":"0";
         const wave=isCast?clamp01((t-.46)/.48):clamp01(t/.32);
         ripple.setAttribute("cx",dx);ripple.setAttribute("cy",dy);
         ripple.setAttribute("rx",4+wave*15);ripple.setAttribute("ry",2+wave*5);
@@ -420,7 +427,9 @@
         propArt.style.opacity=String(reduce.matches?1:collect?
           clamp01((t-.33)/.14)*(1-clamp01((t-.89)/.11)):1-clamp01((t-.60)/.18));
       }
-      workRaf=requestAnimationFrame(paintWorkFx);
+      // Hold the rod still without running the animation loop for a whole minute.
+      // The ordinary gameplay tick will refresh/cancel this pose as needed.
+      if(!waiting)workRaf=requestAnimationFrame(paintWorkFx);
     }
     function workAtCampfire(g,task,fireKey,ts){
       if(!task?.kind||!fireKey){ellieCampfireBlocked=false;cancelErrand(ts);return false;}
@@ -546,15 +555,26 @@
       const covered=workCovered();
       const fireKey=g.campfire?Object.values(g.campfire).join(":"):"";
       const afkReady=window.syncEllieAfk?.()!==false;
-      if(workFx){
-        if(!afkReady||covered||!point||!g.allowed(point.x,point.y))stopWorkFx();
-        else {if(resized)draw(point);return;}
-      }
       const cookingTask=afkReady&&!covered&&fireKey&&farmState.ellieCooking?.unlocked?planEllieCooking():null;
       const wormTask=afkReady&&!covered&&!cookingTask?.kind&&typeof planEllieWorms==="function"?planEllieWorms(g.wormFarm):null;
-      const fishingSpots=afkReady&&!covered&&!cookingTask?.kind&&!wormTask&&typeof planEllieFishing==="function"?planEllieFishing(g.fishingSpots):null;
       const millTask=afkReady&&!covered&&ts>=millRetryAt&&g.mill&&typeof planEllieMill==="function"?planEllieMill(g.mill):null;
-      const preferMill=millTask&&(!errand||errand.kind==="mill");
+      const preferMill=millTask&&(!errand||errand.kind==="mill"||errand.kind==="fish");
+      const fishingSpots=afkReady&&!covered&&!preferMill&&!cookingTask?.kind&&!wormTask&&typeof planEllieFishing==="function"?
+        planEllieFishing(g.fishingSpots,Date.now(),FARM_ELLIE_FISHING_APPROACH_MS):null;
+      if(workFx){
+        const active=workFx.phases[workFx.phase]?.kind;
+        const spot=workFx.context.spot;
+        const shoreValid=spot&&fishingSpots?.some(candidate=>candidate.id===spot.id&&
+          candidate.banks.some(bank=>bank.x===spot.x&&bank.y===spot.y));
+        if(!afkReady||covered||!point||!g.allowed(point.x,point.y)||
+          ((active==="fish-wait"||active==="cast")&&!shoreValid))stopWorkFx();
+        else{
+          if(resized)draw(point);
+          if(active!=="fish-wait")return;
+          paintWorkFx(ts);
+          if(workFx?.phases[workFx.phase]?.kind==="reel")return;
+        }
+      }
       const task=preferMill?millTask:wormTask||(fishingSpots?{kind:"fish",spots:fishingSpots}:cookingTask);
       const taskKey=preferMill?"mill:"+Object.values(g.mill).join(":"):wormTask?"worm:"+Object.values(g.wormFarm).join(":"):
         fishingSpots?"river:"+fishingSpots.map(s=>s.id+":"+s.x+":"+s.y).join(","):fireKey;
@@ -617,7 +637,7 @@
         else if(pendingMilestone){say(pendingMilestone,ts);pendingMilestone="";}
         else {const available=tips.filter(key=>!dismissed.has(key));say(available[tipQueue++%available.length],ts);}
       }
-      const cookingVisit=!seated&&workAtCampfire(g,task,taskKey,ts);
+      const cookingVisit=!!workFx||(!seated&&workAtCampfire(g,task,taskKey,ts));
       if(!cookingVisit&&!seated&&!walk&&ts>=pauseUntil&&!reduce.matches){
         // A distant campfire must not strand Ellie outside the usual radius of the house.
         let roamAnchor=g.anchor;

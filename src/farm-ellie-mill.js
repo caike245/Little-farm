@@ -6,6 +6,9 @@ const FARM_ELLIE_MILL_COPY={
     intro:"A Ellie faz um lote a cada 5 minutos no moinho. Ela alterna entre ração, açúcar e farinha, pulando receitas bloqueadas ou sem ingredientes comuns no inventário. Se não couber o lote, ela espera.",
     away:"Ao voltar ao jogo, receba até 8 horas de moagem, com um lote a cada 5 minutos enquanto houver ingredientes e espaço no inventário.",
     noMill:"Construa o Moinho na loja para a Ellie começar.",
+    noMaterials:"Faltam ingredientes comuns. Você precisa de um destes: {recipes}.",
+    noRoom:"Não há espaço para um lote no inventário.",
+    countdown:"Próxima moagem em {n} min.",ready:"A Ellie está pronta para ir ao Moinho. Volte à fazenda para vê-la trabalhar.",
     milled:"Ellie guardou {n} × {item}.",awayToast:"Enquanto você estava fora, Ellie produziu {n} sacos no moinho."
   },
   en:{
@@ -13,6 +16,9 @@ const FARM_ELLIE_MILL_COPY={
     intro:"Ellie makes one batch at the mill every 5 minutes. She rotates between feed, sugar and flour, skipping locked recipes or those without enough regular ingredients. She waits if the batch won't fit.",
     away:"When you return, receive up to 8 hours of milling, at one batch every 5 minutes as long as there are ingredients and inventory space.",
     noMill:"Build the Windmill in the shop before Ellie can start.",
+    noMaterials:"Missing regular ingredients. You need one of: {recipes}.",
+    noRoom:"Not enough inventory space for a batch.",
+    countdown:"Next batch in {n} min.",ready:"Ellie is ready to go to the Windmill. Return to the farm to watch her work.",
     milled:"Ellie stored {n} × {item}.",awayToast:"While you were away, Ellie made {n} bags at the windmill."
   },
   zh:{
@@ -20,6 +26,9 @@ const FARM_ELLIE_MILL_COPY={
     intro:"艾莉每 5 分钟在磨坊制作一批物品，在饲料、糖和面粉之间轮换。她会跳过尚未解锁或普通原料不足的配方，背包放不下时会等待。",
     away:"返回游戏时，补做最多 8 小时的磨坊生产。只要有足够的原料和背包空间，每 5 分钟制作一批。",
     noMill:"请先在商店建造磨坊。",
+    noMaterials:"普通原料不足。需要以下任一种：{recipes}。",
+    noRoom:"背包空间不足。",
+    countdown:"下次磨制还需 {n} 分钟。",ready:"艾莉准备去磨坊。返回农场即可查看。",
     milled:"艾莉已存放 {n} × {item}。",awayToast:"离线期间，艾莉在磨坊制作了 {n} 袋物品。"
   }
 };
@@ -49,6 +58,17 @@ function ellieMillRecipes(now){
   const start=LIVESTOCK_MILL_RECIPES.findIndex(recipe=>recipe.item===cfg.lastItem)+1;
   return LIVESTOCK_MILL_RECIPES.map((_,i)=>LIVESTOCK_MILL_RECIPES[(start+i)%LIVESTOCK_MILL_RECIPES.length])
     .filter(recipe=>!livestockPuzzleBlock(recipe.mode,now));
+}
+function ellieMillStatus(now=Date.now()){
+  if(!poultryOwned("mill"))return ellieMillText("noMill");
+  const unlocked=LIVESTOCK_MILL_RECIPES.filter(recipe=>levelFromXp(farmState.xp)>=recipe.level);
+  const materials=unlocked.filter(recipe=>inventoryStock("produce",recipe.ingredient)>=recipe.quantity);
+  if(!materials.length)return ellieMillText("noMaterials",{recipes:unlocked.map(r=>r.quantity+" × "+cropName(r.ingredient)).join(", ")});
+  if(!materials.some(recipe=>inventoryCanApply([["produce",recipe.ingredient,-recipe.quantity],
+      [recipe.item,null,livestockMillOutput(recipe.max).amount]])))return ellieMillText("noRoom");
+  const nextAt=farmState.poultry.milling?.nextAt||0;
+  if(now<nextAt)return ellieMillText("countdown",{n:Math.max(1,Math.ceil((nextAt-now)/60_000))});
+  return ellieMillText("ready");
 }
 function planEllieMill(footprint,now=Date.now()){
   if(!footprint||!poultryCanPlay()||document.hidden||shopBrowseOnly()||window.LittleFarmCanAutomate?.()!==true||

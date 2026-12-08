@@ -16,7 +16,7 @@ const ctx=vm.createContext({
     stock[key]=(stock[key]||0)+amount-gold;
     if(gold){state.goldenInventory??={};state.goldenInventory[key]=(state.goldenInventory[key]||0)+gold;}
   },
-  farmQuantity:n=>String(n),farmSkillRankCount:()=>0,applyFarmSkillCarry:(id,carry)=>{
+  cropName:id=>id,farmQuantity:n=>String(n),farmSkillRankCount:()=>0,applyFarmSkillCarry:(id,carry)=>{
     if(carry)state.skillCarry={[id]:carry};
   },
   updateFarmScreen(){},showFarmToast(){},
@@ -33,10 +33,16 @@ save=true;assert.ok(call("setEllieMilling(true)"));assert.equal(state.coins,1500
 assert.equal(call("purchaseEllieMillAfk()"),true);assert.equal(state.coins,5000);
 assert.equal(call("purchaseEllieMillAfk()"),false);assert.equal(state.coins,5000);
 assert.equal(call("stepEllieMill({})").result,"waiting");
-clock=t+five;hasMill=false;assert.equal(call("stepEllieMill({})").result,"waiting");hasMill=true;
+assert.match(call("ellieMillStatus()"),/5 min/);
+clock=t+five;hasMill=false;assert.equal(call("stepEllieMill({})").result,"waiting");assert.match(call("ellieMillStatus()"),/Construa/);hasMill=true;
 online=false;assert.equal(call("stepEllieMill({})").result,"waiting");online=true;
 editing=true;assert.equal(call("stepEllieMill({})").result,"waiting");editing=false;
-room=false;assert.equal(call("stepEllieMill({})").result,"waiting");room=true;
+room=false;assert.equal(call("stepEllieMill({})").result,"waiting");
+assert.match(call("ellieMillStatus()"),/espaço/);room=true;
+const stocked=state.harvestInventory;state.harvestInventory={};
+assert.match(call("ellieMillStatus()"),/ingredientes comuns.*1 × corn, 1 × sugarcane/);
+state.harvestInventory=stocked;
+assert.match(call("ellieMillStatus()"),/pronta/);
 save=false;
 const before=json(state);
 assert.equal(call("stepEllieMill({})").result,"save");assert.deepEqual(json(state),before);
