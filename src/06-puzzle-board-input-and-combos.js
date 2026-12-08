@@ -364,6 +364,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     }
     async function playSwap(a,b){
       if(busy||finished)return;
+      if(globalThis.LittleFarmPracticeSession&&globalThis.origin==="null"&&globalThis.LittleFarmPracticeAllowsSwap?.(a,b)===false){render();return;}
       busy=true;selected=-1;
       const runId=boardRunId;
       const cancelled=()=>quitRun||runId!==boardRunId||puzzleScreen.classList.contains("screen-hidden");

@@ -26,7 +26,7 @@ const add=(parent,tag,cls,text)=>{const e=document.createElement(tag);e.classNam
 const button=(parent,cls,text,fn)=>{const b=add(parent,"button",cls,text);b.type="button";b.onclick=fn;return b;};
 export function mountEllieNarrator(host,locale,skip){
  const copy=story[locale]||story["pt-BR"];
- const image=parent=>{const img=add(parent,"img","training-ellie-portrait");img.src=new URL("../assets/farm-ellie/ellie-0-front-idle.webp",import.meta.url);img.alt="";img.draggable=false;return img;};
+ const image=parent=>{const img=add(parent,"img","training-ellie-portrait");img.src=new URL("../assets/farm-ellie/ellie-tutorial-portrait.webp",import.meta.url);img.alt="";img.draggable=false;return img;};
  const card=add(host,"aside","training-ellie-card"),toggle=button(card,"training-ellie-toggle","",()=>{
    body.hidden=!body.hidden;toggle.setAttribute("aria-expanded",String(!body.hidden));
  });

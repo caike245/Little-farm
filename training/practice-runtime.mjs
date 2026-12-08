@@ -1,3 +1,4 @@
+import {mountPracticeFocus} from "./practice-focus.mjs?v=1";
 import {mountFarmVisits} from "../src/farm-visits.mjs?v=wool-1";
 import {exportVisit} from "../src/farm-visit-scene.mjs?v=wool-1";
 import {mountFarmPlayerName} from "../src/farm-player-name.mjs?v=1";
@@ -29,7 +30,7 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
   }
  });
  mountFarmVisits({access:()=>demo,enabled:true});
- mountFarmPlayerName(document.getElementById("farmAccountSettings"),()=>true);
+ mountFarmPlayerName(document.getElementById("farmAccountSettings"),()=>true).refresh();
  const ranking=document.getElementById("farmRankingButton");ranking.disabled=false;
  // The only exit from the practice Tutorial tab returns to the parent course picker.
  window.LittleFarmPracticeMenu=()=>send("menu");
@@ -39,13 +40,13 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
   plant:()=>farmState.plots.some(Boolean),
   harvest:()=>stock("produce","carrot")>initial.harvestInventory.carrot,
   inside:()=>document.body.classList.contains("farm-interior-view"),
-  batch:()=>gameMode==="harvest"&&!!pendingHarvest?.batch&&finished&&resultWon,
+  batch:()=>["carrot","strawberry"].some(k=>stock("produce",k)>initial.harvestInventory[k]),
   sell:()=>Object.entries(farmState.harvestInventory).some(([kind,n])=>n<initial.harvestInventory[kind]),
   edit:()=>!!farmState.missions.totals.decorate,
   land:()=>farmState.landPlots.length>initial.landPlots.length,
   fire:()=>world.hasCampfire(),
   cook:()=>Object.values(farmState.cookedInventory).some(n=>n>0),
-  stove:()=>!!farmState.stove.job||document.querySelector("#farmStoveDialog[open]"),
+  stove:()=>!!farmState.stove.job||Object.values(farmState.cookedInventory).some(n=>n>0),
   mill:()=>stock("feed")>0||stock("flour")>0||stock("sugar")>0,
   feed:()=>farmState.poultry.flock.some(n=>n>0),
   eggs:()=>stock("egg")>(initial.poultry.items.egg||0),
@@ -62,20 +63,24 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
   diary:()=>document.getElementById("farmEllieDialog")?.open,
   ellieSkill:()=>!!farmState.ellieCooking?.unlocked,
   skill:()=>Object.values(farmState.skills||{}).some(n=>n>0)||Object.keys(farmState.skillNodeLevels||{}).length>0,
-  skillUpgrade:()=>Object.values(farmState.skillNodeLevels||{}).some(n=>n>1),
+  skillUpgrade:()=>[...farmSkillMap().values()].some(node=>node.nodeLevel>1),
   mission:()=>Number(farmState.missions.completedCount||0)>Number(initial.missions.completedCount||0),
   rank:()=>document.querySelector("#farmVisitsDialog[open][data-mode=visit]"),
   name:()=>farmState.playerName!==initial.playerName
  };
+ const focus=chapter==="free"?null:mountPracticeFocus({send,locale:language});
+ if(focus)window.LittleFarmPracticeAllowsSwap=focus.allowSwap;
  let target=null,reported=false;
  function update(){
    if(!target||reported||!Object.hasOwn(checks,target))return;
-   try{if(checks[target]()){reported=true;send("action",target);}}catch(_){/* Any malformed or unavailable practice state can still be skipped. */}
+   if(!document.getElementById("puzzleScreen").classList.contains("screen-hidden")||document.querySelector("#overlay.show"))return;
+   try{if(checks[target]()){reported=true;focus?.complete();send("action",target);}}catch(_){/* Any malformed or unavailable practice state can still be skipped. */}
  }
  window.addEventListener("message",event=>{
     const message=event.data;
-    if(event.source!==parent||message?.type!=="littlefarm-practice-step"||message.key!==key||!tutorialActionIds.includes(message.action))return;
-    target=message.action;reported=false;
+    if(event.source!==parent||message?.type!=="littlefarm-practice-step"||message.key!==key||(message.action!==null&&!tutorialActionIds.includes(message.action)))return;
+    if(message.discard&&(!document.getElementById("puzzleScreen").classList.contains("screen-hidden")||document.querySelector("#overlay.show")))returnToFarm();
+    target=message.action;reported=false;focus?.step(target??"reading");
     if(target==="clean"&&farmState.phase<=CLEANUP_PHASES)world.focusCleanup?.();
     update();
  });

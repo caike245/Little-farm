@@ -136,3 +136,6 @@ Na loja em Construções, a cama custa 10 lãs comuns e 12 madeiras comuns, sem 
 
 ### Edição da casa
 O interior usa um painel flutuante como o da fazenda, com alça, minimizar, concluir e os controles de câmera. Arrastar um móvel mostra o espaço verde ou vermelho e salva somente ao soltar num lugar válido. Móveis comprados ainda sem posição são colocados tocando num piso livre. O modo de mover a câmera, a pinça e o cancelamento do gesto não salvam alterações.
+
+### Tutorial passo a passo
+A fazenda de treino ocupa a mesma área que a fazenda normal. Nas aulas guiadas, o retrato da Ellie acompanha as instruções e um contorno indica o controle que aceita o próximo toque. No Match-3, as duas peças da próxima troca segura ficam destacadas, sem trocar automaticamente nem alterar as regras da fazenda real. Pular o tutorial continua disponível, e a exploração livre não bloqueia os controles.

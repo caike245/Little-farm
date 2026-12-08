@@ -37,3 +37,30 @@
 .training-ellie-toggle .training-ellie-portrait{object-fit:cover;object-position:50% 4%;border-radius:7px;background:#dcc798}
 /* In practice Ellie's on-map sprite still moves, but the guide above the map speaks for her. */
 html[data-practice-chapter] .farm-ellie-speech-layer{display:none}
+
+/* On a lesson, the iframe is the same size as the actual game viewport. */
+#farmTrainingDialog[data-playing] iframe{position:absolute;inset:0;width:100%;height:100%;display:block}
+#farmTrainingDialog[data-playing] .training-real-toolbar,
+#farmTrainingDialog[data-playing] .training-ellie-host{position:absolute;left:0;right:0;z-index:2;pointer-events:none;background:transparent}
+#farmTrainingDialog[data-playing] .training-real-toolbar{bottom:calc(153px + env(safe-area-inset-bottom));justify-content:center}
+#farmTrainingDialog[data-playing] .training-real-toolbar strong{display:none}
+#farmTrainingDialog[data-playing] .training-real-toolbar button,
+#farmTrainingDialog[data-playing] .training-ellie-toggle,
+#farmTrainingDialog[data-playing] .training-ellie-body{pointer-events:auto}
+#farmTrainingDialog[data-playing] .training-ellie-host{bottom:calc(50px + env(safe-area-inset-bottom));padding:0 8px;color:#3f2b1c}
+#farmTrainingDialog[data-guide-placement=top] .training-real-toolbar{top:calc(46px + env(safe-area-inset-top));bottom:auto}
+#farmTrainingDialog[data-guide-placement=top] .training-ellie-host{top:calc(85px + env(safe-area-inset-top));bottom:auto}
+#farmTrainingDialog[data-playing] .training-ellie-body{max-height:57px}
+#farmTrainingDialog[data-playing] .training-real-toolbar button{box-shadow:0 2px 4px #2016097a}
+@media(max-height:480px){
+ #farmTrainingDialog[data-playing] .training-ellie-host{left:auto;width:min(240px,38vw);bottom:4px}
+ #farmTrainingDialog[data-playing] .training-real-toolbar{left:auto;bottom:110px;max-width:38vw}
+ #farmTrainingDialog[data-guide-placement=top] .training-ellie-host{top:65px;bottom:auto}
+ #farmTrainingDialog[data-guide-placement=top] .training-real-toolbar{top:4px;bottom:auto}
+}
+.practice-focus-layer{margin:0;position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;background:none;border:0;padding:0;pointer-events:none;color:#492b14}
+.practice-focus-layer *{pointer-events:none}
+.practice-focus-ring{position:absolute;box-sizing:border-box;border:3px solid #ffde71;border-radius:11px;box-shadow:0 0 0 1px #613e24,0 0 15px 4px #fff2a1a6,inset 0 0 8px #fce6a99c}
+.practice-focus-ring span{position:absolute;max-width:80vw;left:0;bottom:calc(100% + 4px);padding:4px 7px;border:1px solid #8e5a34;border-radius:8px;background:#fff0b7;color:#493018;box-shadow:0 2px 4px #2615087a;white-space:nowrap;font:800 12px/1.1 system-ui}
+.practice-focus-ring.practice-focus-low span{top:calc(100% + 4px);bottom:auto}
+.practice-focus-ring[hidden],.practice-focus-ring span[hidden]{display:none!important}

@@ -50,5 +50,6 @@ for(const [mode,target,danger] of [
 }
 for(const f of ["guide-shell","guide-harvest","guide-cooking","guide-animals","guide-skills","guide-farm"])
  assert.ok(sourceHtml.includes('src="'+f+'.js'));
-assert.match(launch,/if\(initial\).*ellie.intro/);
+assert.match(launch,/if\(initial\)startStory\(\)/);
+assert.match(launch,/function startStory\(\)[\s\S]{0,120}ellie.intro/);
 console.log("Advanced training: actual goals for cooking, milling, livestock and a mixed harvest, each with retryable hazards.");
