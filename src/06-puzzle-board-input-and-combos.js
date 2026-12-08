@@ -70,7 +70,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }
       return out;
     }
-    function randomHarvestBoard(){
+    function randomHarvestBoard({seedBatchMove=true}={}){
       const batch=pendingHarvest?.batch;
       const weather=FarmMatchWeather.piece(matchWeatherKind);
       const quotas=new Map([["bug",3]]);
@@ -79,7 +79,9 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       if(batch){
         for(const crop of Object.keys(batch.goals))quotas.set(crop,2);
         for(const type of ["scissors","gloves","package"])quotas.set(type,2);
-        // One safe, constructive move even with twenty different crops on an 8×8 board.
+      }
+      if(batch&&seedBatchMove){
+        // Opening deal only: a constructive move even with twenty different crops.
         const remaining=Object.keys(batch.goals).filter(id=>FarmBatchHarvest.remaining(batch.goals,batch.progress,id)>0);
         const goal=remaining[Math.floor(Math.random()*remaining.length)]||activeCropId;
         const col=Math.floor(Math.random()*(SIZE-2));
@@ -114,7 +116,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }
       return out;
     }
-    function newPuzzleGrid(){return gameMode==="harvest"?randomHarvestBoard():randomInitialBoard();}
+    function newPuzzleGrid(options){return gameMode==="harvest"?randomHarvestBoard(options):randomInitialBoard();}
     function findMatches(){return farmMatchRuns(grid,SIZE);}
     function adjacent(a,b){ return Math.abs(rowOf(a)-rowOf(b))+Math.abs(colOf(a)-colOf(b))===1; }
     function swapInGrid(a,b){ const tmp=grid[a]; grid[a]=grid[b]; grid[b]=tmp; }
@@ -389,7 +391,9 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         if(!resolved){finish(false,lossReason);return;}
         if(missionComplete()){finish(true);return;}
         if(moves<=0){finish(false);return;}
-        if(!hasAvailableMove(null,gameMode==="harvest"&&!!pendingHarvest?.batch))shuffleBoard();
+        // A safe move is enough to keep the current board, even if it cannot
+        // immediately advance a remaining crop goal in a batch harvest.
+        if(!hasAvailableMove())shuffleBoard();
         else setStatus("continue");
       }catch(error){
         console.error("Match-3 move failed",error);
@@ -578,7 +582,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     function shuffleBoard(){
       const batch=gameMode==="harvest"?pendingHarvest?.batch:null;
       const poultry=animalMatchRule();
-      const valid=()=>!findMatches().size&&hasAvailableMove(poultry?preparationGoalType():null,!!batch);
+      const valid=()=>!findMatches().size&&hasAvailableMove(poultry?preparationGoalType():null);
       const pieces=grid.slice();
       for(let i=pieces.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieces[i],pieces[j]]=[pieces[j],pieces[i]];}
       grid=pieces;
@@ -588,7 +592,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         guard++;
       }
       if((gameMode==="harvest"||isPreparationPuzzle())&&!valid()){
-        do{grid=newPuzzleGrid();}while(!valid()||(poultry&&!poultryKindQuotasMet(poultry)));
+        do{grid=newPuzzleGrid({seedBatchMove:false});}while(!valid()||(poultry&&!poultryKindQuotasMet(poultry)));
       }
       render();setStatus("noMoves");
     }
