@@ -10,43 +10,94 @@ const FarmLandPasture=(()=>{
     return [...segments.values()];
   }
 
-  function paintFence(ctx,polygons,offsetX,offsetY){
-    const rails=[],posts=new Map();
-    for(const [[ax,ay],[bx,by]] of frontier(polygons)){
-      const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);
-      const count=Math.max(1,Math.round(length/.87));
-      for(let i=0;i<=count;i++){
-        const t=i/count,x=ax+dx*t+offsetX,y=ay+dy*t+offsetY;
-        const key=x.toFixed(4)+','+y.toFixed(4);
-        if(!posts.has(key))posts.set(key,{x,y});
-        if(i)rails.push([x-dx/count,y-dy/count,x,y]);
+  const pointKey=([x,y])=>x.toFixed(5)+','+y.toFixed(5);
+  function fenceLayout(polygons){
+    const edges=frontier(polygons),junctions=new Map(),used=new Set(),rails=[],posts=new Map();
+    for(let i=0;i<edges.length;i++)for(const p of edges[i]){
+      const key=pointKey(p);
+      if(!junctions.has(key))junctions.set(key,[]);
+      junctions.get(key).push(i);
+    }
+    // Decorative seam samples do not get a post when the boundary is straight.
+    // Keep each actual bend as an anchor so no part of the fence cuts across land.
+    function extend(start,from){
+      let end=start,previous=from;
+      for(;;){
+        const key=pointKey(end),adjacent=junctions.get(key);
+        if(adjacent?.length!==2)break;
+        const next=adjacent.find(i=>!used.has(i));
+        if(next===undefined)break;
+        const edge=edges[next],candidate=pointKey(edge[0])===key?edge[1]:edge[0];
+        const ax=end[0]-previous[0],ay=end[1]-previous[1],bx=candidate[0]-end[0],by=candidate[1]-end[1];
+        if(Math.abs(ax*by-ay*bx)>1e-7||ax*bx+ay*by<=0)break;
+        used.add(next);previous=end;end=candidate;
+      }
+      return end;
+    }
+    for(let i=0;i<edges.length;i++){
+      if(used.has(i))continue;
+      used.add(i);
+      const [start,end]=edges[i],a=extend(start,end),b=extend(end,start);
+      const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+      if(!len)continue;
+      const count=Math.max(1,Math.ceil(len/1.13));
+      let prior=null;
+      for(let j=0;j<=count;j++){
+        const point=j===0?a:j===count?b:[a[0]+dx*j/count,a[1]+dy*j/count];
+        const key=pointKey(point);
+        if(!posts.has(key))posts.set(key,point);
+        if(prior)rails.push([prior,point]);
+        prior=point;
       }
     }
-    const stroke=(x1,y1,x2,y2,weight,color)=>{
-      ctx.strokeStyle=color;ctx.lineWidth=weight;
+    return {rails,posts:[...posts.values()]};
+  }
+
+  function paintFence(ctx,polygons,offsetX,offsetY){
+    const {rails,posts}=fenceLayout(polygons);
+    const stroke=(x1,y1,x2,y2,width,color)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=width;
       ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
     };
+    const dot=(x,y,rx,ry,color)=>{
+      ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+    };
+    ctx.save();ctx.translate(offsetX,offsetY);
+    // Finish shadows first. Otherwise shadows from adjoining panels darken rail joins.
     ctx.lineCap='round';
-    // Ground contact, then the two rails. Moving the rail planes a little to
-    // the right keeps the side fences readable in the map's top-down view.
-    for(const [ax,ay,bx,by] of rails){
-      stroke(ax+.045,ay+.035,bx+.045,by+.035,.17,'#354a2760');
-      for(const lift of [.12,.26]){
-        const shift=lift*.56;
-        stroke(ax+shift,ay-lift,bx+shift,by-lift,.096,'#5b3b23');
-        stroke(ax+shift,ay-lift-.012,bx+shift,by-lift-.012,.065,'#a36c39');
-        stroke(ax+shift,ay-lift-.033,bx+shift,by-lift-.033,.018,'#f0c483');
+    for(const [[ax,ay],[bx,by]] of rails)
+      stroke(ax+.025,ay+.041,bx+.025,by+.041,.116,'#34421e3d');
+    for(const [x,y] of posts)dot(x+.022,y+.024,.105,.047,'#34421e60');
+
+    // Parallel planks terminate below each post. For a nearly vertical seam,
+    // a slight side offset shows both planks without leaning the posts.
+    ctx.lineCap='butt';
+    for(const [[ax,ay],[bx,by]] of rails){
+      const steep=Math.abs(by-ay)/Math.hypot(bx-ax,by-ay);
+      const reveal=.043*Math.max(0,(steep-.66)/.34);
+      for(const [height,shift] of [[.087,-reveal],[.227,reveal]]){
+        const x1=ax+shift,y1=ay-height,x2=bx+shift,y2=by-height;
+        stroke(x1,y1,x2,y2,.072,'#60452b');
+        stroke(x1,y1-.008,x2,y2-.008,.050,'#a77645');
+        stroke(x1-.012,y1-.021,x2-.012,y2-.021,.018,'#d7ac74');
+        stroke(x1+.013,y1+.012,x2+.013,y2+.012,.011,'#8f5c37');
       }
     }
-    for(const {x,y} of posts.values()){
-      const topX=x+.185,topY=y-.34;
-      ctx.fillStyle='#30452660';ctx.beginPath();ctx.ellipse(x+.025,y+.016,.115,.065,0,0,Math.PI*2);ctx.fill();
-      stroke(x,y,topX,topY,.125,'#614025');
-      stroke(x-.016,y-.012,topX-.018,topY,.076,'#ab743d');
-      stroke(x-.034,y-.031,topX-.037,topY,.017,'#e3ae68');
-      ctx.fillStyle='#f1c88a';ctx.beginPath();ctx.ellipse(topX-.01,topY-.008,.06,.039,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#a97442';ctx.beginPath();ctx.ellipse(topX-.01,topY-.009,.032,.018,0,0,Math.PI*2);ctx.fill();
+    // A single upright timber at every junction covers both ends, including at corners.
+    // Paint a shaded face and exposed end grain at the same X as its footing.
+    for(const [x,y] of posts){
+      ctx.fillStyle='#67482b';ctx.fillRect(x-.071,y-.315,.142,.308);
+      ctx.fillStyle='#9d6b3b';ctx.fillRect(x-.047,y-.315,.086,.296);
+      ctx.fillStyle='#c38e55';ctx.fillRect(x-.045,y-.308,.027,.277);
+      ctx.fillStyle='#ba824b';ctx.fillRect(x+.033,y-.287,.018,.267);
+      stroke(x+.016,y-.286,x+.016,y-.066,.009,'#7b51316e');
+      stroke(x-.029,y-.245,x-.029,y-.108,.008,'#e5bc826e');
+      dot(x,y-.008,.070,.023,'#765233');
+      dot(x-.004,y-.315,.071,.033,'#deb37b');
+      dot(x-.008,y-.317,.042,.017,'#b98853');
+      dot(x-.008,y-.318,.028,.010,'#dfad70');
     }
+    ctx.restore();
   }
 
   function paint(ctx,{polygons,grass,originX,originY,x,y,w,h}){
@@ -70,5 +121,5 @@ const FarmLandPasture=(()=>{
     paintFence(ctx,polygons,dx,dy);
   }
 
-  return Object.freeze({frontier,paint});
+  return Object.freeze({frontier,fenceLayout,paint});
 })();

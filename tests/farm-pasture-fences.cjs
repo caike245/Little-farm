@@ -19,3 +19,20 @@ const expanded=zones.layout(start,['1,0','1,1']);
 assert.equal(edges(expanded.owned).size,32,'shared irregular edges disappear, exposed corners stay connected');
 assert.equal(pasture.frontier([]).length,0);
 console.log('Pasture fences: initial boundary, shared edge removal and irregular expanded parcels.');
+const straight=pasture.fenceLayout(base.owned);
+assert.equal(straight.rails.length,28,'only whole straight lengths determine the panel spacing');
+const top=straight.posts.filter(([,y])=>y===0).map(([x])=>x).sort((a,b)=>a-b);
+assert.equal(top.join(','),'0,1,2,3,4,5,6','sampled land polygon points no longer put posts out of rhythm');
+const length=([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+for(const {owned} of [base,plusEast,expanded]){
+  const {posts,rails}=pasture.fenceLayout(owned);
+  const boundary=pasture.frontier(owned);
+  const total=segments=>segments.reduce((n,segment)=>n+length(segment),0);
+  assert.ok(Math.abs(total(rails)-total(boundary))<1e-6,'all panels preserve the same real property line');
+  assert.ok(rails.every(rail=>length(rail)<=1.13+1e-7),'no stretched-out panels at bends');
+  const postPoints=new Set(posts.map(p=>p.join(',')));
+  assert.equal(posts.length,postPoints.size,'one post covers a corner join');
+  assert.ok(rails.every(([a,b])=>postPoints.has(a.join(','))&&postPoints.has(b.join(','))),
+    'both ends of every panel are covered by an upright post');
+}
+console.log('Refined fence: balanced panels on straight runs, unchanged boundary length, single posts at joins.');

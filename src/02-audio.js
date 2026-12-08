@@ -1,5 +1,7 @@
 let audioSuspendedForBackground=document.hidden===true;
 const activeAudioSources=new Set();
+const farmThemeUrl="assets/audio/entre-canteiros.mp3?v=1";
+let themeUnlocked=false,themeBuffer=null,themeLoading=null,themeSource=null,themeStartedAt=0,themeOffset=0,themeRetryAt=0;
 function pauseAudioForBackground(){
       audioSuspendedForBackground=true;
       stopMusic();
@@ -12,7 +14,7 @@ function pauseAudioForBackground(){
     function resumeAudioAfterForeground(){
       if(document.hidden)return;
       audioSuspendedForBackground=false;
-      if(musicEnabled)startMusic();
+      if(themeUnlocked&&musicEnabled)startMusic();
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)pauseAudioForBackground();else resumeAudioAfterForeground();
@@ -29,7 +31,7 @@ function pauseAudioForBackground(){
       if(!audioSuspendedForBackground&&!document.hidden&&audioContext.state==="suspended")audioContext.resume().catch(()=>{});
       return audioContext;
     }
-    function syncAudioBuses(){if(musicBus)musicBus.gain.setTargetAtTime(musicEnabled?musicVolume:0,audioContext.currentTime,.035);if(effectsBus)effectsBus.gain.setTargetAtTime(soundEnabled?1:0,audioContext.currentTime,.025);}
+    function syncAudioBuses(){if(musicBus)musicBus.gain.setTargetAtTime(musicEnabled?musicVolume*.54:0,audioContext.currentTime,.035);if(effectsBus)effectsBus.gain.setTargetAtTime(soundEnabled?1:0,audioContext.currentTime,.025);}
     function playTone(frequency,duration,volume,wave="sine",delay=0,bus="effects"){
       if(audioSuspendedForBackground||document.hidden)return;
       const ctx=getAudioContext();if(!ctx)return;
@@ -43,25 +45,40 @@ function pauseAudioForBackground(){
       activeAudioSources.add(oscillator);oscillator.addEventListener('ended',()=>activeAudioSources.delete(oscillator),{once:true});
       oscillator.start(start);oscillator.stop(start+duration+.025);
     }
-    const ambientTracks=[
-      {tempo:510,notes:[392,523.25,440,587.33,523.25,659.25,587.33,440,392,523.25,659.25,587.33,523.25,440,349.23,392],bass:[196,164.81,174.61,146.83],wave:"sine"},
-      {tempo:620,notes:[329.63,392,493.88,440,392,329.63,293.66,349.23,392,440,523.25,493.88,440,392,329.63,293.66],bass:[146.83,174.61,130.81,164.81],wave:"triangle"},
-      {tempo:455,notes:[440,523.25,659.25,587.33,523.25,440,392,523.25,587.33,698.46,659.25,587.33,523.25,392,349.23,440],bass:[220,196,164.81,174.61],wave:"sine"}
-    ];
-    function pickTrack(){let next=Math.floor(Math.random()*ambientTracks.length);if(ambientTracks.length>1&&next===currentTrack)next=(next+1+Math.floor(Math.random()*(ambientTracks.length-1)))%ambientTracks.length;currentTrack=next;currentTrackStep=0;}
-    function musicBeat(){
-      if(audioSuspendedForBackground||document.hidden){musicTimer=null;return;}
-      if(!musicEnabled){musicTimer=null;return;}
-      if(currentTrack<0)pickTrack();
-      const track=ambientTracks[currentTrack],n=currentTrackStep;
-      playTone(track.notes[n],.38,.065,track.wave,0,"music");
-      if(n%4===0)playTone(track.bass[(n/4)%track.bass.length],.62,.045,"triangle",.02,"music");
-      currentTrackStep++;
-      if(currentTrackStep>=track.notes.length){pickTrack();musicTimer=setTimeout(musicBeat,track.tempo*1.5);}
-      else musicTimer=setTimeout(musicBeat,track.tempo);
+    function startMusic(){
+      if(audioSuspendedForBackground||document.hidden||!musicEnabled||!themeUnlocked||themeSource)return;
+      const ctx=getAudioContext();
+      if(!ctx)return;
+      if(!themeBuffer){
+        if(themeLoading||Date.now()<themeRetryAt)return;
+        themeLoading=fetch(farmThemeUrl,{cache:"force-cache"})
+          .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();})
+          .then(bytes=>ctx.decodeAudioData(bytes))
+          .then(buffer=>{themeBuffer=buffer;}).catch(()=>{themeRetryAt=Date.now()+30_000;})
+          .finally(()=>{themeLoading=null;if(themeBuffer)startMusic();});
+        return;
+      }
+      const source=ctx.createBufferSource();
+      source.buffer=themeBuffer;source.loop=true;source.connect(musicBus);
+      themeStartedAt=ctx.currentTime;themeSource=source;
+      source.start(0,themeOffset%themeBuffer.duration);
     }
-    function startMusic(){if(audioSuspendedForBackground||document.hidden||!musicEnabled||musicTimer)return;if(!getAudioContext())return;if(currentTrack<0)pickTrack();musicBeat();}
-    function stopMusic(){if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}}
+    function stopMusic(){
+      if(!themeSource)return;
+      themeOffset=(themeOffset+Math.max(0,audioContext.currentTime-themeStartedAt))%themeBuffer.duration;
+      const source=themeSource;themeSource=null;
+      try{source.stop();}catch(_){}
+      source.disconnect();
+    }
+    // Only browser-approved input unlocks audio. Keep listening so an account
+    // login, a failed fetch, or an initially disabled theme can recover later.
+    function tryFarmTheme(event){
+      if(!event.isTrusted||document.hidden||audioSuspendedForBackground||
+         window.LittleFarmCanPlay?.()===false||!musicEnabled||themeSource)return;
+      themeUnlocked=true;startMusic();
+    }
+    document.addEventListener("click",tryFarmTheme);
+    document.addEventListener("keydown",tryFarmTheme);
     function playSwapSound(){playTone(440,.07,.045,"triangle");playTone(587.33,.09,.05,"sine",.035);playTone(698.46,.08,.025,"sine",.07);}
     function playClearSound(amount,chain){
       const lift=Math.min(chain,6)*62;
