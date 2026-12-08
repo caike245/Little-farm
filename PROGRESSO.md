@@ -118,7 +118,7 @@ No ranking, a aba Nível exibe o nível do jogador e o olho ao lado do nome abre
 
 ### Conta Google e save de fazenda
 
-A integração com Firebase separa convidados de contas Google, guarda progresso e cenário numa revisão por jogador e pede uma escolha quando duas versões do save divergem. A configuração de produção fica desligada até o domínio e as regras do Firestore serem confirmados. Veja [FIREBASE.md](FIREBASE.md).
+A fazenda exige conexão e login. Quem entra pela primeira vez vai direto à fazenda, sem escolher um modo de jogo; os dados visíveis no ranking e nas visitas são explicados na tela de login. O Firebase guarda progresso e cenário por jogador. A escolha de versão só aparece quando há conflito de salvamento; a importação de uma fazenda de convidado é oferecida apenas se houver um save antigo neste aparelho. Veja [FIREBASE.md](FIREBASE.md).
 
 ## Canteiros, fogueira e culinária
 

@@ -4,7 +4,7 @@ import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase}
 
 const text={
   "pt-BR":{
-    publicTitle:"Como funciona o modo online",publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, nível, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados.",publicAccept:"Continuar online",
+    publicNote:"Pessoas conectadas poderão ver seu nome de jogador, cenário, nível, moedas e maior combo. Seu inventário, seu save completo e seu e-mail não são compartilhados.",
     account:"Conta da fazenda",login:"Entrar com Google",facebookLogin:"Entrar com Facebook",facebookLink:"Vincular Facebook",logout:"Sair da conta",sync:"Sincronizar agora",
     facebookLinked:"Facebook vinculado. As duas formas de entrar abrem a mesma fazenda.",
     facebookUnavailable:"O login pelo Facebook não está disponível agora. Sua fazenda continua salva.",
@@ -23,7 +23,7 @@ const text={
     local:"Seu save local não pôde ser gravado. Não feche o jogo antes de tentar novamente.", 
   },
   en:{
-    publicTitle:"How online play works",publicNote:"Signed-in players can see your player name, scenery, level, coins and best combo. Your inventory, full save and email are not shared.",publicAccept:"Continue online",
+    publicNote:"Signed-in players can see your player name, scenery, level, coins and best combo. Your inventory, full save and email are not shared.",
     account:"Farm account",login:"Sign in with Google",facebookLogin:"Sign in with Facebook",facebookLink:"Link Facebook",logout:"Sign out",sync:"Sync now",
     facebookLinked:"Facebook linked. Both sign-in methods now open the same farm.",
     facebookUnavailable:"Facebook sign-in is unavailable right now. Your farm is still safe.",
@@ -42,7 +42,7 @@ const text={
     local:"Could not save on this device. Keep the game open and try again."
   },
   zh:{
-    publicTitle:"在线模式说明",publicNote:"登录玩家可以查看您的玩家名称、农场场景、等级、金币和最高连击。背包、完整存档和电子邮件不会公开。",publicAccept:"继续在线游戏",
+    publicNote:"登录玩家可以查看您的玩家名称、农场场景、等级、金币和最高连击。背包、完整存档和电子邮件不会公开。",
     account:"农场账号",login:"使用 Google 登录",facebookLogin:"使用 Facebook 登录",facebookLink:"绑定 Facebook",logout:"退出账号",sync:"立即同步",
     facebookLinked:"Facebook 已绑定，两种登录方式都会打开同一个农场。",
     facebookUnavailable:"暂时无法使用 Facebook 登录，您的农场存档未受影响。",
@@ -96,6 +96,8 @@ const playerNameUi=mountFarmPlayerName(buttons,()=>canPlay()&&!attaching&&!pendi
 const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",()=>login("google"));
 const initialFacebook=facebookConfigured&&gate&&button(gate,"farm-account-google farm-account-initial farm-account-facebook",()=>login("facebook"));
 const initialStatus=document.getElementById("farmLoginStatus");
+// Disclose what others can see without interrupting sign-in with a mode choice.
+const publicNotice=visitsConfigured&&add("p",gate,"farm-account-status");
 const initialRetry=button(gate,"farm-account-google",()=>void retryGate());
 const initialLogout=button(gate,"farm-account-google",()=>void leave());
 const dialog=add("dialog",document.body,"farm-account-dialog");
@@ -141,6 +143,10 @@ function updateGate(){
   initialStatus.textContent=!online()?tr("gateOffline"):tr(status);
   const busy=attaching||!!pendingSignIn||resuming;
   const user=api?.user();
+  if(publicNotice){
+    publicNotice.textContent=tr("publicNote");
+    publicNotice.hidden=!!user||!online();
+  }
   initialRetry.textContent=tr("gateRetry");initialRetry.hidden=(!user&&!!api)||status==="disabled";
   initialRetry.disabled=busy||!online()||(!api&&status==="loading");
   initialLogout.textContent=tr("logout");initialLogout.hidden=!user;
@@ -292,19 +298,6 @@ async function attach(user){
   if(active)signedOut();
   const op=++epoch;attaching=true;setStatus("loading");
   const uid=user.uid;
-  if(visitsConfigured){
-    try{
-      if(store.get("visit-notice-v2",uid)!=="accepted"){
-        const answer=await decide("publicTitle","publicNote",[["publicAccept","accept"],["cancel","cancel"]]);
-        if(op!==epoch)return;
-        if(answer!=="accept"){await api.logout();return;}
-        store.set("visit-notice-v2","accepted",{uid,quiet:true});
-      }
-    }catch(_){
-      if(op===epoch){attaching=false;setStatus("failed");}
-      return;
-    }
-  }
   let local,meta;
   try{local=cached(uid);meta=memory.get(uid)||parse(store.get(metaKey,uid));}
   catch(_){attaching=false;setStatus("local");return;}
