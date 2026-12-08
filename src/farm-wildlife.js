@@ -9,6 +9,26 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
   const smooth=t=>t*t*(3-2*t);
   const choose=list=>list[Math.floor(Math.random()*list.length)];
   const actors=[];
+  const flightSheets=[
+    'assets/farm-painted/wildlife-bird.webp','assets/farm-painted/wildlife-owl.webp'
+  ];
+  const preloadedFlights=new Map();
+  let flightWidth=workspace.offsetWidth,flightHeight=workspace.offsetHeight;
+  function measureFlight(){
+    flightWidth=workspace.offsetWidth;flightHeight=workspace.offsetHeight;
+  }
+  // Layout dimensions are stable across camera transforms. Read them only on resize.
+  if(typeof ResizeObserver==='function')new ResizeObserver(measureFlight).observe(workspace);
+  else window.addEventListener('resize',measureFlight);
+  function preloadFlight(isOwl){
+    const path=flightSheets[Number(isOwl)];
+    if(!preloadedFlights.has(path)){
+      const texture=new Image();
+      texture.src=path;preloadedFlights.set(path,texture);
+      texture.decode?.().catch(()=>{});
+    }
+    return path;
+  }
   const dayKinds=['fish','bird','dragonfly'],dryDayKinds=['bird'],nightKinds=['owl','firefly'];
   const riverLiquid=()=>screen.dataset.weather!=='snow'&&screen.dataset.weather!=='heat';
   const due={};
@@ -97,6 +117,10 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     if(!start)return false;
     const el=node('farm-wildlife-actor farm-wildlife-bird'+(isOwl?' farm-wildlife-owl':''),layer);
     const shadow=node('farm-wildlife-shadow',el),art=node('farm-wildlife-bird-art',el);
+    const sheet=document.createElement('img');
+    sheet.className='farm-wildlife-flight-sheet';sheet.alt='';sheet.draggable=false;
+    sheet.src=preloadFlight(isOwl);art.append(sheet);
+    const anchor=isOwl?92:94.5;
     const inTime=isOwl?rand(1550,2100):rand(1100,1700),groundTime=isOwl?rand(5900,7500):rand(4000,5600),outTime=isOwl?1800:rand(1050,1500);
     const approach={x:dir===1?box.left-.5:box.right+.5,y:clamp(start.y-rand(.65,1.15),box.top,box.bottom)};
     const exit={x:dir===1?box.right+.55:box.left-.55,y:clamp(end.y-rand(.55,1.2),box.top,box.bottom)};
@@ -124,12 +148,14 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
         frame=Math.floor(age/(isOwl?118:84))%2;
         opacity=clamp((1-t)*4,0,1);
       }
-      position(el,x,y,map);
-      // Height in fractions of a sprite, so the lift scales along with the world.
-      art.style.transform='translate(-50%,calc(-1 * var(--bird-anchor) - '+alt*168+'%)) scaleX('+dir+')';
+      // Movement, lift and wing frames stay on small composited elements. Never move
+      // the actor by changing its layout position or repainted background on every flap.
+      const width=flightWidth||workspace.offsetWidth,height=flightHeight||workspace.offsetHeight;
+      el.style.transform='translate3d('+(x*width/map.cols)+'px,'+(y*height/map.rows)+'px,0)';
+      art.style.transform='translate3d(-50%,'+(-anchor-alt*168)+'%,0) scaleX('+dir+')';
       shadow.style.opacity=String(clamp(.42-alt*.46,0,.42));
       el.style.opacity=String(opacity);
-      if(frame!==previousFrame){art.style.backgroundPosition=(frame*100/3)+'% 0';previousFrame=frame;}
+      if(frame!==previousFrame){sheet.style.transform='translate3d('+(-frame*25)+'%,0,0)';previousFrame=frame;}
     }});
     return true;
   }
@@ -242,6 +268,7 @@ window.installFarmWildlife=({screen,viewport,workspace,scene,owned,obstacles,hou
     }
     if(lastScene!==map||lastNight!==dark){
       clearActors();lastScene=map;lastNight=dark;
+      preloadFlight(dark);
       layer.style.setProperty('--wild-cols',String(map.cols));
       for(const kind of kinds)due[kind]=now+rand(breed[kind][3],breed[kind][4]);
     }
