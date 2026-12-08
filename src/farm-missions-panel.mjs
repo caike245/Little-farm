@@ -69,6 +69,7 @@ const text = {
 const kinds={deliver:"inventory",deliverGold:"star",harvest:"crop",earn:"coin",match:"play",clear:"trash",seed:"seed",plant:"seed",harvestAny:"crop",level:"star",expand:"plus",house:"home",decorate:"edit",skillNodes:"star",skillUpgrades:"plus",skillNodeLevel:"ranking",skillDirectPlant:"seed",skillDirectFeed:"farm"};
 const sections={daily:"dice",account:"star",tutorial:"play"};
 const dishPageSize=12;
+const readyCount=goals=>goals.filter(goal=>goal.ready&&!goal.claimed).length;
 const inProgressFirst=(a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.ready)-Number(a.ready);
 const searchForm=value=>value.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase(lang()).trim();
 const lang=()=>typeof language!=="undefined"&&text[language]?language:"pt-BR";
@@ -121,18 +122,31 @@ export function mountFarmMissions(){
   const browse={dishes:{query:"",limit:dishPageSize},gold:{query:"",limit:dishPageSize}};
   const canOpen=()=>typeof dialog.showModal==="function"&&navigator.onLine!==false&&!document.querySelector("#farmLoginGate[open]")&&
     (typeof window.LittleFarmCanPlay!=="function"||window.LittleFarmCanPlay());
+  function setReadyBadge(control,marker,name,count){
+    if(marker){
+      marker.textContent=count?format(count):"";
+      marker.hidden=count===0;
+    }
+    const summary=count?t(count===1?"badgeAriaOne":"badgeAria",{n:format(count)}):"";
+    control.setAttribute("aria-label",summary?name+" · "+summary:name);
+  }
+  function appendReadyBadge(control){
+    control.classList.add("farm-mission-badge-host");
+    const marker=add(control,"b","farm-mission-tab-badge");
+    marker.hidden=true;marker.setAttribute("aria-hidden","true");
+    return marker;
+  }
   function refreshBadge(){
     clearTimeout(badgeTimer);badgeTimer=0;
     const api=window.LittleFarmMissions;
     const daily=api&&canOpen()&&window.LittleFarmCanPlay?.()===true?api.daily():null;
-    const count=daily?daily.goals.filter(goal=>goal.ready&&!goal.claimed).length+
-      (typeof api.accountReadyCount==="function"?api.accountReadyCount():api.account().filter(goal=>goal.ready&&!goal.claimed).length):0;
-    if(badge){
-      badge.textContent=count?format(count):"";
-      badge.hidden=count===0;
+    const dailyCount=daily?readyCount(daily.goals):0;
+    const accountCount=daily?(typeof api.accountReadyCount==="function"?api.accountReadyCount():readyCount(api.account())):0;
+    setReadyBadge(trigger,badge,t("missions"),dailyCount+accountCount);
+    for(const [key,count] of [["daily",dailyCount],["account",accountCount]]){
+      const entry=buttons.get(key);
+      if(entry)setReadyBadge(entry.tab,entry.marker,t(key),count);
     }
-    const name=t("missions"),summary=count?t(count===1?"badgeAriaOne":"badgeAria",{n:format(count)}):"";
-    trigger.setAttribute("aria-label",summary?name+" · "+summary:name);
     if(daily&&Number.isFinite(daily.nextReset)){
       const wait=Math.max(70,Math.min(2147483000,daily.nextReset-Date.now()+70));
       badgeTimer=setTimeout(refreshBadge,wait);
@@ -162,7 +176,8 @@ export function mountFarmMissions(){
     const tab=button(tabs,"shop-tab","",()=>select(key));
     tab.id="farmMissionTab-"+key;tab.setAttribute("role","tab");tab.setAttribute("aria-controls",body.id);
     icon(tab,art);const label=add(tab,"span");
-    buttons.set(key,{tab,label});
+    const marker=key==="tutorial"?null:appendReadyBadge(tab);
+    buttons.set(key,{tab,label,marker});
     tab.addEventListener("keydown",event=>{
       const keys=Object.keys(sections);let index=keys.indexOf(key);
       switch(event.key){
@@ -306,18 +321,15 @@ export function mountFarmMissions(){
     const skills=goals.filter(goal=>goal.group==="skills");
     const general=goals.filter(goal=>!goal.recipe&&goal.kind!=="deliverGold"&&goal.group!=="skills");
     const filters=add(body,"div","farm-account-mission-filters");
-    const filterLabel=(key,rows)=>{
-      const ready=rows.filter(goal=>goal.ready).length;
-      return t(key)+(ready?" · "+format(ready):"");
-    };
     [
-      ["general",t("generalGoals")],["skills",filterLabel("skillGoals",skills)],["dishes",filterLabel("dishGoals",dishes)],["gold",filterLabel("goldGoals",gold)]
-    ].forEach(([key,label])=>{
-      const filter=button(filters,"seed-buy",label,()=>{
+      ["general","generalGoals",general],["skills","skillGoals",skills],["dishes","dishGoals",dishes],["gold","goldGoals",gold]
+    ].forEach(([key,label,rows])=>{
+      const filter=button(filters,"seed-buy",t(label),()=>{
         if(accountSection===key)return;
         accountSection=key;goldConfirmation=null;draw();
         body.querySelector('[data-mission-filter="'+key+'"]')?.focus({preventScroll:true});
       });
+      setReadyBadge(filter,appendReadyBadge(filter),t(label),readyCount(rows));
       filter.dataset.missionFilter=key;
       filter.setAttribute("aria-pressed",String(accountSection===key));
     });

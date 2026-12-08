@@ -8,31 +8,19 @@
   position:absolute;pointer-events:none;
 }
 #farmScreen .farm-wildlife-actor { height:0 }
-#farmScreen .farm-wildlife-bird {
-  left:0;top:0;width:calc(51% / var(--wild-cols));
-  will-change:transform,opacity;
+#farmScreen .farm-flight-canvas {
+  position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  transform:translateZ(0);contain:strict;
 }
 #farmScreen .farm-wildlife-fish { width:calc(50% / var(--wild-cols)) }
-#farmScreen .farm-wildlife-bird-art,
 #farmScreen .farm-wildlife-fish-art {
   display:block;width:100%;aspect-ratio:1;position:absolute;left:0;top:0;
   background-repeat:no-repeat;transform-origin:50% 56%;
-}
-#farmScreen .farm-wildlife-bird-art {
-  overflow:hidden;contain:paint;will-change:transform;
-}
-#farmScreen .farm-wildlife-flight-sheet {
-  position:absolute;left:0;top:0;width:400%;height:100%;max-width:none;max-height:none;
-  display:block;pointer-events:none;will-change:transform;
 }
 #farmScreen .farm-wildlife-fish-art {
   left:-50%;top:0;translate:0 -50%;
   background:url("../assets/farm-painted/wildlife-fish.webp") center / contain no-repeat;
   filter:drop-shadow(0 1px 1px #18464180);
-}
-#farmScreen .farm-wildlife-shadow {
-  position:absolute;left:-28%;width:56%;aspect-ratio:4;transform:translateY(-50%);
-  background:radial-gradient(ellipse at center,#172713bb,transparent 70%);
 }
 #farmScreen .farm-wildlife-ripple {
   width:calc(40% / var(--wild-cols));aspect-ratio:2.9;border-radius:50%;
@@ -44,10 +32,9 @@
   content:"";position:absolute;inset:24%;border:1px solid #c8f2d6a8;border-radius:50%;
 }
 @media(prefers-reduced-motion:reduce){
-  #farmScreen .farm-wildlife {display:none}
+  #farmScreen :is(.farm-wildlife,.farm-flight-canvas) {display:none}
 }
 
-#farmScreen .farm-wildlife-owl { width:calc(67% / var(--wild-cols)) }
 #farmScreen .farm-wildlife-dragonfly { width:calc(38% / var(--wild-cols)) }
 #farmScreen .farm-wildlife-dragonfly-art {
   position:absolute;left:0;top:0;width:100%;aspect-ratio:72/64;

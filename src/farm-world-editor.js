@@ -678,6 +678,7 @@
   let statusTimer;
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null,suppressOfferClickUntil=0;
+  let updateWildlifeCamera=null;
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
   const viewportSize=()=>({width:cameraViewport.clientWidth||screen.clientWidth||1,height:cameraViewport.clientHeight||screen.clientHeight||1});
@@ -721,6 +722,7 @@
     // canvases with the gesture can briefly expose the fallback grass at their seam.
     const transform='translate3d('+camera.x+'px,'+camera.y+'px,0px) scale('+camera.zoom+')';
     if(cameraWorld.style.transform!==transform)cameraWorld.style.transform=transform;
+    updateWildlifeCamera?.({width,height,x:camera.x,y:camera.y,unitX,unitY,polygons:land.owned,originX,originY});
     const scale=String(1/camera.zoom);
     if(offerLabels.style.getPropertyValue('--land-label-scale')!==scale){
       offerLabels.style.setProperty('--land-label-scale',scale);
@@ -1579,10 +1581,11 @@
   }
   weatherSurface=FarmWeatherSurface.install({screen,terrainLayer,scene:()=>state,owned:()=>land.owned,
     obstacles:()=>occupiedBoxes().map(({box})=>box)});
-  window.installFarmWildlife?.({
+  updateWildlifeCamera=window.installFarmWildlife?.({
     screen,viewport:cameraViewport,workspace:cameraWorld,scene:()=>state,house:homeHouse,
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:()=>occupiedBoxes().map(({box})=>box)
   });
+  if(updateWildlifeCamera)applyCamera();
   window.installFarmEllie?.({
     screen,workspace:cameraWorld,
     camera:()=>({...viewportSize(),x:camera.x,y:camera.y,zoom:camera.zoom}),

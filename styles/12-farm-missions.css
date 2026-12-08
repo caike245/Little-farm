@@ -71,3 +71,12 @@
 .farm-gold-delivery p{flex:0 0 100%;margin:0;font-size:12px;line-height:1.35;font-weight:700}
 .farm-gold-delivery .seed-buy{flex:1 1 100px}
 .farm-gold-delivery .farm-gold-delivery-cancel{background:#f7e7bc;color:#684725;border-color:#bd9554}
+
+.farm-missions-panel .farm-mission-badge-host{position:relative;overflow:visible}
+.farm-missions-panel .farm-mission-tab-badge{
+  position:absolute;z-index:1;inset-block-start:-4px;inset-inline-end:-3px;
+  display:grid;place-items:center;min-inline-size:16px;block-size:16px;box-sizing:border-box;
+  padding-inline:3px;border:1px solid #fff4d4;border-radius:999px;
+  background:#a61d33;color:#fff;font:900 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  white-space:nowrap;pointer-events:none;
+}
