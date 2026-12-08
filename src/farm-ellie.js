@@ -53,6 +53,7 @@
     const parts=palette.split(":");
     const [body,edge,dot]=parts.map(rgbOf),santa=parts[3]==="santa";
     if(!body)return null;
+    const fullDress=santa||parts[3]==="dress";
     const key=source+"|"+palette;
     if(tintedFrames.has(key))return tintedFrames.get(key);
     const canvas=document.createElement("canvas");
@@ -70,7 +71,7 @@
         const r=px[j],g=px[j+1],b=px[j+2],chroma=Math.max(r,g,b)-Math.min(r,g,b);
         const cool=Math.max(b-r,g-r+(g-b)*.09);
         const green=g-b-(r-g)*2.8;
-        const charcoal=santa&&y>h*(seated ? .48 : .31)&&y<h*(seated ? .835 : .766)&&
+        const charcoal=fullDress&&y>h*(seated ? .48 : .31)&&y<h*(seated ? .835 : .766)&&
           r-b<25&&g-b<22&&r-g<19&&g<182;
         const amount=charcoal?1:clamp01(Math.max(cool/8,(green-9)/19))*clamp01(chroma/14);
         if(amount<.01)continue;
@@ -94,7 +95,7 @@
         r>=g&&g>=b&&r-g<53&&g-b<57&&g>69&&
         (seated ? x>Math.max(w*.36,rowMax[y]-1) : x<w*.365||x>w*.638);
       const boots=santa&&px[i+3]>64&&y>h*.861&&r>g+5&&g>b+5;
-      const fabricWidth=rowMax[y]-rowMin[y],within=santa&&fabricWidth>w*.14&&x>=rowMin[y]&&x<=rowMax[y]&&
+      const fabricWidth=rowMax[y]-rowMin[y],within=fullDress&&fabricWidth>w*.14&&x>=rowMin[y]&&x<=rowMax[y]&&
         y>h*(seated ? .49 : .316)&&y<h*(seated ? .826 : .772)&&px[i+3]>100&&r-g<30;
       const amount=Math.max(mask[k],within ? .94 : inner&&px[i+3]>64 ? .70 : 0,sleeve ? .93 : 0,boots ? .83 : 0);
       if(!amount)continue;

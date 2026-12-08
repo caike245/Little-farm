@@ -9,19 +9,25 @@ const FARM_DEFAULT_OUTFITS=Object.freeze([
   {id:"house-2",level:4,stage:2},{id:"house-3",level:7,stage:3}
 ]);
 const FARM_SEWING_RECIPES=Object.freeze({
-  "sewing-christmas":Object.freeze({id:"sewing-christmas",name:"christmas",stage:2,color:"#d52d40",trim:"#fff8e8",buttons:"#f2be67",tailoring:"santa",
+  "sewing-blue-dress":Object.freeze({id:"sewing-blue-dress",name:"blueDress",stage:2,color:"#346cc2",trim:"#d4e9ff",buttons:"#e6c57e",tailoring:"dress",
+    inputs:[["thread","thread-blue",1]]}),
+  "sewing-christmas":Object.freeze({id:"sewing-christmas",name:"christmas",stage:2,color:"#d52d40",trim:"#fff8e8",buttons:"#f2be67",tailoring:"santa",month:12,
     inputs:[["thread","thread-red",2]]})
 });
+// All farms follow the same calendar; changing the device's time zone does not move the event.
+const FARM_SEWING_CALENDAR=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",month:"numeric"});
+const farmSewingDecember=now=>Number.isFinite(now)&&Math.abs(now)<=8.64e15&&FARM_SEWING_CALENDAR.format(now)==="12";
+const farmSewingInSeason=(outfit,now)=>outfit.month!==12||farmSewingDecember(now);
 const WARDROBE_COPY={
  "pt-BR":{wardrobe:"Guarda-roupa",sewing:"Máquina de costura",wardrobeInfo:"Troque a roupa da Ellie. As roupas das reformas são grátis; as costuradas usam espaços.",sewingInfo:"Costure roupas para a Ellie com linhas da Bacia de Tingimento. O tempo base é de 1 minuto, e a roupa vai direto para o guarda-roupa.",
  owned:"Comprado. Posicione dentro da casa.",installed:"Instalado dentro da casa",place:"Posicionar {name}",move:"Mover {name}",editHint:"Escolha um piso livre e sem rachaduras.",fits:"Cabe neste espaço. Salve para confirmar.",
- cap:"Roupas costuradas: {used}/{max}",reserve:"1 espaço reservado para a roupa em produção.",house:"Roupas das reformas",custom:"Roupas costuradas",automatic:"Acompanhar reforma da casa",reforms:["Roupa de viagem","Avental de trabalho","Roupa da varanda","Roupa da casa reformada"],outfit:"Roupa com {thread}",christmas:"Traje de Mamãe Noel",wear:"Vestir",worn:"Em uso",locked:"Libera na reforma {n}",empty:"Nenhuma roupa costurada ainda.",craft:"Costurar",crafted:"Já possui",remaining:"Pronta em {time}",finished:"Roupa guardada no guarda-roupa!",readySync:"Pronta. Aguardando salvamento…",skillNeeded:"Aprenda Costureira nas habilidades do diário da Ellie.",wardrobeNeeded:"Compre e posicione o guarda-roupa antes de costurar.",full:"O guarda-roupa está cheio.",busy:"Já tem uma roupa em produção.",missing:"Falta linha.",save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",stitching:"Costurando…"},
+ cap:"Roupas costuradas: {used}/{max}",reserve:"1 espaço reservado para a roupa em produção.",house:"Roupas das reformas",custom:"Roupas costuradas",automatic:"Acompanhar reforma da casa",reforms:["Roupa de viagem","Avental de trabalho","Roupa da varanda","Roupa da casa reformada"],outfit:"Roupa com {thread}",christmas:"Traje de Mamãe Noel",blueDress:"Vestido azul",season:"Só em dezembro",seasonInfo:"Disponível para costura em dezembro (horário de Brasília).",wear:"Vestir",worn:"Em uso",locked:"Libera na reforma {n}",empty:"Nenhuma roupa costurada ainda.",craft:"Costurar",crafted:"Já possui",remaining:"Pronta em {time}",finished:"Roupa guardada no guarda-roupa!",readySync:"Pronta. Aguardando salvamento…",skillNeeded:"Aprenda Costureira nas habilidades do diário da Ellie.",wardrobeNeeded:"Compre e posicione o guarda-roupa antes de costurar.",full:"O guarda-roupa está cheio.",busy:"Já tem uma roupa em produção.",missing:"Falta linha.",save:"Não foi possível salvar. Tente de novo.",unavailable:"Ação indisponível agora.",stitching:"Costurando…"},
  en:{wardrobe:"Wardrobe",sewing:"Sewing machine",wardrobeInfo:"Change Ellie's outfit. Renovation outfits are free; sewn outfits take storage space.",sewingInfo:"Sew outfits for Ellie with thread from the Dye Basin. Base time is 1 minute. The outfit goes straight to the wardrobe.",
  owned:"Purchased. Place it inside the house.",installed:"Installed inside the house",place:"Place {name}",move:"Move {name}",editHint:"Pick an empty, undamaged floor space.",fits:"It fits here. Save to confirm.",
- cap:"Sewn outfits: {used}/{max}",reserve:"1 slot reserved for the outfit in production.",house:"Renovation outfits",custom:"Sewn outfits",automatic:"Follow house renovation",reforms:["Traveler’s outfit","Work apron","Porch outfit","Renovated home outfit"],outfit:"Outfit with {thread}",christmas:"Mrs. Claus outfit",wear:"Wear",worn:"Wearing",locked:"Unlocks at renovation {n}",empty:"No sewn outfits yet.",craft:"Sew",crafted:"Already owned",remaining:"Ready in {time}",finished:"Outfit stored in the wardrobe!",readySync:"Ready. Waiting to save…",skillNeeded:"Teach Ellie Sewing under Skills in her diary.",wardrobeNeeded:"Buy and place the wardrobe before sewing.",full:"The wardrobe is full.",busy:"An outfit is already being sewn.",missing:"Not enough thread.",save:"Couldn't save. Please try again.",unavailable:"Action unavailable now.",stitching:"Sewing…"},
+ cap:"Sewn outfits: {used}/{max}",reserve:"1 slot reserved for the outfit in production.",house:"Renovation outfits",custom:"Sewn outfits",automatic:"Follow house renovation",reforms:["Traveler’s outfit","Work apron","Porch outfit","Renovated home outfit"],outfit:"Outfit with {thread}",christmas:"Mrs. Claus outfit",blueDress:"Blue dress",season:"December only",seasonInfo:"Available to sew in December (Brasília time).",wear:"Wear",worn:"Wearing",locked:"Unlocks at renovation {n}",empty:"No sewn outfits yet.",craft:"Sew",crafted:"Already owned",remaining:"Ready in {time}",finished:"Outfit stored in the wardrobe!",readySync:"Ready. Waiting to save…",skillNeeded:"Teach Ellie Sewing under Skills in her diary.",wardrobeNeeded:"Buy and place the wardrobe before sewing.",full:"The wardrobe is full.",busy:"An outfit is already being sewn.",missing:"Not enough thread.",save:"Couldn't save. Please try again.",unavailable:"Action unavailable now.",stitching:"Sewing…"},
  zh:{wardrobe:"衣柜",sewing:"缝纫机",wardrobeInfo:"给艾莉换装。翻新服装免费；缝制服装占用衣柜空间。",sewingInfo:"用染色盆制成的线为艾莉缝制服装。基础耗时 1 分钟，完成后自动放入衣柜。",
  owned:"已购买。请放置在农舍内。",installed:"已安装在农舍内",place:"放置{name}",move:"移动{name}",editHint:"请选择完好且空闲的地板格。",fits:"放得下，保存以确认。",
- cap:"缝制服装：{used}/{max}",reserve:"正在制作的服装已预留一格。",house:"翻新服装",custom:"缝制服装",automatic:"随农舍翻新换装",reforms:["旅行服","工作围裙","门廊服","翻新农舍服"],outfit:"{thread}服装",christmas:"圣诞夫人套装",wear:"穿上",worn:"已穿上",locked:"翻新 {n} 级解锁",empty:"没有缝制好的服装。",craft:"缝制",crafted:"已拥有",remaining:"剩余 {time}",finished:"服装已放入衣柜！",readySync:"服装完成，等待保存…",skillNeeded:"请在艾莉日记的技能页面学习缝纫。",wardrobeNeeded:"请先购买并放置衣柜。",full:"衣柜已满。",busy:"正在缝制另一件服装。",missing:"线不足。",save:"保存失败，请重试。",unavailable:"目前无法执行。",stitching:"制作中…"}
+ cap:"缝制服装：{used}/{max}",reserve:"正在制作的服装已预留一格。",house:"翻新服装",custom:"缝制服装",automatic:"随农舍翻新换装",reforms:["旅行服","工作围裙","门廊服","翻新农舍服"],outfit:"{thread}服装",christmas:"圣诞夫人套装",blueDress:"蓝色连衣裙",season:"仅限12月",seasonInfo:"仅在12月开放制作（巴西利亚时间）。",wear:"穿上",worn:"已穿上",locked:"翻新 {n} 级解锁",empty:"没有缝制好的服装。",craft:"缝制",crafted:"已拥有",remaining:"剩余 {time}",finished:"服装已放入衣柜！",readySync:"服装完成，等待保存…",skillNeeded:"请在艾莉日记的技能页面学习缝纫。",wardrobeNeeded:"请先购买并放置衣柜。",full:"衣柜已满。",busy:"正在缝制另一件服装。",missing:"线不足。",save:"保存失败，请重试。",unavailable:"目前无法执行。",stitching:"制作中…"}
 };
 const wardrobeText=(key,values={})=>((WARDROBE_COPY[language]||WARDROBE_COPY["pt-BR"])[key]||"").replace(/\{(\w+)\}/g,(_,n)=>values[n]??"");
 const farmWardrobeKind=kind=>Object.hasOwn(FARM_WARDROBE_FURNITURE,kind);
@@ -98,9 +104,10 @@ function equipFarmOutfit(id){
   if(id==="auto")delete next.equipped;else next.equipped=id;
   return next.equipped===wardrobe.equipped?"ok":wardrobeSetState(next);
 }
-function farmSewingBlock(id){
+function farmSewingBlock(id,now=Date.now()){
   if(typeof id!=="string"||!Object.hasOwn(FARM_SEWING_RECIPES,id)||!wardrobeOperationAllowed()||
     !wardrobeFurnitureInstalled("sewing"))return "unavailable";
+  if(!farmSewingInSeason(FARM_SEWING_RECIPES[id],now))return "season";
   if(!wardrobeFurnitureInstalled("wardrobe"))return "wardrobeNeeded";
   if(!farmEllieSewingKnown())return "skillNeeded";
   const state=farmWardrobeState();
@@ -110,8 +117,8 @@ function farmSewingBlock(id){
   return FARM_SEWING_RECIPES[id].inputs.some(([type,id,n])=>inventoryStock(type,id)<n)?"missing":null;
 }
 function startFarmSewing(id,now=Date.now(),random=Math.random){
-  const block=farmSewingBlock(id);if(block)return block;
   if(!Number.isSafeInteger(now)||now<=0)return "unavailable";
+  const block=farmSewingBlock(id,now);if(block)return block;
   const reduction=typeof farmSewingTimeReduction==="function"?farmSewingTimeReduction():0;
   const readyAt=now+Math.round(FARM_SEWING_BASE_MS*(1-Math.min(.9,Math.max(0,reduction))));
   if(!Number.isSafeInteger(readyAt))return "unavailable";
@@ -161,7 +168,7 @@ function renderFarmWardrobeShopCards(parent){
     });
   }
 }
-let farmWardrobeDialog=null,wardrobeDialogKind=null,wardrobeMessage="",nextWardrobeRetry=0,lastSewFinished=null;
+let farmWardrobeDialog=null,wardrobeDialogKind=null,wardrobeMessage="",nextWardrobeRetry=0,lastSewFinished=null,wardrobeDecemberShown=false;
 function closeFarmWardrobe(){if(farmWardrobeDialog?.open)farmWardrobeDialog.close();}
 function openFarmWardrobe(kind){
   if(!farmWardrobeKind(kind)||!wardrobeFurnitureInstalled(kind)||!interiorCanOpen()||!houseRoom||houseRoom.hidden||housePlacing||
@@ -205,22 +212,27 @@ function wardrobeSewRow(list,outfit,block){
   farmOutfitPortrait(row,outfit);
   const info=farmCookNode(row,"div","farm-cooking-recipe-info"),name=farmOutfitName(outfit);
   farmCookNode(info,"h3","",name);
+  if(block==="season"){
+    row.classList.add("wardrobe-out-of-season");
+    farmCookNode(info,"p","wardrobe-season-note",wardrobeText("seasonInfo"));
+  }
   const inputs=farmCookNode(info,"ul","farm-cooking-ingredients");
   for(const [kind,id,n] of outfit.inputs){
     const available=inventoryStock(kind,id),part=kind==="gold"?farmGoldItemInfo("thread","thread-white"):farmThreadItem(id);
     const elem=farmCookNode(inputs,"li",available>=n?"":"is-missing");
     farmCookArt(elem,part.art);elem.append(part.name+" "+farmQuantity(Math.min(available,n))+"/"+farmQuantity(n));
   }
-  const button=farmCookButton(row,wardrobeText(block==="crafted"?"crafted":"craft"),()=>{
+  const action=wardrobeText(block==="season"?"season":block==="crafted"?"crafted":"craft");
+  const button=farmCookButton(row,action,()=>{
     const result=startFarmSewing(outfit.id);
     if(result!=="ok"){wardrobeActionResult(result,'[data-sew-outfit="'+outfit.id+'"]');return;}
     closeFarmWardrobe();syncFarmWardrobeVisuals();
     houseRoom?.querySelector("#houseInteriorSewing")?.focus({preventScroll:true});
   });
-  button.dataset.sewOutfit=outfit.id;button.setAttribute("aria-label",wardrobeText("craft")+" · "+name);
+  button.dataset.sewOutfit=outfit.id;button.setAttribute("aria-label",action+" · "+name);
   button.disabled=!!block;
 }
-function renderFarmWardrobe(){
+function renderFarmWardrobe(now=Date.now()){
   const dialog=farmWardrobeDialog,kind=wardrobeDialogKind,state=farmWardrobeState(),job=state.job,oldScroll=dialog.querySelector(".farm-cooking-list")?.scrollTop||0;
   dialog.replaceChildren();
   const head=farmCookNode(dialog,"header","farm-cooking-heading");
@@ -252,7 +264,8 @@ function renderFarmWardrobe(){
   }else{
     const block=!wardrobeFurnitureInstalled("wardrobe")?"wardrobeNeeded":!farmEllieSewingKnown()?"skillNeeded":!job&&(state.outfits?.length||0)>=farmWardrobeCapacity()?"full":null;
     if(block)farmCookNode(list,"p","farm-cooking-status",wardrobeText(block));
-    const rows=Object.values(FARM_SEWING_RECIPES).map(outfit=>[outfit,farmSewingBlock(outfit.id)]);
+    wardrobeDecemberShown=farmSewingDecember(now);
+    const rows=Object.values(FARM_SEWING_RECIPES).map(outfit=>[outfit,farmSewingBlock(outfit.id,now)]);
     rows.sort((a,b)=>Number(!!a[1])-Number(!!b[1]));
     for(const [outfit,reason] of rows)wardrobeSewRow(list,outfit,reason);
   }
@@ -288,6 +301,9 @@ function tickFarmWardrobe(){
       if(farmWardrobeDialog?.open){wardrobeMessage=wardrobeText("finished");renderFarmWardrobe();}
       else if(!document.body.classList.contains("farm-interior-view"))showFarmToast(wardrobeText("finished"));
     }else if(result==="save")nextWardrobeRetry=now+5000;
+  }
+  if(farmWardrobeDialog?.open&&wardrobeDialogKind==="sewing"&&wardrobeDecemberShown!==farmSewingDecember(now)){
+    wardrobeMessage="";renderFarmWardrobe(now);
   }
   syncFarmWardrobeVisuals(now);
 }
