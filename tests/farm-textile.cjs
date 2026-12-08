@@ -3,7 +3,7 @@ const read=name=>fs.readFileSync("src/"+name+".js","utf8");
 let allowSave=true,writes=0,reduction=0,chance=0,goal=true;
 const state={coins:3200,xp:24,phase:11,houseLevel:0,stove:{purchased:true,position:22},
   poultry:{items:{wool:2},stored:{}},goldenInventory:{"wool:":1,"produce:carrot":1},
-  seeds:{},harvestInventory:{strawberry:1,grape:1,watermelon:1},wood:0,cookedInventory:{}};
+  seeds:{},harvestInventory:{strawberry:1,grape:1,watermelon:1,carrot:1},wood:0,cookedInventory:{}};
 const env=vm.createContext({
   farmState:state,language:"pt-BR",shopBrowseOnly:()=>false,interiorCanOpen:()=>true,
   window:{LittleFarmCanPlay:()=>true,LittleFarmProfileUid:"a",addEventListener(){}},
@@ -49,7 +49,7 @@ assert.equal(state.poultry.textile.loom.job.readyAt,541000);
 assert.equal(run('collectFarmTextile("loom",540999)'),"wait");
 assert.equal(run('collectFarmTextile("loom",541000)'),"ok");
 assert.equal(state.poultry.items["thread-white"],1);
-assert.equal(won("basin-dye","carrot"),"ingredients","ordinary vegetables are not dyes");
+assert.equal(run('textileRecipe("basin","wood-tree")'),null,"wood is not a dye");
 assert.equal(won("basin-dye","strawberry"),"ok");
 assert.equal(state.harvestInventory.strawberry,0);assert.equal(state.poultry.items["thread-white"],0);
 assert.equal(state.poultry.textile.basin.job.readyAt,301000);
@@ -60,6 +60,11 @@ assert.equal(won("basin-dye","watermelon"),"ok");
 assert.equal(state.harvestInventory.watermelon,0);
 assert.equal(run('collectFarmTextile("basin",301000)'),"ok");
 assert.equal(state.poultry.items["thread-pink"],1);
+state.poultry.items["thread-white"]=1;
+assert.equal(won("basin-dye","carrot"),"ok","ordinary vegetables are accepted as pigment");
+assert.equal(state.harvestInventory.carrot,0);
+assert.equal(run('collectFarmTextile("basin",301000)'),"ok");
+assert.equal(state.poultry.items["thread-orange"],1);
 reduction=.5;chance=1;
 assert.equal(won("loom-spin","gold"),"ok");assert.equal(state.goldenInventory["wool:"],0);
 assert.equal(state.poultry.textile.loom.job.readyAt,271000);
@@ -84,5 +89,16 @@ assert.equal(state.goldenInventory["thread:thread-white"],3);
 assert.equal(run('normalizeFarmTextile({loom:{purchased:true,position:79,job:{id:"thread-white",readyAt:9e9,count:2}}},100).loom.position'),null);
 assert.equal(run('normalizeFarmTextile({loom:{purchased:true,position:25,job:{id:"thread-white",readyAt:9e9,count:2}}},100).loom.job.readyAt'),540100);
 assert.equal(run('normalizeFarmTextile({basin:{purchased:true,position:45,job:{id:"thread-red",readyAt:999,gold:true}}},100).basin.job'),null);
+assert.equal(run('normalizeFarmTextile({basin:{purchased:true,position:45,job:{id:"thread-pink",readyAt:999}}},100).basin.job.id'),"thread-pink","existing jobs keep their original color");
+const cropCode=read("00-config-and-sprite-data");
+vm.runInContext(cropCode.slice(cropCode.indexOf("const SEED_UNLOCK_INTERVAL"),cropCode.indexOf("const FRUIT_STAGE_SPRITES")),env);
+const catalog=JSON.parse(run('JSON.stringify(CROP_CATALOG.map(crop=>[crop.id,textileDyeFor(crop)]))'));
+assert.equal(catalog.length,24);
+assert.equal(catalog.filter(([,dye])=>dye).length,23);
+assert.equal(new Set(catalog.map(([,dye])=>dye).filter(Boolean)).size,15);
+for(const [,dye] of catalog)if(dye){
+  const path=run('farmThreadItem('+JSON.stringify(dye)+').art');
+  assert.ok(fs.statSync(path).size>1000,path);
+}
 assert.ok(writes>4);
 console.log("Textile: purchase and overlap, normal and golden recipes, puzzle-only debit, save rollback, timer/yield skills, capacity and reload.");

@@ -4,28 +4,31 @@ const FARM_TEXTILE=Object.freeze({
   loom:{price:2000,ms:9*60_000,w:2,h:2,art:"assets/farm-painted/loom.webp"},
   basin:{price:500,ms:5*60_000,w:2,h:1,art:"assets/farm-painted/dye-basin.webp"}
 });
+// Deliberate shared pigments follow the visible color, not the crop category.
 const FARM_THREAD_DYES=Object.freeze({
-  strawberry:"red",blueberry:"blue",banana:"yellow",orange:"orange",grape:"purple",apple:"red",
-  pear:"green",peach:"pink",pineapple:"yellow",watermelon:"pink",
-  blackberry:"purple",raspberry:"pink",cherry:"red",coconut:"brown",kiwi:"green",mango:"orange",
-  plum:"purple",lemon:"yellow",melon:"orange",avocado:"green",fig:"brown",guava:"pink"
+  carrot:"orange",tomato:"red",strawberry:"red",blueberry:"blue",
+  corn:"yellow",banana:"yellow",potato:"brown",orange:"orange",grape:"purple",
+  broccoli:"forest",apple:"red",cucumber:"green",pumpkin:"orange",pear:"lime",
+  eggplant:"aubergine",peach:"peach",pepper:"red",pineapple:"amber",
+  lettuce:"lime",watermelon:"pink",sugarcane:"olive",hay:"straw",wheat:"straw"
 });
+const textileCropCanDye=crop=>crop?.category==="fruit"||crop?.category==="vegetable";
 const TEXTILE_COPY={
- "pt-BR":{loom:"Máquina de Tear",basin:"Bacia de Tingimento",loomInfo:"Fie 1 lã para obter 1 linha. Lã dourada produz linha dourada. O tempo base é de 9 min.",basinInfo:"Use 1 linha branca e 1 fruta para tingir. Uma fruta ou legume dourado produz linha dourada. O tempo base é de 5 min.",
+ "pt-BR":{loom:"Máquina de Tear",basin:"Bacia de Tingimento",loomInfo:"Fie 1 lã para obter 1 linha. Lã dourada produz linha dourada. O tempo base é de 9 min.",basinInfo:"Use 1 linha branca e 1 fruta ou legume para tingir. Uma fruta ou legume dourado produz linha dourada. O tempo base é de 5 min.",
  unlock:"Libera no nível {n}",owned:"Comprado. Posicione dentro da casa.",installed:"Instalado dentro da casa",place:"Posicionar {name}",move:"Mover {name}",editHint:"Escolha onde posicionar esta construção. Ela não pode ficar sobre piso quebrado nem sobre outro móvel.",fits:"Cabe neste espaço. Salve para confirmar.",
- start:"Jogar Match-3",collect:"Recolher",ready:"Pronto para recolher",working:"Pronto em {time}",white:"Lã comum",gold:"Lã dourada",ordinary:"Frutas comuns",rare:"Dourados",empty:"Não há ingredientes desse tipo no inventário.",threadNeed:"Você precisa de 1 linha branca.",used:"Só gasta material se vencer o Match-3.",
+ start:"Jogar Match-3",collect:"Recolher",ready:"Pronto para recolher",working:"Pronto em {time}",white:"Lã comum",gold:"Lã dourada",ordinary:"Frutas e legumes",rare:"Dourados",empty:"Não há ingredientes desse tipo no inventário.",threadNeed:"Você precisa de 1 linha branca.",used:"Só gasta material se vencer o Match-3.",
  unavailable:"Essa ação não está disponível agora.",level:"Esta construção ainda não foi liberada.",busy:"Recolha o lote anterior primeiro.",ingredients:"Não há ingredientes suficientes.",full:"Libere espaço para recolher a produção.",save:"Não foi possível salvar. Tente novamente.",done:"Produção recolhida!",wait:"A produção ainda não está pronta.",
  spin:"Fiar lã",dye:"Tingir linha",goal:"Combine 9 peças de linha",warn:"Vença para começar. Nenhum material é gasto se perder.",success:"Produção iniciada!",successInfo:"Volte à máquina após a espera para recolher.",lost:"Acabaram as jogadas",lostInfo:"Nenhum material foi gasto. Você pode tentar novamente.",fail:"Não foi possível começar",failInfo:"Confira os ingredientes e a conexão.",back:"Voltar à construção",
  pieceThread:"Linha",pieceWool:"Lã",pieceDye:"Corante",pieceWater:"Água",pieceMachine:"Construção"},
- en:{loom:"Loom",basin:"Dye Basin",loomInfo:"Spin 1 wool into 1 spool. Golden wool makes golden thread. Base time: 9 min.",basinInfo:"Use 1 white thread and 1 fruit to dye it. A golden fruit or vegetable makes golden thread. Base time: 5 min.",
+ en:{loom:"Loom",basin:"Dye Basin",loomInfo:"Spin 1 wool into 1 spool. Golden wool makes golden thread. Base time: 9 min.",basinInfo:"Use 1 white thread and 1 fruit or vegetable to dye it. A golden fruit or vegetable makes golden thread. Base time: 5 min.",
  unlock:"Unlocks at level {n}",owned:"Purchased. Place it inside the house.",installed:"Installed inside the house",place:"Place {name}",move:"Move {name}",editHint:"Choose where to place this furniture. Broken floors and occupied spaces are blocked.",fits:"It fits here. Save to confirm.",
- start:"Play Match-3",collect:"Collect",ready:"Ready to collect",working:"Ready in {time}",white:"Regular wool",gold:"Golden wool",ordinary:"Regular fruit",rare:"Golden crops",empty:"There are no ingredients of this kind in the inventory.",threadNeed:"You need 1 white thread.",used:"Materials are only spent if you win Match-3.",
+ start:"Play Match-3",collect:"Collect",ready:"Ready to collect",working:"Ready in {time}",white:"Regular wool",gold:"Golden wool",ordinary:"Fruit & vegetables",rare:"Golden crops",empty:"There are no ingredients of this kind in the inventory.",threadNeed:"You need 1 white thread.",used:"Materials are only spent if you win Match-3.",
  unavailable:"That action isn't available now.",level:"This building is still locked.",busy:"Collect the previous batch first.",ingredients:"Not enough ingredients.",full:"Free up inventory space to collect the batch.",save:"Couldn't save. Try again.",done:"Batch collected!",wait:"The batch isn't ready yet.",
  spin:"Spin wool",dye:"Dye thread",goal:"Match 9 thread pieces",warn:"Win to begin. You lose no materials if you fail.",success:"Production started!",successInfo:"Come back after the timer to collect.",lost:"Out of moves",lostInfo:"No materials were spent. You can try again.",fail:"Couldn't start",failInfo:"Check your ingredients and connection.",back:"Back to the station",
  pieceThread:"Thread",pieceWool:"Wool",pieceDye:"Dye",pieceWater:"Water",pieceMachine:"Station"},
- zh:{loom:"织布机",basin:"染色盆",loomInfo:"将 1 份羊毛纺成 1 卷线。金色羊毛可制成金线。基础耗时 9 分钟。",basinInfo:"用 1 卷白线和 1 个水果染色。金色水果或蔬菜可制成金线。基础耗时 5 分钟。",
+ zh:{loom:"织布机",basin:"染色盆",loomInfo:"将 1 份羊毛纺成 1 卷线。金色羊毛可制成金线。基础耗时 9 分钟。",basinInfo:"用 1 卷白线和 1 份水果或蔬菜染色。金色水果或蔬菜可制成金线。基础耗时 5 分钟。",
  unlock:"{n} 级解锁",owned:"已购买。请放置在农舍内。",installed:"已安装在农舍内",place:"放置{name}",move:"移动{name}",editHint:"请选择家具位置，不能放在破损或已占用的地板上。",fits:"可以放在这里，保存以确认。",
- start:"玩三消",collect:"收取",ready:"可收取",working:"剩余 {time}",white:"普通羊毛",gold:"金色羊毛",ordinary:"普通水果",rare:"金色作物",empty:"背包中没有此类材料。",threadNeed:"需要 1 卷白线。",used:"赢得三消才会消耗材料。",
+ start:"玩三消",collect:"收取",ready:"可收取",working:"剩余 {time}",white:"普通羊毛",gold:"金色羊毛",ordinary:"水果和蔬菜",rare:"金色作物",empty:"背包中没有此类材料。",threadNeed:"需要 1 卷白线。",used:"赢得三消才会消耗材料。",
  unavailable:"目前无法执行。",level:"该建筑尚未解锁。",busy:"请先收取上一批。",ingredients:"材料不足。",full:"请腾出背包空间。",save:"保存失败，请重试。",done:"已收取产物！",wait:"尚未完成。",
  spin:"纺羊毛",dye:"染线",goal:"消除 9 个线轴",warn:"获胜后开始生产，失败不会消耗材料。",success:"已开始生产！",successInfo:"计时结束后可回来收取。",lost:"步数用尽",lostInfo:"未消耗材料，可重试。",fail:"未能开始",failInfo:"请检查材料和网络。",back:"返回工坊",
  pieceThread:"线轴",pieceWool:"羊毛",pieceDye:"染料",pieceWater:"水",pieceMachine:"工坊"}
@@ -67,17 +70,18 @@ function purchaseTextile(kind){
   updateFarmScreen();return "ok";
 }
 function textileDyeFor(crop){
-  if(crop?.category!=="fruit")return null;
-  const color=FARM_THREAD_DYES[crop.id]||"brown";
-  return "thread-"+color;
+  if(!textileCropCanDye(crop)||!Object.hasOwn(FARM_THREAD_DYES,crop.id))return null;
+  return "thread-"+FARM_THREAD_DYES[crop.id];
 }
 function textileRecipe(kind,key){
   if(kind==="loom"&&(key==="normal"||key==="gold"))
     return {id:FARM_WHITE_THREAD,gold:key==="gold",inputs:key==="gold"?[["gold",farmGoldKey("wool",null),1]]:[["wool","wool",1]]};
   if(kind!=="basin"||typeof key!=="string")return null;
   const rare=key.startsWith("gold:"),crop=Object.hasOwn(CROP_BY_ID,rare?key.slice(5):key)?CROP_BY_ID[rare?key.slice(5):key]:null;
-  if(!crop||(!rare&&crop.category!=="fruit")||(rare&&!["fruit","vegetable"].includes(crop.category)))return null;
-  return {id:rare?FARM_WHITE_THREAD:textileDyeFor(crop),gold:rare,crop:crop.id,
+  if(!textileCropCanDye(crop))return null;
+  const id=rare?FARM_WHITE_THREAD:textileDyeFor(crop);
+  if(!id)return null;
+  return {id,gold:rare,crop:crop.id,
     inputs:[["thread",FARM_WHITE_THREAD,1],rare?["gold",farmGoldKey("produce",crop.id),1]:["produce",crop.id,1]]};
 }
 function textileBlocked(kind,recipe,fromPuzzle=false){

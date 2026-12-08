@@ -4,27 +4,30 @@ const FARM_THREAD_COLORS=Object.freeze({
   pink:["rosa","Pink","粉色"],orange:["laranja","Orange","橙色"],
   yellow:["amarela","Yellow","黄色"],green:["verde","Green","绿色"],
   blue:["azul","Blue","蓝色"],purple:["roxa","Purple","紫色"],
-  brown:["marrom","Brown","棕色"]
+  brown:["marrom","Brown","棕色"],amber:["amarelo-âmbar","Amber","琥珀色"],
+  straw:["cor de palha","Straw","麦秆色"],forest:["verde-escura","Forest-green","深绿色"],
+  lime:["verde-clara","Light green","浅绿色"],olive:["verde-oliva","Olive","橄榄绿"],
+  aubergine:["berinjela","Aubergine","茄紫色"],peach:["pêssego","Peach","蜜桃色"]
 });
 const FARM_THREAD_IDS=Object.freeze(Object.keys(FARM_THREAD_COLORS).map(color=>"thread-"+color));
 const FARM_TEXTILE_ITEMS_ART="assets/farm-painted/";
 const FARM_TEXTILE_INVENTORY_COPY={
   "pt-BR":{
     material:"Material têxtil",wool:"Lã",woolInfo:"Produzida no aprisco. Use lã no tear para fazer linha branca.",
-    woolGold:"No tear, lã de ouro vira somente linha de ouro.",whiteInfo:"Use linha branca com uma fruta na bacia de tingimento. Com fruta ou legume de ouro, vira linha de ouro.",
-    dyedInfo:"Linha tingida na bacia com a cor de uma fruta.",goldName:"Linha de ouro",
+    woolGold:"No tear, lã de ouro vira somente linha de ouro.",whiteInfo:"Use linha branca com uma fruta ou legume na bacia de tingimento. Com fruta ou legume de ouro, vira linha de ouro.",
+    dyedInfo:"Linha tingida na bacia com a cor de uma fruta ou legume.",goldName:"Linha de ouro",
     threadGold:"Feita com lã de ouro no tear, ou com linha branca e uma fruta ou legume de ouro na bacia."
   },
   en:{
     material:"Textile material",wool:"Wool",woolInfo:"Produced at the sheepfold. Spin wool into white thread at the loom.",
-    woolGold:"Golden wool makes only golden thread at the loom.",whiteInfo:"Dye white thread with a fruit at the basin. A golden fruit or vegetable makes golden thread.",
-    dyedInfo:"Thread dyed at the basin using a fruit's color.",goldName:"Golden thread",
+    woolGold:"Golden wool makes only golden thread at the loom.",whiteInfo:"Dye white thread with a fruit or vegetable at the basin. A golden fruit or vegetable makes golden thread.",
+    dyedInfo:"Thread dyed at the basin using the color of a fruit or vegetable.",goldName:"Golden thread",
     threadGold:"Made from golden wool at the loom, or from white thread and a golden fruit or vegetable at the basin."
   },
   zh:{
     material:"纺织材料",wool:"羊毛",woolInfo:"产自羊圈，在织机上可纺成白线。",
-    woolGold:"黄金羊毛在织机上只会制成金线。",whiteInfo:"在染色盆用水果给白线染色。使用黄金水果或蔬菜会制成金线。",
-    dyedInfo:"在染色盆中用水果染成的线。",goldName:"金线",
+    woolGold:"黄金羊毛在织机上只会制成金线。",whiteInfo:"在染色盆用水果或蔬菜给白线染色。使用黄金水果或蔬菜会制成金线。",
+    dyedInfo:"在染色盆中用水果或蔬菜染成的线。",goldName:"金线",
     threadGold:"可用黄金羊毛在织机上制作，也可在染色盆中用白线和一份黄金水果或蔬菜制作。"
   }
 };
