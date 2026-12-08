@@ -159,6 +159,10 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
   background-position:center bottom;background-size:contain;
   filter:drop-shadow(0 2px 1px #3d28145c);transform-origin:50% 100%;
 }
+/* Match outdoor building light without dimming the harvest labels or the editor controls. */
+#farmScreen.is-night :is(.plant-plot .plot-bed-art,.plant-plot .plot-crop-art,.farm-field-crop .farm-field-crop-art) {
+  filter:brightness(.72) saturate(.8) drop-shadow(0 2px 1px #212b2b59);
+}
 #farmScreen .plant-plot .plot-crop-art[hidden] { display:none }
 #farmScreen .plant-plot.is-sprout .plot-crop-art { left:30%;width:40%;height:40% }
 #farmScreen .plant-plot.is-tree .plot-crop-art { left:-8%;width:116%;height:116% }

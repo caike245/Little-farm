@@ -333,7 +333,7 @@
     // Let drags and pinch gestures that start on the world work normally; only an actual tap opens the diary.
     sprite.addEventListener("click",e=>e.stopPropagation());
     const settings=button(document.getElementById("farmEditorSetting"),"action farm-ellie-setting",words().open,()=>{
-      if(!live()||!visible())return;
+      if(!canReadDiary())return;
       closeOtherMenus();openStory("settings");
     });settings.id="farmEllieSettings";settings.hidden=true;
     settings.setAttribute("aria-haspopup","dialog");settings.setAttribute("aria-controls","farmEllieDialog");
@@ -377,7 +377,7 @@
       if(dialog.open){if(!skills.hidden)skillUi.render();return;}
       skillUi.stopPan?.();
       window.dispatchEvent(new Event("littlefarm-more-visibility"));
-      if(openedFromMenu&&visible()&&!document.querySelector("dialog[open]"))
+      if(openedFromMenu&&canReadDiary()&&!document.querySelector("dialog[open]"))
         document.getElementById("farmMoreButton").focus({preventScroll:true});
       openedFromMenu=false;
     });
@@ -387,8 +387,10 @@
       currentKey="",tipSignature="",tipQueue=0,bubbleUntil=0,nextSpeech=0,priorLevel=-1,priorClean=null,skin=-1,outfit=null,outfitKey="",
       view=null,width=0,height=0,walkHeading="left",lastTurn=0,seated=false,workFx=null,workRaf=0,porchTrip=null,returnAfterWork=false,porchRetryAt=0,
       firstRun=false,diaryOpened=false,openedFromMenu=false,pendingMilestone="",worldStamp="",walkingRaf=0,visibleBefore=false,spokenAt=0;
-    const visible=()=>live()&&!sewingInProgress()&&!(typeof farmEllieInBed==="function"&&farmEllieInBed())&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
+    // The diary belongs to the player menu, not to Ellie's on-map actor.
+    const canReadDiary=()=>live()&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing")&&
       !document.body.classList.contains("farm-interior-view")&&!document.hidden;
+    const visible=()=>canReadDiary()&&!sewingInProgress()&&!(typeof farmEllieInBed==="function"&&farmEllieInBed());
     function localize(){
       settings.textContent=words().open;sprite.setAttribute("aria-label",words().open);close.setAttribute("aria-label",words().close);
       if(currentKey){speech.textContent=words()[currentKey];labelBubble();}
@@ -424,7 +426,7 @@
       dialog.scrollTop=0;
     }
     function openStory(source){
-      if(!visible()||dialog.open||document.querySelector("dialog[open]")||(source==="sprite"&&suppressClick()))return;
+      if(!canReadDiary()||dialog.open||document.querySelector("dialog[open]")||(source==="sprite"&&(!visible()||suppressClick())))return;
       openedFromMenu=source==="menu";
       if(openedFromMenu)closeFarmMore();
       stopWorkFx();cancelErrand(performance.now());cancelPorchTrip(performance.now());stopWalk(performance.now());chapter=diaryOpened?story.unlocked(isClean(),farmState.houseLevel)-1:0;diaryOpened=true;
@@ -865,7 +867,8 @@
       syncSewing();
       settings.hidden=!live()||screen.classList.contains("screen-hidden")||document.body.classList.contains("farm-interior-view");
       if(!visible()){
-        if(visibleBefore){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;if(dialog.open)dialog.close();}
+        if(visibleBefore){stopWorkFx();cancelErrand(ts);cancelPorchTrip(ts);stopWalk(ts);actor.hidden=true;bubble.hidden=true;}
+        if(dialog.open&&!canReadDiary())dialog.close();
         visibleBefore=false;return;
       }
       const uid=window.LittleFarmProfileUid||"farm-session";
