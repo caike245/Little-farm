@@ -1,17 +1,28 @@
 
     const SIZE = 8;
     let GOAL = 12;
-    const CLEANUP_PHASES = 10;
+    const STARTER_CLEANUP_KINDS=Object.freeze(["stone","branch","grass","bottle","can"]);
+    const CLEANUP_PHASES=STARTER_CLEANUP_KINDS.length;
+    function normalizeCleanupDebris(phase,saved){
+      const wins=Math.max(0,Math.min(CLEANUP_PHASES,Math.trunc(Number(phase)||1)-1));
+      // Keep earned wins from the ten-step version. Prioritize visible props
+      // the player hasn't already removed, without requiring any extra wins.
+      const eligible=saved?.directVersion===1||saved?.directVersion===2;
+      const outstanding=eligible?STARTER_CLEANUP_KINDS.filter(kind=>saved[kind]!==0):STARTER_CLEANUP_KINDS;
+      const cleared=STARTER_CLEANUP_KINDS.filter(kind=>!outstanding.includes(kind));
+      const pending=new Set([...outstanding,...cleared].slice(0,CLEANUP_PHASES-wins));
+      return Object.fromEntries(debrisKinds.map(kind=>[kind,Number(pending.has(kind))]));
+    }
     const FARM_FUTURE_SITES = [
       {id:"coop",cleanAt:2,icon:0},
-      {id:"corral",cleanAt:5,icon:1},
-      {id:"orchard",cleanAt:8,icon:2},
-      {id:"barn",cleanAt:10,icon:3}
+      {id:"corral",cleanAt:3,icon:1},
+      {id:"orchard",cleanAt:4,icon:2},
+      {id:"barn",cleanAt:CLEANUP_PHASES,icon:3}
     ];
     const FARM_SCREEN_COPY={
-      "pt-BR":{title:"Recupere sua fazenda",clearedTitle:"Sua fazenda está tomando forma",summary:"{clean}/4 áreas prontas · {phase}/10 fases",names:["Galinheiro","Curral","Pomar","Celeiro"],dirty:"Limpar até fase {phase}",ready:"Solo limpo",future:"Construção futura",tapDirty:"Toque para iniciar a limpeza",tapReady:"Toque para ver esta área",readyToast:"Área limpa e reservada. A construção será liberada mais adiante."},
-      en:{title:"Restore your farm",clearedTitle:"Your farm is taking shape",summary:"{clean}/4 sites ready · {phase}/10 levels",names:["Chicken coop","Corral","Orchard","Barn"],dirty:"Clear by level {phase}",ready:"Land cleared",future:"Future building",tapDirty:"Tap to start clearing",tapReady:"Tap to view this site",readyToast:"This site is clean and reserved. Building will unlock later."},
-      zh:{title:"重建你的农场",clearedTitle:"农场正在成形",summary:"{clean}/4块土地已准备 · {phase}/10关",names:["鸡舍","畜栏","果园","谷仓"],dirty:"完成第{phase}关清理",ready:"土地已清理",future:"未来建筑",tapDirty:"点击开始清理",tapReady:"点击查看土地",readyToast:"这块土地已清理并保留，建筑稍后开放。"}
+      "pt-BR":{title:"Recupere sua fazenda",clearedTitle:"Sua fazenda está tomando forma",summary:"{clean}/4 áreas prontas · {phase}/5 fases",names:["Galinheiro","Curral","Pomar","Celeiro"],dirty:"Limpar até fase {phase}",ready:"Solo limpo",future:"Construção futura",tapDirty:"Toque para iniciar a limpeza",tapReady:"Toque para ver esta área",readyToast:"Área limpa e reservada. A construção será liberada mais adiante."},
+      en:{title:"Restore your farm",clearedTitle:"Your farm is taking shape",summary:"{clean}/4 sites ready · {phase}/5 levels",names:["Chicken coop","Corral","Orchard","Barn"],dirty:"Clear by level {phase}",ready:"Land cleared",future:"Future building",tapDirty:"Tap to start clearing",tapReady:"Tap to view this site",readyToast:"This site is clean and reserved. Building will unlock later."},
+      zh:{title:"重建你的农场",clearedTitle:"农场正在成形",summary:"{clean}/4块土地已准备 · {phase}/5关",names:["鸡舍","畜栏","果园","谷仓"],dirty:"完成第{phase}关清理",ready:"土地已清理",future:"未来建筑",tapDirty:"点击开始清理",tapReady:"点击查看土地",readyToast:"这块土地已清理并保留，建筑稍后开放。"}
     };
     const FARM_SITE_ICONS=[
       '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14 16 5l12 9v13H4z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M11 27v-8h10v8M7 13h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="15" r="1.4" fill="currentColor"/></svg>',
@@ -159,9 +170,9 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
     };
     const gameText=key=>GAME_COPY[language][key]||GAME_COPY["pt-BR"][key]||key;
     const MOBILE_COPY = {
-      "pt-BR": {shop:"Loja de sementes",carrot:"Semente de cenoura",apple:"Semente de maçã",carrotInfo:"Pacote com 5 sementes. Plante nos canteiros livres.",appleInfo:"Árvore frutífera. Confira o nível de desbloqueio na loja.",buy:"Comprar",locked:"Bloqueada até atingir o nível indicado",seeds:"Sementes",plant:"Plantar",growing:"Crescendo",harvest:"Colher",needSeeds:"Compre sementes na loja para plantar.",growthNote:"Cenoura: 1 min para crescer · Maçã: 2 min",notEnough:"Moedas insuficientes.",soilTitle:"Fazenda renovada",phase10Title:"Terreno limpo!",phase10Text:"As dez fases foram concluídas. Agora você pode plantar cenouras.",hint: "Dica", restart: "Reiniciar", moves: "Jogadas", level: "Nível", nextPhase: "Próxima fase", cleared: "Limpeza concluída", pieces: ["pedras", "galhos", "tufos de grama", "garrafas", "latas"]},
-      en: {shop:"Seed shop",carrot:"Carrot seeds",apple:"Apple seeds",carrotInfo:"Pack of 5 seeds. Plant them in an empty plot.",appleInfo:"Fruit tree. See the shop for its unlock level.",buy:"Buy",locked:"Locked until the listed level",seeds:"Seeds",plant:"Plant",growing:"Growing",harvest:"Harvest",needSeeds:"Buy seeds in the shop to plant.",growthNote:"Carrot: 1 min to grow · Apple: 2 min",notEnough:"Not enough coins.",soilTitle:"Farm renewed",phase10Title:"Land cleared!",phase10Text:"All ten levels are complete. You can start planting carrots now.",hint: "Hint", restart: "Restart", moves: "Moves", level: "Level", nextPhase: "Next level", cleared: "Land cleared", pieces: ["stones", "branches", "clumps of grass", "bottles", "cans"]},
-      zh: {shop:"种子商店",carrot:"胡萝卜种子",apple:"苹果种子",carrotInfo:"5粒种子。可种在空地里。",appleInfo:"果树，解锁等级请查看商店。",buy:"购买",locked:"达到对应等级后解锁",seeds:"种子",plant:"种植",growing:"生长中",harvest:"收获",needSeeds:"请先在商店购买种子。",growthNote:"胡萝卜：1分钟 · 苹果：2分钟",notEnough:"金币不足。",soilTitle:"农场焕新",phase10Title:"土地已清理！",phase10Text:"十个关卡全部完成。现在可以种植胡萝卜了。",hint: "提示", restart: "重开", moves: "步数", level: "等级", nextPhase: "下一关", cleared: "土地已清理", pieces: ["石头", "树枝", "杂草", "空瓶子", "旧铁罐"]}
+      "pt-BR": {shop:"Loja de sementes",carrot:"Semente de cenoura",apple:"Semente de maçã",carrotInfo:"Pacote com 5 sementes. Plante nos canteiros livres.",appleInfo:"Árvore frutífera. Confira o nível de desbloqueio na loja.",buy:"Comprar",locked:"Bloqueada até atingir o nível indicado",seeds:"Sementes",plant:"Plantar",growing:"Crescendo",harvest:"Colher",needSeeds:"Compre sementes na loja para plantar.",growthNote:"Cenoura: 1 min para crescer · Maçã: 2 min",notEnough:"Moedas insuficientes.",soilTitle:"Fazenda renovada",cleanupCompleteTitle:"Terreno limpo!",hint: "Dica", restart: "Reiniciar", moves: "Jogadas", level: "Nível", nextPhase: "Próxima fase", cleared: "Limpeza concluída", pieces: ["pedras", "galhos", "tufos de grama", "garrafas", "latas"]},
+      en: {shop:"Seed shop",carrot:"Carrot seeds",apple:"Apple seeds",carrotInfo:"Pack of 5 seeds. Plant them in an empty plot.",appleInfo:"Fruit tree. See the shop for its unlock level.",buy:"Buy",locked:"Locked until the listed level",seeds:"Seeds",plant:"Plant",growing:"Growing",harvest:"Harvest",needSeeds:"Buy seeds in the shop to plant.",growthNote:"Carrot: 1 min to grow · Apple: 2 min",notEnough:"Not enough coins.",soilTitle:"Farm renewed",cleanupCompleteTitle:"Land cleared!",hint: "Hint", restart: "Restart", moves: "Moves", level: "Level", nextPhase: "Next level", cleared: "Land cleared", pieces: ["stones", "branches", "clumps of grass", "bottles", "cans"]},
+      zh: {shop:"种子商店",carrot:"胡萝卜种子",apple:"苹果种子",carrotInfo:"5粒种子。可种在空地里。",appleInfo:"果树，解锁等级请查看商店。",buy:"购买",locked:"达到对应等级后解锁",seeds:"种子",plant:"种植",growing:"生长中",harvest:"收获",needSeeds:"请先在商店购买种子。",growthNote:"胡萝卜：1分钟 · 苹果：2分钟",notEnough:"金币不足。",soilTitle:"农场焕新",cleanupCompleteTitle:"土地已清理！",hint: "提示", restart: "重开", moves: "步数", level: "等级", nextPhase: "下一关", cleared: "土地已清理", pieces: ["石头", "树枝", "杂草", "空瓶子", "旧铁罐"]}
     };
     const LEVEL_REWARDS=[{level:2,id:"line",icon:"↔"},{level:4,id:"bomb",icon:"✹"},{level:6,id:"rainbow",icon:"✦"},{level:8,id:"combo",icon:"⚡"}];
     // Keep ordinary saves numeric; use decimal strings when XP exceeds safe Number precision.
@@ -193,7 +204,7 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
     }
     const levelFromXp=xp=>storedFarmInteger(exactLevelFromXp(xp));
     const cleanupText=key=>cleanupCopy[language][key]||key;
-    const phaseTargetFor=phase=>phase<=5?debrisKinds[phase-1]:null;
+    const phaseTargetFor=phase=>STARTER_CLEANUP_KINDS[phase-1]||null;
     const recipeTotal=()=>Object.values(PLANT_RECIPE).reduce((sum,value)=>sum+value,0);
     const missionGoalText=()=>{
       if(gameMode==="cleanup"&&pendingPlotClean!==null)return cleanupText("goalMixed").replace("{count}",GOAL);

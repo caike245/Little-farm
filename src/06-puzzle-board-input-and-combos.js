@@ -649,7 +649,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           if(farmState.phase>CLEANUP_PHASES&&!farmState.clearedPlots.some(Boolean))farmState.clearedPlots[0]=true;
           farmState.phaseGoal=farmState.phase<=CLEANUP_PHASES?8+Math.min(6,farmState.phase-1):0;
           rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();
-          resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("phase10Title"):cleanupText("winTitle");
+          resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("cleanupCompleteTitle"):cleanupText("winTitle");
           resultText=farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):
             pendingCleanupDebris?directCleanupText(passesLeft?"partial":"removed"):cleanupText("winText");
         }

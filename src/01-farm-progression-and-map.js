@@ -75,12 +75,10 @@ function renderMissionDetails(){
       const ids=farmRegions.map(r=>r.id),unlocked=Array.isArray(saved.unlockedRegions)?saved.unlockedRegions.filter(id=>ids.includes(id)):[];
       if(!unlocked.includes("home"))unlocked.unshift("home");
       const previousSchema=Number(saved.schemaVersion||2);
-      const debrisRemaining={stone:1,branch:1,grass:1,bottle:1,can:1,snack:1,shoe:1,...(saved.debrisRemaining||{})};
-      // Earlier builds counted dozens of invisible debris pieces; migrate to the visible scene props.
-      if(previousSchema<7)for(const kind of debrisKinds)debrisRemaining[kind]=1;
-      for(const key of debrisKinds)debrisRemaining[key]=Math.max(0,Math.floor(Number(debrisRemaining[key])||0));
       const xp=storedFarmInteger(farmInteger(saved.xp));
-      const legacyPhase=Math.max(1,Math.floor(Number(saved.phase)||1));const phase=Math.min(CLEANUP_PHASES+1,legacyPhase);
+      const legacyPhase=Math.max(1,Math.floor(Number(saved.phase)||1));
+      const phase=Math.min(CLEANUP_PHASES+1,legacyPhase);
+      const debrisRemaining={...normalizeCleanupDebris(phase,previousSchema<7?null:saved.debrisRemaining),directVersion:2};
       const sourcePlots=Array.isArray(saved.plots)?saved.plots:[],sourceBeds=Array.isArray(saved.clearedPlots)?saved.clearedPlots:[];
       const hadLegacyAllBeds=previousSchema<9&&legacyPhase>10;
       let last=Math.max(sourcePlots.length,sourceBeds.length)-1;
@@ -115,6 +113,7 @@ function renderMissionDetails(){
         return [safe];
       }):[];
       const clearedPlots=Array.from({length:bedCount},(_,i)=>(hadLegacyAllBeds&&i<12)||!!sourceBeds[i]||!!safePlots[i]);
+      if(phase>CLEANUP_PHASES&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
       if(legacyPhase>10&&!clearedPlots.some(Boolean))clearedPlots[0]=true;
       const previousCrop=Object.hasOwn(CROP_BY_ID,saved.selectedCrop)?CROP_BY_ID[saved.selectedCrop]:null;
       const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
@@ -138,7 +137,7 @@ function renderMissionDetails(){
         houseLevel,stove:normalizeFarmStove(saved.stove,houseLevel),interior:normalizeHouseInterior(saved.interior,houseLevel),
         landSides,landPlots:normalizePurchasedLand(saved,landSides),
         xp,bestCombo:normalizeBestCombo(saved.bestCombo),level:levelFromXp(xp),phase,
-        phaseProgress:Math.max(0,Math.floor(Number(saved.phaseProgress)||0)),
+        phaseProgress:phase<=CLEANUP_PHASES?Math.max(0,Math.floor(Number(saved.phaseProgress)||0)):0,
         phaseGoal:phase<=CLEANUP_PHASES?(saved.phaseGoal?Math.max(1,Math.floor(Number(saved.phaseGoal))):8+Math.min(6,phase-1)):0,
         debrisRemaining,unlockedRegions:unlocked,
         regionId:unlocked.includes(saved.regionId)?saved.regionId:"home",

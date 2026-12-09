@@ -1,7 +1,7 @@
 # Progresso e decisões — Little Farm
 
 ## Direção atual
-A fazenda nova começa como terreno natural abandonado. O arco inicial tem 10 fases de limpeza; galinheiro, curral, pomar e celeiro aparecem apenas como áreas reservadas, sem construções. Depois da fase 10, surge a área com um canteiro liberado. Canteiros adicionais custam 100 moedas cada e não têm limite fixo; a compra depende de espaço no terreno liberado. Os comprados ficam limpos e prontos para plantio. A casa começa avariada e o terreno não tem animais iniciais.
+A fazenda nova começa como terreno natural abandonado. O arco inicial pede cinco limpezas, em qualquer ordem, com uma vitória por entulho; galinheiro, curral, pomar e celeiro aparecem apenas como áreas reservadas, sem construções. Depois da quinta limpeza, um canteiro é liberado. As limpezas já concluídas em saves antigos contam para esse total. Canteiros adicionais custam 100 moedas cada e não têm limite fixo; a compra depende de espaço no terreno liberado. Os comprados ficam limpos e prontos para plantio. A casa começa avariada e o terreno não tem animais iniciais.
 
 ## Estado implementado
 O HTML mantém o Match-3 8×8 com toque/arraste, gravidade, cascatas e áudio. O HUD mobile tem estrela de nível, XP, objetivo com sprite, dado de jogadas restantes e placa tocável na trilha. A barra de XP avança da esquerda para a direita. A limpeza é individual para cada canteiro e o salvamento local funciona no modo convidado, com opção de continuar ou começar do zero. Ao tocar em canteiro limpo, a pessoa escolhe uma semente que já tem; a loja compra sementes e o botão Inventário mostra o estoque. Os sprites de lixo, ferramentas, culturas e pacotes são rasterizados no estilo da fazenda.

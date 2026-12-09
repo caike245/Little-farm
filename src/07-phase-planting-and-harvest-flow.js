@@ -1,7 +1,5 @@
-// The starter field contains seven debris props and spans ten board wins.
-    // Preserve the phase count used by older saves, and keep progress per physical prop.
+// One Match-3 win clears each of the five starter props.
     let pendingCleanupDebris=null;
-    const CLEANUP_DEBRIS_WINS=Object.freeze({stone:1,branch:1,grass:1,bottle:1,can:2,snack:2,shoe:2});
     const DIRECT_CLEANUP_COPY={
       "pt-BR":{action:"Limpar",remaining:"{n} etapas restantes",farm:"Voltar à fazenda",partial:"Esta parte precisa de mais uma limpeza. O restante do terreno não mudou.",removed:"Você retirou o entulho escolhido e ganhou moedas.",lost:"O entulho escolhido continua no mapa. Tente mais uma vez."},
       en:{action:"Clean",remaining:"{n} passes left",farm:"Return to farm",partial:"This spot needs one more pass. The rest of the field is unchanged.",removed:"You removed the selected debris and earned coins.",lost:"The selected debris is still on the map. Try again."},
@@ -9,33 +7,19 @@
     };
     const directCleanupText=key=>(DIRECT_CLEANUP_COPY[language]||DIRECT_CLEANUP_COPY["pt-BR"])[key];
     function remainingDirectCleanup(state=farmState){
-      const wins=Math.max(0,Math.min(CLEANUP_PHASES,Math.trunc(Number(state.phase)||1)-1));
-      const saved=state.debrisRemaining;
-      if(saved?.directVersion===1){
-        const valid=debrisKinds.every(kind=>Number.isInteger(saved[kind])&&saved[kind]>=0&&saved[kind]<=CLEANUP_DEBRIS_WINS[kind]);
-        if(valid&&debrisKinds.reduce((sum,kind)=>sum+saved[kind],0)===CLEANUP_PHASES-wins)
-          return Object.fromEntries(debrisKinds.map(kind=>[kind,saved[kind]]));
-      }
-      // Legacy phases removed pieces by a global percentage and saved mixed counts.
-      // Migrate by completed wins, not those old piece counts; a remaining win always has a prop.
-      let spent=wins;
-      return Object.fromEntries(debrisKinds.map(kind=>{
-        const quota=CLEANUP_DEBRIS_WINS[kind],resolved=Math.min(spent,quota);spent-=resolved;
-        return [kind,quota-resolved];
-      }));
+      return normalizeCleanupDebris(state.phase,state.debrisRemaining);
     }
     function consumeDirectCleanup(kind){
       const remaining=remainingDirectCleanup();
-      if(!(remaining[kind]>0))return null;
-      remaining[kind]--;
-      farmState.debrisRemaining={...remaining,directVersion:1};
-      return remaining[kind];
+      if(!remaining[kind])return null;
+      farmState.debrisRemaining={...remaining,[kind]:0,directVersion:2};
+      return 0;
     }
     function directCleanupKinds(kind){
       return [kind,...debrisKinds.filter(candidate=>candidate!==kind).slice(0,5)];
     }
     function startDirectCleanupRun(kind){
-      if(!window.LittleFarmCanPlay?.()||!Object.hasOwn(CLEANUP_DEBRIS_WINS,kind)||remainingDirectCleanup()[kind]<=0
+      if(!window.LittleFarmCanPlay?.()||!STARTER_CLEANUP_KINDS.includes(kind)||remainingDirectCleanup()[kind]<=0
         ||farmScreen.classList.contains("screen-hidden")||farmScreen.classList.contains("is-world-editing"))return false;
       closeOtherMenus();
       pendingCleanupDebris=kind;pendingPlotClean=null;pendingPlant=null;pendingHarvest=null;gameMode="cleanup";

@@ -26,7 +26,7 @@ assert.equal(actual.localStorage,undefined,"real page never receives a substitut
 const practice=mount("null","basic");
 assert.equal(practice.LittleFarmPracticeSession,true);
 const basic=JSON.parse(practice.localStorage.getItem("littleFarmProgressV2"));
-assert.equal(basic.phase,10);
+assert.equal(basic.phase,5);
 assert.equal(basic.debrisRemaining.stone,1);
 practice.localStorage.setItem("littleFarmProgressV2","trial only");
 assert.notEqual(mount("null","basic").localStorage.getItem("littleFarmProgressV2"),"trial only","new lessons never share account state");

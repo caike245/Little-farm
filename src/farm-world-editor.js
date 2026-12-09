@@ -935,7 +935,7 @@
       const item=catalog.get(object.asset); if(!item) return;
       const phase=typeof farmState==='undefined'?1:farmState.phase;
       if(!editing && isCropAsset(object.asset)) return;
-      if(!editing && object.stage==='cleared' && phase<=10) return;
+      if(!editing && object.stage==='cleared' && phase<=CLEANUP_PHASES) return;
       if(!occupiesGround(object))return;
       const poultryKind=poultryKindByAsset.get(object.asset);
       const isLivestock=poultryKind==='barn'||poultryKind==='mill'||poultryKind==='sheepfold';
