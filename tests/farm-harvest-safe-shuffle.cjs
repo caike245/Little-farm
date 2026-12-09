@@ -12,13 +12,17 @@ function fixture(afterType){
     SIZE:8,grid:testBoard("scissors"),settled:testBoard(afterType),rescued:testBoard("gloves"),
     gameMode:"harvest",pendingHarvest:{batch:{goals:{carrot:5},progress:{carrot:3}}},
     moves:15,selected:-1,busy:false,finished:false,quitRun:false,activeCropId:"carrot",
-    status:"",rescues:0,boardRenders:0,finishedWith:null,
+    status:"",rescues:0,boardRenders:0,paintedKinds:null,finishedWith:null,
     puzzleScreen:{classList:{contains:()=>false}},
     rowOf:i=>Math.floor(i/8),colOf:i=>i%8,at:(r,c)=>r*8+c,
     playSwapSound(){},animateSwapVisual:async()=>{},updateHud(){},console,
-    render(){ctx.boardRenders++;},setStatus(value){ctx.status=value;},
+    render(){ctx.boardRenders++;ctx.paintedKinds=ctx.grid.map(piece=>piece.type);},setStatus(value){ctx.status=value;},
     finish(won,reason){ctx.finishedWith={won,reason};},missionComplete:()=>false,
-    resolveBoard:async()=>{ctx.grid=ctx.settled;return true;},
+    resolveBoard:async(matches)=>{
+      for(const i of matches.keys())assert.equal(ctx.paintedKinds?.[i],ctx.grid[i].type,
+        "the clearing animation must see the post-swap sprite");
+      ctx.grid=ctx.settled;return true;
+    },
     Math:Object.create(Math)
   });
   ctx.Math.random=()=>.999; // Keep every position during retries to force the fallback on a dead board.
@@ -43,7 +47,7 @@ function fixture(afterType){
   assert.equal(hold.ctx.status,"continue");
   assert.equal(hold.ctx.grid,hold.ctx.settled,"do not rearrange usable pieces");
   assert.equal(hold.ctx.rescues,0);
-  assert.equal(hold.ctx.boardRenders,0);
+  assert.equal(hold.ctx.boardRenders,1,"paint the swap without reshuffling the board");
   assert.equal(hold.ctx.moves,14);
 
   for(const type of [undefined,"bug"]){

@@ -378,6 +378,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           playTone(246.94,.1,.035,"sine");setStatus("invalid");
           return;
         }
+        // Commit the swapped faces to their new cells before cell-based effects run.
+        render();
         moves--;updateHud();setStatus("good");
         const danger=matchDangerType();
         const lossReason=gameMode==="cook"?"slop":gameMode==="fish"?"old-shoe":poultryMatchRule()?"poultry-danger":"bug";
