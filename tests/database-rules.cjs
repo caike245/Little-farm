@@ -9,7 +9,7 @@ const {createMockUserToken}=require("@firebase/util");
  const namespace=target=>{target.searchParams.set("ns",project+"-default-rtdb");return target;};
  const location="/farmSavesV1/legacyAlice";
  const request=(token,method,path,body)=>{
-  const target=namespace(new URL(path+".json",url));
+  const target=namespace(new URL((path==="/" ? "/.json" : path+".json"),url));
   if(token)target.searchParams.set("auth",token);
   return fetch(target,{method,signal:AbortSignal.timeout(4000),...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
  };
@@ -53,5 +53,15 @@ const {createMockUserToken}=require("@firebase/util");
  assert.deepEqual(JSON.parse(reloaded.progress.cookingJob),cookingJob);
  await fail(request(other,"GET",location+"/progress/skillNodeLevels"));
 
+ const resetId="12345678-1234-4234-a123-123456789abc";
+ const resetPatch={"farmSavesV1/legacyAlice":{version:1,revision:45,resetId,resetPending:1,progress:{schemaVersion:1,coins:0,xp:0},updatedAt:{".sv":"timestamp"}},"dailyRankSlots/legacyAlice_0":null,"dailyRankSlots/legacyAlice_1":null};
+ await fail(request(other,"PATCH","/",resetPatch));
+ await fail(request(owner,"PATCH","/",{...resetPatch,"dailyRankSlots/bob_0":null}));
+ await succeed(request(owner,"PATCH","/",resetPatch));
+ const reset=await game.read("legacyAlice");assert.equal(reset.resetId,resetId);assert.equal(reset.resetPending,true);assert.equal(JSON.parse(reset.snapshot).world,null);
+ await fail(request(owner,"PATCH",location,{revision:46,"progress/coins":999}));
+ const completed=await game.completeReset("legacyAlice",reset);assert.equal(completed.revision,46);assert.equal(completed.resetId,resetId);assert.equal(completed.resetPending,undefined);
+ assert.equal((await peer.write("legacyAlice",43,JSON.stringify(ranked))).conflict.resetId,resetId);
+ assert.deepEqual(await game.write("legacyAlice",46,JSON.stringify({progress:{schemaVersion:1,coins:1,xp:0},world:null})),{revision:47});
  console.log("Realtime Database emulator: migrated through REST, partial save, conflicts, ownership, no invalid writes/list/delete.");
 })().catch(error=>{console.error(error);process.exitCode=1;});

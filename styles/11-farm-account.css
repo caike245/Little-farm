@@ -101,3 +101,11 @@
   color:#573b24;background:#fff0ce;border-color:#ad8950;box-shadow:0 3px 0 #8a683d;
 }
 #farmLoginGate .farm-account-status[hidden] { display:none!important }
+
+.farm-account-reset{color:#82221b;border-color:#a74f3d;background:#fff0dd}
+.farm-reset-dialog{max-height:calc(100dvh - 2rem);overflow:auto}
+.farm-reset-dialog h2,.farm-reset-dialog p{overflow-wrap:anywhere}
+.farm-reset-dialog p>span{display:block;font-size:.9em}
+.farm-reset-dialog input:not([hidden]){box-sizing:border-box;width:100%;padding:.7rem;font:inherit;margin-bottom:.8rem;border:1px solid #987345;border-radius:8px;background:#fffbef;color:#402516}
+.farm-reset-dialog[data-step="2"] h2{font-size:clamp(1.35rem,6vw,2rem);color:#942019;font-weight:900}
+.farm-reset-dialog[data-step="2"] form button[type=submit]{background:#8b241e;border-color:#51140f;color:#fff}

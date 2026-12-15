@@ -25,7 +25,7 @@ class Control extends EventTarget {
     localStorage:{getItem:k=>locals.get(k)??null,setItem:(k,v)=>locals.set(k,v),removeItem:k=>locals.delete(k)},
     language:"pt-BR",farmState:{},FARM_SAVE_KEY:"progress",FARM_BACKUP_KEY:"backup",FARM_SAVE_VERSION:8,
     applyLanguage(){},cloudConfigured:true,facebookConfigured:false,visitsConfigured:true,
-    connectFarmFirebase:async()=>api, mountFarmPlayerName:()=>({refresh(){}}),
+    mountFarmReset:()=>({cancel(){}}),resetButtonText:()=>'',connectFarmFirebase:async()=>api, mountFarmPlayerName:()=>({refresh(){}}),
     mountFarmVisits:({access})=>{window.rankingAccess=access;return {refresh(){},resetPublication(){}}},
     setTimeout,clearTimeout
   });

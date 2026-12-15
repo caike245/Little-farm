@@ -10,6 +10,7 @@ service cloud.firestore {
     }
     // These two collections are public display copies, never gameplay saves.
     match /farmVisitDirectory/{uid} {
+      allow delete: if isFarmOwner(uid);
       allow get: if isPlayer();
       allow list: if isPlayer() && request.query.limit != null && request.query.limit <= 12;
       allow create, update: if isFarmOwner(uid)
@@ -20,11 +21,13 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
     match /farmCasualRanks/{uid} {
+      allow delete: if isFarmOwner(uid);
       allow get: if isPlayer();
       allow list: if isPlayer() && request.query.limit != null && request.query.limit <= 50;
       // Frozen legacy leaderboard; new scores become visible in Realtime Database.
     }
     match /farmVisitScenes/{uid} {
+      allow delete: if isFarmOwner(uid);
       allow get: if isPlayer()
         && (isFarmOwner(uid) || exists(/databases/$(database)/documents/farmVisitDirectory/$(uid)));
       allow create, update: if isFarmOwner(uid)
@@ -33,8 +36,17 @@ service cloud.firestore {
         && request.resource.data.scene is string
         && request.resource.data.scene.toUtf8().size() <= 180000;
     }
+    match /farmResetReceipts/{uid} {
+      allow get: if isFarmOwner(uid);
+      allow create, update: if isFarmOwner(uid)
+        && request.resource.data.keys().hasOnly(['resetId', 'at'])
+        && request.resource.data.resetId is string
+        && request.resource.data.resetId.size() == 36
+        && request.resource.data.at == request.time;
+    }
     // Frozen at Realtime Database cutover. Kept for owner-only migration.
     match /farmSaves/{uid} {
+      allow delete: if isFarmOwner(uid);
       allow get: if isFarmOwner(uid);
     }
   }

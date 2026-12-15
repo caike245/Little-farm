@@ -7,7 +7,7 @@ const state={progress:{schemaVersion:1,coins:300,xp:0,plots:Array(10).fill("read
 const calls=[],timers=new Map();let id=0,playing=false;
 const account={uid:"alice",revision:1,dirty:false,syncedSnapshot:JSON.stringify(state),retryAt:0};
 const view=vm.createContext({
- active:account,timer:0,publicTimer:0,writing:null,paused:false,reconnect:false,visitsConfigured:false,
+ resetting:false,active:account,timer:0,publicTimer:0,writing:null,paused:false,reconnect:false,visitsConfigured:false,
  document:{hidden:false},online:()=>true,matchRunning:()=>playing,canPlay:()=>true,TextEncoder,
  visitUi:{noteSaved(){}},live:()=>state,stageLocal(){},persistMeta(){},setStatus(){},update(){},
  setTimeout:(task,ms)=>{timers.set(++id,{task,ms});return id;},clearTimeout:i=>timers.delete(i),

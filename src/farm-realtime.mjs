@@ -31,7 +31,7 @@ export function unpackFarmSave(save){
   if(!record(save)||save.version!==1||!positiveRevision(save.revision))throw malformed();
   try{
     const snapshot=JSON.stringify({progress:decodeFields(save.progress),world:save.world?decodeFields(save.world):null});
-    return {version:1,revision:save.revision,snapshot};
+    return {version:1,revision:save.revision,snapshot,...(save.resetId?{resetId:save.resetId}:{}),...(save.resetPending===1?{resetPending:true}:{})};
   }catch(_){throw malformed();}
 }
 export function farmSavePatch(previous,next,revision){
@@ -91,7 +91,7 @@ export function createRealtimeFarmStore({url,user,readLegacy,rankEnabled=false,f
   async function write(uid,expected,snapshot){
     if(baseline?.uid!==uid)await read(uid);
     const {wire,value}=baseline;
-    if((value?.revision||0)!==expected)return {conflict:value};
+    if(value?.resetPending||(value?.revision||0)!==expected)return {conflict:value};
     const next=packFarmSnapshot(snapshot),revision=expected+1;
     const patch=wire?farmSavePatch(wire,next,revision):{version:1,revision,...next,updatedAt:stamp};
     if(wire&&Object.keys(patch).length===2)return {revision:expected};
@@ -114,7 +114,7 @@ export function createRealtimeFarmStore({url,user,readLegacy,rankEnabled=false,f
       if(!denied(error))throw error;
       const remote=await load(uid);
       if((remote?.revision||0)!==expected){
-        if(remote&&Object.keys(farmSavePatch(baseline.wire,next,revision)).length===2)return {revision:remote.revision};
+        if(remote&&remote.resetId===value?.resetId&&!remote.resetPending&&Object.keys(farmSavePatch(baseline.wire,next,revision)).length===2)return {revision:remote.revision};
         return {conflict:remote};
       }
       // Never block a private save because of a ranking rule or a clock
@@ -128,9 +128,34 @@ export function createRealtimeFarmStore({url,user,readLegacy,rankEnabled=false,f
         throw second;
       }
     }
-    baseline={uid,wire:{version:1,revision,...next,...(candidate||previous?{rankStage:JSON.stringify(candidate?.stage??previous)}:{})},
-      value:{version:1,revision,snapshot}};
+    baseline={uid,wire:{version:1,revision,...next,...(value?.resetId?{resetId:value.resetId}:{}),...(candidate||previous?{rankStage:JSON.stringify(candidate?.stage??previous)}:{})},
+      value:{version:1,revision,snapshot,...(value?.resetId?{resetId:value.resetId}:{})}};
     return {revision};
+  }
+  async function reset(uid,expected,snapshot,resetId){
+    const path="farmSavesV1/"+uid;
+    const patch={
+      [path]:{version:1,revision:expected+1,...packFarmSnapshot(snapshot),updatedAt:stamp,resetId,resetPending:1},
+      ["dailyRankSlots/"+uid+"_0"]:null,["dailyRankSlots/"+uid+"_1"]:null
+    };
+    rankCache=undefined;
+    try{await request(uid,"PATCH",patch,"/.json");}
+    catch(error){
+      const remote=await load(uid).catch(()=>null);
+      if(remote?.resetId===resetId)return remote;
+      throw error;
+    }
+    return load(uid);
+  }
+  async function completeReset(uid,value){
+    if(!value?.resetPending)return value;
+    try{await request(uid,"PATCH",{revision:value.revision+1,updatedAt:stamp,resetPending:null});}
+    catch(error){
+      const remote=await load(uid).catch(()=>null);
+      if(remote?.resetId===value.resetId&&!remote.resetPending)return remote;
+      throw error;
+    }
+    return load(uid);
   }
   async function rank(uid){
     const cutoff=rankingCutoff(clock());
@@ -140,5 +165,5 @@ export function createRealtimeFarmStore({url,user,readLegacy,rankEnabled=false,f
     const pending={uid,cutoff,job};rankCache=pending;
     try{return await job;}catch(error){if(rankCache===pending)rankCache=undefined;throw error;}
   }
-  return Object.freeze({read,write,rank,clear:()=>{baseline=undefined;rankCache=undefined;}});
+  return Object.freeze({read,write,reset,completeReset,rank,clear:()=>{baseline=undefined;rankCache=undefined;}});
 }

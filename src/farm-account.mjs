@@ -1,3 +1,4 @@
+import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=wool-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
@@ -75,6 +76,7 @@ const settings=document.getElementById("farmAccountSettings");
 const loginGate=document.getElementById("farmLoginGate"),gate=loginGate.querySelector(".guest-card");
 loginGate.addEventListener("cancel",event=>event.preventDefault());
 let api=null,active=null,guest=false,epoch=0,attaching=false,writing=null,timer=0,publicTimer=0,paused=false;
+let resetting=false,publicWriting=null;
 let hydrating=false,reconnect=false,resuming=false;
 let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
@@ -92,6 +94,12 @@ const settingsLogin=button(buttons,"farm-account-google",()=>login("google"));
 const settingsFacebook=facebookConfigured&&button(buttons,"farm-account-google farm-account-facebook",()=>login("facebook"));
 const facebookLink=facebookConfigured&&button(buttons,"farm-account-google farm-account-facebook-link",()=>void linkFacebook());
 const syncButton=button(buttons,"farm-account-sync",()=>void flush(true));
+const resetButton=button(buttons,"farm-account-reset",()=>{
+  if(!canPlay()||guest||!active||attaching||writing||resetting)return;
+  resetUi.open({owner:active,name:resetName(active),email:active.user.email});
+});
+const resetName=account=>farmState.playerName||(account.user.displayName||farmPublicName(account.uid));
+const resetUi=mountFarmReset({locale:()=>language,start:performReset});
 const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
 const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
 if(linkStatus)linkStatus.setAttribute("role","status");
@@ -145,7 +153,7 @@ function enterGuest(){
   }catch(_){guest=false;store.use(null);window.LittleFarmProfileUid=null;setStatus("local");}
 }
 window.LittleFarmCanPlay=canPlay;
-window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming;
+window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming&&!resetting;
 function maybeStartFarmTutorial(){
   if(canPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
     initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}
@@ -176,7 +184,8 @@ function updateGate(){
 }
 function update(){
   heading.textContent=tr("account");playerNameUi.refresh();
-  const authBusy=attaching||!!pendingSignIn||linking;
+  const authBusy=attaching||!!pendingSignIn||linking||resetting;
+  resetButton.textContent=resetButtonText(language);resetButton.hidden=!active||guest;resetButton.disabled=authBusy||!!writing||!canPlay();
   settingsLogin.textContent=tr("login");settingsLogin.hidden=!!active||guest;
   settingsLogin.disabled=!api||authBusy;
   if(settingsFacebook){
@@ -189,7 +198,7 @@ function update(){
     facebookLink.disabled=!api||authBusy;
   }
   if(linkStatus)linkStatus.textContent=providerNotice?tr(providerNotice):"";
-  syncButton.textContent=tr("sync");syncButton.hidden=!active;syncButton.disabled=attaching||!!writing;
+  syncButton.textContent=tr("sync");syncButton.hidden=!active;syncButton.disabled=attaching||!!writing||resetting;
   logoutButton.textContent=tr(guest?"guestExit":"logout");logoutButton.hidden=!guest&&!active&&!api?.user();logoutButton.disabled=authBusy;
   if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||authBusy;}
   if(initialFacebook){initialFacebook.textContent=tr("facebookLogin");initialFacebook.disabled=!api||authBusy;}
@@ -269,7 +278,7 @@ async function linkFacebook(){
   }finally{linking=false;update();}
 }
 function persistMeta(account){
-  const meta={revision:account.revision,dirty:account.dirty};
+  const meta={revision:account.revision,dirty:account.dirty,resetId:account.resetId||null};
   memory.set(account.uid,meta);
   store.set(metaKey,JSON.stringify(meta),{uid:account.uid,quiet:true});
 }
@@ -290,7 +299,7 @@ function hydrate(user,snapshot,{guestMode=false}={}){
 function clearSyncTimer(){clearTimeout(timer);timer=0;}
 function queue(){
   clearSyncTimer();
-  if(!active?.dirty||paused||writing||reconnect||!online()||document.hidden||matchRunning())return;
+  if(resetting||!active?.dirty||paused||writing||reconnect||!online()||document.hidden||matchRunning())return;
   const account=active;
   // Allow the synchronous parts of one action to finish before taking its snapshot.
   // If an upload is already running, the next confirmed snapshot follows it.
@@ -303,14 +312,32 @@ function queue(){
 function clearPublicTimer(){clearTimeout(publicTimer);publicTimer=0;}
 function queuePublic(){
   const account=active;
-  if(!visitsConfigured||!canPlay()||!account?.publicPending||account.dirty||document.hidden||publicTimer)return;
+  if(resetting||!visitsConfigured||!canPlay()||!account?.publicPending||account.dirty||document.hidden||publicTimer)return;
   publicTimer=setTimeout(()=>{
     publicTimer=0;
     if(active!==account||account.dirty||!canPlay()||document.hidden)return;
     account.publicPending=false;
     account.nextPublicAt=Date.now()+PUBLIC_SYNC_MS;
-    void visitUi.publish(account.uid,account.revision);
+    const job=visitUi.publish(account.uid,account.revision);
+    publicWriting=job;
+    void job.finally(()=>{if(publicWriting===job)publicWriting=null;});
   },Math.max(0,account.nextPublicAt-Date.now()));
+}
+function clearResetCache(uid){
+  for(const key of [FARM_SAVE_KEY,FARM_BACKUP_KEY,worldKey,recoveryKey,metaKey,"visit-checkpoint-v1"])store.remove(key,uid);
+  for(const field of ["xp","coins","bestCombo"])localStorage.removeItem("littleFarm.frozenRanking.1."+field);
+  memory.delete(uid);
+}
+async function performReset(target){
+  const account=target.owner;
+  if(!active||active!==account||!canPlay()||guest||resetting||account.user.email!==target.email||resetName(account)!==target.name)throw new Error("Account changed");
+  resetting=true;clearSyncTimer();clearPublicTimer();update();
+  await Promise.allSettled([writing,publicWriting]);
+  if(active!==account||!canPlay()){resetting=false;update();throw new Error("Account changed");}
+  const fresh={progress:normalizeFarmSave({missions:{tutorial:"pending"}}),world:null};
+  try{await resetFarmProgress(api,account.uid,account.revision,fresh,crypto.randomUUID());clearResetCache(account.uid);}
+  catch(_){ /* Reload from the cloud before any retry: a timed-out write may have committed. */ }
+  location.reload();
 }
 async function attach(user){
   if(guest||active?.uid===user.uid||attaching||!online()){update();return;}
@@ -321,7 +348,7 @@ async function attach(user){
   try{local=cached(uid);meta=memory.get(uid)||parse(store.get(metaKey,uid));}
   catch(_){attaching=false;setStatus("local");return;}
   let remote=null,loaded=false;
-  try{if(online()){remote=await sleepLimit(api.read(uid),8500);loaded=remote!==false;}}
+  try{if(online()){remote=await sleepLimit(api.read(uid),8500);if(remote?.resetPending)remote=await finishFarmReset(api,uid,remote);loaded=remote!==false;}}
   catch(_){}
   if(op!==epoch)return;
   try{
@@ -329,6 +356,7 @@ async function attach(user){
     if(!loaded||!online()){setStatus(online()?"failed":"offline");return;}
     if(remote){
       const cloud=remoteValue(remote);revision=remote.revision;
+      if(remote.resetId&&(meta?.resetId!==remote.resetId)){clearResetCache(uid);local=null;meta=null;}
       if(local&&meta?.dirty&&JSON.stringify(local)!==remote.snapshot){
         if(meta.revision===revision){snapshot=local;dirty=true;}
         else {
@@ -354,7 +382,7 @@ async function attach(user){
       const progress=snapshot.progress;
       snapshot={...snapshot,progress:{...progress,missions:{...FarmMissionState.normalize(progress.missions,progress),tutorial:"pending"}}};
     }
-    const account={uid,user,revision,dirty,syncedSnapshot:null,retryAt:0,publicPending:true,nextPublicAt:0};
+    const account={uid,user,revision,dirty,resetId:remote?.resetId||null,syncedSnapshot:null,retryAt:0,publicPending:true,nextPublicAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
     stageLocal(account,snapshot);
     hydrate(user,snapshot);
@@ -386,6 +414,7 @@ async function resolveConflict(account,remote){
 }
 function flush(interactive,{signout=false}={}){
   if(writing)return writing;
+  if(resetting)return Promise.resolve(false);
   if(!active?.dirty||(!interactive&&paused))return Promise.resolve(!active?.dirty);
   if(!online()||(!interactive&&!signout&&document.hidden)){
     if(!online())setStatus("offline");
@@ -412,6 +441,11 @@ function flush(interactive,{signout=false}={}){
         const result=await api.write(account.uid,account.revision,snapshot);
         if(active!==account)return false;
         if("conflict" in result){
+          const remote=result.conflict;
+          if(remote?.resetPending||(remote?.resetId&&(remote.resetId!==account.resetId))){
+            resetting=true;clearSyncTimer();clearPublicTimer();
+            location.reload();return false;
+          }
           // Do not treat restored local content as synced after a remote conflict.
           account.syncedSnapshot=null;
           if(!interactive){paused=true;setStatus("conflictPending");return false;}
@@ -451,7 +485,7 @@ async function leave(){
     if(api?.user())void retryGate();
     return;
   }
-  if(!api||attaching||pendingSignIn||linking)return;
+  if(!api||attaching||pendingSignIn||linking||resetting)return;
   if(active?.dirty){
     await sleepLimit(flush(false,{signout:true}),4000);
     if(active?.dirty){
@@ -462,6 +496,7 @@ async function leave(){
   try{await api.logout();}catch(_){setStatus("failed");}
 }
 function signedOut(){
+  resetUi.cancel();resetting=false;
   ++epoch;clearSyncTimer();clearPublicTimer();paused=false;attaching=false;reconnect=false;resuming=false;providerNotice=null;choice?.("cancel");
   window.closeFarmMissions?.();
   if(active){
@@ -472,7 +507,7 @@ function signedOut(){
 }
 const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>active&&canPlay()?api.visits:null});
 store.onWrite(()=>{
-  if(!active||attaching||hydrating)return;
+  if(!active||attaching||hydrating||resetting)return;
   active.dirty=true;
   // The store skips identical local writes. Always retry this marker if storage previously failed.
   try{persistMeta(active);}
@@ -505,7 +540,7 @@ async function retryGate(){
 }
 window.addEventListener("offline",()=>{
   clearSyncTimer();clearPublicTimer();++epoch;attaching=false;resuming=false;reconnect=!!active;
-  choice?.("cancel");window.closeFarmMissions?.();visitUi.refresh();setStatus("offline");
+  resetUi.cancel();choice?.("cancel");window.closeFarmMissions?.();visitUi.refresh();setStatus("offline");
 });
 window.addEventListener("online",()=>{
   if(guest){setStatus("signedOut");maybeStartFarmTutorial();return;}

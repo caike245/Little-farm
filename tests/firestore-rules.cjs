@@ -24,7 +24,7 @@ try{
   await assertFails(getDoc(ref(db)));await assertFails(setDoc(ref(db),entry(3)));
  }
  await assertFails(getDocs(collection(own,'farmSaves')));
- await assertFails(deleteDoc(ref(own)));
+ await assertFails(deleteDoc(ref(other)));
  await assertFails(setDoc(ref(own),entry(3)));
  await assertFails(setDoc(ref(other,'bob'),entry(1)));
  // The personal backup can never populate server-owned economy records.
@@ -72,6 +72,13 @@ try{
  }
  await assertFails(setDoc(ranking(other),{...score,bestCombo:33}));
  await assertFails(getDocs(query(collection(guest,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50))));
+ const mark=db=>doc(db,"farmResetReceipts","alice");
+ await assertFails(setDoc(mark(other),{resetId:"12345678-1234-4234-a123-123456789abc",at:serverTimestamp()}));
+ await assertSucceeds(setDoc(mark(own),{resetId:"12345678-1234-4234-a123-123456789abc",at:serverTimestamp()}));
+ await assertFails(getDoc(mark(other)));
+ for(const target of [visit,scene,ranking,ref]){await assertFails(deleteDoc(target(other)));await assertSucceeds(deleteDoc(target(own)));}
+ a.equal((await getDoc(ref(own))).exists(),false);
+ a.equal((await getDoc(visit(own))).exists(),false);
  await assertFails(getDoc(ref(other)));
  console.log('Firestore emulator: Google and Facebook same-UID access, isolation, legacy saves read-only, no list/delete OK');
 }finally{await env.cleanup()}
