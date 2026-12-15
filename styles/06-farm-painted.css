@@ -222,7 +222,7 @@ body main#farmScreen.app.farm-home.is-cleared #farmBrand {
 #farmScreen .farm-edit-workspace .farm-sprite-world { z-index:auto;isolation:auto }
 #farmScreen .farm-edit-workspace .farm-terrain-layer { z-index:0 }
 #farmScreen .farm-land-pasture { position:absolute;z-index:2;pointer-events:none }
-#farmScreen .farm-edit-workspace .farm-object-layer { z-index:3 }
+#farmScreen .farm-edit-workspace > .farm-object-layer { z-index:3;pointer-events:none }
 #farmScreen .farm-edit-workspace .farm-world-night-overlay { z-index:4 }
 #farmScreen .farm-land-offers {
   position:absolute;inset:0;z-index:59;pointer-events:none;

@@ -362,7 +362,10 @@
   const growthTimerLayer=screen.querySelector('.farm-growth-timer-layer');
   const cameraViewport=document.createElement('div');cameraViewport.className='farm-edit-viewport';cameraViewport.id='farmEditViewport';
   const cameraWorld=document.createElement('div');cameraWorld.className='farm-edit-workspace';cameraWorld.id='farmEditWorkspace';
-  world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
+  world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);
+  // Terrain clips at the map edge, but a building's roof may extend over the pasture.
+  // Keep objects in the same camera coordinates without inheriting the terrain clip.
+  cameraWorld.append(world,objectLayer);
   const drawFishingMap=typeof mountFarmFishingMap==="function"?mountFarmFishingMap(cameraWorld,screen,()=>performance.now()<suppressOfferClickUntil):null;
   let fishingPoints=[],fishingTerrainStamp=null,fishingLand=null;
   function updateFishingSpots(){
