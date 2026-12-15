@@ -77,7 +77,22 @@
   font:bold .65rem/1 system-ui,sans-serif;vertical-align:middle;
 }
 .farm-season-mission-badge[hidden]{display:none!important}
-#farmSeasonPassButton .farm-season-entry-badge{margin-inline-start:auto}
+#farmMoreMenu #farmSeasonPassButton{
+  grid-template-columns:28px minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;
+}
+#farmSeasonPassButton > span:not(.farm-season-entry-badge){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#farmSeasonPassButton .farm-season-entry-badge{margin:0;justify-self:end}
+.farm-season-tabs button{
+  display:flex;align-items:center;justify-content:center;gap:.13rem;white-space:nowrap;
+  overflow-wrap:normal;font-size:clamp(.6rem,3vw,.8rem);
+}
+.farm-season-tabs button .farm-season-mission-badge{
+  flex:none;margin:0;min-width:1.05em;height:1.2em;padding:0 .1em;
+}
+@media(max-width:370px){
+  .farm-season-tabs{display:flex;gap:.18rem;overflow-x:auto}
+  .farm-season-tabs button{flex:1 0 auto}
+}
 #farmMoreButton{position:relative}
 #farmMoreButton .farm-season-more-badge{position:absolute;top:3px;right:5px;z-index:1}
 .farm-season-missions li[data-ready="true"]{border-color:#877635;box-shadow:inset 3px 0 #a13e40;background:linear-gradient(116deg,#fff4ce,#f0daa3)}
