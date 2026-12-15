@@ -13,22 +13,25 @@
   background:#8d572f;color:#fff7df;font:inherit;font-weight:bold;
 }
 .farm-login-rewards-close {width:44px}
-.farm-login-rewards-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.farm-login-rewards-grid {display:grid;gap:4px}
+.farm-login-rewards-week {display:grid;grid-template-columns:minmax(0,1.38fr) repeat(6,minmax(0,1fr));gap:3px}
+.farm-login-rewards-entry-icon {width:24px;height:24px;object-fit:contain;margin-inline-end:5px;vertical-align:middle}
+.farm-login-rewards-item {display:flex;justify-content:center;align-items:center;font-size:.57rem;line-height:1}
+.farm-login-rewards-item img {width:clamp(12px,4.8vw,22px);height:clamp(12px,4.8vw,22px);object-fit:contain}
+.farm-login-rewards-item small {font-size:inherit}
 .farm-login-reward-slot {
-  min-height:43px;padding:.22rem .05rem;text-align:center;border-radius:7px;background:#f8eccd;
+  min-height:55px;padding:.22rem .05rem;text-align:center;border-radius:7px;background:#f8eccd;
   border:1px solid #b69b72;display:grid;align-content:center;font-size:clamp(.55rem,2.35vw,.74rem);
 }
 .farm-login-reward-slot b {font-size:.88rem}
 .farm-login-reward-slot span {white-space:nowrap;font-variant-numeric:tabular-nums}
 .farm-login-reward-slot[data-tier="bonus"] {background:#f8da8b;border-color:#9e681d}
 .farm-login-reward-slot[data-tier="grand"] {background:#ecc56a;border-color:#a95e14}
-.farm-login-reward-slot[data-state="untaken"] {filter:saturate(.35);opacity:.75}
-.farm-login-reward-slot[data-state="taken"] {background:#d8e8b6;border-color:#597530}
-.farm-login-reward-slot[aria-current="date"] {outline:2px solid #40663a;outline-offset:-2px}
+.farm-login-reward-slot[data-state="earned"] {background:#d8e8b6;border-color:#597530}
+.farm-login-reward-slot[aria-current="step"] {outline:2px solid #40663a;outline-offset:-2px}
 .farm-login-rewards footer {margin-top:.85rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
 .farm-login-rewards footer div {font-size:.84rem;min-height:1em}
 .farm-login-rewards-claim:disabled {opacity:.55}
-.farm-login-rewards-weekday {text-align:center;font-size:.72rem;color:#644e31}
 .farm-login-rewards-amount {font-size:clamp(.48rem,2.04vw,.72rem)}
 .farm-login-rewards-amount::before {
   content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:.09em;vertical-align:-.03em;

@@ -76,7 +76,7 @@ const settings=document.getElementById("farmAccountSettings");
 const loginGate=document.getElementById("farmLoginGate"),gate=loginGate.querySelector(".guest-card");
 loginGate.addEventListener("cancel",event=>event.preventDefault());
 let api=null,active=null,guest=false,epoch=0,attaching=false,writing=null,timer=0,publicTimer=0,paused=false;
-let resetting=false,publicWriting=null;
+let resetting=false,publicWriting=null,rewardWriting=false;
 let hydrating=false,reconnect=false,resuming=false;
 let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
@@ -153,7 +153,7 @@ function enterGuest(){
   }catch(_){guest=false;store.use(null);window.LittleFarmProfileUid=null;setStatus("local");}
 }
 window.LittleFarmCanPlay=canPlay;
-window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming&&!resetting;
+window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming&&!resetting&&!rewardWriting;
 function maybeStartFarmTutorial(){
   if(canPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
     initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}
@@ -489,11 +489,15 @@ window.claimLittleFarmLoginReward=async()=>{
   if(access!=="ready")return {error:access};
   const account=active,reward=FarmLoginRewards.claim(farmState.loginRewards);
   if(!reward)return {error:FarmLoginRewards.assess(farmState.loginRewards).status};
-  const current=live(),next={...current,progress:{...current.progress,loginRewards:reward.state,coins:current.progress.coins+reward.coins}};
+  if(reward.item&&inventorySpaceFor(reward.item.kind,reward.item.id)<reward.item.amount)return {error:"full"};
+  const current=live(),credited=FarmLoginRewards.credit(current.progress,reward.item);
+  if(!credited)return {error:"error"};
+  const next={...current,progress:{...credited,loginRewards:reward.state,coins:current.progress.coins+reward.coins}};
   const snapshot=JSON.stringify(next);
   if(!Number.isSafeInteger(next.progress.coins)||new TextEncoder().encode(snapshot).length>900000)return {error:"error"};
   clearSyncTimer();
   const startRevision=account.revision;
+  rewardWriting=true;
   writing=Promise.resolve().then(async()=>{
     let result;
     try{result=await api.write(account.uid,startRevision,snapshot);}
@@ -522,20 +526,24 @@ window.claimLittleFarmLoginReward=async()=>{
       }else{
         paused=true;setStatus("conflictPending");
       }
-      const claimed=FarmLoginRewards.assess(cloud?.progress?.loginRewards).status==="taken";
-      return {error:claimed?"taken":paused?"sync":"error"};
+      const remoteStatus=FarmLoginRewards.assess(cloud?.progress?.loginRewards).status;
+      return {error:paused?"sync":remoteStatus!=="ready"?remoteStatus:"error"};
     }
     // Preserve gameplay that may have changed while the request was pending.
     // Credit exactly once only after the server acknowledged this revision.
+    if(reward.item){
+      const bucket=FarmLoginRewards.bucket(reward.item);
+      farmState[bucket]=FarmLoginRewards.credit(farmState,reward.item)?.[bucket]??next.progress[bucket];
+    }
     farmState.loginRewards=reward.state;farmState.coins+=reward.coins;
     account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
     account.dirty=JSON.stringify(live())!==snapshot;account.publicPending=true;
     try{stageLocal(account);}catch(_){setStatus("local");}
     updateFarmScreen();
     if(!account.dirty)void visitUi.noteSaved(account.uid,account.revision);
-    return {coins:reward.coins};
+    return {reward};
   }).catch(()=>({error:"error"})).finally(()=>{
-    writing=null;update();
+    rewardWriting=false;writing=null;update();
     if(active===account){if(account.dirty)queue();queuePublic();}
   });
   update();return writing;
