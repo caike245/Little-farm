@@ -14,6 +14,15 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   const handheld=matchMedia("(pointer: coarse)").matches;
   const light=element("div","farm-weather-light"),canvas=handheld?null:element("canvas","farm-weather-particles");
   atmosphere.append(light);if(canvas)atmosphere.append(canvas);
+  const rainDrops=handheld?element("div","farm-mobile-rain-drops"):null;
+  if(rainDrops){
+    for(let i=0;i<20;i++){
+      const drop=element("i","farm-mobile-rain-drop");
+      drop.style.cssText=`left:${(i*31.73)%110}%;--drop-speed:${.89+((i*19)%37)/100}s;--drop-delay:${-((i*41)%103)/100}s;--drop-length:${8+(i*7)%12}px;--drop-alpha:${.23+(i*13)%30/100}`;
+      rainDrops.append(drop);
+    }
+    atmosphere.append(rainDrops);
+  }
   (handheld?screen:view).append(atmosphere);
   const badge=element("div","farm-weather-badge");
   const icon=element("span","farm-weather-icon"),copy=element("span","farm-weather-copy");

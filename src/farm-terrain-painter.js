@@ -77,11 +77,21 @@ const FarmTerrainPainter=(()=>{
     const water=node('g',{'clip-path':`url(#${prefix}Clip)`},svg);
     const windRect=node('rect',{class:'farm-river-wind',fill:`url(#${prefix}Wind)`},water);
     const rainRect=node('rect',{class:'farm-river-rain',fill:`url(#${prefix}Rain)`},water);
+    const localRain=matchMedia('(pointer:coarse)').matches?document.createElement('div'):null;
+    if(localRain){localRain.className='farm-river-local-rain';localRain.setAttribute('aria-hidden','true');parent.append(localRain);}
     let previous='';
     return (map,cells,geometry)=>{
       const key=`${map.cols}x${map.rows}:${cells.join(',')}`;
       if(key===previous)return;
       previous=key;
+      if(localRain){
+        const marks=geometry.centers.filter((_,i)=>i%Math.max(1,Math.ceil(cells.length/8))===0).map(([x,y],i)=>{
+          const mark=document.createElement('i');
+          mark.style.cssText=`left:${(x+(terrainRandom(x*10,y*10,17)-.5)*.26)*100/map.cols}%;top:${(y+(terrainRandom(x*10,y*10,21)-.5)*.26)*100/map.rows}%;--impact-delay:${-i*.271}s;--impact-cycle:${1.33+(i%4)*.18}s`;
+          return mark;
+        });
+        localRain.replaceChildren(...marks);
+      }
       svg.toggleAttribute('hidden',cells.length===0);
       svg.setAttribute('viewBox',`0 0 ${map.cols} ${map.rows}`);
       shape.setAttribute('d',riverSvgPath(geometry,.418));

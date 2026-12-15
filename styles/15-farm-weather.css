@@ -143,9 +143,6 @@
     content:"";display:none;position:absolute;inset:0;background-repeat:repeat;
     will-change:transform;pointer-events:none;
   }
-  #farmScreen.has-farm-weather[data-weather="rain"] > .farm-weather-atmosphere::before {
-    display:block;inset:-150px -150px 0 0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Cg%20stroke%3D%22%23ceeafa%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.66%22%3E%3Cpath%20d%3D%22M17%2012l-7%2024M61%2018l-6%2021M119%209l-5%2019M36%2067l-5%2020M88%2059l-7%2023M142%2081l-6%2022M51%20120l-5%2019M103%20114l-6%2024%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");animation:farm-mobile-rain .62s linear infinite;
-  }
   #farmScreen.has-farm-weather[data-weather="snow"] > .farm-weather-atmosphere::before {
     display:block;inset:-170px 0 0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22170%22%20height%3D%22170%22%20viewBox%3D%220%200%20170%20170%22%3E%3Cg%20fill%3D%22%23f1fbff%22%20opacity%3D%22.78%22%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2216%22%20r%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2229%22%20r%3D%222.1%22%2F%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%2216%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2276%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%2273%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2291%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22142%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22132%22%20r%3D%221.9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");animation:farm-mobile-snow 7s linear infinite;
   }
@@ -155,13 +152,40 @@
   #farmScreen .farm-weather-ground,#farmScreen :is(.farm-snow-roof,.farm-snow-canopy){transition:none}
   #farmScreen .farm-weather-puddle::before,#farmScreen .farm-weather-puddle::after{animation:none!important}
   #farmScreen .farm-river-effects :is(.farm-river-flow,.farm-river-rings,.farm-river-drop){animation:none!important}
-  #farmScreen .farm-river-effects .farm-river-rings{opacity:.42}
+  #farmScreen.has-farm-weather[data-weather="rain"] .farm-river-effects{display:none!important}
+  #farmScreen .farm-mobile-rain-drops,#farmScreen .farm-river-local-rain{display:none}
+  #farmScreen.has-farm-weather[data-weather="rain"] :is(.farm-mobile-rain-drops,.farm-river-local-rain){
+    display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none
+  }
+  #farmScreen .farm-mobile-rain-drop{
+    position:absolute;top:-24px;width:1px;height:var(--drop-length);border-radius:100%;
+    background:linear-gradient(transparent,#d6eff3c4);
+    opacity:var(--drop-alpha);
+    animation:farm-mobile-drop var(--drop-speed) var(--drop-delay) linear infinite;
+  }
+  #farmScreen .farm-river-local-rain > i{
+    position:absolute;width:17px;height:7px;top:0;left:0;
+    border:1px solid #d6f6f4af;border-radius:50%;opacity:0;translate:-50% -50%;
+    animation:farm-mobile-impact var(--impact-cycle) var(--impact-delay) ease-out infinite;
+  }
   #farmScreen.is-night :is(.farm-snow-roof,.farm-snow-canopy){filter:none}
   #farmScreen.has-farm-weather.is-night[data-weather="snow"] :is(.farm-snow-roof,.farm-snow-canopy){opacity:.76}
 }
-@keyframes farm-mobile-rain{to{transform:translate3d(-150px,150px,0)}}
 @keyframes farm-mobile-snow{to{transform:translate3d(0,170px,0)}}
 @keyframes farm-mobile-wind{to{transform:translate3d(200px,0,0)}}
 @media(pointer:coarse) and (prefers-reduced-motion:reduce){
   #farmScreen.has-farm-weather > .farm-weather-atmosphere::before{animation:none!important}
+}
+
+@keyframes farm-mobile-drop {
+  0% {transform:translate3d(11px,0,0) rotate(9deg)}
+  100% {transform:translate3d(-45px,calc(100dvh + 48px),0) rotate(9deg)}
+}
+@keyframes farm-mobile-impact {
+  0%,20% {transform:scale(.16);opacity:0}
+  24% {opacity:.49}
+  68%,100% {transform:scale(1);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #farmScreen .farm-mobile-rain-drop,#farmScreen .farm-river-local-rain>i{display:none}
 }
