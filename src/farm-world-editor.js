@@ -680,7 +680,7 @@
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null,suppressOfferClickUntil=0;
   let updateWildlifeCamera=null,lastWildlifeFrame=null;
-  let cameraFrame=0,lastZoomTransform='',gestureGeometry=null,previousFarZoom=null;
+  let cameraFrame=0,lastZoomTransform='',gestureGeometry=null;
   const scheduleCamera=()=>{if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;applyCamera();});};
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
@@ -710,8 +710,6 @@
     gestureGeometry=activeGesture?{width,height,peek,mapW,mapH,land}:null;
     const minimum=Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(mapW||width),(height-2*peek.y)/(mapH||height))));
     camera.zoom=clamp(camera.zoom,minimum,MAX_MAP_ZOOM);
-    const farZoom=camera.zoom<1;
-    if(previousFarZoom!==farZoom){previousFarZoom=farZoom;cameraWorld.classList.toggle("is-far-zoom",farZoom);}
     const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
     if(zoomInButton.disabled!==blockIn)zoomInButton.disabled=blockIn;
     if(zoomOutButton.disabled!==blockOut)zoomOutButton.disabled=blockOut;
@@ -735,7 +733,10 @@
     // canvases with the gesture can briefly expose the fallback grass at their seam.
     const density=Math.min(3,window.devicePixelRatio||1);
     const x=Math.round(camera.x*density)/density,y=Math.round(camera.y*density)/density;
-    const transform='matrix('+camera.zoom+',0,0,'+camera.zoom+','+x+','+y+')';
+    // Keep the same compositor path throughout a touch gesture, including at 1x.
+    const transform=mobileTerrain
+      ?'matrix3d('+camera.zoom+',0,0,0,0,'+camera.zoom+',0,0,0,0,1,0,'+x+','+y+',0,1)'
+      :'matrix('+camera.zoom+',0,0,'+camera.zoom+','+x+','+y+')';
     if(lastZoomTransform!==transform){lastZoomTransform=transform;cameraWorld.style.transform=transform;}
     const oldFrame=lastWildlifeFrame;
     if(updateWildlifeCamera&&(!oldFrame||oldFrame.width!==width||oldFrame.height!==height||

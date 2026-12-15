@@ -31,6 +31,18 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     function syncPostCollectionActions(){
       const feedMode=postCollectionFeedingMode(),play=document.getElementById("playAgain"),
         note=document.getElementById("animalFeedResultNote"),block=feedMode?livestockPuzzleBlock(feedMode):null;
+      // Successful actions that both go straight to the farm need only the primary button.
+      // Keep both choices when the primary feeds again, reopens a station, or starts another phase.
+      const sameDestination=finished&&resultWon&&!feedMode&&(
+        gameMode==="plant"||gameMode==="harvest"||gameMode==="fish"||
+        (gameMode==="cleanup"&&(!!pendingCleanupDebris||pendingPlotClean!==null))
+      );
+      play.hidden=sameDestination;
+      const back=document.getElementById("goFarmButton");
+      if(sameDestination)back.classList.add("primary");else back.classList.remove("primary");
+      if(sameDestination&&gameMode!=="fish"){
+        document.getElementById("goFarmLabel").textContent=({"pt-BR":"Voltar para a fazenda",en:"Return to farm",zh:"返回农场"})[language];
+      }
       play.disabled=!!block;
       if(feedMode){
         play.textContent=({"pt-BR":"Alimentar novamente",en:"Feed again",zh:"再次喂养"})[language];
@@ -152,6 +164,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     }
     function createBoard(){
       document.getElementById("playAgain").disabled=false;
+      document.getElementById("playAgain").hidden=false;
+      document.getElementById("goFarmButton").classList.remove("primary");
       document.getElementById("animalFeedResultNote").hidden=true;
       boardRunId++;
       if(gameMode==="cleanup"){
@@ -755,7 +769,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       document.getElementById("playAgain").textContent=won?(gameMode==="cook"?cookingMatchText("back"):poultry?poultry.copy("back"):gameMode==="cleanup"?(pendingCleanupDebris?directCleanupText("farm"):pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
       setStatus(won?"goalReached":"outOfMoves");
       document.getElementById("closeResult").hidden=won;
-      if(gameMode==="cook"&&pendingCook?.source==="stove")document.getElementById("goFarmLabel").textContent=cookingMatchText("back");
+      if(gameMode==="cook"&&pendingCook?.source==="stove")document.getElementById("goFarmLabel").textContent=({"pt-BR":"Voltar para a casa",en:"Return to the house",zh:"返回屋内"})[language];
       if(won&&!(gameMode==="cook"&&pendingCook?.source==="stove")){document.body.classList.add("farm-view");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");updateFarmScreen();
       if(farmReward){
         const reward=farmReward;farmReward=null;

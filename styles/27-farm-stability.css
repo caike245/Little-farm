@@ -6,7 +6,8 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   display:none!important;
 }
 @media (pointer:coarse){
-  body main#farmScreen.app.farm-home .farm-edit-workspace{will-change:auto}
+  /* Do not switch between software painting and a compositor layer mid-zoom. */
+  body main#farmScreen.app.farm-home .farm-edit-workspace{will-change:transform;transition:none}
   body main#farmScreen.app.farm-home .farm-edit-viewport{contain:paint}
   body main#farmScreen.app.farm-home .farm-terrain-canvas{transition:none}
 }
@@ -45,10 +46,4 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   }
   #puzzleScreen.app .tile-face {will-change:auto}
   #puzzleScreen.app .tile .produce-icon {filter:none}
-}
-
-/* On touch, keep the zoomed world composited during the drag only. No
-   permanent extra layer on idle screens and no changes to the art. */
-@media (pointer:coarse){
-  body main#farmScreen.app.farm-home:not(.is-night).is-map-panning .farm-edit-workspace.is-far-zoom{will-change:transform}
 }

@@ -265,3 +265,90 @@ body.farm-interior-view #farmDock,body.farm-interior-view #farmScreen{visibility
 #houseInteriorStove>.interior-ready{bottom:86%}
 #houseInteriorLoom>.interior-ready{bottom:85%}
 #houseInteriorDyeBasin>.interior-ready{bottom:87%}
+
+/* A lived-in timber cottage. These painted planes stay decorative and never alter the grid. */
+.interior-scene{
+  --home-wall-height:clamp(130px,25vw,220px);
+  --wall-high:#e5c69a;--wall-low:#c39767;
+  --home-wainscot-top:#94674d;--home-wainscot-low:#5c3a2a;
+  --home-wood-trim:#704731;--home-floor-warm:#ffc78073;
+  background:#583a2b;
+  border-color:#684432 #674631 #42291f;
+  box-shadow:inset 0 0 0 2px #d5a571,0 5px 0 #362218,0 17px 50px #160c08b0;
+}
+[data-condition=ruin] .interior-scene{
+  --wall-high:#a79276;--wall-low:#74614b;
+  --home-wainscot-top:#775742;--home-wainscot-low:#4a372b;--home-wood-trim:#4c372c;
+  --home-floor-warm:#dbac6c3c;
+}
+[data-condition=fine] .interior-scene{
+  --wall-high:#f1dfb0;--wall-low:#c7b391;
+  --home-wainscot-top:#68715b;--home-wainscot-low:#434c41;--home-wood-trim:#5b4734;
+  --home-floor-warm:#ffe1a885;
+}
+.interior-viewport{
+  background:radial-gradient(ellipse at 51% 38%,#886343 0%,#57402f 42%,#35261d 73%,#221814 100%);
+}
+.interior-wall,[data-condition=fine] .interior-wall{
+  height:var(--home-wall-height);isolation:isolate;
+  border-color:#694631;border-bottom-color:#623c28;
+  background:
+    linear-gradient(90deg,#41251561,transparent 12%,transparent 88%,#41251561),
+    radial-gradient(ellipse at 25% 38%,#ffebc06b 0,transparent 35%),
+    radial-gradient(ellipse at 75% 38%,#ffe7b35c 0,transparent 35%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath fill='none' stroke='%236a4c37' stroke-opacity='.13' d='M4 9l13-2m29 5 9 2M24 32l8-1m20 9 14-1M8 52l17-1m19 10 12 1M31 16l4 1M57 53l6 1'/%3E%3Cpath fill='none' stroke='%23fff2d1' stroke-opacity='.23' d='M9 13l15-1m25 3 8 1M8 42l19-2m16 10 12 1m-25 13 7-2'/%3E%3C/svg%3E"),
+    linear-gradient(162deg,var(--wall-high),var(--wall-low));
+  box-shadow:inset 0 8px 19px #4c2d1a63;
+}
+.interior-wall::before,
+[data-condition=ruin] .interior-wall::before{
+  z-index:0;inset:auto 0 0;height:37%;filter:none;
+  background:
+    linear-gradient(#efc08c 0 3%,#b17d57 3% 8%,#573321 8% 12%,transparent 12% 86%,#38241bd9 86% 89%,#b17d57 89% 93%,#65432e 93%),
+    repeating-linear-gradient(90deg,#37251844 0 .42%,#e4b79035 .42% .8%,transparent .8% 12.5%),
+    repeating-linear-gradient(176deg,transparent 0 6px,#2b1b171a 6px 7px,transparent 7px 19px),
+    linear-gradient(var(--home-wainscot-top),var(--home-wainscot-low));
+  box-shadow:0 -2px 7px #52311f3b,inset 0 -2px #492d20;
+}
+/* Timber crown beam, corner braces and small split-grain strokes. */
+.interior-wall::after,[data-condition=ruin] .interior-wall::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 200' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='oak' x2='0' y2='1'%3E%3Cstop stop-color='%23a77653'/%3E%3Cstop offset='.5' stop-color='%2380573f'/%3E%3Cstop offset='1' stop-color='%23543a2b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0h900v14l-900 2zm0 11h16v182H0zm884 0h16v182h-16zM15 14h46L16 57zM839 14h46v43z' fill='url(%23oak)' stroke='%23543a2b' stroke-width='2'/%3E%3Cpath d='M19 18h31L19 45m862-27h-31l31 27M24 8l143 2 123-4 87 3 245-3 239 2M7 62l4 43-3 68m883-112-2 62 2 49' fill='none' stroke='%23deaf79' stroke-opacity='.6' stroke-width='2'/%3E%3Cpath d='M96 5q7 4 19 1m131 4q6-4 23-2m389 0q9 5 21 0m88-4q10 6 17 0M19 16h33m797 0h33' stroke='%233c271c' stroke-opacity='.46' fill='none'/%3E%3Cg fill='%2346332a' stroke='%23bc906b' stroke-width='1'%3E%3Ccircle cx='11' cy='23' r='2.2'/%3E%3Ccircle cx='45' cy='19' r='2.2'/%3E%3Ccircle cx='855' cy='19' r='2.2'/%3E%3Ccircle cx='889' cy='23' r='2.2'/%3E%3C/g%3E%3Cdefs%3E%3Cg id='sconce'%3E%3Ccircle cx='94' cy='88' r='31' fill='%23fbd585' opacity='.19'/%3E%3Ccircle cx='94' cy='88' r='22' fill='%23ffe8a4' opacity='.18'/%3E%3Cpath d='M86 72q12-6 15 5q1 7-10 8m-4 8q-15 5-15-4q1-5 7-7m5 26v17l-8 4h36l-8-4v-17' fill='none' stroke='%2355392b' stroke-width='3'/%3E%3Cpath d='m82 91 4-9h16l5 9-4 18H85z' fill='%23c98048' stroke='%2355392b' stroke-width='2'/%3E%3Cpath d='M87 91h15l-3 13h-9z' fill='%23ffdda1'/%3E%3Cpath d='M93 101q-3-4 2-9q6 8-2 9z' fill='%23faab5a'/%3E%3Cpath d='M78 114h34l-5 5H84z' fill='%238b5c43' stroke='%2355392b' stroke-width='1.3'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23sconce'/%3E%3Cuse href='%23sconce' transform='translate(900 0)scale(-1 1)'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
+[data-condition=ruin] .interior-wall::after{filter:brightness(.79) saturate(.73)}
+.interior-window{
+  z-index:2;top:10%;height:71%;
+  filter:drop-shadow(0 2px 0 #79533c) drop-shadow(0 5px 4px #3f251880) drop-shadow(0 0 10px #ffdc8b68);
+}
+.interior-door{z-index:3}
+.interior-door img{filter:drop-shadow(2px 4px 3px #38241481)}
+.interior-wall-print{
+  z-index:2;top:24%;height:42%;border-color:var(--home-wood-trim);
+  box-shadow:0 3px 4px #482c1f88,inset 0 0 0 1px #ffdda2;
+}
+.interior-floor{
+  background:
+    radial-gradient(ellipse at 58% 56%,#ffdfac29,transparent 62%),
+    linear-gradient(180deg,#2b190ead,transparent 19%,transparent 83%,#2b190e56),
+    var(--floor-image) center/100% 100%,#755239;
+}
+.interior-floor::after{
+  z-index:2;
+  background:
+    linear-gradient(83deg,transparent 48%,#71513833 49%,transparent 52%) 17% 4%/22% 33% no-repeat,
+    linear-gradient(97deg,transparent 48%,#71513833 49%,transparent 52%) 83% 4%/22% 33% no-repeat,
+    radial-gradient(ellipse at 26% 16%,var(--home-floor-warm) 0,transparent 64%) 0 0/65% 65% no-repeat,
+    radial-gradient(ellipse at 75% 13%,var(--home-floor-warm) 0,transparent 60%) 100% 0/62% 64% no-repeat;
+  box-shadow:inset 8px 0 18px #28180d5e,inset -8px 0 18px #28180d5e,inset 0 8px 18px #28180d91,inset 0 -10px 25px #28180d49;
+}
+.placing .interior-floor::after{background:none;box-shadow:inset 0 4px 9px #28180d26;z-index:0}
+.interior-woven-rug{
+  --rug-field:#815548;--rug-edge:#583c31;
+  box-shadow:inset 0 0 0 2px #e7ba7e6b,inset 0 0 0 5px #4228208a,inset 0 0 0 7px #d9a66e76,0 3px 8px #4a2a2182;
+}
+[data-condition=restored] .interior-woven-rug{--rug-field:#9d5242;--rug-edge:#61372e}
+[data-condition=fine] .interior-woven-rug{--rug-field:#68794e;--rug-edge:#43523a}
+.interior-floor :is(.interior-stove,.interior-textile-furniture)>.interior-range-art{
+  filter:drop-shadow(2px 4px 2px #2d200f57);
+}
