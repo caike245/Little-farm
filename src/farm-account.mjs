@@ -1,4 +1,4 @@
-import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=1";
+import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=settings-2";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=wool-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
@@ -102,7 +102,7 @@ const resetButton=button(buttons,"farm-account-reset",()=>{
 const resetName=account=>farmState.playerName||(account.user.displayName||farmPublicName(account.uid));
 const resetUi=mountFarmReset({locale:()=>language,start:performReset});
 const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
-const termsUi=mountFarmTerms({host:buttons,locale:()=>language,authenticated:canPlay,isAccepted:()=>acceptedTerms(farmState.termsAccepted),accept:acceptFarmTerms,leave});
+const termsUi=mountFarmTerms({host:document.getElementById("farmTermsSetting")||buttons,locale:()=>language,authenticated:canPlay,isAccepted:()=>acceptedTerms(farmState.termsAccepted),accept:acceptFarmTerms,leave});
 const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
 if(linkStatus)linkStatus.setAttribute("role","status");
 const playerNameUi=mountFarmPlayerName(buttons,()=>canPlay()&&!attaching&&!pendingSignIn&&!linking);

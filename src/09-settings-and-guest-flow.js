@@ -1,6 +1,14 @@
 function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolume+amount));volumeValue.textContent=Math.round(musicVolume*100)+"%";syncAudioBuses();}
     volumeDown.addEventListener("click",()=>changeMusicVolume(-.1));volumeUp.addEventListener("click",()=>changeMusicVolume(.1));
-    languageSelect.addEventListener("change",()=>{language=translations[languageSelect.value]?languageSelect.value:"pt-BR";localStorage.setItem("littleFarmLanguage",language);applyLanguage();});
+    const loginLanguage=document.getElementById("farmLoginLanguage"),loginLanguageLabel=document.getElementById("farmLoginLanguageLabel");
+    function syncLoginLanguage(){if(loginLanguage)loginLanguage.value=language;if(loginLanguageLabel)loginLanguageLabel.textContent=t("language");}
+    languageSelect.addEventListener("change",()=>{
+      language=Object.hasOwn(translations,languageSelect.value)?languageSelect.value:"pt-BR";
+      try{localStorage.setItem("littleFarmLanguage",language);}catch(_){}
+      applyLanguage();syncLoginLanguage();
+    });
+    loginLanguage?.addEventListener("change",()=>{languageSelect.value=loginLanguage.value;languageSelect.dispatchEvent(new Event("change",{bubbles:true}));});
+    syncLoginLanguage();if(loginLanguage)loginLanguage.disabled=false;
     document.getElementById("menuFarm").addEventListener("click", () => {closeSettingsMenu(); returnToFarm();});
     function openSettings(event){
       const inGame = !puzzleScreen.classList.contains("screen-hidden");

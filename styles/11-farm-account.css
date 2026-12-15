@@ -109,3 +109,7 @@
 .farm-reset-dialog input:not([hidden]){box-sizing:border-box;width:100%;padding:.7rem;font:inherit;margin-bottom:.8rem;border:1px solid #987345;border-radius:8px;background:#fffbef;color:#402516}
 .farm-reset-dialog[data-step="2"] h2{font-size:clamp(1.35rem,6vw,2rem);color:#942019;font-weight:900}
 .farm-reset-dialog[data-step="2"] form button[type=submit]{background:#8b241e;border-color:#51140f;color:#fff}
+
+#farmLoginGate .farm-login-language{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0;min-height:47px;margin:.45rem 0 .25rem;padding:3px 6px 3px 8px;border:1px solid #ceb681;border-radius:10px;background:#fff6dd;color:#4c3725;font:800 .86rem/1.2 system-ui,sans-serif;text-align:start}
+#farmLoginGate .farm-login-language select{min-height:38px;max-width:72%;min-width:0;font-size:.83rem;color:#4c3725}
+#farmLoginGate .farm-login-language select:focus-visible{outline:2px solid #507644;outline-offset:2px}

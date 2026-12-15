@@ -20,7 +20,10 @@ body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#far
 }
 .farm-mailbox-unread[hidden],.farm-mailbox-menu-badge[hidden]{display:none}
 .farm-mailbox-unread{position:absolute;top:-5px;right:-4px}
-.farm-mailbox-menu-badge{margin-inline-start:auto}
+/* The More menu normally gives buttons two columns; the unread count needs a third. */
+#farmMoreMenu #farmMailboxMenuButton{grid-template-columns:28px minmax(0,1fr) auto}
+#farmMailboxMenuButton>span{white-space:nowrap}
+#farmMailboxMenuButton .farm-mailbox-menu-badge{justify-self:end;margin:0}
 .farm-mailbox-dialog{
  width:min(410px,calc(100% - 22px));max-width:none;padding:0;border:0;background:none;color:#573a23;
  overflow:visible;

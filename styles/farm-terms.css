@@ -15,3 +15,8 @@
 .farm-terms-dialog [hidden]{display:none!important}
 .farm-terms-error{color:#8b2836;margin:.4rem 0}
 .farm-terms-error:empty{display:none}
+
+#farmTermsSetting{display:flex;align-items:center}
+#farmTermsSettings{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:6px 10px;background:#f9e8bb;color:#51351e;border:1px solid #ae8052;border-radius:9px;text-align:start;font:800 .86rem/1.2 system-ui;cursor:pointer}
+#farmTermsSettings::after{content:"›";font-size:1.18rem;line-height:1}
+#farmTermsSettings:focus-visible{outline:2px solid #456a3e;outline-offset:2px}
