@@ -108,9 +108,11 @@ function startCurrentPhase(){
       "wood-tree":[129,58],"sugarcane":[129,59],"hay":[75,46],"wheat":[91,58]
     });
     function setPaintedCropScale(entry,id,stage){
-      const key=id+":"+stage;if(entry.cropPaintKey===key)return;
+      const seed=FARM_FRUIT_PATCHES.has(id)?entry.field?farmPatchSeed(entry.x,entry.y):Number(entry.button.dataset.patchSeed)||0:0;
+      const key=id+":"+stage+":"+seed;if(entry.cropPaintKey===key)return;
       entry.cropPaintKey=key;
-      const size=farmCropVisualSize(id,stage),layout=farmFruitPatch(id,stage);
+      const size=farmCropVisualSize(id,stage),layout=farmFruitPatch(id,stage,seed);
+      entry.fruitPatch=layout;
       const {icon}=entry;
       icon.classList.toggle("is-fruit-patch",!!layout);
       if(layout){
@@ -128,15 +130,16 @@ function startCurrentPhase(){
     }
     function setHarvestBubble(entry,crop,ready){
       const item=ready?crop.id:"";
-      if(entry.harvestItem===item)return;
-      entry.harvestItem=item;
+      const patch=ready?entry.fruitPatch:null;
+      if(entry.harvestItem===item&&entry.harvestPatch===patch)return;
+      entry.harvestItem=item;entry.harvestPatch=patch;
       entry.label.classList.toggle("harvest-bubble",!!item);
       if(!item){entry.label.style.removeProperty("--harvest-item");return;}
       const art=crop.category==="wood"?"assets/farm-painted/wood-item.webp":cropRasterSprite(item);
       const anchor=harvestAnchorByCrop[item];
       if(anchor){
         const size=farmCropVisualSize(item,"ready"),oldSize=entry.field?1:tallBedCrop(crop)?1.16:.74;
-        const offset=farmFruitPatch(item,"ready")?(entry.field?59:70):
+        const offset=patch?(entry.field?59:Math.max(57,Math.min(83,100*(1-Math.min(...patch.map(([,y,w])=>y-w)))-2))):
           Math.max(entry.field?37:52,anchor[entry.field?1:0]+(size-oldSize)*(entry.field?46:74));
         entry.label.style.setProperty("--harvest-anchor",Math.round(offset)+"%");
       }
@@ -232,7 +235,6 @@ function startCurrentPhase(){
         }
         const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,{elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now);
         const sproutStage=now<sproutAt,ready=!!plot.pendingYield||now>=readyAt;
-        setHarvestBubble(entry,crop,ready);
         let status="",art="";
         if(crop.id==="carrot"){
           art=ready?fieldRipeArt(crop.id):elapsed>=crop.growthMs*.45?CROP_STAGE_SPRITES.carrotGrowing:FIELD_SPROUT_ART;
@@ -247,6 +249,7 @@ function startCurrentPhase(){
         if(icon.hidden)icon.hidden=false;
         if(entry.art!==art){entry.art=art;icon.style.setProperty("--crop-art",'url("'+new URL(art,document.baseURI).href+'")');}
         setPaintedCropScale(entry,crop.id,art===FIELD_SPROUT_ART?"sprout":ready?"ready":"growing");
+        setHarvestBubble(entry,crop,ready);
         const classes="plant-plot planted crop-"+crop.id+(ready?" ready":"")+
           (art!==FIELD_SPROUT_ART&&tallBedCrop(crop)?" is-tree":"")+(art===FIELD_SPROUT_ART?" is-sprout":"");
         if(button.className!==classes)button.className=classes;

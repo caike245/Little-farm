@@ -129,13 +129,13 @@ export function makeVisitSprites(map){
   for(const [x,y,id,stage] of [...beds].sort((a,b)=>a[1]-b[1])){
     if(!id)continue;
     const size=farmCropVisualSize(id,stage),art=plantArt(id,stage);
-    for(const [cx,base,w] of farmFruitPatch(id,stage)??[[.5,.62+size*.06,size]])
+    for(const [cx,base,w] of farmFruitPatch(id,stage,farmPatchSeed(x,y))??[[.5,.62+size*.06,size]])
       sprites.push({art,x:x*c/100+bedWidth*(cx-w/2),y:y*r/100,
         bedOffset:bedWidth*base,w:bedWidth*w,aspect:1,atBottom:true});
   }
   for(const [x,y,id,stage] of fields){
     const size=farmCropVisualSize(id,stage),art=plantArt(id,stage),fieldWidth=1.04;
-    for(const [cx,base,w] of farmFruitPatch(id,stage)??[[.5,.67,size]])
+    for(const [cx,base,w] of farmFruitPatch(id,stage,farmPatchSeed(x,y))??[[.5,.67,size]])
       sprites.push({art,x:x*c/100+fieldWidth*(cx-.5-w/2),y:y*r/100,
         bedOffset:fieldWidth*(base-.67),w:fieldWidth*w,aspect:1,atBottom:true});
   }

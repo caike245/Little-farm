@@ -866,6 +866,7 @@
   }
   function savePlantingPlotPositions() {
     if(!plantingGrid)return;
+    let patchChanged=false;
     plantingGrid.querySelectorAll('.plant-plot').forEach(plot=>{
       const index=Number(plot.dataset.index),position=state.plantingPlots[index];
       if(position){
@@ -878,8 +879,11 @@
         plot.style.zIndex=String(Math.round(top*1000));
       }
       else for(const property of ['left','top','z-index'])plot.style.removeProperty(property);
+      const seed=position?farmPatchSeed(position.x,position.y):0;
+      if(Number(plot.dataset.patchSeed)!==seed){plot.dataset.patchSeed=String(seed);patchChanged=true;}
       if(typeof syncGrowthTimerPosition==='function')syncGrowthTimerPosition(plot);
     });
+    if(patchChanged&&typeof updatePlantingPlots==='function')updatePlantingPlots();
   }
   function reserveBed(index){
     if(!Number.isInteger(index)||index<0||farmState.clearedPlots[index])return false;
