@@ -1,12 +1,6 @@
 /* Read-only receipt for the existing offline reconciliation, scoped to the current farm in memory. */
 (()=>{
-  const copy={
-    "pt-BR":["Enquanto você estava fora","A Ellie colocou estes itens no inventário. minhocas podem ter sido usadas como isca.","Voltar à fazenda","Fechar"],
-    en:["While you were away","Ellie put these items in your inventory. worms may have been used as bait.","Back to the farm","Close"],
-    es:["Mientras no estabas","Ellie guardó estos artículos en tu inventario. que haya usado algunas lombrices como cebo.","Volver a la granja","Cerrar"],
-    ja:["留守の間に","エリーがこれらのアイテムを持ち物に入れました。","ミミズの一部は釣りのエサに使われた場合があります。","農場に戻る","閉じる"],
-    zh:["你离开期间","艾莉将这些物品放入了背包。","有些蚯蚓可能已用作鱼饵。","返回农场","关闭"]
-  };
+  const copy={"pt-BR":["Enquanto você estava fora","A Ellie colocou estes itens no inventário.","Algumas minhocas podem ter sido usadas como isca.","Fechar"],"en":["While you were away","Ellie put these items in your inventory.","Some worms may have been used as bait.","Close"],"es":["Mientras no estabas","Ellie guardó estos artículos en tu inventario.","Puede que haya usado algunas lombrices como cebo.","Cerrar"],"ja":["留守の間に","エリーがこれらのアイテムを持ち物に入れました。","ミミズの一部は釣りのエサに使われた場合があります。","閉じる"],"zh":["你离开期间","艾莉将这些物品放入了背包。","有些蚯蚓可能已用作鱼饵。","关闭"]};
   let pending=null,visible=null,dialog=null;
   const el=(tag,parent,cl)=>{
     const e=document.createElement(tag);if(cl)e.className=cl;parent.append(e);return e;
