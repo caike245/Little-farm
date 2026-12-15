@@ -30,6 +30,16 @@ assert.equal(api.claimRewards(free.state,"free",false,now(28)),null);
 const premium=api.claimRewards(free.state,"premium",true,now(28));
 assert.equal(premium.count,50);assert.equal(premium.medals,30);
 assert.equal(premium.coins,free.coins*3);
+assert.equal(api.reward("free",1).coins,100);
+assert.equal(api.reward("free",50).coins,10000);
+assert.equal(api.reward("premium",1).coins,300);
+assert.equal(api.reward("premium",50).coins,30000);
+assert.equal(api.claimRewards({...s,xp:100,free:[]},"free",false,now(28)).coins,100);
+for(let level=2;level<=50;level++){
+  const previous=api.reward("free",level-1),prize=api.reward("free",level);
+  assert.ok(prize.coins>previous.coins);
+  assert.equal(api.reward("premium",level).coins,prize.coins*3);
+}
 assert.equal(free.seeds.filter(seed=>seed.golden).length,3);
 assert.equal(free.seeds.filter(seed=>!seed.golden).length,5);
 assert.equal(api.reward("free",4).seed,undefined);

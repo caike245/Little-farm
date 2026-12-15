@@ -85,7 +85,8 @@ const FarmSeasonPass=(()=>{
   function reward(track,level){
     if(!["free","premium"].includes(track)||!Number.isInteger(level)||level<1||level>maxLevel)return null;
     const paid=track==="premium",multiplier=paid?3:1,seed=seedMilestones[level];
-    return {coins:level*5*multiplier*(level===50?3:1),medals:level%5===0?multiplier:0,
+    const coins=level===50?10000:100+(level-1)*200;
+    return {coins:coins*multiplier,medals:level%5===0?multiplier:0,
       ...(seed?{seed:{crop:seed[0],golden:seed[1],count:seed[2]*multiplier}}:{}),
       ...(paid&&level===maxLevel?{outfit:"pass-red-gala"}:{})};
   }
