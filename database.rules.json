@@ -41,7 +41,7 @@
         "$helper": {
           ".read": "auth != null && auth.token.email_verified === true && auth.token.email != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && auth.uid === $helper && query.orderByKey === true && query.limitToFirst != null && query.limitToFirst <= 30",
           "$id": {
-            ".read": "auth != null && auth.token.email_verified === true && auth.token.email != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && auth.uid === $helper",
+            ".read": "auth != null && auth.token.email_verified === true && auth.token.email != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && auth.uid === $helper && (!data.exists() || (data.child('createdAt').isNumber() && now < data.child('createdAt').val() + 604800000))",
             ".write": "auth != null && auth.token.email_verified === true && auth.token.email != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && $id.matches(/^[A-Za-z0-9_-]{20}$/) && ((!newData.exists() && auth.uid === $helper) || (newData.exists() && !data.exists() && auth.uid !== $helper && newData.child('ownerUid').val() === auth.uid && newData.child('createdAt').val() === now && newData.child('key').isString() && newData.child('key').val().matches(/^[A-Za-z0-9_-]{12,96}$/) && root.child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('status').val() === 'pending' && root.child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('helperUid').val() === $helper && root.child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('crop').val() === newData.child('crop').val() && now < root.child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('createdAt').val() + 604800000 && newData.parent().parent().parent().parent().child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('status').val() === 'granted' && newData.parent().parent().parent().parent().child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('receiptId').val() === $id && newData.parent().parent().parent().parent().child('farmHarvestHelp/v1').child(auth.uid).child(newData.child('key').val()).child('finishedAt').val() === now))",
             ".validate": "newData.hasChildren(['ownerUid','key','crop','quantity','createdAt'])",
             "ownerUid": {
@@ -101,10 +101,20 @@
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && auth.uid === $to && query.orderByKey && query.limitToFirst != null && query.limitToFirst > 0 && query.limitToFirst <= 60",
           "$from": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && $from !== $to && ((newData.exists() && auth.uid === $from && root.child('farmSocialDirectory').child('v1').child($from).exists() && root.child('farmSocialDirectory').child('v1').child($to).exists() && !root.child('farmSocialFriends').child('v1').child($from).child($to).exists() && !root.child('farmSocialRequests').child('v1').child($from).child($to).exists()) || (!newData.exists() && (auth.uid === $to || auth.uid === $from)))",
-            ".validate": "newData.hasChildren(['uid','name'])",
-            "uid": {".validate": "newData.isString() && newData.val() === $from"},
-            "name": {".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28 && !newData.val().contains('@') && newData.val() === root.child('farmSocialDirectory').child('v1').child($from).child('name').val()"},
-            "$other": {".validate": false}
+            ".validate": "newData.hasChildren(['uid','name']) && (newData.child('createdAt').exists() || now < 1797451200000)",
+            "uid": {
+              ".validate": "newData.isString() && newData.val() === $from"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28 && !newData.val().contains('@') && newData.val() === root.child('farmSocialDirectory').child('v1').child($from).child('name').val()"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && auth.uid === $to",
+            "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            }
           }
         }
       }
@@ -114,7 +124,7 @@
         "$uid": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && auth.uid === $uid && query.orderByKey && query.limitToFirst != null && query.limitToFirst > 0 && query.limitToFirst <= 60",
           "$peer": {
-            ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && $uid !== $peer && (auth.uid === $uid || auth.uid === $peer) && ((newData.exists() && !data.exists() && ((auth.uid === $uid && root.child('farmSocialRequests').child('v1').child($uid).child($peer).exists() && !newData.parent().parent().parent().parent().child('farmSocialRequests').child('v1').child($uid).child($peer).exists()) || (auth.uid === $peer && root.child('farmSocialRequests').child('v1').child($peer).child($uid).exists() && !newData.parent().parent().parent().parent().child('farmSocialRequests').child('v1').child($peer).child($uid).exists())) && newData.parent().parent().child($peer).child($uid).child('uid').val() === $uid && newData.parent().parent().child($peer).child($uid).child('name').val() === root.child('farmSocialDirectory').child('v1').child($uid).child('name').val()) || (!newData.exists() && !newData.parent().parent().child($peer).child($uid).exists()))",
+            ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && $uid !== $peer && (auth.uid === $uid || auth.uid === $peer) && ((newData.exists() && !data.exists() && ((auth.uid === $uid && root.child('farmSocialRequests').child('v1').child($uid).child($peer).exists() && ((!root.child('farmSocialRequests').child('v1').child($uid).child($peer).child('createdAt').exists() && now < 1797969600000) || (root.child('farmSocialRequests').child('v1').child($uid).child($peer).child('createdAt').isNumber() && now < root.child('farmSocialRequests').child('v1').child($uid).child($peer).child('createdAt').val() + 604800000)) && !newData.parent().parent().parent().parent().child('farmSocialRequests').child('v1').child($uid).child($peer).exists()) || (auth.uid === $peer && root.child('farmSocialRequests').child('v1').child($peer).child($uid).exists() && ((!root.child('farmSocialRequests').child('v1').child($peer).child($uid).child('createdAt').exists() && now < 1797969600000) || (root.child('farmSocialRequests').child('v1').child($peer).child($uid).child('createdAt').isNumber() && now < root.child('farmSocialRequests').child('v1').child($peer).child($uid).child('createdAt').val() + 604800000)) && !newData.parent().parent().parent().parent().child('farmSocialRequests').child('v1').child($peer).child($uid).exists())) && newData.parent().parent().child($peer).child($uid).child('uid').val() === $uid && newData.parent().parent().child($peer).child($uid).child('name').val() === root.child('farmSocialDirectory').child('v1').child($uid).child('name').val()) || (!newData.exists() && !newData.parent().parent().child($peer).child($uid).exists()))",
             ".validate": "newData.hasChildren(['uid','name'])",
             "uid": {
               ".validate": "newData.isString() && newData.val() === $peer"
