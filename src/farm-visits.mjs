@@ -40,11 +40,11 @@ export function mountFarmVisits({access,enabled}){
   const controls={out:btn(camera,"out"),center:btn(camera,"center"),in:btn(camera,"in")};
   for(const [key,icon] of [["out","minus"],["center","home"],["in","plus"]])controls[key].innerHTML=farmSprite(icon);
 
-  let generation=0,api=null,rankCache=new Map(),lastEye=null,destroyScene=null,rollTimer=0,activeField="level";
+  let generation=0,api=null,rankCache=new Map(),lastEye=null,friendReturn=null,destroyScene=null,rollTimer=0,activeField="level";
   const err=e=>t(e?.code==="permission-denied"?"disabled":"error");
   function stopScene(){destroyScene?.();destroyScene=null;}
   function reset(){
-    clearTimeout(rollTimer);generation++;stopScene();api=null;rankCache.clear();lastEye=null;
+    clearTimeout(rollTimer);generation++;stopScene();api=null;rankCache.clear();lastEye=null;friendReturn=null;
     rankTab.setAttribute("aria-expanded","false");
     delete dialog.dataset.mode;
     dialog.setAttribute("aria-labelledby",h.id);
@@ -90,19 +90,27 @@ export function mountFarmVisits({access,enabled}){
   }
   function backToRank(){
     if(!dialog.open||dialog.dataset.mode!=="visit")return;
+    if(friendReturn){
+      const restore=friendReturn;friendReturn=null;
+      dialog.close();reset();
+      // Allow dialog close/focus handling to finish before reopening the friend list.
+      setTimeout(restore,0);
+      return;
+    }
     generation++;stopScene();
     visit.hidden=true;panel.hidden=false;dialog.dataset.mode="rank";
     dialog.setAttribute("aria-labelledby",h.id);
     (lastEye||close).focus({preventScroll:true});lastEye=null;
     if(!rankCache.has(rankingCutoff()+":"+activeField))void rank(activeField);
   }
-  async function view(row,eye,name){
-    if(!dialog.open||dialog.dataset.mode!=="rank"||!api||api!==access())return;
+  async function view(row,eye,name,external=false){
+    if(!dialog.open||(!external&&dialog.dataset.mode!=="rank")||!api||api!==access())return;
     const g=++generation;
     lastEye=eye;panel.hidden=true;visit.hidden=false;dialog.dataset.mode="visit";
     dialog.setAttribute("aria-labelledby",visitorTitle.id);
     visitorTitle.textContent=t("farm").replace("{name}",()=>name);
-    readOnly.textContent=t("view");back.setAttribute("aria-label",t("back"));back.title=t("back");
+    readOnly.textContent=t("view");
+    const backLabel=external?externalBack():t("back");back.setAttribute("aria-label",backLabel);back.title=backLabel;
     viewport.setAttribute("aria-label",t("camera"));
     for(const key of Object.keys(controls)){controls[key].setAttribute("aria-label",t(key));controls[key].title=t(key);}
     visitStatus.hidden=false;visitStatus.textContent=t("loading");camera.hidden=true;
@@ -113,6 +121,16 @@ export function mountFarmVisits({access,enabled}){
       destroyScene=mountVisitScene(viewport,canvas,raw,controls);
       visitStatus.hidden=true;camera.hidden=false;
     }catch(e){if(current(g,"visit"))visitStatus.textContent=err(e);}
+  }
+  let externalBack=()=>t("close");
+  function openFriend({uid,name},onBack,backLabel){
+    if(!enabled||dialog.open||!access()?.read)return false;
+    closeOtherMenus();closeFarmMore();
+    api=access();friendReturn=onBack;externalBack=backLabel;
+    dialog.showModal();
+    window.dispatchEvent(new Event("littlefarm-more-visibility"));
+    void view({id:uid},null,name,true);
+    return true;
   }
   async function rank(field){
     activeField=field;
@@ -180,5 +198,5 @@ export function mountFarmVisits({access,enabled}){
       if(bound===access()&&change&&!change.patch.directory&&!change.patch.scene)change.accept();
     }catch(_){}
   }
-  return {refresh,publish,noteSaved,resetPublication:()=>checkpoint.clear()};
+  return {refresh,publish,noteSaved,openFriend,resetPublication:()=>checkpoint.clear()};
 }

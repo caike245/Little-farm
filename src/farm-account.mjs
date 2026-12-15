@@ -2,7 +2,8 @@ import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=es-ja-1";
 import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-visit-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
-import {mountFarmVisits} from "./farm-visits.mjs?v=orchard-variety-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=friends-1";
+import {mountFarmFriends} from "./farm-friends-ui.mjs?v=1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -650,6 +651,11 @@ function signedOut(){
   setStatus("signedOut");
 }
 const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>window.LittleFarmCanPlay()?active.backend.visits:null});
+mountFarmFriends({
+  account:()=>window.LittleFarmCanPlay()&&active?active.backend.user():null,
+  publicName:()=>active?farmPublicName(active.uid):"",
+  visit:visitUi.openFriend
+});
 store.onWrite(()=>{
   if(!active||attaching||hydrating||resetting)return;
   active.dirty=true;
