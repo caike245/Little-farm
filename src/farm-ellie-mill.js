@@ -133,15 +133,19 @@ function prepareEllieMillAfk(since,now){
   let at=cfg.nextAt>from?cfg.nextAt:from+FARM_ELLIE_MILL_MS,count=0;
   const before={harvest:{...farmState.harvestInventory},items:{...p.items},
     golden:farmState.goldenInventory?{...farmState.goldenInventory}:undefined,carry:farmState.skillCarry};
+  const outputs=[];
   while(at<=end){
     const batch=ellieMillQuote(at);
     if(!batch)break;
     applyEllieMill(p,batch.recipe,batch.quote,at);
+    const ordinary=batch.quote.amount-batch.quote.rare;
+    if(ordinary>0)outputs.push({kind:batch.recipe.item,id:null,amount:ordinary});
+    if(batch.quote.rare>0)outputs.push({kind:batch.recipe.item,id:null,gold:true,amount:batch.quote.rare});
     count+=batch.quote.amount;at=p.milling.nextAt;
   }
   if(!count)return null;
   p.milling={...p.milling,nextAt:at+now-end,afkAt:now};
-  return {count,undo(){
+  return {count,outputs,undo(){
     p.milling=cfg;p.items=before.items;farmState.harvestInventory=before.harvest;
     if(before.golden===undefined)delete farmState.goldenInventory;else farmState.goldenInventory=before.golden;
     if(before.carry===undefined)delete farmState.skillCarry;else farmState.skillCarry=before.carry;

@@ -156,7 +156,7 @@ function prepareEllieGatherAfk(since,now){
   const inventory={...state.harvestInventory},items={...p.items},golden=state.goldenInventory?{...state.goldenInventory}:state.goldenInventory,
     beforeJob=p.wormJob,beforeFishing=p.fishing,beforeAt=p.ellieGatherAt;
   let cursor=from,fishTick=spot?Math.max(from,p.fishing.nextAt||0):Infinity;
-  let wormCount=0,fishCount=0,changed=false;
+  const outputs=[];let wormCount=0,fishCount=0,changed=false;
   // Keep the producer and consumer in time order. Only a successful catch
   // advances the persisted schedule. Failed checks can retry sooner without
   // shortening the 5–10 minute cooldown between successful catches.
@@ -165,7 +165,9 @@ function prepareEllieGatherAfk(since,now){
       wormCount+=FARM_WORM_BATCH;changed=true;
     }
     if(spot&&cursor>=fishTick){
-      if(produceEllieFish(spot,cursor,FarmWeather.kindAt(cursor))){
+      const caught=produceEllieFish(spot,cursor,FarmWeather.kindAt(cursor));
+      if(caught){
+        outputs.push({kind:"fish",id:caught.id,gold:caught.gold,amount:1});
         fishCount++;changed=true;fishTick=p.fishing.nextAt;
       }else{
         fishTick=cursor+60_000;
@@ -182,7 +184,9 @@ function prepareEllieGatherAfk(since,now){
   if(p.wormJob&&p.wormJob!==beforeJob&&p.wormJob.readyAt>end&&now>end)
     p.wormJob={...p.wormJob,readyAt:p.wormJob.readyAt+now-end};
   p.ellieGatherAt=now;
-  return {worms:wormCount,fish:fishCount,undo(){
+  const kept=Math.max(0,Math.min(wormCount,p.items.worm||0));
+  if(kept)outputs.push({kind:"worm",id:"worm",amount:kept});
+  return {worms:wormCount,fish:fishCount,outputs,undo(){
     state.harvestInventory=inventory;state.goldenInventory=golden;p.items=items;
     if(beforeJob)p.wormJob=beforeJob;else delete p.wormJob;
     if(beforeFishing)p.fishing=beforeFishing;else delete p.fishing;

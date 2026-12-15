@@ -40,12 +40,12 @@ function prepareEllieCookingAfk(since,now){
   }
   for(const [id,amount] of cooked)FarmMissionState.record("cook",amount,id);
   state.ellieCooking={...config,afkAt:now};
-  return {count,undo(){
+  return {count,cooked,undo(){
     Object.assign(state,restore);
     if(oldPantry)state.poultry.items=oldPantry;
   }};
 }
-function settleEllieAfk(since,now=Date.now()){
+function settleEllieAfk(since,now=Date.now(),report){
   const cooking=prepareEllieCookingAfk(since,now);
   const gathering=typeof prepareEllieGatherAfk==="function"?prepareEllieGatherAfk(since,now):null;
   const milling=typeof prepareEllieMillAfk==="function"?prepareEllieMillAfk(since,now):null;
@@ -57,6 +57,7 @@ function settleEllieAfk(since,now=Date.now()){
   updateFarmScreen();
   if(cooking)syncFarmCookingTimer();
   if(cooking?.count)window.dispatchEvent(new Event("littlefarm-missions-change"));
+  report?.([...(cooking?Array.from(cooking.cooked,([id,amount])=>({kind:"dish",id,amount})):[]),...(gathering?.outputs||[]),...(milling?.outputs||[])]);
   return {count:cooking?.count||0,...(gathering?{worms:gathering.worms,fish:gathering.fish}:{}),...(milling?{milled:milling.count}:{})};
 }
 (function(){
@@ -83,15 +84,18 @@ function settleEllieAfk(since,now=Date.now()){
     if(activeUid!==uid||seenState!==farmState){
       leave();activeUid=uid;seenState=farmState;resumeAt=now;
     }
+    window.LittleFarmEllieSummary?.flush(uid,farmState);
     if(resumeAt){
       if(now<retryAt||!farmCookingCanPlay()||document.querySelector("dialog[open]:not(#farmEllieDialog),.overlay.show,#seedShop.show,#farmInventory.show"))return false;
-      const result=settleEllieAfk(local(uid),resumeAt);
+      const result=settleEllieAfk(local(uid),resumeAt,outputs=>window.LittleFarmEllieSummary?.queue(uid,farmState,outputs));
       if(result.retry){retryAt=now+10000;return false;}
+      if(!window.LittleFarmEllieSummary){
       const notices=[];
       if(result.count)notices.push(ellieCookText(result.count===1?"afkToastOne":"afkToast",{n:farmQuantity(result.count)}));
       if(result.worms||result.fish)notices.push(ellieGatherText("away",{worms:farmQuantity(result.worms||0),fish:farmQuantity(result.fish||0)}));
       if(result.milled)notices.push(ellieMillText("awayToast",{n:farmQuantity(result.milled)}));
       if(notices.length)showFarmToast(notices.join(" "));
+      }
       resumeAt=0;
     }
     lastSeen=now;
