@@ -171,7 +171,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
 #farmScreen .plant-plot .plot-crop-art.is-fruit-patch {inset:0;width:100%;height:100%;translate:none}
 #farmScreen .farm-field-crop .farm-field-crop-art.is-fruit-patch {transform:none}
 #farmScreen :is(.plant-plot .plot-crop-art,.farm-field-crop .farm-field-crop-art).is-fruit-patch {
-  background-image:var(--crop-art),var(--crop-art),var(--crop-art);
+  background-image:var(--fruit-patch-images);
   background-size:var(--fruit-patch-sizes);background-position:var(--fruit-patch-positions);
 }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot .plot-action {

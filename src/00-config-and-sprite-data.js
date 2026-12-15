@@ -75,19 +75,35 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
     // Painted silhouette sizes as a fraction of the garden bed, not the crop hit area.
     const FARM_CROP_VISUAL_SIZE=Object.freeze({
       carrot:.36,tomato:.42,strawberry:.23,blueberry:.26,corn:.60,banana:.73,
-      potato:.38,orange:.53,grape:.32,broccoli:.43,apple:.60,cucumber:.44,
+      potato:.38,orange:.74,grape:.54,broccoli:.43,apple:.60,cucumber:.44,
       pumpkin:.51,pear:.58,eggplant:.48,peach:.57,pepper:.46,pineapple:.29,
       lettuce:.37,watermelon:.32,"wood-tree":.81,sugarcane:.62,hay:.40,wheat:.48
     });
     const farmCropVisualSize=(id,stage)=>stage==="sprout"?.19:id==="carrot"&&stage==="growing"?.33:(FARM_CROP_VISUAL_SIZE[id]??.46);
     // Back row first. The same bed-space layout is used in visits.
     const FARM_FRUIT_PATCHES=new Set(["strawberry","blueberry","grape","pineapple","watermelon"]);
-    const FARM_PATCH_SHAPES=[
-      [[.30,.47,.87],[.41,.68,1.07],[.73,.57,.94]],
-      [[.64,.44,.94],[.34,.59,1.04],[.69,.72,.85]],
-      [[.23,.52,.93],[.55,.55,.86],[.74,.72,1.06]],
-      [[.68,.48,1.02],[.30,.61,.92],[.47,.74,.86]],
-      [[.47,.43,.92],[.69,.60,1.02],[.24,.72,.89]]
+    const FARM_PATCH_SHAPES={
+      2:[
+        [[.32,.54,1.09],[.69,.72,.95]],
+        [[.64,.49,.95],[.34,.67,1.06]],
+        [[.26,.63,.96],[.66,.61,1.09]]
+      ],
+      3:[
+        [[.30,.47,.87],[.41,.68,1.07],[.73,.57,.94]],
+        [[.64,.44,.94],[.34,.59,1.04],[.69,.72,.85]],
+        [[.23,.52,.93],[.55,.55,.86],[.74,.72,1.06]],
+        [[.68,.48,1.02],[.30,.61,.92],[.47,.74,.86]],
+        [[.47,.43,.92],[.69,.60,1.02],[.24,.72,.89]]
+      ],
+      4:[
+        [[.30,.45,.88],[.67,.50,.91],[.25,.67,.81],[.57,.75,.99]],
+        [[.46,.43,.79],[.75,.56,.89],[.21,.58,.87],[.37,.75,.94]],
+        [[.54,.44,.91],[.27,.53,.82],[.73,.69,.91],[.40,.74,.96]]
+      ]
+    };
+    const FARM_VINE_SHAPES=[
+      [[[.51,.68,1.27]],[[.47,.72,1.32]],[[.53,.70,1.29]]],
+      [[[.28,.56,.82],[.71,.73,.87]],[[.32,.57,.87],[.70,.70,.83]]]
     ];
     function farmPatchSeed(x=0,y=0){
       // Match the public visit's two-decimal coordinates without storing new save data.
@@ -96,9 +112,13 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
     function farmFruitPatch(id,stage,seed=0){
       if(!FARM_FRUIT_PATCHES.has(id))return null;
       const size=farmCropVisualSize(id,stage),mirror=!!(seed&8);
-      return FARM_PATCH_SHAPES[seed%FARM_PATCH_SHAPES.length].map(([x,base,w],i)=>{
-        const mix=(seed>>>(8*i+4))&255;
-        return [(mirror?1-x:x)+((mix&3)-1.5)*.014,base+(((mix>>2)&3)-1.5)*.016,size*w*(.95+((mix>>4)&7)*.018)];
+      // Stable variety: the count and positions don't reshuffle on growth or reload.
+      const roll=(seed>>>17)%12;
+      const shapes=id==="grape"?FARM_VINE_SHAPES[Number(roll<5)]:FARM_PATCH_SHAPES[roll<4?2:roll<9?3:4];
+      return shapes[seed%shapes.length].map(([x,base,w],i)=>{
+        const mix=(seed>>>(8*i))&255,width=size*w*(.95+((mix>>4)&7)*.018);
+        const cx=(mirror?1-x:x)+((mix&3)-1.5)*.014,cy=base+(((mix>>2)&3)-1.5)*.016;
+        return [Math.max(.04+width/2,Math.min(.96-width/2,cx)),Math.max(width,cy),width];
       }).sort((a,b)=>a[1]-b[1]);
     }
     const CROP_BY_ID=Object.fromEntries(CROP_CATALOG.map(crop=>[crop.id,crop]));

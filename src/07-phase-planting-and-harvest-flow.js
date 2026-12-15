@@ -116,8 +116,9 @@ function startCurrentPhase(){
       const {icon}=entry;
       icon.classList.toggle("is-fruit-patch",!!layout);
       if(layout){
-        // Paint three clumps with one element; CSS paints the first layer in front.
+        // One element and shared art, with as many layers as this bed needs.
         const layers=layout.slice().reverse();
+        icon.style.setProperty("--fruit-patch-images",layers.map(()=>"var(--crop-art)").join(","));
         icon.style.setProperty("--fruit-patch-sizes",layers.map(([, ,w])=>w*100+"% "+w*100+"%").join(","));
         icon.style.setProperty("--fruit-patch-positions",layers.map(([x,y,w])=>
           (x-w*.5)/(1-w)*100+"% "+(y-w)/(1-w)*100+"%").join(","));
@@ -139,7 +140,7 @@ function startCurrentPhase(){
       const anchor=harvestAnchorByCrop[item];
       if(anchor){
         const size=farmCropVisualSize(item,"ready"),oldSize=entry.field?1:tallBedCrop(crop)?1.16:.74;
-        const offset=patch?(entry.field?59:Math.max(57,Math.min(83,100*(1-Math.min(...patch.map(([,y,w])=>y-w)))-2))):
+        const offset=patch?(entry.field?59:Math.max(57,Math.min(item==="grape"?98:83,100*(1-Math.min(...patch.map(([,y,w])=>y-w)))-2))):
           Math.max(entry.field?37:52,anchor[entry.field?1:0]+(size-oldSize)*(entry.field?46:74));
         entry.label.style.setProperty("--harvest-anchor",Math.round(offset)+"%");
       }

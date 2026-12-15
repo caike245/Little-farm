@@ -10,12 +10,12 @@ const old={v:1,c:6,r:9,t:"4"+"0".repeat(53),lots:[[[0,0],[6,0],[6,9],[0,9]]],hou
 globalThis.houseStageSprite=()=>"house.webp";
 const legacy=parseVisit(JSON.stringify(old));
 const berries=makeVisitSprites({...legacy,beds:[[30,50,"strawberry","ready"],[60,50,"orange","ready"]]}).filter(s=>s.art.startsWith("assets/field-crops/"));
-assert.equal(berries.filter(s=>s.art.endsWith("strawberry-ready.webp")).length,3);
+const berryCount=farmFruitPatch("strawberry","ready",farmPatchSeed(30,50)).length;
+assert.equal(berries.filter(s=>s.art.endsWith("strawberry-ready.webp")).length,berryCount);
 assert.equal(berries.filter(s=>s.art.endsWith("orange-ready.webp")).length,1);
-assert.ok(berries.slice(0,3).every(s=>s.w<.48&&s.x>=1.8&&s.x+s.w<=3.3));
+assert.ok(berries.slice(0,berryCount).every(s=>s.w<.48&&s.x>=1.8&&s.x+s.w<=3.3));
 for(const id of ["banana","orange","apple","pear","peach","wood-tree"])assert.equal(farmFruitPatch(id,"ready"),null);
-for(const stage of ["sprout","growing","ready"])assert.equal(farmFruitPatch("blueberry",stage).length,3);
-const patterns=new Set();
+const patterns=new Set(),berryCounts=new Set(),vineCounts=new Set();
 for(let i=0;i<100;i++){
   const x=5+1.25*i,y=20+(i%4)*2,seed=farmPatchSeed(x,y);
   const sample=farmFruitPatch("grape","ready",seed);
@@ -23,9 +23,15 @@ for(let i=0;i<100;i++){
   assert.ok(sample.every(([cx,cy,w])=>cx-w/2>=0&&cx+w/2<=1&&cy-w>=0&&cy<=1));
   assert.ok(sample.every((p,j)=>!j||p[1]>=sample[j-1][1]));
   patterns.add(JSON.stringify(sample));
+  const berries=farmFruitPatch("blueberry","ready",seed);
+  for(const stage of ["sprout","growing"])assert.equal(farmFruitPatch("blueberry",stage,seed).length,berries.length);
+  berryCounts.add(berries.length);vineCounts.add(sample.length);
+  assert.ok(Math.min(...sample.map(p=>p[2]))>.40);
 }
 assert.ok(patterns.size>90);
-assert.ok(farmCropVisualSize("orange","ready")>.50&&farmCropVisualSize("orange","ready")<.57);
+assert.deepEqual([...berryCounts].sort(),[2,3,4]);
+assert.deepEqual([...vineCounts].sort(),[1,2]);
+assert.ok(farmCropVisualSize("orange","ready")>.70&&farmCropVisualSize("orange","ready")<.79);
 assert.equal(legacy.beds[0][3],"ready");
 assert.equal(legacy.tiles[0],"path_cross");
 assert.deepEqual(visitBounds(legacy),{left:0,right:6,top:0,bottom:9});
@@ -74,10 +80,11 @@ assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5&&!s.ground))
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
 const plantCodes=["banana","blueberry","lettuce","wood-tree"];
 for(const id of plantCodes)globalThis.CROP_BY_ID[id]={id};
-const calibrated=makeVisitSprites(parseVisit(JSON.stringify({...old,beds:plantCodes.map((id,i)=>[i*22,60,id,"ready"])}))).slice(-6);
-assert.ok(calibrated.slice(1,4).every(b=>calibrated[0].w>b.w*1.8));
-assert.ok(calibrated[5].w>calibrated[0].w&&calibrated[4].w<calibrated[0].w);
-for(const p of [calibrated[0],...calibrated.slice(4)])assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"keep visible roots anchored");
+const calibrated=makeVisitSprites(parseVisit(JSON.stringify({...old,beds:plantCodes.map((id,i)=>[i*22,60,id,"ready"])})));
+const [bananaArt,blueberryArt,lettuceArt,woodArt]=plantCodes.map(id=>calibrated.filter(s=>s.art.endsWith(id+(id==="wood-tree"?"":"-ready")+".webp")));
+assert.ok(blueberryArt.every(b=>bananaArt[0].w>b.w*1.8));
+assert.ok(woodArt[0].w>bananaArt[0].w&&lettuceArt[0].w<bananaArt[0].w);
+for(const p of [...bananaArt,...lettuceArt,...woodArt])assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"keep visible roots anchored");
 assert.equal(farmCropVisualSize("banana","sprout"),farmCropVisualSize("blueberry","sprout"));
 console.log("Plant size ladder and stable visual root anchor in the public map");
 
