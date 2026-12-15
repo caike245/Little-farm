@@ -5,6 +5,7 @@ import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "
 import {mountFarmVisits} from "./farm-visits.mjs?v=social-harvest-1";
 import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-2";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
+import {startFarmMailboxInvites} from "./farm-mailbox.mjs?v=friend-mail-1";
 import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
@@ -669,6 +670,7 @@ function refreshDirectory(){
   });
 }
 window.addEventListener("littlefarm-login-reward-account",refreshDirectory);
+startFarmMailboxInvites({account:socialAccount,publicName:farmPublicName});
 document.addEventListener("visibilitychange",refreshDirectory);
 const harvestSync=mountFarmHarvestSync({
   account:socialAccount,

@@ -1,3 +1,6 @@
+import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=1";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
+
 /* Edit this catalog to publish in-game system notices. IDs are permanent per message.
    Never reuse an ID for a different notice; no network request or user-generated content. */
 const notices=Object.freeze([
@@ -16,6 +19,57 @@ const labels={
  ja:{title:"ポスト",sender:"Little Farm 運営チーム",unread:"未読",count:"未読 {n} 件",close:"ポストを閉じる",back:"メッセージ一覧に戻る",empty:"まだメッセージはありません。",save:"既読にできませんでした。もう一度お試しください。"},
  zh:{title:"邮箱",sender:"Little Farm 团队",unread:"未读",count:"{n} 封未读",close:"关闭邮箱",back:"返回邮件列表",empty:"暂时没有邮件。",save:"无法保存阅读状态，请重试。"}
 };
+const invitationLabels={
+ "pt-BR":["Convite de amizade","{name} quer adicionar você como amigo.","Aceitar","Recusar","Pendente","Não foi possível responder ao convite. Tente novamente."],
+ en:["Friend request","{name} wants to add you as a friend.","Accept","Decline","Pending","Couldn't respond to the request. Please try again."],
+ es:["Solicitud de amistad","{name} quiere agregarte a sus amigos.","Aceptar","Rechazar","Pendiente","No se pudo responder. Inténtalo de nuevo."],
+ ja:["フレンド申請","{name}さんからフレンド申請が届きました。","承認","拒否","保留中","返信できませんでした。もう一度お試しください。"],
+ zh:["好友申请","{name} 想添加你为好友。","接受","拒绝","待处理","无法回应好友申请，请重试。"]
+};
+let inviteOwner=null,inviteRows=[],inviteReply=null,notifyInvites=()=>{};
+export function startFarmMailboxInvites({account,publicName,openSession=openFarmSocialSession,connect=connectFarmSocialRtdb}){
+ let uid=null,epoch=0,stop=null,retry=0;
+ const live=(id,stamp)=>uid===id&&epoch===stamp&&account()?.uid===id;
+ const refresh=()=>{
+  const user=account(),id=user?.uid||null;
+  if(id===uid)return;
+  clearTimeout(retry);stop?.();stop=null;uid=id;
+  const stamp=++epoch;
+  inviteOwner=id;inviteRows=[];inviteReply=null;notifyInvites();
+  if(!id)return;
+  const failed=()=>{
+   if(!live(id,stamp))return;
+   stop?.();stop=null;
+   clearTimeout(retry);retry=setTimeout(()=>{if(live(id,stamp)){uid=null;refresh();}},20000);
+  };
+  inviteReply=async(row,accept)=>{
+   if(!live(id,stamp))throw new Error("Farm account changed");
+   const api=await connect(id);
+   if(!live(id,stamp))throw new Error("Farm account changed");
+   if(accept){await api.publishPlayer(publicName(id));if(!live(id,stamp))throw new Error("Farm account changed");}
+   await (accept?api.acceptRequest(row.uid):api.declineRequest(row.uid));
+   if(live(id,stamp)){inviteRows=inviteRows.filter(msg=>msg.uid!==row.uid);notifyInvites();}
+  };
+  void openSession(user).then(({R,db})=>{
+   if(!live(id,stamp))return;
+   const query=R.query(R.ref(db,"farmSocialRequests/v1/"+id),R.orderByKey(),R.limitToFirst(60));
+   stop=R.onValue(query,snapshot=>{
+    if(!live(id,stamp))return;
+    const next=[];
+    snapshot.forEach(item=>{
+     const row=item.val();
+     if(item.key!==id&&row?.uid===item.key&&/^[A-Za-z0-9_-]{1,128}$/.test(item.key)
+       &&typeof row.name==="string"&&row.name.length>0&&row.name.length<=28&&!/[@\p{Cc}\p{Cf}]/u.test(row.name))
+      next.push({kind:"invite",uid:row.uid,name:row.name});
+    });
+    inviteRows=next;notifyInvites();
+   },failed);
+  }).catch(failed);
+ };
+ window.addEventListener("littlefarm-login-reward-account",refresh);
+ window.addEventListener("online",refresh);
+ refresh();
+}
 const artSrc="assets/farm-mailbox/envelope.svg";
 const lang=()=>typeof language!=="undefined"&&Object.hasOwn(labels,language)?language:"pt-BR";
 const label=(key,n)=>labels[lang()][key].replace("{n}",n??"");
@@ -48,11 +102,13 @@ if(app&&more){
  const contents=make(panel,"div","farm-mailbox-content");
  let showing=null,opener=null,profileAtOpen=null,stateAtOpen=null;
  const canOpen=()=>!!window.LittleFarmProfileUid&&window.LittleFarmCanPlay?.()===true;
+ const pending=()=>inviteOwner===window.LittleFarmProfileUid?inviteRows:[];
+ const inviteLabel=(i,name)=>invitationLabels[lang()][i].replace("{name}",()=>name??"");
  const readIds=()=>new Set(Array.isArray(farmState.mailboxSeen)?farmState.mailboxSeen:[]);
  function refresh(){
   const enabled=canOpen();
   if(modal.open&&(!enabled||profileAtOpen!==window.LittleFarmProfileUid||stateAtOpen!==farmState))modal.close();
-  const seen=readIds(),count=enabled?notices.filter(msg=>!seen.has(msg.id)).length:0;
+  const seen=readIds(),count=enabled?notices.filter(msg=>!seen.has(msg.id)).length+pending().length:0;
   shortcut.hidden=count===0;menuBadge.hidden=indicator.hidden=count===0;
   menu.disabled=!enabled;
   const countLabel=count?label("count",new Intl.NumberFormat(lang()).format(count)):"";
@@ -66,11 +122,30 @@ if(app&&more){
   refresh();contents.replaceChildren();
   if(showing){
    const back=button(contents,"farmMailboxBack","farm-mailbox-back",label("back"),()=>{showing=null;render();contents.querySelector("button")?.focus();});
+   if(showing.kind==="invite"){
+    const msg=showing,note=make(contents,"article","farm-mailbox-letter");
+    make(note,"small",null,msg.name);make(note,"h3",null,inviteLabel(0));make(note,"p",null,inviteLabel(1,msg.name));
+    const actions=make(note,"div","farm-friends-actions");
+    const act=async accepted=>{
+     accept.disabled=decline.disabled=true;
+     try{if(!inviteReply)throw new Error("No invitation session");await inviteReply(msg,accepted);}
+     catch(_){if(modal.open&&showing===msg){accept.disabled=decline.disabled=false;status.textContent=inviteLabel(5);}}
+    };
+    const accept=button(actions,null,"farm-friends-action",inviteLabel(2),()=>void act(true));
+    const decline=button(actions,null,"farm-friends-action farm-friends-quiet",inviteLabel(3),()=>void act(false));
+    const status=make(note,"p","farm-mailbox-error");status.setAttribute("role","status");return back;
+   }
    const copy=showing.copy[lang()],note=make(contents,"article","farm-mailbox-letter");
    make(note,"small",null,label("sender"));make(note,"h3",null,copy.title);make(note,"p",null,copy.body);
    return back;
   }
   const seen=readIds(),list=make(contents,"ul","farm-mailbox-list");
+  for(const msg of pending()){
+   const row=make(list,"li"),opens=button(row,null,"farm-mailbox-letter-button",undefined,()=>{showing=msg;render()?.focus();});
+   art(opens);const words=make(opens,"span","farm-mailbox-row-copy");
+   make(words,"strong",null,inviteLabel(0));make(words,"small",null,msg.name);
+   make(opens,"b","farm-mailbox-letter-status",inviteLabel(4));
+  }
   for(const msg of notices){
    const row=make(list,"li"),opens=button(row,null,"farm-mailbox-letter-button",undefined,()=>read(msg));
    art(opens);const words=make(opens,"span","farm-mailbox-row-copy");
@@ -110,5 +185,15 @@ if(app&&more){
  document.getElementById("languageSelect")?.addEventListener("change",()=>{if(modal.open)render();else refresh();});
  const login=document.getElementById("farmLoginGate");
  if(login)new MutationObserver(refresh).observe(login,{attributes:true,attributeFilter:["open"]});
+ notifyInvites=()=>{
+  if(modal.open){
+   if(showing?.kind==="invite"){
+    const next=pending().find(msg=>msg.uid===showing.uid);
+    if(next?.name===showing.name){refresh();return;}
+    showing=next||null;
+   }else if(showing){refresh();return;}
+   render()?.focus();
+  }else refresh();
+ };
  app.classList.add("farm-mailbox-mounted");refresh();
 }
