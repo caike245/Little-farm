@@ -103,7 +103,99 @@ const COOK_MATCH_COPY={
       const label=document.getElementById("farmPlayerName");
       label.textContent=farmPublicName(window.LittleFarmProfileUid)||fallback;label.title=label.textContent;
     }
+    const FARM_CHROME_ARIA=[
+  [
+    ".farm-profile",
+    "Progresso do jogador",
+    "Player progress",
+    "玩家进度",
+    "Progreso del jugador",
+    "プレイヤーの進み具合"
+  ],
+  [
+    "#farmMapArt",
+    "Mapa da região",
+    "Region map",
+    "地区地图",
+    "Mapa de la región",
+    "地域の地図"
+  ],
+  [
+    "#farmSiteLayer",
+    "Lotes da fazenda",
+    "Farm plots",
+    "农场用地",
+    "Parcelas de la granja",
+    "農場の区画"
+  ],
+  [
+    "#henHotspot",
+    "Galinha bloqueada",
+    "Hen locked",
+    "母鸡尚未解锁",
+    "Gallina bloqueada",
+    "ニワトリは未解放"
+  ],
+  [
+    "#henCountPill",
+    "Animais",
+    "Animals",
+    "动物",
+    "Animales",
+    "動物"
+  ],
+  [
+    "#plantingGrid",
+    "Canteiros para plantação",
+    "Garden beds",
+    "种植菜床",
+    "Bancales de cultivo",
+    "栽培用の畑"
+  ],
+  [
+    "#farmDock",
+    "Menu da fazenda",
+    "Farm menu",
+    "农场菜单",
+    "Menú de la granja",
+    "農場メニュー"
+  ],
+  [
+    ".player-badge",
+    "Nível e experiência",
+    "Level and experience",
+    "等级与经验",
+    "Nivel y experiencia",
+    "レベルと経験値"
+  ],
+  [
+    ".level-card",
+    "Objetivo e jogadas",
+    "Goal and moves",
+    "目标和步数",
+    "Objetivo y movimientos",
+    "目標と残り手数"
+  ],
+  [
+    ".goal-count",
+    "Progresso do objetivo",
+    "Goal progress",
+    "目标进度",
+    "Progreso del objetivo",
+    "目標の進み具合"
+  ],
+  [
+    "#moveChip",
+    "Jogadas restantes",
+    "Moves left",
+    "剩余步数",
+    "Movimientos restantes",
+    "残り手数"
+  ]
+];
     function applyLanguage(){
+      const labelLocale=["pt-BR","en","zh","es","ja"].indexOf(language);
+      for(const [selector,...labels] of FARM_CHROME_ARIA){document.querySelector(selector)?.setAttribute("aria-label",labels[labelLocale]??labels[0]);}
       const chrome={
         "pt-BR":{player:"Jogador",level:"Nv.",farm:"Fazenda",store:"Loja",rank:"Ranking",settings:"Configurações",close:"Fechar",home:"Ir para a casa",later:"Ranking indisponível"},
         en:{player:"Player",level:"Lv.",farm:"Farm",store:"Shop",rank:"Rank",settings:"Settings",close:"Close",home:"Go to the house",later:"Ranking unavailable"},
@@ -135,7 +227,7 @@ const COOK_MATCH_COPY={
       const clearedTitle=document.getElementById("clearedFarmTitle");clearedTitle.hidden=farmState.phase<=CLEANUP_PHASES;clearedTitle.textContent=MOBILE_COPY[language].soilTitle;document.getElementById("farmWorld").setAttribute("aria-label",ft("farmDescription"));
       document.getElementById("farmCoinPill").setAttribute("aria-label",ft("farmCoins")+": "+farmState.coins);
       document.getElementById("henCountPill").hidden=true;
-      if(gameMode==="cleanup"&&finished&&!pendingCleanupDebris){document.getElementById("resultTitle").textContent=cleanupText(resultWon?"winTitle":"loseTitle");document.getElementById("resultText").textContent=resultWon?(farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):cleanupText("winText")):cleanupText("loseText");document.getElementById("playAgain").textContent=resultWon?(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase):t("retry");}
+      if(gameMode==="cleanup"&&finished)paintCleanupResult(resultWon);
       if(gameMode==="cook"&&finished&&pendingCook?.result){
         const key=pendingCook.result;
         document.getElementById("resultTitle").textContent=cookingMatchText(key);

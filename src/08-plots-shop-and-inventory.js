@@ -327,7 +327,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       inventoryNode("inventoryBulkTitle").textContent=bulk?inventoryText("sellAllQuestion"):inventoryConfirmText("title");
       const summary={count:farmQuantity(plan.count),coins:farmQuantity(plan.coins)};
       const details=bulk?inventoryText("sellAllDetails",summary):inventoryConfirmText(plan.count===1?"one":"total",summary);
-      const bonus=plan.bonus?(" · +"+farmQuantity(plan.bonus)+" "+({en:"skill bonus",zh:"技能奖励"}[language]||"de bônus da habilidade")):"";
+      const bonus=plan.bonus?(" · +"+farmQuantity(plan.bonus)+" "+({en:"skill bonus",zh:"技能加成",es:"de bonificación de habilidad",ja:"スキルボーナス"}[language]||"de bônus da habilidade")):"";
       inventoryNode("inventoryBulkDetails").textContent=details+bonus;
       inventoryNode("inventoryBulkCancel").textContent=inventoryText("sellCancel");
       inventoryNode("inventoryBulkConfirm").textContent=inventoryConfirmText("confirm");
@@ -843,7 +843,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("backToFarm").addEventListener("click", () => {
       if (!busy) returnToFarm();
     });
-    document.getElementById("restartButton").addEventListener("click",()=>{if(!busy&&confirm(({en:"Restart this level?",zh:"重新开始本关？","pt-BR":"Reiniciar esta fase?"})[language])){if(gameMode==="fish")retryFishAttempt();else createBoard();}});
+    document.getElementById("restartButton").addEventListener("click",()=>{if(!busy&&confirm(({en:"Restart this level?",zh:"重新开始本关？",es:"¿Reiniciar este nivel?",ja:"このステージをやり直しますか？","pt-BR":"Reiniciar esta fase?"})[language])){if(gameMode==="fish")retryFishAttempt();else createBoard();}});
     document.getElementById("giveUpButton").addEventListener("click",()=>{if(finished)return;quitRun=true;busy=false;finished=true;overlay.classList.remove("show");returnToFarm();});
     document.getElementById("playAgain").addEventListener("click",()=>{
       if(gameMode==="fish"){if(resultWon)returnToFarm();else retryFishAttempt();return;}

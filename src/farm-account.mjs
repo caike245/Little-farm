@@ -1,7 +1,7 @@
 import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=es-ja-1";
 import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-rank-write-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
-import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
+import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=es-ja-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
@@ -130,6 +130,7 @@ dialog.setAttribute("aria-labelledby","farmAccountChoiceTitle");
 const title=add("h2",dialog);title.id="farmAccountChoiceTitle";
 const detail=add("p",dialog);
 const options=add("div",dialog,"farm-account-buttons");
+let localizeChoice=null;
 const memory=new Map();
 const parse=raw=>{try{return JSON.parse(raw);}catch(_){return null;}};
 const object=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -232,15 +233,19 @@ function update(){
   settingsStatus.textContent=tr(guest&&status!=="local"?"guestNote":status);updateGate();
 }
 const setStatus=value=>{status=value;update();};
-document.getElementById("languageSelect").addEventListener("change",update);
+document.getElementById("languageSelect").addEventListener("change",()=>{update();localizeChoice?.();});
 function decide(titleKey,detailKey,buttons){
   if(choice)choice("cancel");
-  title.textContent=tr(titleKey);detail.textContent=tr(detailKey);
   options.replaceChildren();
   return new Promise(resolve=>{
-    const finish=value=>{choice=null;dialog.close();resolve(value);};
+    const finish=value=>{choice=null;localizeChoice=null;dialog.close();resolve(value);};
     choice=finish;
-    for(const [label,value] of buttons)button(options,"",()=>finish(value)).textContent=tr(label);
+    const actions=buttons.map(([label,value])=>[label,button(options,"",()=>finish(value))]);
+    localizeChoice=()=>{
+      title.textContent=tr(titleKey);detail.textContent=tr(detailKey);
+      for(const [label,action] of actions)action.textContent=tr(label);
+    };
+    localizeChoice();
     if(!dialog.open)dialog.showModal();
   });
 }

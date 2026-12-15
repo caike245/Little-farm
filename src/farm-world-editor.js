@@ -30,7 +30,7 @@
     .map(([id,label])=>({id,label,src:""}));
   const legacyBuildingIds=new Set(legacyBuildings.map(item=>item.id));
   const CAMPFIRE_ASSET='campfire-pot',CAMPFIRE_ID='purchased-campfire';
-  const campfireNames={'pt-BR':'Fogueira com panela',en:'Campfire with pot',zh:'带锅篝火'};
+  const campfireNames={'pt-BR':'Fogueira com panela',en:'Campfire with pot',zh:'带锅篝火',es:'Hoguera con olla',ja:'鍋付きのたき火'};
   const campfireName=()=>campfireNames[language]||campfireNames['pt-BR'];
   const POULTRY_BUILDINGS=new Map([
     ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
@@ -94,11 +94,11 @@
     return cropAssetIds.has(id)||/^crop[-_]/.test(id)||/(?:^|[_-])(?:crop|plant|seedling|field|bed)(?:$|[_-])/.test(id);
   }
   const EDITOR_COPY={
-    'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',cameraTools:'Controles da câmera',zoomIn:'Aumentar zoom',zoomOut:'Diminuir zoom',recenter:'Centralizar cenário',pan:'Mover visão',panActive:'Mover visão ativo',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',dragPanel:'Mover painel',minimizePanel:'Minimizar editor',restorePanel:'Reabrir editor',terrain:'Terreno',nature:'Natureza',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho',loaded:'Cenário importado',loadedWithoutBuildings:'Cenário importado, sem adicionar construções.',invalidImport:'Arquivo de cenário inválido'},
-    en:{toggle:'Edit scene',done:'Done',title:'Edit farm',cameraTools:'Camera controls',zoomIn:'Zoom in',zoomOut:'Zoom out',recenter:'Center scene',pan:'Move view',panActive:'Move view active',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',dragPanel:'Move editor panel',minimizePanel:'Minimize editor',restorePanel:'Reopen editor',terrain:'Ground',nature:'Nature',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device',loaded:'Scene imported',loadedWithoutBuildings:'Scene imported without adding buildings.',invalidImport:'Invalid scene file'},
-    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',cameraTools:'相机控制',zoomIn:'放大',zoomOut:'缩小',recenter:'居中场景',pan:'移动视图',panActive:'移动视图已启用',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备',loaded:'场景已导入',loadedWithoutBuildings:'场景已导入，未添加建筑。',invalidImport:'场景文件无效'},
-    es:{"toggle":"Editar escenario","done":"Listo","title":"Editar granja","cameraTools":"Controles de cámara","zoomIn":"Acercar","zoomOut":"Alejar","recenter":"Centrar escenario","pan":"Mover vista","panActive":"Movimiento de vista activado","help":"Elige una pieza. Toca el suelo para pintar o arrastra los objetos para moverlos.","paintHelp":"Elige césped, camino o agua. Toca el terreno o arrastra el dedo para pintar.","placeHelp":"Elige un objeto y toca el escenario para colocarlo. Arrástralo para moverlo.","placed":"Objeto colocado. Arrástralo para ajustar su posición.","dragPanel":"Mover panel","minimizePanel":"Minimizar editor","restorePanel":"Volver a abrir el editor","terrain":"Terreno","nature":"Naturaleza","details":"Detalles","cleanup":"Escombros","smaller":"− Tamaño","larger":"+ Tamaño","duplicate":"Duplicar","back":"Enviar atrás","front":"Traer adelante","delete":"Eliminar","save":"Guardar","export":"Exportar escenario","import":"Importar escenario","reset":"Restaurar diseño original","status":"Cambios guardados en este dispositivo","saved":"Escenario guardado en este dispositivo","loaded":"Escenario importado","loadedWithoutBuildings":"Escenario importado sin añadir construcciones.","invalidImport":"Archivo de escenario no válido"},
-    ja:{"toggle":"景色を編集","done":"完了","title":"農場を編集","cameraTools":"カメラ操作","zoomIn":"拡大","zoomOut":"縮小","recenter":"中央に戻す","pan":"視点を移動","panActive":"視点移動モード","help":"素材を選び、地面をタップして塗ります。物を移動するにはドラッグします。","paintHelp":"草地、道、水面を選び、地面をタップまたはドラッグして塗ります。","placeHelp":"置きたい物を選び、画面をタップして配置します。ドラッグで移動できます。","placed":"配置しました。ドラッグで位置を調整できます。","dragPanel":"パネルを移動","minimizePanel":"編集パネルを折りたたむ","restorePanel":"編集パネルを開く","terrain":"地面","nature":"自然","details":"装飾","cleanup":"ゴミ","smaller":"− 縮小","larger":"＋ 拡大","duplicate":"複製","back":"背面へ","front":"前面へ","delete":"削除","save":"保存","export":"配置を書き出す","import":"配置を読み込む","reset":"初期配置に戻す","status":"この端末に変更を保存しました","saved":"この端末に配置を保存しました","loaded":"配置を読み込みました","loadedWithoutBuildings":"建物を追加せずに配置を読み込みました。","invalidImport":"配置ファイルが無効です"}
+    'pt-BR':{sceneLabel:'Cenário da fazenda editável',toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',cameraTools:'Controles da câmera',zoomIn:'Aumentar zoom',zoomOut:'Diminuir zoom',recenter:'Centralizar cenário',pan:'Mover visão',panActive:'Mover visão ativo',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',dragPanel:'Mover painel',minimizePanel:'Minimizar editor',restorePanel:'Reabrir editor',terrain:'Terreno',nature:'Natureza',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho',loaded:'Cenário importado',loadedWithoutBuildings:'Cenário importado, sem adicionar construções.',invalidImport:'Arquivo de cenário inválido'},
+    en:{sceneLabel:'Editable farm scene',toggle:'Edit scene',done:'Done',title:'Edit farm',cameraTools:'Camera controls',zoomIn:'Zoom in',zoomOut:'Zoom out',recenter:'Center scene',pan:'Move view',panActive:'Move view active',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',dragPanel:'Move editor panel',minimizePanel:'Minimize editor',restorePanel:'Reopen editor',terrain:'Ground',nature:'Nature',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device',loaded:'Scene imported',loadedWithoutBuildings:'Scene imported without adding buildings.',invalidImport:'Invalid scene file'},
+    zh:{sceneLabel:'可编辑的农场场景',toggle:'编辑场景',done:'完成',title:'编辑农场',cameraTools:'相机控制',zoomIn:'放大',zoomOut:'缩小',recenter:'居中场景',pan:'移动视图',panActive:'移动视图已启用',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备',loaded:'场景已导入',loadedWithoutBuildings:'场景已导入，未添加建筑。',invalidImport:'场景文件无效'},
+    es:{"sceneLabel":"Escenario editable de la granja","toggle":"Editar escenario","done":"Listo","title":"Editar granja","cameraTools":"Controles de cámara","zoomIn":"Acercar","zoomOut":"Alejar","recenter":"Centrar escenario","pan":"Mover vista","panActive":"Movimiento de vista activado","help":"Elige una pieza. Toca el suelo para pintar o arrastra los objetos para moverlos.","paintHelp":"Elige césped, camino o agua. Toca el terreno o arrastra el dedo para pintar.","placeHelp":"Elige un objeto y toca el escenario para colocarlo. Arrástralo para moverlo.","placed":"Objeto colocado. Arrástralo para ajustar su posición.","dragPanel":"Mover panel","minimizePanel":"Minimizar editor","restorePanel":"Volver a abrir el editor","terrain":"Terreno","nature":"Naturaleza","details":"Detalles","cleanup":"Escombros","smaller":"− Tamaño","larger":"+ Tamaño","duplicate":"Duplicar","back":"Enviar atrás","front":"Traer adelante","delete":"Eliminar","save":"Guardar","export":"Exportar escenario","import":"Importar escenario","reset":"Restaurar diseño original","status":"Cambios guardados en este dispositivo","saved":"Escenario guardado en este dispositivo","loaded":"Escenario importado","loadedWithoutBuildings":"Escenario importado sin añadir construcciones.","invalidImport":"Archivo de escenario no válido"},
+    ja:{"sceneLabel":"編集できる農場の風景","toggle":"景色を編集","done":"完了","title":"農場を編集","cameraTools":"カメラ操作","zoomIn":"拡大","zoomOut":"縮小","recenter":"中央に戻す","pan":"視点を移動","panActive":"視点移動モード","help":"素材を選び、地面をタップして塗ります。物を移動するにはドラッグします。","paintHelp":"草地、道、水面を選び、地面をタップまたはドラッグして塗ります。","placeHelp":"置きたい物を選び、画面をタップして配置します。ドラッグで移動できます。","placed":"配置しました。ドラッグで位置を調整できます。","dragPanel":"パネルを移動","minimizePanel":"編集パネルを折りたたむ","restorePanel":"編集パネルを開く","terrain":"地面","nature":"自然","details":"装飾","cleanup":"ゴミ","smaller":"− 縮小","larger":"＋ 拡大","duplicate":"複製","back":"背面へ","front":"前面へ","delete":"削除","save":"保存","export":"配置を書き出す","import":"配置を読み込む","reset":"初期配置に戻す","status":"この端末に変更を保存しました","saved":"この端末に配置を保存しました","loaded":"配置を読み込みました","loadedWithoutBuildings":"建物を追加せずに配置を読み込みました。","invalidImport":"配置ファイルが無効です"}
   };
   const ASSET_LABELS={
     terrain:{
@@ -273,7 +273,7 @@
   const world = document.createElement('div');
   world.className = 'farm-sprite-world';
   world.id = 'farmSpriteWorld';
-  world.setAttribute('aria-label','Cenário da fazenda formado por sprites editáveis');
+  world.setAttribute('aria-label',editorText('sceneLabel'));
   world.innerHTML = '<div class="farm-terrain-layer" id="farmTerrainLayer"></div><div class="farm-object-layer" id="farmObjectLayer"></div><div class="farm-world-night-overlay"></div>';
   const sceneLayers = screen.querySelector('.farm-scene-layers');
   if (sceneLayers) sceneLayers.insertAdjacentElement('afterend',world); else screen.prepend(world);
@@ -306,14 +306,14 @@
 
   const toggle = document.createElement('button');
   toggle.type='button'; toggle.className='world-editor-toggle'; toggle.id='worldEditorToggle';
-  const toggleText=document.createElement('span');toggleText.textContent='Editar cenário';
+  const toggleText=document.createElement('span');toggleText.textContent=editorText('toggle');
   toggle.innerHTML=farmSprite('edit');toggle.append(toggleText); toggle.setAttribute('aria-expanded','false');
   toggle.hidden=!(typeof farmState!=='undefined'&&farmState.phase>CLEANUP_PHASES);
   document.getElementById("farmEditorSetting").append(toggle);
   toggle.setAttribute("aria-controls","worldEditorPanel");
   const panel = document.createElement('section');
   panel.className='world-editor-panel'; panel.id='worldEditorPanel'; panel.hidden=true;
-  panel.setAttribute('aria-label','Editor do cenário');
+  panel.setAttribute('aria-label',editorText('title'));
   panel.innerHTML = `
     <header class="world-editor-head">
       <button type="button" class="world-editor-drag-handle" id="worldEditorDragHandle" aria-label="Mover painel" title="Mover painel"><span aria-hidden="true">⠿</span></button>
@@ -349,7 +349,7 @@
       <button type="button" class="world-editor-action" data-action="import">Importar cenário</button>
       <button type="button" class="world-editor-action" data-action="reset">Restaurar padrão</button>
     </div>
-    <p class="world-editor-status" id="worldEditorStatus" aria-live="polite">Alterações salvas neste aparelho</p>
+    <p class="world-editor-status" id="worldEditorStatus" aria-live="polite">${editorText('status')}</p>
     <input class="world-editor-asset-input" id="worldEditorFile" type="file" accept="application/json,.json">
   `;
   for(const [selector,icon] of [
@@ -792,7 +792,7 @@
   function say(message) {
     status.textContent=message;
     clearTimeout(statusTimer);
-    statusTimer=setTimeout(() => { status.textContent='Alterações salvas neste aparelho'; },2200);
+    statusTimer=setTimeout(() => { status.textContent=editorText('status'); },2200);
   }
   function save() {
     try {
@@ -1078,6 +1078,7 @@
     }
   }
   function localizeControls() {
+    world.setAttribute('aria-label',editorText('sceneLabel'));
     const editing=screen.classList.contains('is-world-editing');
     const minimized=panel.classList.contains('is-minimized');
     toggle.querySelector('img').src=farmSpriteData[editing?'check':'edit'];

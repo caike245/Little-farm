@@ -1,11 +1,30 @@
 // One Match-3 win clears each of the five starter props.
     let pendingCleanupDebris=null;
     const DIRECT_CLEANUP_COPY={
-      "pt-BR":{action:"Limpar",remaining:"{n} etapas restantes",farm:"Voltar à fazenda",partial:"Esta parte precisa de mais uma limpeza. O restante do terreno não mudou.",removed:"Você retirou o entulho escolhido e ganhou moedas.",lost:"O entulho escolhido continua no mapa. Tente mais uma vez."},
-      en:{action:"Clean",remaining:"{n} passes left",farm:"Return to farm",partial:"This spot needs one more pass. The rest of the field is unchanged.",removed:"You removed the selected debris and earned coins.",lost:"The selected debris is still on the map. Try again."},
-      zh:{action:"清理",remaining:"还需清理 {n} 次",farm:"返回农场",partial:"这里还需清理一次，其他地块没有变化。",removed:"你已清理选中的杂物并获得金币。",lost:"所选杂物仍在地图上，请再试一次。"}
+      "pt-BR":{action:"Limpar",remaining:"{n} etapas restantes",farm:"Voltar à fazenda",partial:"Esta parte precisa de mais uma limpeza. O restante do terreno não mudou.",removed:"Você retirou o entulho escolhido e ganhou moedas.",lost:"O entulho escolhido continua no mapa. Tente mais uma vez.","bedPhase":"Limpeza · Canteiro {n}","bedTitle":"Canteiro limpo!","bedText":"Este canteiro já pode receber sementes. Limpe os outros quando quiser."},
+      en:{action:"Clean",remaining:"{n} passes left",farm:"Return to farm",partial:"This spot needs one more pass. The rest of the field is unchanged.",removed:"You removed the selected debris and earned coins.",lost:"The selected debris is still on the map. Try again.","bedPhase":"Bed cleanup · {n}","bedTitle":"Bed cleared!","bedText":"This bed is ready to plant. Clear the others whenever you like."},
+      zh:{action:"清理",remaining:"还需清理 {n} 次",farm:"返回农场",partial:"这里还需清理一次，其他地块没有变化。",removed:"你已清理选中的杂物并获得金币。",lost:"所选杂物仍在地图上，请再试一次。","bedPhase":"菜床清理 · {n}","bedTitle":"菜床清理完成！","bedText":"这块菜床可以播种了。其他菜床可以随时清理。"},
+      es:{"action":"Limpiar","remaining":"Faltan {n} etapas","farm":"Volver a la granja","partial":"Aún falta limpiar esta zona una vez más. El resto del terreno no cambió.","removed":"Retiraste los escombros que elegiste y ganaste monedas.","lost":"Los escombros siguen en el mapa. Inténtalo de nuevo.","bedPhase":"Limpieza · Cantero {n}","bedTitle":"¡Cantero limpio!","bedText":"Ya puedes sembrar en este cantero. Limpia los demás cuando quieras."},
+      ja:{"action":"片づける","remaining":"残り {n} 回","farm":"農場に戻る","partial":"ここはあと1回の片づけが必要です。ほかの場所は変わりません。","removed":"選んだガラクタを片づけて、コインを獲得しました。","lost":"ガラクタはまだ残っています。もう一度挑戦しましょう。","bedPhase":"畑の片づけ · {n}","bedTitle":"畑の片づけ完了！","bedText":"この畑に種をまけるようになりました。ほかの畑はいつでも片づけられます。"}
     };
     const directCleanupText=key=>(DIRECT_CLEANUP_COPY[language]||DIRECT_CLEANUP_COPY["pt-BR"])[key];
+    function cleanupResultLabels(won){
+      const direct=Boolean(pendingCleanupDebris),bed=pendingPlotClean!==null;
+      const complete=!bed&&farmState.phase>CLEANUP_PHASES;
+      if(!won)return {title:cleanupText("loseTitle"),detail:direct?directCleanupText("lost"):cleanupText("loseText"),action:t("retry")};
+      if(bed)return {title:directCleanupText("bedTitle"),detail:directCleanupText("bedText"),action:GAME_COPY[language].continue};
+      return {
+        title:cleanupText(complete?"cleanupCompleteTitle":"winTitle"),
+        detail:complete?cleanupText("finalText"):direct?directCleanupText("removed"):cleanupText("winText"),
+        action:direct?directCleanupText("farm"):MOBILE_COPY[language][complete?"shop":"nextPhase"]
+      };
+    }
+    function paintCleanupResult(won){
+      const copy=cleanupResultLabels(won);
+      document.getElementById("resultTitle").textContent=copy.title;
+      document.getElementById("resultText").textContent=copy.detail;
+      document.getElementById("playAgain").textContent=copy.action;
+    }
     function remainingDirectCleanup(state=farmState){
       return normalizeCleanupDebris(state.phase,state.debrisRemaining);
     }

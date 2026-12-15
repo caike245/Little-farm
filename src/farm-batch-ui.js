@@ -3,7 +3,9 @@ const FarmHarvestBatchUI=(()=>{
   const copy={
     "pt-BR":{harvest:"Colher tudo",ready:"{count} cultivos prontos",goals:"Metas",title:"Metas da colheita",close:"Fechar",done:"{done} de {total} metas concluídas",goal:"{name}: {current} de {total}"},
     en:{harvest:"Harvest all",ready:"{count} crops ready",goals:"Goals",title:"Harvest goals",close:"Close",done:"{done} of {total} goals complete",goal:"{name}: {current} of {total}"},
-    zh:{harvest:"全部收获",ready:"{count} 株作物已成熟",goals:"目标",title:"收获目标",close:"关闭",done:"已完成 {done}/{total} 个目标",goal:"{name}：{current}/{total}"}
+    zh:{harvest:"全部收获",ready:"{count} 株作物已成熟",goals:"目标",title:"收获目标",close:"关闭",done:"已完成 {done}/{total} 个目标",goal:"{name}：{current}/{total}"},
+  es:{"harvest":"Cosechar todo","ready":"{count} cultivos listos","goals":"Objetivos","title":"Objetivos de cosecha","close":"Cerrar","done":"{done} de {total} objetivos completados","goal":"{name}: {current} de {total}"},
+  ja:{"harvest":"一括収穫","ready":"収穫できる作物：{count}","goals":"目標","title":"収穫目標","close":"閉じる","done":"目標達成：{done}/{total}","goal":"{name}：{current}/{total}"}
   };
   const words=()=>copy[typeof language==="string"?language:"pt-BR"]||copy["pt-BR"];
   const localLang=()=>typeof language==="string"?language:"pt-BR";

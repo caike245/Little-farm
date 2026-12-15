@@ -1,5 +1,43 @@
 /* Sheep are part of the same private farm save as the rest of the livestock. */
 const FARM_SHEEP_COPY={
+  es:{
+    "sheep":"Oveja",
+    "sheepfold":"Corral de ovejas",
+    "wool":"Lana",
+    "sheepfoldInfo":"Aloja hasta 5 ovejas. Cada oveja alimentada produce de 1 a 5 unidades de lana en 30 minutos.",
+    "sheepInfo":"Va directamente al corral. Una unidad de heno alimenta a todo el rebaño.",
+    "noSheepfold":"Construye primero un corral de ovejas.",
+    "sheepFull":"El corral de ovejas está lleno.",
+    "sheepCount":"{n}/5 ovejas",
+    "sheepEmpty":"Compra ovejas en la sección Animales de la tienda.",
+    "sheepHungry":"Alimenta a las ovejas para iniciar la producción.",
+    "woolWaiting":"Próxima lana en {time}",
+    "woolReady":"Lana lista: {n}",
+    "woolMarker":"Lana lista",
+    "feedSheep":"Jugar para alimentar a las ovejas",
+    "matchTitle":"Alimenta a las ovejas",
+    "collectWool":"Recoger toda la lana",
+    "woolCollected":"La lana se guardó en el inventario."
+  },
+  ja:{
+    "sheep":"羊",
+    "sheepfold":"羊小屋",
+    "wool":"羊毛",
+    "sheepfoldInfo":"羊を5頭まで飼えます。餌を食べた羊は30分で羊毛を1～5個生産します。",
+    "sheepInfo":"羊小屋に入ります。干し草1個で群れ全体に餌を与えられます。",
+    "noSheepfold":"先に羊小屋を建ててください。",
+    "sheepFull":"羊小屋に空きがありません。",
+    "sheepCount":"羊：{n}/5頭",
+    "sheepEmpty":"ショップの「動物」で羊を購入してください。",
+    "sheepHungry":"羊に餌を与えると生産が始まります。",
+    "woolWaiting":"次の羊毛まで{time}",
+    "woolReady":"受け取れる羊毛：{n}個",
+    "woolMarker":"羊毛を受け取れます",
+    "feedSheep":"パズルで羊に餌を与える",
+    "matchTitle":"羊に餌を与えよう",
+    "collectWool":"すべての羊毛を受け取る",
+    "woolCollected":"羊毛を持ち物に入れました。"
+  },
   "pt-BR":{
     sheep:"Ovelha",sheepfold:"Aprisco das Ovelhas",wool:"Lã",
     sheepfoldInfo:"Abriga até 5 ovelhas. Após a alimentação, cada uma produz de 1 a 5 unidades de lã em 30 minutos.",

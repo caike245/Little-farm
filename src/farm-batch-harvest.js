@@ -3,7 +3,9 @@ const FarmBatchHarvest=(()=>{
   const copy={
     "pt-BR":{title:"Colheita em lote",goal:"Metas de todas as culturas",done:"Colheita em lote concluída!",stored:"{n} no inventário",left:"{n} aguardam espaço nos canteiros",zero:"O clima estragou toda esta produção.",changed:"Os cultivos mudaram. Volte à fazenda e inicie outra colheita."},
     en:{title:"Batch harvest",goal:"Goals for all crops",done:"Batch harvest complete!",stored:"{n} in inventory",left:"{n} left on the farm until there is room",zero:"The weather ruined all of this harvest.",changed:"The crops changed. Return to the farm and start another harvest."},
-    zh:{title:"批量收获",goal:"所有作物的目标",done:"批量收获完成！",stored:"已将 {n} 件存入背包",left:"还有 {n} 件留在农场",zero:"天气毁掉了本次所有收成。",changed:"作物已变化，请返回农场重新开始。"}
+    zh:{title:"批量收获",goal:"所有作物的目标",done:"批量收获完成！",stored:"已将 {n} 件存入背包",left:"还有 {n} 件留在农场",zero:"天气毁掉了本次所有收成。",changed:"作物已变化，请返回农场重新开始。"},
+  es:{"title":"Cosecha en lote","goal":"Objetivos de todos los cultivos","done":"¡Cosecha en lote completada!","stored":"{n} en el inventario","left":"{n} quedan en la granja hasta que haya espacio","zero":"El clima arruinó toda esta cosecha.","changed":"Los cultivos cambiaron. Vuelve a la granja e inicia otra cosecha."},
+  ja:{"title":"一括収穫","goal":"すべての作物の目標","done":"一括収穫が完了しました！","stored":"{n}個を持ち物に入れました","left":"空きができるまで{n}個が農場に残ります","zero":"悪天候で今回の収穫が全滅しました。","changed":"作物の状態が変わりました。農場に戻って収穫をやり直してください。"}
   };
   const text=(key,language,values={})=>(copy[language]||copy["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,k)=>String(values[k]));
   const PER_CROP_GOAL=5;

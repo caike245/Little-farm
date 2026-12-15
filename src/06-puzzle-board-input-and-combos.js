@@ -681,17 +681,14 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         resultTitle=poultry.copy(key);resultText=poultry.copy(key+"Info")+(outcome==="gold"?" · "+farmGoldText("found"):"");
       }else if(won&&gameMode==="cleanup"){
         FarmMissionState.record("match");
-        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();resultTitle=language==="en"?"Bed cleared!":language==="zh"?"菜床已清理！":"Canteiro limpo!";resultText=language==="en"?"This bed is ready to plant. The other beds can be cleared whenever you want.":language==="zh"?"这个菜床可以种植了，其他菜床可随时清理。":"Este canteiro já pode receber sementes. Limpe os outros quando quiser.";}
+        if(pendingPlotClean!==null){farmState.clearedPlots[pendingPlotClean]=true;rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();}
         else{
-          const passesLeft=pendingCleanupDebris?consumeDirectCleanup(pendingCleanupDebris):null;
+          if(pendingCleanupDebris)consumeDirectCleanup(pendingCleanupDebris);
           farmState.phase=Math.min(CLEANUP_PHASES+1,farmState.phase+1);
           farmState.phaseProgress=0;
           if(farmState.phase>CLEANUP_PHASES&&!farmState.clearedPlots.some(Boolean))farmState.clearedPlots[0]=true;
           farmState.phaseGoal=farmState.phase<=CLEANUP_PHASES?8+Math.min(6,farmState.phase-1):0;
           rewardCoins=8;rewardXp=35;addFarmMissionCoins(rewardCoins);rewardXp=grantFarmXp(rewardXp);saveFarmState();
-          resultTitle=farmState.phase>CLEANUP_PHASES?cleanupText("cleanupCompleteTitle"):cleanupText("winTitle");
-          resultText=farmState.phase>CLEANUP_PHASES?cleanupText("finalText"):
-            pendingCleanupDebris?directCleanupText(passesLeft?"partial":"removed"):cleanupText("winText");
         }
       }else if(gameMode==="plant"){
         const crop=CROP_BY_ID[pendingPlant?.crop]||CROP_BY_ID[activeCropId];
@@ -764,9 +761,12 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }else if(poultry&&(won||reason==="poultry-danger"||reason==="old-shoe")){
         const art=document.createElement("img");art.src=tileSpriteUri({type:won?poultry.kinds[0]:poultry.danger});art.alt="";art.style.cssText="width:100%;height:100%;object-fit:contain";resultArt.replaceChildren(art);
       }else resultArt.innerHTML=farmSprite(won?"star":reason==="bug"?"bug":"restart");
-      document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
-      document.getElementById("resultText").textContent=resultText||(!won&&gameMode==="cleanup"&&pendingCleanupDebris?directCleanupText("lost"):cleanupText(won?"winText":"loseText"));
-      document.getElementById("playAgain").textContent=won?(gameMode==="cook"?cookingMatchText("back"):poultry?poultry.copy("back"):gameMode==="cleanup"?(pendingCleanupDebris?directCleanupText("farm"):pendingPlotClean!==null?GAME_COPY[language].continue:(farmState.phase>CLEANUP_PHASES?MOBILE_COPY[language].shop:MOBILE_COPY[language].nextPhase)):GAME_COPY[language].continue):(gameMode==="cleanup"?t("retry"):GAME_COPY[language].retry);
+      if(gameMode==="cleanup")paintCleanupResult(won);
+      else{
+        document.getElementById("resultTitle").textContent=resultTitle||cleanupText(won?"winTitle":"loseTitle");
+        document.getElementById("resultText").textContent=resultText||cleanupText(won?"winText":"loseText");
+        document.getElementById("playAgain").textContent=won?(gameMode==="cook"?cookingMatchText("back"):poultry?poultry.copy("back"):GAME_COPY[language].continue):GAME_COPY[language].retry;
+      }
       setStatus(won?"goalReached":"outOfMoves");
       document.getElementById("closeResult").hidden=won;
       if(gameMode==="cook"&&pendingCook?.source==="stove")document.getElementById("goFarmLabel").textContent=({"pt-BR":"Voltar para a casa",en:"Return to the house",es:"Volver a la casa",ja:"家に戻る",zh:"返回屋内"})[language];

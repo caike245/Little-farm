@@ -62,7 +62,7 @@ function renderCleanupScene(){
       updateProgressHud();
       goalCurrentEl.textContent="×"+Math.max(0,GOAL-collected);document.getElementById("goalTotal").textContent="";goalProgressEl.style.width=Math.min(100,collected/GOAL*100)+"%";movesEl.textContent=moves;
       document.querySelector(".goal-label").textContent=GAME_COPY[language].mission;
-      document.getElementById("phaseChip").textContent=gameMode==="cleanup"&&pendingPlotClean!==null?(language==="en"?"Bed cleanup · ":language==="zh"?"菜床清理 · ":"Limpeza · Canteiro ")+(pendingPlotClean+1):gameMode==="plant"?GAME_COPY[language].plant+" · "+cropName(activeCropId):gameMode==="harvest"?GAME_COPY[language].harvest+" · "+cropName(activeCropId):cleanupText("phase")+" "+activePhase;
+      document.getElementById("phaseChip").textContent=gameMode==="cleanup"&&pendingPlotClean!==null?directCleanupText("bedPhase").replace("{n}",pendingPlotClean+1):gameMode==="plant"?GAME_COPY[language].plant+" · "+cropName(activeCropId):gameMode==="harvest"?GAME_COPY[language].harvest+" · "+cropName(activeCropId):cleanupText("phase")+" "+activePhase;
       puzzleScreen.classList.toggle("mode-cleanup",gameMode==="cleanup");
       puzzleScreen.classList.toggle("mode-plant",gameMode==="plant");
       puzzleScreen.classList.toggle("mode-harvest",gameMode==="harvest");
