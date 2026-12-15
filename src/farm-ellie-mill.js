@@ -30,7 +30,33 @@ const FARM_ELLIE_MILL_COPY={
     noRoom:"背包空间不足。",
     countdown:"下次磨制还需 {n} 分钟。",ready:"艾莉准备去磨坊。返回农场即可查看。",
     milled:"艾莉已存放 {n} × {item}。",awayToast:"离线期间，艾莉在磨坊制作了 {n} 袋物品。"
-  }
+  },
+    es: {
+      "mill": "Molinera",
+      "afk": "Molienda sin conexión",
+      "intro": "Ellie prepara una tanda en el molino cada 5 minutos. Alterna entre pienso, azúcar y harina. Omite las recetas bloqueadas o sin suficientes ingredientes normales. Si no cabe la tanda, espera.",
+      "away": "Al volver, recibirás hasta 8 horas de molienda, con una tanda cada 5 minutos mientras haya ingredientes y espacio en el inventario.",
+      "noMill": "Construye un molino en la tienda para que Ellie empiece.",
+      "noMaterials": "Faltan ingredientes normales. Necesitas preparar una de estas recetas: {recipes}.",
+      "noRoom": "No hay espacio para una tanda en el inventario.",
+      "countdown": "Próxima tanda en {n} min.",
+      "ready": "Ellie está lista para ir al molino. Vuelve a la granja para verla trabajar.",
+      "milled": "Ellie guardó {n} × {item}.",
+      "awayToast": "Mientras no estabas, Ellie produjo {n} sacos en el molino."
+    },
+    ja: {
+      "mill": "粉ひき係",
+      "afk": "オフライン加工",
+      "intro": "エリーは風車小屋で5分ごとに1回加工します。エサ、砂糖、小麦粉を順番に作り、解放されていないレシピや通常の材料が足りないレシピは飛ばします。持ち物に空きがないときは待ちます。",
+      "away": "ゲームに戻ると最大8時間分の加工品を受け取れます。材料と空きがあれば5分ごとに1回加工します。",
+      "noMill": "エリーが作業できるように、ショップで風車小屋を建ててください。",
+      "noMaterials": "通常の材料が足りません。次のいずれかを作れる材料が必要です：{recipes}。",
+      "noRoom": "加工品を入れる空きがありません。",
+      "countdown": "次の加工まで{n}分。",
+      "ready": "エリーは風車小屋へ向かうところです。作業を見るには農場へ戻ってください。",
+      "milled": "エリーが「{item}」を{n}個しまいました。",
+      "awayToast": "留守の間にエリーが風車小屋で{n}袋作りました。"
+    }
 };
 const ellieMillText=(key,values={})=>(FARM_ELLIE_MILL_COPY[language]||FARM_ELLIE_MILL_COPY["pt-BR"])[key]
   .replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");

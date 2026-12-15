@@ -27,7 +27,49 @@ const FARM_ELLIE_GATHER_COPY={
     buy:"花费 {price} 金币学习",level:"5 级解锁。",active:"养殖已启用。",paused:"养殖已暂停。",pause:"暂停养殖",resume:"继续养殖",
     learned:"已学习",noBuilding:"请先在商店建造蚯蚓养殖箱。",waiting:"艾莉正在等待食材或背包空间。",stocked:"艾莉会等背包里的蚯蚓用完，再开始下一批。",
     started:"艾莉把{food}放入养殖箱。",collected:"艾莉已存放 10 条蚯蚓。",away:"离线期间艾莉收集了 {worms} 条蚯蚓和 {fish} 条鱼。"
-  }
+  },
+    es: {
+      "worm": "Criadora de lombrices",
+      "wormAfk": "Cría de lombrices sin conexión",
+      "fishAfk": "Pesca sin conexión",
+      "intro": "Ellie solo empieza una tanda si no tienes lombrices en el inventario. Usa una unidad de la fruta o verdura normal que más tengas. Recoge las 10 lombrices cuando están listas, si hay espacio.",
+      "wormAway": "Al volver, recibirás hasta 8 horas de cría. Sin conexión también empieza solo cuando no quedan lombrices y espera si no hay espacio.",
+      "fishAway": "Al volver, recibirás hasta 8 horas de pesca. Ellie espera entre 5 y 10 minutos por captura, necesita lombrices y espacio, y no pesca con lluvia, nieve ni sequía.",
+      "buy": "Aprender por {price} monedas",
+      "level": "Se desbloquea en el nivel 5.",
+      "active": "Cría activa.",
+      "paused": "Cría en pausa.",
+      "pause": "Pausar cría",
+      "resume": "Reanudar cría",
+      "learned": "Habilidad aprendida",
+      "noBuilding": "Construye un criadero de lombrices en la tienda para que Ellie pueda empezar.",
+      "waiting": "Ellie está esperando frutas, verduras o espacio en el inventario.",
+      "stocked": "Ellie espera a que se acaben las lombrices para iniciar otra tanda.",
+      "started": "Ellie puso {food} en el criadero.",
+      "collected": "Ellie guardó 10 lombrices.",
+      "away": "Mientras no estabas, Ellie guardó {worms} lombrices y {fish} peces."
+    },
+    ja: {
+      "worm": "ミミズ飼育係",
+      "wormAfk": "オフライン飼育",
+      "fishAfk": "オフライン釣り",
+      "intro": "エリーは持ち物にミミズが1匹もいないときだけ飼育を始めます。最も多く持っている通常の果物か野菜を1個使い、ミミズ10匹が育ったら空きがあるときに回収します。",
+      "wormAway": "ゲームに戻ると最大8時間分のミミズを受け取れます。オフラインでもミミズが0匹のときだけ飼育を始め、空きがなければ待ちます。",
+      "fishAway": "ゲームに戻ると最大8時間分の釣果を受け取れます。間隔は5〜10分で、ミミズと空きが必要です。雨・雪・干ばつのときは釣りをしません。",
+      "buy": "{price}コインで習得",
+      "level": "レベル5で解放されます。",
+      "active": "飼育中。",
+      "paused": "飼育は一時停止中。",
+      "pause": "飼育を一時停止",
+      "resume": "飼育を再開",
+      "learned": "習得済み",
+      "noBuilding": "エリーが飼育を始められるように、ショップでミミズ飼育箱を建ててください。",
+      "waiting": "エリーは果物、野菜、または持ち物の空きを待っています。",
+      "stocked": "エリーはミミズを使い切るまで次の飼育を始めません。",
+      "started": "エリーが「{food}」を飼育箱に入れました。",
+      "collected": "エリーがミミズを10匹しまいました。",
+      "away": "留守の間にエリーがミミズを{worms}匹、魚を{fish}匹しまいました。"
+    }
 };
 function ellieGatherText(key,values={}){
   return (FARM_ELLIE_GATHER_COPY[language]||FARM_ELLIE_GATHER_COPY["pt-BR"])[key].replace(/\{(\w+)\}/g,(_,key)=>values[key]??"");

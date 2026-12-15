@@ -19,7 +19,39 @@ const copy={
     free:"首次更改免费。",paid:"更改名称需支付 {cost} 金币。",save:"免费保存",buy:"支付 {cost} 金币更改",
     cancel:"取消",invalid:"请输入有效的名称。",same:"这已是您的名称。",poor:"金币不足。",
     failed:"无法在此设备保存，未扣除金币。",done:"名称已更改。"
-  }
+  },
+    es: {
+      "title": "Cambiar nombre de jugador",
+      "label": "Nuevo nombre",
+      "privacy": "Este nombre aparece en la clasificación y en las visitas a tu granja. No incluyas datos personales.",
+      "format": "Usa de 3 a 24 caracteres. Empieza con una letra o un número. Puedes incluir espacios, puntos, guiones, apóstrofos y guiones bajos.",
+      "free": "El primer cambio es gratis.",
+      "paid": "Cambiar el nombre cuesta {cost} monedas.",
+      "save": "Guardar nombre gratis",
+      "buy": "Cambiar por {cost} monedas",
+      "cancel": "Cancelar",
+      "invalid": "Introduce un nombre válido.",
+      "same": "Ya estás usando ese nombre.",
+      "poor": "No tienes suficientes monedas.",
+      "failed": "No se pudo guardar en este dispositivo. No se descontaron monedas.",
+      "done": "Nombre cambiado."
+    },
+    ja: {
+      "title": "プレイヤー名を変更",
+      "label": "新しい名前",
+      "privacy": "この名前はランキングや農場の訪問画面に表示されます。個人情報は入力しないでください。",
+      "format": "3〜24文字で入力してください。最初の文字は文字または数字にしてください。スペース、ピリオド、ハイフン、アポストロフィ、アンダースコアも使えます。",
+      "free": "初回の変更は無料です。",
+      "paid": "名前の変更には{cost}コインかかります。",
+      "save": "無料で名前を保存",
+      "buy": "{cost}コインで変更",
+      "cancel": "キャンセル",
+      "invalid": "有効な名前を入力してください。",
+      "same": "現在と同じ名前です。",
+      "poor": "コインが足りません。",
+      "failed": "この端末に保存できませんでした。コインは消費されていません。",
+      "done": "名前を変更しました。"
+    }
 };
 export function mountFarmPlayerName(parent,canEdit){
   const add=(host,tag)=>{const el=document.createElement(tag);host.append(el);return el;};

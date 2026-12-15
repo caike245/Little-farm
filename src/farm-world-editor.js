@@ -96,24 +96,34 @@
   const EDITOR_COPY={
     'pt-BR':{toggle:'Editar cenário',done:'Concluir',title:'Editar fazenda',cameraTools:'Controles da câmera',zoomIn:'Aumentar zoom',zoomOut:'Diminuir zoom',recenter:'Centralizar cenário',pan:'Mover visão',panActive:'Mover visão ativo',help:'Escolha uma peça. Toque no terreno para pintar; arraste os objetos para reposicionar.',paintHelp:'Escolha grama, trilha ou água. Toque ou arraste no terreno para pintar.',placeHelp:'Escolha um sprite e toque no cenário para colocar. Arraste para reposicionar.',placed:'Sprite colocado. Arraste para ajustar a posição.',dragPanel:'Mover painel',minimizePanel:'Minimizar editor',restorePanel:'Reabrir editor',terrain:'Terreno',nature:'Natureza',details:'Detalhes',cleanup:'Entulho',smaller:'− Tamanho',larger:'+ Tamanho',duplicate:'Duplicar',back:'Atrás',front:'Frente',delete:'Apagar',save:'Salvar',export:'Exportar cenário',import:'Importar cenário',reset:'Restaurar padrão',status:'Alterações salvas neste aparelho',saved:'Cenário salvo neste aparelho',loaded:'Cenário importado',loadedWithoutBuildings:'Cenário importado, sem adicionar construções.',invalidImport:'Arquivo de cenário inválido'},
     en:{toggle:'Edit scene',done:'Done',title:'Edit farm',cameraTools:'Camera controls',zoomIn:'Zoom in',zoomOut:'Zoom out',recenter:'Center scene',pan:'Move view',panActive:'Move view active',help:'Choose a piece. Tap the ground to paint; drag objects to move them.',paintHelp:'Choose grass, paths or water. Tap or drag on the ground to paint.',placeHelp:'Choose a sprite and tap the scene to place it. Drag to reposition.',placed:'Sprite placed. Drag it to adjust its position.',dragPanel:'Move editor panel',minimizePanel:'Minimize editor',restorePanel:'Reopen editor',terrain:'Ground',nature:'Nature',details:'Details',cleanup:'Debris',smaller:'− Size',larger:'+ Size',duplicate:'Duplicate',back:'Backward',front:'Forward',delete:'Delete',save:'Save',export:'Export scene',import:'Import scene',reset:'Restore default',status:'Changes saved on this device',saved:'Scene saved on this device',loaded:'Scene imported',loadedWithoutBuildings:'Scene imported without adding buildings.',invalidImport:'Invalid scene file'},
-    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',cameraTools:'相机控制',zoomIn:'放大',zoomOut:'缩小',recenter:'居中场景',pan:'移动视图',panActive:'移动视图已启用',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备',loaded:'场景已导入',loadedWithoutBuildings:'场景已导入，未添加建筑。',invalidImport:'场景文件无效'}
+    zh:{toggle:'编辑场景',done:'完成',title:'编辑农场',cameraTools:'相机控制',zoomIn:'放大',zoomOut:'缩小',recenter:'居中场景',pan:'移动视图',panActive:'移动视图已启用',help:'选择一块素材。点击或拖动地面绘制，拖动对象调整位置。',paintHelp:'选择草地、道路或水面，然后点击或拖动绘制。',placeHelp:'选择素材并点击场景放置，拖动即可调整位置。',placed:'素材已放置。拖动即可调整位置。',dragPanel:'移动编辑面板',minimizePanel:'最小化编辑器',restorePanel:'重新打开编辑器',terrain:'地面',nature:'自然',details:'细节',cleanup:'杂物',smaller:'− 缩小',larger:'+ 放大',duplicate:'复制',back:'后移',front:'前移',delete:'删除',save:'保存',export:'导出场景',import:'导入场景',reset:'恢复默认',status:'更改已保存在此设备',saved:'场景已保存在此设备',loaded:'场景已导入',loadedWithoutBuildings:'场景已导入，未添加建筑。',invalidImport:'场景文件无效'},
+    es:{"toggle":"Editar escenario","done":"Listo","title":"Editar granja","cameraTools":"Controles de cámara","zoomIn":"Acercar","zoomOut":"Alejar","recenter":"Centrar escenario","pan":"Mover vista","panActive":"Movimiento de vista activado","help":"Elige una pieza. Toca el suelo para pintar o arrastra los objetos para moverlos.","paintHelp":"Elige césped, camino o agua. Toca el terreno o arrastra el dedo para pintar.","placeHelp":"Elige un objeto y toca el escenario para colocarlo. Arrástralo para moverlo.","placed":"Objeto colocado. Arrástralo para ajustar su posición.","dragPanel":"Mover panel","minimizePanel":"Minimizar editor","restorePanel":"Volver a abrir el editor","terrain":"Terreno","nature":"Naturaleza","details":"Detalles","cleanup":"Escombros","smaller":"− Tamaño","larger":"+ Tamaño","duplicate":"Duplicar","back":"Enviar atrás","front":"Traer adelante","delete":"Eliminar","save":"Guardar","export":"Exportar escenario","import":"Importar escenario","reset":"Restaurar diseño original","status":"Cambios guardados en este dispositivo","saved":"Escenario guardado en este dispositivo","loaded":"Escenario importado","loadedWithoutBuildings":"Escenario importado sin añadir construcciones.","invalidImport":"Archivo de escenario no válido"},
+    ja:{"toggle":"景色を編集","done":"完了","title":"農場を編集","cameraTools":"カメラ操作","zoomIn":"拡大","zoomOut":"縮小","recenter":"中央に戻す","pan":"視点を移動","panActive":"視点移動モード","help":"素材を選び、地面をタップして塗ります。物を移動するにはドラッグします。","paintHelp":"草地、道、水面を選び、地面をタップまたはドラッグして塗ります。","placeHelp":"置きたい物を選び、画面をタップして配置します。ドラッグで移動できます。","placed":"配置しました。ドラッグで位置を調整できます。","dragPanel":"パネルを移動","minimizePanel":"編集パネルを折りたたむ","restorePanel":"編集パネルを開く","terrain":"地面","nature":"自然","details":"装飾","cleanup":"ゴミ","smaller":"− 縮小","larger":"＋ 拡大","duplicate":"複製","back":"背面へ","front":"前面へ","delete":"削除","save":"保存","export":"配置を書き出す","import":"配置を読み込む","reset":"初期配置に戻す","status":"この端末に変更を保存しました","saved":"この端末に配置を保存しました","loaded":"配置を読み込みました","loadedWithoutBuildings":"建物を追加せずに配置を読み込みました。","invalidImport":"配置ファイルが無効です"}
   };
   const ASSET_LABELS={
     terrain:{
       en:{grass_a:'Short grass',grass_b:'Meadow',grass_clover:'Clover meadow',grass_flower:'Flower meadow',path_vertical:'Vertical path',path_horizontal:'Horizontal path',path_cross:'Crossing',soil:'Soil',water_tile:'Water'},
-      zh:{grass_a:'短草',grass_b:'草甸',grass_clover:'三叶草地',grass_flower:'花草地',path_vertical:'纵向小路',path_horizontal:'横向小路',path_cross:'交叉小路',soil:'土壤',water_tile:'水面'}
+      zh:{grass_a:'短草',grass_b:'草甸',grass_clover:'三叶草地',grass_flower:'花草地',path_vertical:'纵向小路',path_horizontal:'横向小路',path_cross:'交叉小路',soil:'土壤',water_tile:'水面'},
+      es:{"grass_a":"Césped corto","grass_b":"Pradera","grass_clover":"Pradera de trébol","grass_flower":"Pradera con flores","path_vertical":"Camino vertical","path_horizontal":"Camino horizontal","path_cross":"Cruce","soil":"Tierra","water_tile":"Agua"},
+      ja:{"grass_a":"短い草","grass_b":"草原","grass_clover":"クローバーの草原","grass_flower":"花の草原","path_vertical":"縦の小道","path_horizontal":"横の小道","path_cross":"交差点","soil":"土","water_tile":"水面"}
     },
     details:{
       en:{grass_a:'Grass tuft',grass_b:'Tall grass tuft',grass_flower:'Flower clump',grass_clover:'Clover clump'},
-      zh:{grass_a:'小草丛',grass_b:'高草丛',grass_flower:'花丛',grass_clover:'三叶草丛'}
+      zh:{grass_a:'小草丛',grass_b:'高草丛',grass_flower:'花丛',grass_clover:'三叶草丛'},
+      es:{"grass_a":"Mata de hierba","grass_b":"Mata de hierba alta","grass_flower":"Ramillete de flores","grass_clover":"Mata de trébol"},
+      ja:{"grass_a":"草の茂み","grass_b":"背の高い草","grass_flower":"花の茂み","grass_clover":"クローバーの茂み"}
     },
     nature:{
       en:{pine_tree:'Pine',maple_tree:'Maple',flower_bush:'Flowering bush',stump:'Stump'},
-      zh:{pine_tree:'松树',maple_tree:'枫树',flower_bush:'开花灌木',stump:'树桩'}
+      zh:{pine_tree:'松树',maple_tree:'枫树',flower_bush:'开花灌木',stump:'树桩'},
+      es:{"pine_tree":"Pino","maple_tree":"Arce","flower_bush":"Arbusto en flor","stump":"Tocón"},
+      ja:{"pine_tree":"松","maple_tree":"カエデ","flower_bush":"花の咲く低木","stump":"切り株"}
     },
     cleanup:{
       en:{stone:'Stone',branch:'Branch',grass:'Weeds',bottle:'Bottle',can:'Can',snack:'Snack bag',shoe:'Old shoe'},
-      zh:{stone:'石头',branch:'树枝',grass:'杂草',bottle:'瓶子',can:'罐子',snack:'零食袋',shoe:'旧鞋'}
+      zh:{stone:'石头',branch:'树枝',grass:'杂草',bottle:'瓶子',can:'罐子',snack:'零食袋',shoe:'旧鞋'},
+      es:{"stone":"Piedra","branch":"Rama","grass":"Malezas","bottle":"Botella","can":"Lata","snack":"Bolsa vacía","shoe":"Zapato viejo"},
+      ja:{"stone":"石","branch":"枝","grass":"雑草","bottle":"びん","can":"缶","snack":"お菓子の袋","shoe":"古い靴"}
     }
   };
   const editorText=key=>(EDITOR_COPY[language]||EDITOR_COPY['pt-BR'])[key]||EDITOR_COPY['pt-BR'][key];
@@ -404,7 +414,9 @@
   const FIT_COPY={
     'pt-BR':{guide:'A área verde indica que cabe. A vermelha está bloqueada.',fits:'Cabe aqui',busy:'Espaço ocupado',land:'Fora do terreno liberado',water:'Canteiro precisa de terra ou grama',campwater:'A construção não pode ficar sobre água'},
     en:{guide:'Green means it fits. Red means the spot is blocked.',fits:'Fits here',busy:'Space occupied',land:'Outside unlocked land',water:'Garden beds need soil or grass',campwater:'This building cannot stand over water'},
-    zh:{guide:'绿色表示可放置，红色表示不可放置。',fits:'可放在这里',busy:'空间已占用',land:'超出已解锁土地',water:'菜床需要泥土或草地',campwater:'建筑不能建在水上'}
+    zh:{guide:'绿色表示可放置，红色表示不可放置。',fits:'可放在这里',busy:'空间已占用',land:'超出已解锁土地',water:'菜床需要泥土或草地',campwater:'建筑不能建在水上'},
+    es:{"guide":"En verde se puede colocar, en rojo no.","fits":"Se puede colocar aquí","busy":"Espacio ocupado","land":"Fuera del terreno desbloqueado","water":"Los bancales necesitan tierra o césped","campwater":"No se puede construir sobre el agua"},
+    ja:{"guide":"緑は配置可能、赤は配置できません。","fits":"ここに置けます","busy":"ほかの物があります","land":"まだ解放していない土地です","water":"畑には土か草地が必要です","campwater":"水の上に建物は置けません"}
   };
   const fitText=key=>(FIT_COPY[language]||FIT_COPY['pt-BR'])[key];
   const mapBox=(x,y,w,h)=>({x,y,w,h});
@@ -585,7 +597,9 @@
   const LAND_COPY={
     "pt-BR":{north:"Norte",south:"Sul",east:"Leste",west:"Oeste",coins:"moedas",title:"Comprar terreno?",summary:"Liberar a área {side} por {price} moedas.",balance:"Saldo: {balance} moedas",short:"Faltam {missing} moedas.",cancel:"Cancelar",buy:"Comprar",done:"Terreno liberado"},
     en:{north:"North",south:"South",east:"East",west:"West",coins:"coins",title:"Buy land?",summary:"Unlock the {side} area for {price} coins.",balance:"Balance: {balance} coins",short:"You need {missing} more coins.",cancel:"Cancel",buy:"Buy",done:"Land unlocked"},
-    zh:{north:"北侧",south:"南侧",east:"东侧",west:"西侧",coins:"金币",title:"购买土地？",summary:"花费 {price} 金币解锁{side}土地。",balance:"余额：{balance} 金币",short:"还差 {missing} 金币。",cancel:"取消",buy:"购买",done:"土地已解锁"}
+    zh:{north:"北侧",south:"南侧",east:"东侧",west:"西侧",coins:"金币",title:"购买土地？",summary:"花费 {price} 金币解锁{side}土地。",balance:"余额：{balance} 金币",short:"还差 {missing} 金币。",cancel:"取消",buy:"购买",done:"土地已解锁"},
+    es:{"north":"norte","south":"sur","east":"este","west":"oeste","coins":"Monedas","title":"¿Comprar terreno?","summary":"Desbloquea el terreno al {side} por {price} monedas.","balance":"Saldo: {balance} monedas.","short":"Te faltan {missing} monedas.","cancel":"Cancelar","buy":"Comprar","done":"Terreno desbloqueado"},
+    ja:{"north":"北側","south":"南側","east":"東側","west":"西側","coins":"コイン","title":"土地を購入しますか？","summary":"{price}コインで{side}の土地を解放します。","balance":"所持：{balance}コイン","short":"あと{missing}コイン必要です。","cancel":"キャンセル","buy":"購入","done":"土地を解放しました"}
   };
   const landCopy=()=>LAND_COPY[language]||LAND_COPY["pt-BR"];
   const money=n=>new Intl.NumberFormat(language==="zh"?"zh-CN":language==="en"?"en":"pt-BR").format(n);

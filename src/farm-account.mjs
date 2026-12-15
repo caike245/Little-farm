@@ -3,7 +3,7 @@ import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-rank-w
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=es-ja-1";
-import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
+import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
 const text={

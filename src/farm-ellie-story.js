@@ -51,6 +51,108 @@
         ["桌边的一把椅子","现在我早起听院子醒来。梳好两条辫子时，我有时认不出那个穿薄外套的女孩，却不想忘记她。我在桌旁多留了把椅子。如果有一天有人又冷又累，走到这里却无处可去，我想说：坐下吧，先吃饭。"],
         ["账本","今天，我在发间系上丝带，许下一个新的愿望：成为全国最富有的农场主，登上金币排行榜第一名。不是为了证明谁当初不该离开。只是我再也不想用手上抱得动的柴来衡量未来。等我的名字登顶时，我还想隔着窗看到最初扫干净的那级台阶。你还记得吗？"]
       ]
+    },
+    es: {
+      "open": "Historia de Ellie",
+      "dismiss": "Ocultar consejo",
+      "close": "Cerrar",
+      "eyebrow": "Diario de la granja",
+      "next": "Capítulo siguiente",
+      "prev": "Capítulo anterior",
+      "locked": "El próximo capítulo se desbloquea a medida que crece la granja.",
+      "chapter": "Capítulo {n} de {total}",
+      "wealth": "Ver la clasificación de monedas",
+      "intro": "¡Soy Ellie! ¿Limpiamos toda esta basura? Toca cada montón.",
+      "cleanup": "Todavía queda basura en la granja. Toca un montón para retirarlo.",
+      "seeds": "¡Hay un bancal libre! Encontrarás semillas en Tienda → Semillas.",
+      "plant": "¡Hay un bancal libre! Toca la tierra y elige una semilla.",
+      "harvest": "¡Hay una cosecha lista! ¿La recogemos antes de sembrar más?",
+      "batch": "¡Hay varias cosechas listas! Puedes usar Cosechar todo.",
+      "wood": "¡Ya creció un árbol! Podemos talarlo y guardar la madera.",
+      "eggs": "¡Oí a las gallinas! Hay huevos en el gallinero.",
+      "feed": "Las gallinas tienen hambre. Toca el gallinero para darles pienso.",
+      "noFeed": "A las gallinas les falta pienso. Podemos hacerlo con maíz en el molino.",
+      "milk": "¡Ya hay leche! Vamos a recogerla al establo.",
+      "hay": "Las vacas esperan su heno. Abre el establo para alimentarlas.",
+      "hatch": "¡Hay un pollito a punto de salir! Mira en la incubadora.",
+      "save": "Vendamos lo que sobre y ahorremos para arreglar la cabaña.",
+      "upgrade": "¡Ya nos alcanzan las monedas para la próxima reforma! Toca la casa para verla.",
+      "bed": "¿Quieres sembrar más? En la tienda puedes comprar otro bancal.",
+      "dream": "¡Algún día seré la granjera más rica del país y estaré en el primer puesto de la clasificación de monedas!",
+      "home": "Ya no hay goteras. Me ayudaste a convertir esta casa en un hogar.",
+      "chapters": [
+        [
+          "Una luz en el bosque",
+          "Tenía dieciséis años cuando acepté que mis padres no volverían. Me dejaron en el bosque con un abrigo fino y la promesa de ir a buscar leña. Los llamé hasta quedarme sin voz. Cuando oscureció, seguí un hilo de luz de luna y encontré esta cabaña. La basura llegaba hasta la puerta, pero al menos había rincones donde no entraba la lluvia. Dormí con la escoba al lado. Por la mañana decidí limpiar el escalón: si podía hacer sitio para un pie, quizá algún día cabría aquí una vida entera."
+        ],
+        [
+          "La primera semilla",
+          "Debajo de una lata abollada encontré un puñado de semillas envuelto en un trapo. Sembré por primera vez pensando en el día siguiente. Parece poca cosa, pero hacía mucho que no podía imaginar un mañana. Ahora, en cada cosecha, guardo lo que nos hace falta y vendo el resto. Quiero que la primera moneda para la reforma salga de algo que yo haya ayudado a crecer."
+        ],
+        [
+          "Cuando la lluvia empezó a sonar distinto",
+          "Con la tela que sobró de la primera reparación del tejado, remendé mi peto y me hice una trenza. Esa noche llovió. Me desperté buscando la palangana de siempre, pero el ruido venía de fuera. Me senté a la mesa hasta el amanecer, solo para escuchar. Por primera vez me sentí en casa sin tener que decirlo en voz alta."
+        ],
+        [
+          "Un sitio en la mesa",
+          "Ahora me levanto temprano para oír cómo despierta el patio. Al hacerme las dos trenzas, a veces no reconozco a la niña del abrigo fino. Tampoco quiero olvidarla. Dejé una silla más en la mesa. Si algún día llega alguien con frío y sin saber adónde ir, quiero poder decirle: siéntate, primero comemos."
+        ],
+        [
+          "El libro de cuentas",
+          "Hoy me até un lazo en el pelo y me hice una promesa distinta: llegar al primer puesto de la clasificación de monedas y ser la granjera más rica del país. No para demostrar que mis padres debieron volver. Es porque ya no quiero medir el futuro por la leña que me cabe en las manos. Cuando mi nombre llegue arriba del todo, quiero mirar por la ventana y seguir viendo el primer escalón que limpié. ¿Te acuerdas?"
+        ]
+      ]
+    },
+    ja: {
+      "open": "エリーの物語",
+      "dismiss": "ヒントを閉じる",
+      "close": "閉じる",
+      "eyebrow": "農場日記",
+      "next": "次の章",
+      "prev": "前の章",
+      "locked": "農場を発展させると次の章が読めます。",
+      "chapter": "第{n}章（全{total}章）",
+      "wealth": "コインランキングを見る",
+      "intro": "私はエリー！ まずはゴミを片づけよう。ゴミの山を一つずつタップしてね。",
+      "cleanup": "農場にまだゴミが残ってるよ。ゴミの山をタップして片づけよう。",
+      "seeds": "空いてる畑があるよ！ 種はショップの「種」から買えるよ。",
+      "plant": "空いてる畑があるよ！ 土をタップして、植える種を選ぼう。",
+      "harvest": "作物が実ったよ！ 次の種をまく前に収穫しようか？",
+      "batch": "収穫できる作物がいくつかあるよ！「一括収穫」が使えるよ。",
+      "wood": "木が育ったよ！ 切って木材を取っておこう。",
+      "eggs": "ニワトリの声がしたよ！ 鶏小屋に卵があるみたい。",
+      "feed": "ニワトリがおなかをすかせてるよ。鶏小屋をタップしてエサをあげよう。",
+      "noFeed": "ニワトリのエサが足りないね。トウモロコシを風車小屋で加工すれば作れるよ。",
+      "milk": "牛乳ができたよ！ 牛舎に取りに行こう。",
+      "hay": "牛たちがおなかをすかせてるよ。牛舎を開いて干し草をあげよう。",
+      "hatch": "ヒヨコがもうすぐかえるよ！ ふ卵器を見てみよう。",
+      "save": "余ったものを売って、小屋の修理に使うコインを貯めよう。",
+      "upgrade": "次の改装に必要なコインが貯まったよ！ 家をタップして確かめてみて。",
+      "bed": "もっと作物を育てたい？ ショップで畑を増やせるよ。",
+      "dream": "いつかこの国で一番のお金持ちの農場主になって、コインランキングで1位を取るんだ！",
+      "home": "もう雨漏りしないね。ここが私の家になったのは、あなたのおかげだよ。",
+      "chapters": [
+        [
+          "森の中の小さな光",
+          "両親はもう戻ってこない。そう受け入れたのは、十六歳のときだった。二人は薪を取りに行くと言って、薄い上着を着た私を森に置いていった。声がかれるまで呼び続けた。日が暮れて、細い月明かりをたどると、この小屋に行き着いた。戸口までゴミだらけだったけど、雨のしのげる場所もあった。ほうきをそばに置いて眠った。朝になって、まず玄関の段を掃いた。片足分の場所を作れたなら、いつかここで暮らしていけるかもしれない。"
+        ],
+        [
+          "はじめての種",
+          "へこんだ缶の下から、布に包まれたひと握りの種が出てきた。はじめて種をまいたとき、明日のことを考えた。それだけのことだけど、明日を思い描けたのは久しぶりだった。今は収穫するたび、必要な分を残して余りを売る。小屋を直すための最初の一枚は、自分の手で育てたものから得たい。"
+        ],
+        [
+          "雨音が変わった夜",
+          "はじめて屋根を直したとき、余った布で作業着をつくろい、髪を三つ編みにした。その夜、雨が降った。目を覚ましていつものたらいを探したけど、雨音は全部、外から聞こえていた。夜が明けるまで、テーブルに座ってただ耳を澄ませた。何も言わなくても、ここは私の家なんだと、初めて思えた。"
+        ],
+        [
+          "テーブルにもう一脚",
+          "今は早起きして、庭が目を覚ます音を聞いている。髪を二つに編みながら、薄い上着を着ていたあの子が自分だったなんて、信じられないことがある。でも、忘れたくはない。テーブルに椅子をもう一脚置いた。いつか寒さに震えて、行くあてもなくここに来る人がいたら、こう言いたい。座って。まずはごはんにしよう。"
+        ],
+        [
+          "帳簿",
+          "今日は髪にリボンを結んで、新しい誓いを立てた。コインランキングで1位になって、この国で一番裕福な農場主になる。両親に、戻ってくるべきだったと思わせたいからじゃない。腕に抱えられる薪の量で、もう自分の未来を測りたくないんだ。私の名前が一番上に載ったら、窓の外に、最初に掃いたあの玄関の段が見えるといいな。覚えてる？"
+        ]
+      ]
     }
   };
   const languageCopy=code=>COPY[code]||COPY["pt-BR"];
