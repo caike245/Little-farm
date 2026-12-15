@@ -59,3 +59,7 @@
 @media (prefers-reduced-motion:reduce) {
   #farmScreen .farm-house-motion > div { animation:none!important }
 }
+
+@media(pointer:coarse){
+  #farmScreen > .farm-flight-canvas{z-index:6;transform:translateZ(0)}
+}

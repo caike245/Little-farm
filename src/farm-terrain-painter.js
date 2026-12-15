@@ -233,7 +233,7 @@ const FarmTerrainPainter=(()=>{
         ctx.globalAlpha=1;
       });
     }
-    function paint(map,weather="sun",riverEffects,night=false){
+    function paint(map,weather="sun",riverEffects,night=false,paintWeather=false){
       state=map;({cols:COLS,rows:ROWS,originX,originY}=map);
       const ground=new Path2D();
       ground.rect(0,0,COLS,ROWS);
@@ -278,6 +278,10 @@ const FarmTerrainPainter=(()=>{
         }
       }
       if(state.tiles.some(asset=>pathTileIds.has(asset)))paintTrail();
+      if(paintWeather){
+        const wash={snow:"#dceaff47",rain:"#19375a38",heat:"#da82362e",wind:"#b8b86b19"}[weather];
+        if(wash)fillTerrainColor(ground,wash);
+      }
       if(night){
         // Draw light into the existing terrain pixels, not a second layer that
         // could lose synchronization with the canvas during a WebView gesture.

@@ -11,7 +11,7 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   // Preparing a visit does not add DOM nodes, promote a new layer or load a sprite.
   const flightCanvas=document.createElement('canvas');
   flightCanvas.className='farm-flight-canvas';flightCanvas.setAttribute('aria-hidden','true');
-  viewport.append(flightCanvas);
+  (handheld?screen:viewport).append(flightCanvas);
   const flightContext=flightCanvas.getContext('2d',{willReadFrequently:true});
   const sheets={},decoded=new WeakSet();
   let projection=null,flightClip=null,dirtyFlight=null,lastFlightKey=null,landRects=null,fireflyArt=null;
@@ -50,7 +50,9 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
     }
     projection={...frame,ratioWidth:w,ratioHeight:h,signature:[width,height,x,y,unitX,unitY,originX,originY]};
     flightClip=null;landRects=null;lastFlightKey=null;
-    if(actors.length||dirtyFlight)paintFlights();
+    // If a flight frame is already queued, it will use the updated camera.
+    // Avoid uploading the same critter canvas twice during touch gestures.
+    if((actors.length||dirtyFlight)&&(!handheld||!raf))paintFlights();
   }
   function propertyClip(){
     if(flightClip)return flightClip;

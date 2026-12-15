@@ -132,3 +132,36 @@
 
 /* Animals shelter indoors during precipitation; collection stays available. */
 #farmScreen:is([data-weather="rain"],[data-weather="snow"]) :is(.farm-poultry-map-flock,.farm-livestock-map-herd) { display:none }
+
+/* Touch devices reuse one prepainted weather texture above the map. Parallel
+   full-screen alpha canvas and raster filters can flash in Android WebView. */
+@media(pointer:coarse){
+  #farmScreen > .farm-weather-atmosphere{z-index:7;transition:none}
+  #farmScreen .farm-edit-viewport canvas.farm-terrain-canvas{filter:none!important}
+  #farmScreen.has-farm-weather:not([data-weather="sun"]) > .farm-weather-atmosphere .farm-weather-light{display:none}
+  #farmScreen.has-farm-weather > .farm-weather-atmosphere::before{
+    content:"";display:none;position:absolute;inset:0;background-repeat:repeat;
+    will-change:transform;pointer-events:none;
+  }
+  #farmScreen.has-farm-weather[data-weather="rain"] > .farm-weather-atmosphere::before {
+    display:block;inset:-150px -150px 0 0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Cg%20stroke%3D%22%23ceeafa%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.66%22%3E%3Cpath%20d%3D%22M17%2012l-7%2024M61%2018l-6%2021M119%209l-5%2019M36%2067l-5%2020M88%2059l-7%2023M142%2081l-6%2022M51%20120l-5%2019M103%20114l-6%2024%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");animation:farm-mobile-rain .62s linear infinite;
+  }
+  #farmScreen.has-farm-weather[data-weather="snow"] > .farm-weather-atmosphere::before {
+    display:block;inset:-170px 0 0;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22170%22%20height%3D%22170%22%20viewBox%3D%220%200%20170%20170%22%3E%3Cg%20fill%3D%22%23f1fbff%22%20opacity%3D%22.78%22%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2216%22%20r%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2229%22%20r%3D%222.1%22%2F%3E%3Ccircle%20cx%3D%22125%22%20cy%3D%2216%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2276%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%2273%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2291%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22142%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22132%22%20r%3D%221.9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");animation:farm-mobile-snow 7s linear infinite;
+  }
+  #farmScreen.has-farm-weather[data-weather="wind"] > .farm-weather-atmosphere::before {
+    display:block;inset:0 0 0 -200px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22180%22%20viewBox%3D%220%200%20200%20180%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23f5efc9%22%20stroke-width%3D%221.1%22%20opacity%3D%22.53%22%3E%3Cpath%20d%3D%22M15%2036q16%208%2033%200M106%2069q21%207%2040-3M38%20132q11%205%2024-1M130%20151q19%209%2044%202%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23d8b661%22%20opacity%3D%22.68%22%3E%3Cellipse%20cx%3D%2296%22%20cy%3D%2224%22%20rx%3D%224%22%20ry%3D%221.8%22%20transform%3D%22rotate(-22%2096%2024)%22%2F%3E%3Cellipse%20cx%3D%2281%22%20cy%3D%22112%22%20rx%3D%224.5%22%20ry%3D%221.7%22%20transform%3D%22rotate(29%2081%20112)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");animation:farm-mobile-wind 2.7s linear infinite;
+  }
+  #farmScreen .farm-weather-ground,#farmScreen :is(.farm-snow-roof,.farm-snow-canopy){transition:none}
+  #farmScreen .farm-weather-puddle::before,#farmScreen .farm-weather-puddle::after{animation:none!important}
+  #farmScreen .farm-river-effects :is(.farm-river-flow,.farm-river-rings,.farm-river-drop){animation:none!important}
+  #farmScreen .farm-river-effects .farm-river-rings{opacity:.42}
+  #farmScreen.is-night :is(.farm-snow-roof,.farm-snow-canopy){filter:none}
+  #farmScreen.has-farm-weather.is-night[data-weather="snow"] :is(.farm-snow-roof,.farm-snow-canopy){opacity:.76}
+}
+@keyframes farm-mobile-rain{to{transform:translate3d(-150px,150px,0)}}
+@keyframes farm-mobile-snow{to{transform:translate3d(0,170px,0)}}
+@keyframes farm-mobile-wind{to{transform:translate3d(200px,0,0)}}
+@media(pointer:coarse) and (prefers-reduced-motion:reduce){
+  #farmScreen.has-farm-weather > .farm-weather-atmosphere::before{animation:none!important}
+}

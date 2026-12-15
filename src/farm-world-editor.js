@@ -283,7 +283,7 @@
   const mobileNightTerrain=()=>mobileTerrain&&screen.classList.contains('is-night')&&!screen.classList.contains('is-world-editing');
   let riverMaterial='sun',lastTerrainNight=false;
   new MutationObserver(()=>{
-    const next=riverWeather(),material=next==='snow'||next==='heat'?next:'sun';
+    const next=riverWeather(),material=mobileTerrain||next==='snow'||next==='heat'?next:'sun';
     const night=mobileNightTerrain();
     if(material===riverMaterial&&night===lastTerrainNight)return;
     riverMaterial=material;lastTerrainNight=night;scheduleTerrainDraw();
@@ -931,7 +931,7 @@
     terrainContext.imageSmoothingEnabled=true;
     terrainContext.setTransform(width/COLS,0,0,height/ROWS,0,0);
     terrainContext.clearRect(0,0,COLS,ROWS);
-    paintFarmTerrain(state,riverWeather(),riverEffects,mobileNightTerrain());
+    paintFarmTerrain(state,riverWeather(),riverEffects,mobileNightTerrain(),mobileTerrain);
   }
   function renderObjects() {
     updateFishingSpots();
