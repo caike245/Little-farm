@@ -65,23 +65,33 @@ const FarmSeasonPass=(()=>{
     if(!m||m.claimed||m.count<m.target||s.xp>=maxXp)return null;
     s[section(p)].claimed|=1<<i;s.xp=Math.min(maxXp,s.xp+m.xp);return s;
   }
+  // Keep the same prize on both tracks; Premium triples stackable rewards.
+  const seedMilestones={
+    34:["carrot",false,4],37:["strawberry",false,3],40:["apple",true,1],
+    43:["orange",false,3],46:["strawberry",true,1],49:["grape",true,1]
+  };
   function reward(track,level){
     if(!["free","premium"].includes(track)||!Number.isInteger(level)||level<1||level>maxLevel)return null;
-    const paid=track==="premium";
-    return {coins:level*(paid?10:5)*(level===50?3:1),medals:level%5===0?(paid?2:1):0,
+    const paid=track==="premium",multiplier=paid?3:1,seed=seedMilestones[level];
+    return {coins:level*5*multiplier*(level===50?3:1),medals:level%5===0?multiplier:0,
+      ...(seed?{seed:{crop:seed[0],golden:seed[1],count:seed[2]*multiplier}}:{}),
       ...(paid&&level===maxLevel?{outfit:"pass-red-gala"}:{})};
   }
   function claimRewards(value,track,entitled,now){
     const s=state(value,now);
     if(!s||!["free","premium"].includes(track)||track==="premium"&&entitled!==true)return null;
     let coins=0,medals=0,count=0;
-    const outfits=[];
+    const outfits=[],seeds=new Map();
     for(let level=1;level<=Math.floor(s.xp/perLevel);level++){
       if(s[track].includes(level))continue;
       const r=reward(track,level);s[track].push(level);coins+=r.coins;medals+=r.medals;count++;
       if(r.outfit)outfits.push(r.outfit);
+      if(r.seed){
+        const key=r.seed.crop+":"+r.seed.golden,previous=seeds.get(key)?.count||0;
+        seeds.set(key,{...r.seed,count:r.seed.count+previous});
+      }
     }
-    return count?{state:s,coins,medals,count,...(outfits.length?{outfits}:{})}:null;
+    return count?{state:s,coins,medals,count,...(outfits.length?{outfits}:{}),...(seeds.size?{seeds:[...seeds.values()]}:{})}:null;
   }
   return {normalize,current,state,progress,missions,claimMission,claimRewards,reward,periods,maxXp,maxLevel,perLevel};
 })();
@@ -135,15 +145,34 @@ function mountFarmSeasonPass(){
   let page="rewards",timer,reelOffset=0;
   const access=()=>window.LittleFarmCanPlay?.()===true&&Boolean(window.LittleFarmProfileUid)&&navigator.onLine!==false;
   const entitled=season=>window.littleFarmHasVerifiedSeasonPass?.(season)===true&&window.LittleFarmCanPurchaseWithGoogle?.()===true;
-  function save(s,coins=0,medals=0,outfits=[]){
-    if(!access()||!s)return false;
-    const snapshot={seasonPass:farmState.seasonPass,coins:farmState.coins,friendshipMedals:farmState.friendshipMedals,poultry:farmState.poultry};
+  const seedWords={
+    "pt-BR":["Semente","Semente dourada","Libere espaço no inventário para resgatar as sementes."],
+    en:["Seed","Golden seed","Make space in your inventory to claim the seeds."],
+    es:["Semilla","Semilla dorada","Libera espacio en tu inventario para reclamar las semillas."],
+    ja:["種","黄金の種","種を受け取るには持ち物に空きを作ってください。"],
+    zh:["种子","黄金种子","请腾出背包空间再领取种子。"]
+  };
+  const seedCopy=()=>seedWords[language]||seedWords["pt-BR"];
+  function seedRewardsFit(seeds){
+    return seeds.every(({crop,golden,count})=>Object.hasOwn(CROP_BY_ID,crop)&&Number.isSafeInteger(farmSeedStock(crop,golden)+count))&&
+      (!seeds.length||inventoryCanApply(seeds.map(({crop,golden,count})=>golden?["gold",farmGoldKey("seed",crop),count]:["seed",crop,count])));
+  }
+  function save(s,coins=0,medals=0,outfits=[],seeds=[]){
+    if(!access()||!s||!seedRewardsFit(seeds))return false;
+    const snapshot={seasonPass:farmState.seasonPass,coins:farmState.coins,friendshipMedals:farmState.friendshipMedals,poultry:farmState.poultry,seeds:farmState.seeds,goldenInventory:farmState.goldenInventory};
     const nextCoins=farmState.coins+coins,nextMedals=(farmState.friendshipMedals||0)+medals;
     if(!Number.isSafeInteger(nextCoins)||!Number.isSafeInteger(nextMedals))return false;
     Object.assign(farmState,{seasonPass:s,coins:nextCoins,friendshipMedals:nextMedals});
+    if(seeds.length){
+      farmState.seeds={...snapshot.seeds};farmState.goldenInventory={...snapshot.goldenInventory};
+      for(const {crop,golden,count} of seeds){
+        if(golden)changeFarmSeed(crop,true,count);
+        else farmState.seeds[crop]=farmSeedStock(crop)+count;
+      }
+    }
     if(outfits.length)farmState.poultry={...snapshot.poultry,wardrobe:farmWardrobeWithRewards(outfits)};
     if(!persistFarmState()){Object.assign(farmState,snapshot);return false;}
-    if(coins)updateFarmScreen();
+    if(coins||seeds.length)updateFarmScreen();
     return true;
   }
   function draw(){
@@ -181,7 +210,8 @@ function mountFarmSeasonPass(){
       for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
         const b=btn(claims,trackLabel+": "+w[13],()=>{
           const r=api.claimRewards(farmState.seasonPass,track,entitled(api.current().month));
-          status.textContent=r&&save(r.state,r.coins,r.medals,r.outfits)?"":w[19];draw();
+          status.textContent=r&&!seedRewardsFit(r.seeds||[])?seedCopy()[2]
+            :r&&save(r.state,r.coins,r.medals,r.outfits,r.seeds)?"":w[19];draw();
         });
         b.disabled=!access()||!s||!api.claimRewards(s,track,active);
       }
@@ -225,6 +255,14 @@ function mountFarmSeasonPass(){
             const bonus=el("span",payout,undefined,"farm-season-medals"),medal=el("img",bonus);
             medal.src="assets/farm-painted/friendship-medal.svg?v=1";medal.alt="";medal.loading="lazy";
             el("b",bonus,"+"+fmt.format(r.medals)).setAttribute("aria-label",r.medals+" "+w[17]);
+          }
+          if(r.seed){
+            const seed=el("span",card,undefined,"farm-season-seed"),img=el("img",seed);
+            img.src=seedPacketSprite(r.seed.crop);img.alt="";img.loading="lazy";
+            if(r.seed.golden)img.classList.add("farm-golden-art");
+            const name=seedCopy()[r.seed.golden?1:0]+": "+cropName(r.seed.crop),count=fmt.format(r.seed.count);
+            seed.title=name;seed.setAttribute("aria-label",count+" × "+name);
+            el("b",seed,count+" × "+cropName(r.seed.crop));
           }
           const rewardStatus=el("small",card,claimed?undefined:locked?h[3]:i>level?"":w[11],"farm-season-reward-state");
           if(claimed){

@@ -737,7 +737,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;rewardXp=grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;
           const message=harvest.left?houseText("left",{count:harvest.left})
-            :(crop.perennial?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));
+            :(crop.perennial&&!plant.guaranteedGold?GAME_COPY[language].harvestWinText:GAME_COPY[language].vegHarvestWinText).replace("{crop}",cropName(crop.id));
           resultText=quantity===0?farmWeatherText("noYield"):message+" · +"+harvestedCount+" "+(language==="en"?(harvestedCount===1?"item in inventory":"items in inventory"):language==="zh"?"个已存入背包":harvestedCount===1?"unidade no inventário":"unidades no inventário");
           if(harvest.gold)resultText+=" · "+farmGoldText("found");
           if(production<1&&quantity>0){

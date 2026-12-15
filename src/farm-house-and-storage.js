@@ -105,8 +105,7 @@ function farmHarvestHasRoom(crop,plant){
 function storeHarvest(target,crop,quantity,allowance=null,preparedGold=null){
   const plant=target.list[target.index];
   if(preparedGold===null){const result=typeof farmSeedFirstYield==="function"?farmSeedFirstYield(plant,quantity):{quantity,gold:plant.pendingYield?plant.pendingGold||0:rollFarmGold(quantity)};quantity=result.quantity;preparedGold=result.gold;}
-  const gold=preparedGold;
-  delete plant.guaranteedGold;
+  const gold=preparedGold,oneHarvest=plant.guaranteedGold===true;
   const allot=allowance??inventoryBatchAllowance([{crop,quantity,gold}])[0];
   const {normal:ordinary,gold:rare}=allot;
   const count=ordinary+rare,left=quantity-count;
@@ -115,7 +114,7 @@ function storeHarvest(target,crop,quantity,allowance=null,preparedGold=null){
     FarmMissionState.record("harvest",count,crop.id);
   }
   if(left>0){plant.pendingYield=left;plant.pendingGold=gold-rare;}
-  else if(crop.perennial){
+  else if(crop.perennial&&!oneHarvest){
     const now=Date.now();
     delete plant.pendingYield;delete plant.pendingGold;plant.harvestCount=Math.min(Number.MAX_SAFE_INTEGER,(plant.harvestCount||0)+1);plant.plantedAt=now-crop.growthMs;plant.weatherCycleAt=now;plant.fruitReadyAt=now+crop.growthMs;
   }else if(target.field)target.list.splice(target.index,1);
