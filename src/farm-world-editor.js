@@ -1123,7 +1123,7 @@
       say(fitText('campwater'));return false;
     }
     state.tiles[index]=asset;
-    renderTiles();
+    scheduleTerrainDraw();
     return true;
   }
   function paintTerrainSegment(from,to) {
@@ -1141,7 +1141,7 @@
       if(protectedTiles?.has(index))continue;
       if(state.tiles[index]!==asset){state.tiles[index]=asset;changed=true;}
     }
-    if(changed) renderTiles();
+    if(changed) scheduleTerrainDraw();
     return changed;
   }
   const newObjectId=()=>`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;

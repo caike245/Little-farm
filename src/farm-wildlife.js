@@ -92,14 +92,14 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
     }
     const key=drawings.map(d=>[d.kind,d.cx,d.cy,d.top,d.size,d.opacity,d.frame,d.dir,d.angle,d.brightness].join(':')).join(',');
     if(key===lastFlightKey)return;
-    if(dirtyFlight){flightContext.clearRect(...dirtyFlight);dirtyFlight=null;}
+    if(dirtyFlight){for(const rect of dirtyFlight)flightContext.clearRect(...rect);dirtyFlight=null;}
     lastFlightKey=key;
     if(!drawings.length)return;
-    const left=Math.floor(Math.min(...drawings.map(d=>d.rect[0])))-2;
-    const top=Math.floor(Math.min(...drawings.map(d=>d.rect[1])))-2;
-    const right=Math.ceil(Math.max(...drawings.map(d=>d.rect[2])))+2;
-    const bottom=Math.ceil(Math.max(...drawings.map(d=>d.rect[3])))+2;
-    dirtyFlight=[left,top,right-left,bottom-top];
+    // Clear each previous sprite footprint, not the large space between distant actors.
+    dirtyFlight=drawings.map(({rect})=>{
+      const left=Math.floor(rect[0])-2,top=Math.floor(rect[1])-2;
+      return [left,top,Math.ceil(rect[2])+2-left,Math.ceil(rect[3])+2-top];
+    });
     const ctx=flightContext;
     ctx.save();ctx.clip(propertyClip());
     for(const d of drawings){
