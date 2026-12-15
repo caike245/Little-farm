@@ -275,15 +275,18 @@
   terrainCanvas.className='farm-terrain-canvas';terrainCanvas.id='farmTerrainCanvas';
   terrainCanvas.setAttribute('aria-hidden','true');
   terrainLayer.append(terrainCanvas);
-  const terrainContext=terrainCanvas.getContext('2d');
+  const terrainContext=terrainCanvas.getContext('2d',{alpha:false});
   const paintFarmTerrain=FarmTerrainPainter.create(terrainContext,scheduleTerrainDraw);
   const riverEffects=FarmTerrainPainter.createRiverEffects(terrainLayer);
   const riverWeather=()=>screen.classList.contains('is-world-editing')?'sun':screen.dataset.weather||'sun';
-  let riverMaterial='sun';
+  const mobileTerrain=matchMedia('(pointer:coarse)').matches;
+  const mobileNightTerrain=()=>mobileTerrain&&screen.classList.contains('is-night')&&!screen.classList.contains('is-world-editing');
+  let riverMaterial='sun',lastTerrainNight=false;
   new MutationObserver(()=>{
     const next=riverWeather(),material=next==='snow'||next==='heat'?next:'sun';
-    if(material===riverMaterial)return;
-    riverMaterial=material;scheduleTerrainDraw();
+    const night=mobileNightTerrain();
+    if(material===riverMaterial&&night===lastTerrainNight)return;
+    riverMaterial=material;lastTerrainNight=night;scheduleTerrainDraw();
   }).observe(screen,{attributes:true,attributeFilter:['class','data-weather']});
   let terrainRaf=0;
   function scheduleTerrainDraw(){
@@ -921,7 +924,7 @@
     terrainContext.imageSmoothingEnabled=true;
     terrainContext.setTransform(width/COLS,0,0,height/ROWS,0,0);
     terrainContext.clearRect(0,0,COLS,ROWS);
-    paintFarmTerrain(state,riverWeather(),riverEffects);
+    paintFarmTerrain(state,riverWeather(),riverEffects,mobileNightTerrain());
   }
   function renderObjects() {
     updateFishingSpots();

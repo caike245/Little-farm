@@ -54,14 +54,26 @@ function startCurrentPhase(){
     const fieldCropNodes=new Map(),bedNodes=new WeakMap();
     function setCropLabel(node,value){if(node.textContent!==value)node.textContent=value;}
     function setCropAria(node,value){if(node.getAttribute("aria-label")!==value)node.setAttribute("aria-label",value);}
+    // Bottom anchors by visible silhouette rather than the transparent sprite box.
+    // [planted bed, legacy open-field plant] percent of the hit area.
+    const harvestAnchorByCrop=Object.freeze({
+      "carrot":[81,50],"tomato":[91,59],"strawberry":[116,51],"blueberry":[127,56],
+      "corn":[129,58],"banana":[129,58],"potato":[89,56],"orange":[129,58],
+      "grape":[129,59],"broccoli":[87,54],"apple":[129,59],"cucumber":[83,52],
+      "pumpkin":[83,52],"pear":[129,59],"eggplant":[91,59],"peach":[129,59],
+      "pepper":[91,59],"pineapple":[129,58],"lettuce":[81,50],"watermelon":[124,55],
+      "wood-tree":[129,58],"sugarcane":[129,59],"hay":[75,46],"wheat":[91,58]
+    });
     function setHarvestBubble(entry,crop,ready){
       const item=ready?crop.id:"";
       if(entry.harvestItem===item)return;
       entry.harvestItem=item;
       entry.label.classList.toggle("harvest-bubble",!!item);
       if(!item){entry.label.style.removeProperty("--harvest-item");return;}
-      const art=crop.category==="wood"?"assets/farm-painted/wood-item.webp":
-        item==="hay"?"assets/farm-livestock/hay.webp":"assets/game-sprites/crops/"+item+".webp";
+      const art=crop.category==="wood"?"assets/farm-painted/wood-item.webp":cropRasterSprite(item);
+      const anchor=harvestAnchorByCrop[item];
+      if(anchor)entry.label.style.setProperty("--harvest-anchor",anchor[entry.field?1:0]+"%");
+      else entry.label.style.removeProperty("--harvest-anchor");
       entry.label.style.setProperty("--harvest-item",'url("'+new URL(art,document.baseURI).href+'")');
     }
     function updateFreeFieldCrops(){
@@ -78,7 +90,7 @@ function startCurrentPhase(){
           icon.className="farm-field-crop-art";icon.setAttribute("aria-hidden","true");label.className="farm-field-crop-status";
           const id=plot.id;button.addEventListener("click",()=>handleFieldCropTap(id));
           button.append(icon,label);freeCropLayer.append(button);
-          entry={button,icon,label};fieldCropNodes.set(id,entry);
+          entry={button,icon,label,field:true};fieldCropNodes.set(id,entry);
         }
         const {button,icon,label}=entry;
         if(entry.x!==plot.x){entry.x=plot.x;button.style.left=plot.x+"%";}

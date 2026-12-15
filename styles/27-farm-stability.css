@@ -11,18 +11,23 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   body main#farmScreen.app.farm-home .farm-terrain-canvas{transition:none}
 }
 
-/* Mobile night tint is a real layer above the camera, not part of the paint-contained
-   viewport, its zoom transform, or its weather/terrain canvas repaint. */
+/* Night is painted into the terrain bitmap on touch devices. The grass
+   beneath it carries the same ink, including outside the camera's world. */
 #farmScreen > .farm-mobile-night-screen{display:none}
 @media (pointer:coarse){
-  #farmScreen.is-night:not(.is-world-editing) > .farm-mobile-night-screen {
-    display:block;position:absolute;inset:0;z-index:7;pointer-events:none;
-    transform:translateZ(0);
-    background:linear-gradient(180deg,#0f204982 0%,#122a484d 43%,#0d274974 100%);
-  }
   #farmScreen .farm-edit-viewport .farm-world-night-overlay,
   #farmScreen.is-night .farm-edit-viewport .farm-painted-light {display:none}
-  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport{background-color:#355632}
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport,
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport .farm-terrain-layer{
+    background-color:#354e37;
+    background-image:linear-gradient(#102c4b69,#102c4b69),url("../assets/farm-painted/terrain-grass-varied.webp");
+    background-size:100% 100%,25% 16.6667%;
+  }
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport .farm-terrain-layer{
+    background-size:100% 100%,256px;
+  }
+  #farmScreen.is-night:not(.is-world-editing) .farm-sprite-world{background-color:#354e37}
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport .farm-terrain-canvas{filter:none!important}
   #farmScreen.is-night .farm-edit-viewport .farm-object-sprite:not(.is-selected),
   #farmScreen.is-night .farm-edit-viewport :is(.plot-bed-art,.plot-crop-art,.farm-field-crop-art,.farm-house-motion) {filter:none!important}
   #farmScreen.is-night .farm-edit-viewport .farm-world-lantern {mix-blend-mode:normal;filter:none;transition:none}
@@ -45,5 +50,5 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
 /* On touch, keep the zoomed world composited during the drag only. No
    permanent extra layer on idle screens and no changes to the art. */
 @media (pointer:coarse){
-  body main#farmScreen.app.farm-home.is-map-panning .farm-edit-workspace.is-far-zoom{will-change:transform}
+  body main#farmScreen.app.farm-home:not(.is-night).is-map-panning .farm-edit-workspace.is-far-zoom{will-change:transform}
 }
