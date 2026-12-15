@@ -94,6 +94,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     });
     document.getElementById("languageSelect").addEventListener("change",()=>{closeFarmMore();localizeFarmMore();});
     localizeFarmMore();
+    if(typeof mountFarmLoginRewards==="function")mountFarmLoginRewards(dockMoreMenu,closeFarmMore);
 
     const inventoryPanel=document.getElementById("farmInventory"),shopPanel=document.getElementById("seedShop");
     const panels=[["settings",settingsOverlay,farmSettingsButton],["inventory",inventoryPanel,document.getElementById("farmInventoryButton")],["shop",shopPanel,document.getElementById("farmShopButton")]];
@@ -101,7 +102,7 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     function updateDockSelection(){
       const selected=panels.find(([,panel])=>panel.classList.contains("show"));
       const active=document.querySelector("#farmMissionsDialog[open]")?document.getElementById("farmMissionsButton"):
-        !dockMoreMenu.hidden||document.querySelector("#farmVisitsDialog[open],#farmSkillsDialog[open],#farmEllieDialog[open]")?dockMore:
+        !dockMoreMenu.hidden||document.querySelector("#farmVisitsDialog[open],#farmSkillsDialog[open],#farmEllieDialog[open],#farmLoginRewardsDialog[open]")?dockMore:
         selected?.[2]||dockFarm;
       farmSettingsButton.setAttribute("aria-pressed",String(active===farmSettingsButton));
       for(const item of dock.querySelectorAll(":scope > .dock-tab")){

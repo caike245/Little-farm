@@ -184,6 +184,7 @@ function updateGate(){
 }
 function update(){
   heading.textContent=tr("account");playerNameUi.refresh();
+  window.dispatchEvent(new Event("littlefarm-login-reward-account"));
   const authBusy=attaching||!!pendingSignIn||linking||resetting;
   resetButton.textContent=resetButtonText(language);resetButton.hidden=!active||guest;resetButton.disabled=authBusy||!!writing||!canPlay();
   settingsLogin.textContent=tr("login");settingsLogin.hidden=!!active||guest;
@@ -334,7 +335,7 @@ async function performReset(target){
   resetting=true;clearSyncTimer();clearPublicTimer();update();
   await Promise.allSettled([writing,publicWriting]);
   if(active!==account||!canPlay()){resetting=false;update();throw new Error("Account changed");}
-  const fresh={progress:normalizeFarmSave({missions:{tutorial:"pending"}}),world:null};
+  const fresh={progress:normalizeFarmSave({missions:{tutorial:"pending"},loginRewards:farmState.loginRewards}),world:null};
   try{await resetFarmProgress(api,account.uid,account.revision,fresh,crypto.randomUUID());clearResetCache(account.uid);}
   catch(_){ /* Reload from the cloud before any retry: a timed-out write may have committed. */ }
   location.reload();
@@ -367,6 +368,7 @@ async function attach(user){
           else{store.set(recoveryKey,JSON.stringify(local),{uid,quiet:true});snapshot=cloud;}
         }
       }else snapshot=cloud;
+      if(snapshot!==cloud)snapshot={...snapshot,progress:{...snapshot.progress,loginRewards:cloud.progress.loginRewards}};
     }else if(local&&meta?.dirty){snapshot=local;dirty=true;}
     else{
       const legacy=cached(null);
@@ -410,6 +412,8 @@ async function resolveConflict(account,remote){
     account.syncedSnapshot=JSON.stringify(live());account.retryAt=0;
     paused=false;setStatus("saved");return false;
   }
+  if(fromCloud?.progress.loginRewards)farmState.loginRewards=fromCloud.progress.loginRewards;
+  else delete farmState.loginRewards;
   account.revision=revision;account.syncedSnapshot=null;persistMeta(account);return true;
 }
 function flush(interactive,{signout=false}={}){
@@ -472,6 +476,70 @@ function flush(interactive,{signout=false}={}){
   }).finally(()=>{writing=null;update();if(followup&&active===account)queue();queuePublic();});
   update();return writing;
 }
+function rewardAvailability(){
+  if(guest||!active)return "guest";
+  if(!online()||!canPlay())return "offline";
+  if(resetting||attaching||resuming||paused||writing||matchRunning()||
+    document.querySelector("#farmTrainingDialog[open],#overlay.show"))return "sync";
+  return "ready";
+}
+window.littleFarmRewardAvailability=rewardAvailability;
+window.claimLittleFarmLoginReward=async()=>{
+  const access=rewardAvailability();
+  if(access!=="ready")return {error:access};
+  const account=active,reward=FarmLoginRewards.claim(farmState.loginRewards);
+  if(!reward)return {error:FarmLoginRewards.assess(farmState.loginRewards).status};
+  const current=live(),next={...current,progress:{...current.progress,loginRewards:reward.state,coins:current.progress.coins+reward.coins}};
+  const snapshot=JSON.stringify(next);
+  if(!Number.isSafeInteger(next.progress.coins)||new TextEncoder().encode(snapshot).length>900000)return {error:"error"};
+  clearSyncTimer();
+  const startRevision=account.revision;
+  writing=Promise.resolve().then(async()=>{
+    let result;
+    try{result=await api.write(account.uid,startRevision,snapshot);}
+    catch(error){
+      // A lost response can follow a successful commit. Read only on this exceptional path.
+      const remote=await api.read(account.uid).catch(()=>null);
+      const compare=(a,b)=>a===b||!!a&&!!b&&typeof a==="object"&&typeof b==="object"&&
+        Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&
+        Object.keys(a).every(k=>Object.hasOwn(b,k)&&compare(a[k],b[k]));
+      const acknowledged=remote?.snapshot&&compare(JSON.parse(remote.snapshot),next);
+      if(remote?.revision>startRevision)result=acknowledged&&!remote.resetPending&&(remote.resetId||null)===account.resetId?
+        {revision:remote.revision}:{conflict:remote};
+      else throw error;
+    }
+    if(active!==account)return {error:"guest"};
+    if("conflict" in result){
+      const remote=result.conflict,cloud=remoteValue(remote);
+      if(remote?.resetPending||(remote?.resetId&&(remote.resetId!==account.resetId))){
+        location.reload();return {error:"sync"};
+      }
+      // A clean device can adopt the winning copy. Never discard pending gameplay.
+      if(cloud&&!account.dirty){
+        account.revision=remote.revision;
+        stageLocal(account,cloud);hydrate(account.user,cloud);
+        account.syncedSnapshot=JSON.stringify(live());account.publicPending=true;
+      }else{
+        paused=true;setStatus("conflictPending");
+      }
+      const claimed=FarmLoginRewards.assess(cloud?.progress?.loginRewards).status==="taken";
+      return {error:claimed?"taken":paused?"sync":"error"};
+    }
+    // Preserve gameplay that may have changed while the request was pending.
+    // Credit exactly once only after the server acknowledged this revision.
+    farmState.loginRewards=reward.state;farmState.coins+=reward.coins;
+    account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
+    account.dirty=JSON.stringify(live())!==snapshot;account.publicPending=true;
+    try{stageLocal(account);}catch(_){setStatus("local");}
+    updateFarmScreen();
+    if(!account.dirty)void visitUi.noteSaved(account.uid,account.revision);
+    return {coins:reward.coins};
+  }).catch(()=>({error:"error"})).finally(()=>{
+    writing=null;update();
+    if(active===account){if(account.dirty)queue();queuePublic();}
+  });
+  update();return writing;
+};
 function sleepLimit(promise,ms){
   let timeout;return Promise.race([promise,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),ms);})]).finally(()=>clearTimeout(timeout));
 }

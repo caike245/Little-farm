@@ -132,6 +132,7 @@ function renderMissionDetails(){
         ...(skillTrail?{skillTrail}:{}),
         ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
+        ...(typeof FarmLoginRewards!=="undefined"&&FarmLoginRewards.normalize(saved.loginRewards)?{loginRewards:FarmLoginRewards.normalize(saved.loginRewards)}:{}),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,
         houseLevel,stove:normalizeFarmStove(saved.stove,houseLevel),interior:normalizeHouseInterior(saved.interior,houseLevel),

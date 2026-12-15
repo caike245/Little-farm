@@ -1,0 +1,36 @@
+.farm-login-rewards {
+  width:min(94vw,460px); max-height:85dvh; overflow:auto; box-sizing:border-box;
+  color:#382516;background:#f9e9c1;border:3px solid #935e36;border-radius:18px;padding:1rem;
+  box-shadow:0 9px 30px #20160e80;
+}
+.farm-login-rewards::backdrop {background:#1d2920a6}
+.farm-login-rewards header {display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.farm-login-rewards h2 {margin:0;text-align:start;font-size:1.25rem;color:inherit}
+.farm-login-rewards p {margin:.45rem 0 .85rem;font-size:.84rem;color:inherit}
+.farm-login-rewards-month {display:block;margin-top:.35rem;text-transform:capitalize}
+.farm-login-rewards-close,.farm-login-rewards-claim {
+  min-height:44px;padding:.4rem .7rem;border:1px solid #8c572b;border-radius:10px;
+  background:#8d572f;color:#fff7df;font:inherit;font-weight:bold;
+}
+.farm-login-rewards-close {width:44px}
+.farm-login-rewards-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.farm-login-reward-slot {
+  min-height:43px;padding:.22rem .05rem;text-align:center;border-radius:7px;background:#f8eccd;
+  border:1px solid #b69b72;display:grid;align-content:center;font-size:clamp(.55rem,2.35vw,.74rem);
+}
+.farm-login-reward-slot b {font-size:.88rem}
+.farm-login-reward-slot span {white-space:nowrap;font-variant-numeric:tabular-nums}
+.farm-login-reward-slot[data-tier="bonus"] {background:#f8da8b;border-color:#9e681d}
+.farm-login-reward-slot[data-tier="grand"] {background:#ecc56a;border-color:#a95e14}
+.farm-login-reward-slot[data-state="untaken"] {filter:saturate(.35);opacity:.75}
+.farm-login-reward-slot[data-state="taken"] {background:#d8e8b6;border-color:#597530}
+.farm-login-reward-slot[aria-current="date"] {outline:2px solid #40663a;outline-offset:-2px}
+.farm-login-rewards footer {margin-top:.85rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.farm-login-rewards footer div {font-size:.84rem;min-height:1em}
+.farm-login-rewards-claim:disabled {opacity:.55}
+.farm-login-rewards-weekday {text-align:center;font-size:.72rem;color:#644e31}
+.farm-login-rewards-amount {font-size:clamp(.48rem,2.04vw,.72rem)}
+.farm-login-rewards-amount::before {
+  content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:.09em;vertical-align:-.03em;
+  background:url("../assets/puzzle-items/coin.webp") center/contain no-repeat;
+}
