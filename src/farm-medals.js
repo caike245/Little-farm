@@ -23,18 +23,23 @@ function farmSeedFirstYield(plant,amount,roll=rollFarmGold){
  if(plant.guaranteedGold){const quantity=Math.max(1,amount);return {quantity,gold:1+roll(quantity-1)};}
  return {quantity:amount,gold:roll(amount)};
 }
+const FARM_MEDAL_OUTFITS=Object.freeze({"medal-bunny":100});
 const FARM_MEDAL_ANIMALS=Object.freeze({hen:50,cow:100,sheep:200});
 function buyFarmMedalItem(kind,id){
  if(!window.LittleFarmCanPlay?.()||shopBrowseOnly()||shopTab!=="medals"||!document.getElementById("seedShop").classList.contains("show"))return false;
  const crop=kind==="seed"?CROP_BY_ID[id]:null;
- if(!crop&&(kind!=="animal"||!Object.hasOwn(FARM_MEDAL_ANIMALS,id)))return false;
- const price=crop?farmGoldenSeedPrice(farmGoldenSeedLevel(crop)):FARM_MEDAL_ANIMALS[id],balance=normalizeFarmMedals(farmState.friendshipMedals);
+ const outfit=kind==="outfit"&&Object.hasOwn(FARM_MEDAL_OUTFITS,id);
+ if(!crop&&!outfit&&(kind!=="animal"||!Object.hasOwn(FARM_MEDAL_ANIMALS,id)))return false;
+ if(outfit&&ownsFarmRewardOutfit(id))return false;
+ const price=crop?farmGoldenSeedPrice(farmGoldenSeedLevel(crop)):outfit?FARM_MEDAL_OUTFITS[id]:FARM_MEDAL_ANIMALS[id],balance=normalizeFarmMedals(farmState.friendshipMedals);
  if(balance<price){showFarmToast(farmMedalText("funds"));return false;}
  if(crop&&levelFromXp(farmState.xp)<farmGoldenSeedLevel(crop))return false;
  const oldGold=farmState.goldenInventory,oldPoultry=farmState.poultry;
  if(crop){
    if(inventorySpaceFor("gold",farmGoldKey("seed",id))<1){showFarmToast(farmMedalText("space"));return false;}
    farmState.goldenInventory={...oldGold};changeFarmGold("seed",id,1);
+ }else if(outfit){
+   farmState.poultry={...oldPoultry,wardrobe:farmWardrobeWithRewards([id])};
  }else{
    if(typeof canBuyFarmGoldenAnimal!=="function"||!canBuyFarmGoldenAnimal(id)){showFarmToast(farmMedalText("space"));return false;}
    farmState.poultry=structuredClone(oldPoultry);
@@ -57,16 +62,22 @@ function renderFarmMedalShop(){
  const bar=node("div","medal-shop-bar"),status=node("strong","",farmMedalText("balance",{n:farmQuantity(balance)}));
  bar.append(icon(FARM_MEDAL_ART,"medal-shop-icon"),status);
  const list=node("div","medal-shop-list");
- const add=(kind,id,name,art,info,price,locked,full)=>{
+ const add=(kind,id,name,art,info,price,locked,full,owned=false)=>{
   const card=node("article","seed-card medal-goods-card"+(locked?" locked":"")),body=node("div"),actions=node("div","seed-card-actions");
-  const image=icon(art,"seed-art farm-golden-art");image.loading="lazy";
-  const button=node("button","seed-buy",locked?gameText("lockedAt").replace("{level}",locked):full?farmMedalText("space"):farmMedalText("price",{n:farmQuantity(price)}));
-  button.type="button";button.disabled=!!locked||full||balance<price||shopBrowseOnly();
-  if(!locked&&!full)button.append(icon(FARM_MEDAL_ART,"medal-shop-icon inline-ui-sprite"));
+  const image=icon(art,kind==="outfit"?"seed-art farm-medal-outfit-art":"seed-art farm-golden-art");image.loading="lazy";
+  if(kind==="outfit")window.paintFarmOutfitPreview?.(image,FARM_REWARD_OUTFITS[id]);
+  const button=node("button","seed-buy",owned?wardrobeText("crafted"):locked?gameText("lockedAt").replace("{level}",locked):full?farmMedalText("space"):farmMedalText("price",{n:farmQuantity(price)}));
+  button.type="button";button.disabled=owned||!!locked||full||balance<price||shopBrowseOnly();
+  if(!owned&&!locked&&!full)button.append(icon(FARM_MEDAL_ART,"medal-shop-icon inline-ui-sprite"));
   button.setAttribute("aria-label",name+" · "+button.textContent);
   bindFarmShopPurchase(button,{item:name,price,currency:"medal"},()=>buyFarmMedalItem(kind,id));
   actions.append(button);body.append(node("h3","",name),node("p","",info+(locked||full?" · "+farmMedalText("price",{n:farmQuantity(price)}):"")),actions);card.append(image,body);list.append(card);
  };
+ list.append(node("h3","medal-shop-heading",rewardOutfitText("medals")));
+ for(const [id,price] of Object.entries(FARM_MEDAL_OUTFITS)){
+  const outfit=FARM_REWARD_OUTFITS[id];
+  add("outfit",id,farmOutfitName(outfit),"assets/farm-ellie/ellie-"+outfit.stage+"-front-idle.webp",rewardOutfitText("about"),price,0,false,ownsFarmRewardOutfit(id));
+ }
  list.append(node("h3","medal-shop-heading",farmMedalText("title")));
  const level=levelFromXp(farmState.xp);
  for(const crop of [...CROP_CATALOG].sort((a,b)=>a.unlockLevel-b.unlockLevel))

@@ -5,7 +5,7 @@ const now=(day)=>Date.UTC(2027,1,day,1);
 const actions=["plant","harvest","match"];
 for(let day=1;day<=28;day++){
   for(const [i,kind] of actions.entries())s=api.progress(s,kind,[2,4,2][i],now(day))||s;
-  for(const period of api.periods)for(let i=0;i<3;i++){
+  for(const period of api.periods)for(const {i} of api.missions(s,period)){
     const previous=s, claim=api.claimMission(s,period,i,now(day));
     if(claim){assert.ok(claim.xp>previous.xp);assert.equal(api.claimMission(claim,period,i,now(day)),null);s=claim;}
   }
@@ -18,7 +18,37 @@ assert.equal(free.count,50);assert.equal(free.medals,10);
 assert.equal(api.claimRewards(free.state,"free",false,now(28)),null);
 const premium=api.claimRewards(free.state,"premium",true,now(28));
 assert.equal(premium.count,50);assert.equal(premium.medals,20);
+assert.deepEqual(premium.outfits,["pass-red-gala"]);
+assert.equal(free.outfits,undefined);
+assert.equal(api.reward("premium",50).outfit,"pass-red-gala");
+assert.equal(api.reward("premium",49).outfit,undefined);
+assert.equal(api.reward("free",50).outfit,undefined);
+assert.equal(api.claimRewards({...s,xp:4999},"premium",true,now(28)).outfits,undefined);
+assert.equal(api.claimRewards(premium.state,"premium",true,now(28)),null);
 assert.equal(api.state(premium.state,Date.UTC(2027,2,1)).xp,0);
 assert.equal(api.state(premium.state,Date.UTC(2027,0,31)),null);
 assert.equal(api.state(premium.state,now(27)),null);
-console.log("Pass: 28-day progression, rollover, separate tracks and replay protection OK");
+const legacy={month:"2027-02",xp:123,day:{key:2,counts:[2,3,2],claimed:5},week:{key:1,counts:[12,23,10],claimed:5},monthly:{key:1,counts:[45,38,20],claimed:1},free:[1],premium:[]};
+let updated=api.state(legacy,now(2));
+assert.deepEqual(api.missions(updated,"day").map(m=>m.kind),actions);
+assert.deepEqual(api.missions(updated,"week").map(m=>m.kind),[...actions,"earn","seed","cook","harvest"]);
+assert.deepEqual(api.missions(updated,"month").map(m=>m.kind),[...actions,"earn","seed","cook","harvest","plant"]);
+assert.deepEqual(api.missions(updated,"week").filter(m=>m.claimed).map(m=>m.i),[0,2]);
+assert.equal(api.missions(updated,"week")[6].count,23);
+assert.equal(api.missions(updated,"month")[7].count,45);
+assert.equal(api.claimMission(updated,"week",6,now(2)),null);
+updated=api.progress(updated,"harvest",32,now(2));
+updated=api.claimMission(updated,"week",6,now(2));
+assert.equal(updated.xp,263);
+assert.equal(api.missions(api.normalize(updated),"week")[6].claimed,true);
+assert.equal(api.claimMission(updated,"week",6,now(2)),null);
+assert.equal(api.missions(api.state(updated,now(8)),"week")[6].claimed,false);
+assert.equal(api.missions(api.state(updated,now(8)),"month")[6].count,70);
+for(const [kind,index,count] of [["earn",3,3500],["seed",4,18],["cook",5,18],["plant",7,50]]){
+  updated=api.progress(updated,kind,count,now(2));
+  assert.ok(api.missions(updated,"month")[index].count>=api.missions(updated,"month")[index].target);
+  updated=api.claimMission(updated,"month",index,now(2));
+  assert.equal(api.missions(api.normalize(updated),"month")[index].claimed,true);
+}
+assert.equal(api.missions(api.state(updated,Date.UTC(2027,2,1)),"month")[7].claimed,false);
+console.log("Pass: 3 daily, 7 weekly, 8 monthly, legacy compatibility, 28-day basic progression, rollover, and replay protection OK");

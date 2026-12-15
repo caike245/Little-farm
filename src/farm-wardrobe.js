@@ -15,6 +15,18 @@ const FARM_SEWING_RECIPES=Object.freeze({
     inputs:[["thread","thread-red",2]]})
 });
 // All farms follow the same calendar; changing the device's time zone does not move the event.
+const FARM_REWARD_OUTFITS=Object.freeze({
+  "medal-bunny":Object.freeze({id:"medal-bunny",name:"bunny",stage:2,color:"#e7c5b3",trim:"#fff0d9",buttons:"#ba6776",tailoring:"bunny"}),
+  "pass-red-gala":Object.freeze({id:"pass-red-gala",name:"gala",stage:2,color:"#b42d42",trim:"#efb978",buttons:"#f6d397",tailoring:"gala"})
+});
+const FARM_REWARD_OUTFIT_COPY={
+  "pt-BR":{bunny:"Traje de Coelhinha",gala:"Vestido de Festa Vermelho",collection:"Roupas especiais",medals:"Roupas da Ellie",about:"Vai direto para a coleção de roupas do guarda-roupa."},
+  en:{bunny:"Bunny Outfit",gala:"Red Evening Gown",collection:"Special outfits",medals:"Ellie’s outfits",about:"Goes straight to the wardrobe’s outfit collection."},
+  es:{bunny:"Traje de conejita",gala:"Vestido de gala rojo",collection:"Trajes especiales",medals:"Trajes de Ellie",about:"Va directamente a la colección de ropa del armario."},
+  ja:{bunny:"うさぎの着ぐるみ",gala:"赤いロングドレス",collection:"特別な衣装",medals:"エリーの衣装",about:"衣装はクローゼットのコレクションに追加されます。"},
+  zh:{bunny:"兔兔套装",gala:"红色长礼服",collection:"特殊服装",medals:"艾莉的服装",about:"直接加入衣柜的服装收藏。"}
+};
+const rewardOutfitText=key=>(FARM_REWARD_OUTFIT_COPY[language]||FARM_REWARD_OUTFIT_COPY["pt-BR"])[key];
 const FARM_SEWING_CALENDAR=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",month:"numeric"});
 const farmSewingDecember=now=>Number.isFinite(now)&&Math.abs(now)<=8.64e15&&FARM_SEWING_CALENDAR.format(now)==="12";
 const farmSewingInSeason=(outfit,now)=>outfit.month!==12||farmSewingDecember(now);
@@ -129,9 +141,11 @@ function normalizeFarmWardrobe(raw,now=Date.now()){
   }
   const outfits=Array.isArray(raw?.outfits)?[...new Set(raw.outfits.filter(id=>typeof id==="string"&&Object.hasOwn(FARM_SEWING_RECIPES,id)))]:[];
   if(outfits.length)out.outfits=outfits;
+  const rewards=Array.isArray(raw?.rewardOutfits)?Object.keys(FARM_REWARD_OUTFITS).filter(id=>raw.rewardOutfits.includes(id)):[];
+  if(rewards.length)out.rewardOutfits=rewards;
   if(raw?.ellieSewing===true)out.ellieSewing=true;
   const equipped=raw?.equipped;
-  if(outfits.includes(equipped)||FARM_DEFAULT_OUTFITS.some(o=>o.id===equipped))out.equipped=equipped;
+  if(outfits.includes(equipped)||rewards.includes(equipped)||FARM_DEFAULT_OUTFITS.some(o=>o.id===equipped))out.equipped=equipped;
   const job=raw?.job,jobId=job?.outfit;
   if(out.sewing&&out.wardrobe&&typeof jobId==="string"&&Object.hasOwn(FARM_SEWING_RECIPES,jobId)&&
     !outfits.includes(jobId)&&Number.isSafeInteger(job.readyAt)&&job.readyAt>0)
@@ -139,6 +153,12 @@ function normalizeFarmWardrobe(raw,now=Date.now()){
   return out;
 }
 const farmWardrobeState=()=>farmState.poultry?.wardrobe||{};
+const ownsFarmRewardOutfit=id=>Object.hasOwn(FARM_REWARD_OUTFITS,id)&&farmWardrobeState().rewardOutfits?.includes(id)===true;
+function farmWardrobeWithRewards(ids){
+  const state=farmWardrobeState();
+  const rewardOutfits=Object.keys(FARM_REWARD_OUTFITS).filter(id=>state.rewardOutfits?.includes(id)||ids.includes(id));
+  return {...state,rewardOutfits};
+}
 const getFarmWardrobeFurniture=kind=>farmWardrobeKind(kind)?farmWardrobeState()[kind]||null:null;
 const farmSewingJob=()=>farmWardrobeState().job||null;
 function farmWardrobeCapacity(){
@@ -151,6 +171,7 @@ function activeFarmOutfit(){
   if(typeof id!=="string")return null;
   const basic=FARM_DEFAULT_OUTFITS.find(o=>o.id===id);
   if(basic)return farmState.houseLevel>=basic.level?basic:null;
+  if(ownsFarmRewardOutfit(id))return FARM_REWARD_OUTFITS[id];
   return state.outfits?.includes(id)&&Object.hasOwn(FARM_SEWING_RECIPES,id)?FARM_SEWING_RECIPES[id]:null;
 }
 function wardrobeOperationAllowed(){
@@ -188,7 +209,7 @@ function purchaseEllieSewing(){
 function equipFarmOutfit(id){
   if(!wardrobeOperationAllowed()||!wardrobeFurnitureInstalled("wardrobe"))return "unavailable";
   const wardrobe=farmWardrobeState();
-  if(id!=="auto"&&!FARM_DEFAULT_OUTFITS.some(o=>o.id===id&&farmState.houseLevel>=o.level)&&
+  if(id!=="auto"&&!ownsFarmRewardOutfit(id)&&!FARM_DEFAULT_OUTFITS.some(o=>o.id===id&&farmState.houseLevel>=o.level)&&
      !(typeof id==="string"&&Object.hasOwn(FARM_SEWING_RECIPES,id)&&wardrobe.outfits?.includes(id)))return "unavailable";
   const next={...wardrobe};
   if(id==="auto")delete next.equipped;else next.equipped=id;
@@ -272,7 +293,7 @@ function openFarmWardrobe(kind){
 }
 function farmOutfitName(outfit){
   if(outfit.id.startsWith("house-"))return (WARDROBE_COPY[language]||WARDROBE_COPY["pt-BR"]).reforms[outfit.stage];
-  return wardrobeText(outfit.name);
+  return rewardOutfitText(outfit.name)||wardrobeText(outfit.name);
 }
 function farmOutfitPortrait(parent,outfit){
   const fallback="assets/farm-ellie/ellie-"+outfit.stage+"-front-idle.webp";
@@ -352,6 +373,10 @@ function renderFarmWardrobe(now=Date.now()){
     farmCookNode(list,"h3","farm-wardrobe-section",wardrobeText("custom"));
     if(!state.outfits?.length)farmCookNode(list,"p","farm-cooking-empty",wardrobeText("empty"));
     for(const id of state.outfits||[])wardrobeEquipRow(list,FARM_SEWING_RECIPES[id]);
+    if(state.rewardOutfits?.length){
+      farmCookNode(list,"h3","farm-wardrobe-section",rewardOutfitText("collection"));
+      for(const id of state.rewardOutfits)if(ownsFarmRewardOutfit(id))wardrobeEquipRow(list,FARM_REWARD_OUTFITS[id]);
+    }
   }else{
     const block=!wardrobeFurnitureInstalled("wardrobe")?"wardrobeNeeded":!farmEllieSewingKnown()?"skillNeeded":!job&&(state.outfits?.length||0)>=farmWardrobeCapacity()?"full":null;
     if(block)farmCookNode(list,"p","farm-cooking-status",wardrobeText(block));

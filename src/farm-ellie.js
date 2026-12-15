@@ -92,7 +92,8 @@
     const parts=palette.split(":");
     const [body,edge,dot]=parts.map(rgbOf),santa=parts[3]==="santa";
     if(!body)return null;
-    const fullDress=santa||parts[3]==="dress";
+    const tailoring=parts[3],bunny=tailoring==="bunny",gala=tailoring==="gala";
+    const fullDress=santa||tailoring==="dress"||bunny||gala;
     const key=source+"|"+palette;
     if(tintedFrames.has(key))return tintedFrames.get(key);
     const canvas=document.createElement("canvas");
@@ -123,7 +124,7 @@
     const waist=Math.round(h*(seated ? .60 : .445));
     const buckleX=rowMin[waist]+(rowMax[waist]-rowMin[waist])*(front ? .5 : .31);
     const buttons=[];
-    if(dot&&!santa&&!back&&!seated)for(const height of [.433,.493,.55]){
+    if(dot&&!santa&&!bunny&&!gala&&!back&&!seated)for(const height of [.433,.493,.55]){
       const y=Math.round(h*height);
       if(rowMax[y]-rowMin[y]>=w*.11)buttons.push([rowMin[y]+(rowMax[y]-rowMin[y])*(front ? .5 : .27),y]);
     }
@@ -136,7 +137,8 @@
       const boots=santa&&px[i+3]>64&&y>h*.861&&r>g+5&&g>b+5;
       const fabricWidth=rowMax[y]-rowMin[y],within=fullDress&&fabricWidth>w*.14&&x>=rowMin[y]&&x<=rowMax[y]&&
         y>h*(seated ? .49 : .316)&&y<h*(seated ? .826 : .772)&&px[i+3]>100&&r-g<30;
-      const amount=Math.max(mask[k],within ? .94 : inner&&px[i+3]>64 ? .70 : 0,sleeve ? .93 : 0,boots ? .83 : 0);
+      const rabbitLeg=bunny&&px[i+3]>32&&y>h*(seated?.74:.715);
+      const amount=Math.max(mask[k],within ? .94 : inner&&px[i+3]>64 ? .70 : 0,sleeve ? .93 : 0,boots ? .83 : 0,rabbitLeg?.98:0);
       if(!amount)continue;
       const trim=edge&&hem&&y>hem-h*(santa ? .051 : .035)&&y<=hem+2;
       const cuff=edge&&sleeve&&y>h*(seated ? .575 : .403);
@@ -152,6 +154,7 @@
     }
     ctx.putImageData(image,0,0);
     if(santa)paintSantaHat(ctx,px,w,h,front,back);
+    if(bunny||gala)FarmEllieCostumeArt.paint(ctx,px,w,h,{tailoring,front,back,seated,rowMin,rowMax});
     const result=canvas.toDataURL("image/png");
     tintedFrames.set(key,result);
     // A few recently-used outfit palettes only. The catalog can grow without accumulating generations.
@@ -160,7 +163,8 @@
   }
   window.paintFarmOutfitPreview=(image,selected)=>{
     const stage=wardrobeStage(selected,story.stage(farmState.houseLevel));
-    const path="assets/farm-ellie/ellie-"+stage+"-idle.webp",palette=makeup(selected);
+    const facing=["bunny","gala"].includes(selected?.tailoring)?"-front-idle.webp":"-idle.webp";
+    const path="assets/farm-ellie/ellie-"+stage+facing,palette=makeup(selected);
     const token=path+"|"+palette;
     if(image.dataset.elliePaint===token)return;
     image.dataset.elliePaint=token;image.src=tintedFrames.get(token)||path;

@@ -1,8 +1,16 @@
 /* Monthly farm pass. XP and claims are separate from the player's level. */
 const FarmSeasonPass=(()=>{
-  const maxXp=5000, perLevel=100, maxLevel=50, kinds=["plant","harvest","match"], periods=["day","week","month"];
-  const targets={day:[2,4,2],week:[12,24,10],month:[45,90,36]};
-  const awards={day:45,week:120,month:200};
+  const maxXp=5000, perLevel=100, maxLevel=50, periods=["day","week","month"];
+  // Keep the original three indices in every period so existing saves keep their claims.
+  const goals={
+    day:[["plant",2,45],["harvest",4,45],["match",2,45]],
+    week:[["plant",12,120],["harvest",24,120],["match",10,120],
+      ["earn",600,100],["seed",5,90],["cook",4,100],["harvest",55,140]],
+    month:[["plant",45,200],["harvest",90,200],["match",36,200],
+      ["earn",3500,220],["seed",18,190],["cook",18,220],["harvest",180,260],["plant",95,250]]
+  };
+  const supportedKinds=new Set(Object.values(goals).flat().map(([kind])=>kind));
+  const section=p=>p==="month"?"monthly":p;
   const num=(v,limit)=>typeof v==="number"&&Number.isSafeInteger(v)?Math.min(limit,Math.max(0,v)):0;
   function current(now=Date.now()){
     const d=new Date(now),key=d.toISOString().slice(0,10),day=d.getUTCDate();
@@ -10,38 +18,47 @@ const FarmSeasonPass=(()=>{
   }
   function normalize(v){
     if(!v||typeof v.month!=="string"||!/^20\d\d-(0[1-9]|1[0-2])$/.test(v.month))return null;
-    const section=(period)=>{
-      const source=v[period];
-      return {key:period==="monthly"?1:num(source?.key,period==="day"?31:5),counts:targets[period==="monthly"?"month":period].map((n,i)=>num(source?.counts?.[i],n)),claimed:num(source?.claimed,7)};
+    const normalizePeriod=(p)=>{
+      const source=v[section(p)], rows=goals[p];
+      const counts=rows.map(([kind,target],i)=>{
+        // Added higher targets can inherit known progress on that action from an old save.
+        const known=rows.findIndex(([other])=>other===kind);
+        return num(source?.counts?.[i]??(known<i?source?.counts?.[known]:undefined),target);
+      });
+      return {key:p==="month"?1:num(source?.key,p==="day"?31:5),counts,claimed:num(source?.claimed,(1<<rows.length)-1)};
     };
     const levels=xs=>Array.isArray(xs)?[...new Set(xs.slice(0,50).filter(n=>Number.isInteger(n)&&n>=1&&n<=maxLevel))]:[];
-    return {month:v.month,xp:num(v.xp,maxXp),day:section("day"),week:section("week"),monthly:section("monthly"),free:levels(v.free),premium:levels(v.premium)};
+    return {month:v.month,xp:num(v.xp,maxXp),day:normalizePeriod("day"),week:normalizePeriod("week"),monthly:normalizePeriod("month"),free:levels(v.free),premium:levels(v.premium)};
   }
   function state(value,now=Date.now()){
     const date=current(now),old=normalize(value);
     if(old?.month>date.month||old?.month===date.month&&(old.day.key>date.day||old.week.key>date.week))return null;
     const s=old?.month===date.month?old:{month:date.month,xp:0,free:[],premium:[]};
-    for(const [name,key] of [["day",date.day],["week",date.week],["monthly",1]]){
-      if(s[name]?.key!==key)s[name]={key,counts:[0,0,0],claimed:0};
+    for(const [p,key] of [["day",date.day],["week",date.week],["month",1]]){
+      const name=section(p);
+      if(s[name]?.key!==key)s[name]={key,counts:goals[p].map(()=>0),claimed:0};
     }
     return s;
   }
-  const kindIndex=kind=>kinds.indexOf(kind),section=p=>p==="month"?"monthly":p;
   function progress(value,kind,amount,now){
-    const i=kindIndex(kind),n=num(amount,1e6);
-    if(i<0||!n)return null;
+    const n=num(amount,1e6);
+    if(!supportedKinds.has(kind)||!n)return null;
     const s=state(value,now);if(!s||s.xp>=maxXp)return null;
     let changed=false;
     for(const p of periods){
-      const row=s[section(p)],next=Math.min(targets[p][i],row.counts[i]+n);
-      if(next!==row.counts[i]){row.counts[i]=next;changed=true;}
+      const row=s[section(p)];
+      goals[p].forEach(([key,target],i)=>{
+        if(key!==kind)return;
+        const next=Math.min(target,row.counts[i]+n);
+        if(next!==row.counts[i]){row.counts[i]=next;changed=true;}
+      });
     }
     return changed?s:null;
   }
   function missions(s,p){
     if(!s||!periods.includes(p))return [];
     const row=s[section(p)];
-    return kinds.map((kind,i)=>({kind,i,target:targets[p][i],count:row.counts[i],claimed:Boolean(row.claimed&(1<<i)),xp:awards[p]}));
+    return goals[p].map(([kind,target,xp],i)=>({kind,i,target,count:row.counts[i],claimed:Boolean(row.claimed&(1<<i)),xp}));
   }
   function claimMission(value,p,i,now){
     const s=state(value,now),m=missions(s,p)[i];
@@ -51,17 +68,20 @@ const FarmSeasonPass=(()=>{
   function reward(track,level){
     if(!["free","premium"].includes(track)||!Number.isInteger(level)||level<1||level>maxLevel)return null;
     const paid=track==="premium";
-    return {coins:level*(paid?10:5)*(level===50?3:1),medals:level%5===0?(paid?2:1):0};
+    return {coins:level*(paid?10:5)*(level===50?3:1),medals:level%5===0?(paid?2:1):0,
+      ...(paid&&level===maxLevel?{outfit:"pass-red-gala"}:{})};
   }
   function claimRewards(value,track,entitled,now){
     const s=state(value,now);
     if(!s||!["free","premium"].includes(track)||track==="premium"&&entitled!==true)return null;
     let coins=0,medals=0,count=0;
+    const outfits=[];
     for(let level=1;level<=Math.floor(s.xp/perLevel);level++){
       if(s[track].includes(level))continue;
       const r=reward(track,level);s[track].push(level);coins+=r.coins;medals+=r.medals;count++;
+      if(r.outfit)outfits.push(r.outfit);
     }
-    return count?{state:s,coins,medals,count}:null;
+    return count?{state:s,coins,medals,count,...(outfits.length?{outfits}:{})}:null;
   }
   return {normalize,current,state,progress,missions,claimMission,claimRewards,reward,periods,maxXp,maxLevel,perLevel};
 })();
@@ -84,6 +104,14 @@ function mountFarmSeasonPass(){
   const menu=document.getElementById("farmMoreMenu");if(!menu)return;
   const api=FarmSeasonPass,dict={"pt-BR":["Passe da Fazenda","Missões do passe","Recompensas","Grátis","Premium","Diárias","Semanais","Mensais","Plante {n} vezes","Colha {n} itens","Vença {n} partidas de Match-3","Resgatar","Resgatado","Resgatar disponíveis","Premium ainda não está à venda.","As missões dão XP só para o passe. A temporada reinicia todo mês e o dia vira às 21h de Brasília.","moedas","medalhas da amizade","Fechar","Não foi possível salvar. Tente novamente quando estiver online.","Nível","Aguardando progresso"],"en":["Farm Pass","Pass missions","Rewards","Free","Premium","Daily","Weekly","Monthly","Plant {n} times","Harvest {n} items","Win {n} Match-3 games","Claim","Claimed","Claim available rewards","Premium is not yet on sale.","Missions earn XP for the pass only. Each month starts a new season. Days reset at 9 p.m. Brasília time.","coins","friendship medals","Close","Could not save. Try again when online.","Level","Progress required"],"es":["Pase de granja","Misiones del pase","Recompensas","Gratis","Premium","Diarias","Semanales","Mensuales","Planta {n} veces","Cosecha {n} productos","Gana {n} partidas de Match-3","Reclamar","Reclamado","Reclamar disponibles","El pase Premium aún no está a la venta.","Las misiones solo dan XP para el pase. Cada mes comienza una nueva temporada. El día cambia a las 21:00 de Brasilia.","monedas","medallas de amistad","Cerrar","No se pudo guardar. Inténtalo cuando estés en línea.","Nivel","Falta progreso"],"ja":["ファームパス","パスミッション","報酬","無料","プレミアム","デイリー","ウィークリー","マンスリー","作物を{n}回植える","作物を{n}個収穫する","マッチ3で{n}回勝利する","受け取る","受け取り済み","受け取れる報酬を一括受取","プレミアムはまだ販売されていません。","ミッションのXPはファームパス専用です。シーズンは毎月更新され、日付はブラジリア時間の午後9時に切り替わります。","コイン","友情メダル","閉じる","保存できませんでした。オンラインで再試行してください。","レベル","条件未達成"],"zh":["农场通行证","通行证任务","奖励","免费","高级","每日","每周","每月","种植 {n} 次","收获 {n} 件作物","赢得 {n} 场三消游戏","领取","已领取","领取可用奖励","高级通行证暂未发售。","任务经验仅用于通行证。每月开始新的赛季，每日于巴西利亚时间21点重置。","金币","友谊奖章","关闭","无法保存。请联网后重试。","等级","进度不足"]};
   const words=()=>dict[typeof language!=="undefined"?language:"pt-BR"]||dict["pt-BR"];
+  const extraGoals={
+    "pt-BR":{earn:"Ganhe {n} moedas",seed:"Compre sementes {n} vezes",cook:"Prepare {n} pratos"},
+    en:{earn:"Earn {n} coins",seed:"Buy seeds {n} times",cook:"Cook {n} dishes"},
+    es:{earn:"Gana {n} monedas",seed:"Compra semillas {n} veces",cook:"Prepara {n} platos"},
+    ja:{earn:"コインを{n}枚稼ぐ",seed:"種を{n}回買う",cook:"料理を{n}品作る"},
+    zh:{earn:"赚取 {n} 枚金币",seed:"购买种子 {n} 次",cook:"烹饪 {n} 道菜"}
+  };
+  const missionCopy=(kind,w)=>({plant:w[8],harvest:w[9],match:w[10]}[kind]||(extraGoals[typeof language!=="undefined"?language:"pt-BR"]||extraGoals["pt-BR"])[kind]);
   const el=(tag,parent,copy,className)=>{const node=document.createElement(tag);if(copy!==undefined)node.textContent=copy;if(className)node.className=className;parent.append(node);return node;};
   const btn=(parent,copy,fn)=>{const b=el("button",parent,copy);b.type="button";b.addEventListener("click",fn);return b;};
   const entry=btn(menu,"",open);entry.id="farmSeasonPassButton";entry.setAttribute("aria-haspopup","dialog");
@@ -100,12 +128,13 @@ function mountFarmSeasonPass(){
   let page="rewards",timer,reelOffset=0;
   const access=()=>window.LittleFarmCanPlay?.()===true&&Boolean(window.LittleFarmProfileUid)&&navigator.onLine!==false;
   const entitled=season=>window.littleFarmHasVerifiedSeasonPass?.(season)===true&&window.LittleFarmCanPurchaseWithGoogle?.()===true;
-  function save(s,coins=0,medals=0){
+  function save(s,coins=0,medals=0,outfits=[]){
     if(!access()||!s)return false;
-    const snapshot={seasonPass:farmState.seasonPass,coins:farmState.coins,friendshipMedals:farmState.friendshipMedals};
+    const snapshot={seasonPass:farmState.seasonPass,coins:farmState.coins,friendshipMedals:farmState.friendshipMedals,poultry:farmState.poultry};
     const nextCoins=farmState.coins+coins,nextMedals=(farmState.friendshipMedals||0)+medals;
     if(!Number.isSafeInteger(nextCoins)||!Number.isSafeInteger(nextMedals))return false;
     Object.assign(farmState,{seasonPass:s,coins:nextCoins,friendshipMedals:nextMedals});
+    if(outfits.length)farmState.poultry={...snapshot.poultry,wardrobe:farmWardrobeWithRewards(outfits)};
     if(!persistFarmState()){Object.assign(farmState,snapshot);return false;}
     if(coins)updateFarmScreen();
     return true;
@@ -129,7 +158,7 @@ function mountFarmSeasonPass(){
       const list=el("ul",body,undefined,"farm-season-missions");
       for(const m of api.missions(s,page)){
         const row=el("li",list);
-        const detail=el("span",row);el("b",detail,w[8+m.i].replace("{n}",m.target));el("small",detail,m.count+"/"+m.target+" · +"+m.xp+" XP");
+        const detail=el("span",row);el("b",detail,missionCopy(m.kind,w).replace("{n}",fmt.format(m.target)));el("small",detail,m.count+"/"+m.target+" · +"+m.xp+" XP");
         const action=btn(row,m.claimed?w[12]:w[11],()=>{
           const next=api.claimMission(farmState.seasonPass,page,m.i);
           status.textContent=save(next)?"":w[19];draw();
@@ -142,7 +171,7 @@ function mountFarmSeasonPass(){
       for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
         const b=btn(claims,trackLabel+": "+w[13],()=>{
           const r=api.claimRewards(farmState.seasonPass,track,entitled(api.current().month));
-          status.textContent=r&&save(r.state,r.coins,r.medals)?"":w[19];draw();
+          status.textContent=r&&save(r.state,r.coins,r.medals,r.outfits)?"":w[19];draw();
         });
         b.disabled=!access()||!s||!api.claimRewards(s,track,active);
       }
@@ -168,6 +197,13 @@ function mountFarmSeasonPass(){
           const claimed=s?.[track].includes(i),locked=track==="premium"&&!active;
           card.dataset.state=claimed?"claimed":locked?"locked":i>level?"future":"ready";
           card.dataset.milestone=String(i%5===0);
+          if(r.outfit){
+            const outfit=FARM_REWARD_OUTFITS[r.outfit];
+            const cameo=el("span",card,undefined,"farm-season-outfit"),portrait=el("img",cameo);
+            portrait.src="assets/farm-ellie/ellie-"+outfit.stage+"-front-idle.webp";portrait.alt="";portrait.loading="lazy";
+            window.paintFarmOutfitPreview?.(portrait,outfit);
+            el("b",cameo,farmOutfitName(outfit));
+          }
           const amount=el("span",card,undefined,"farm-season-amount");
           el("i",amount,undefined,"farm-season-coin").setAttribute("aria-hidden","true");
           el("b",amount,fmt.format(r.coins)+" "+w[16]);
