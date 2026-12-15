@@ -676,8 +676,8 @@
   let statusTimer;
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null,suppressOfferClickUntil=0;
-  let updateWildlifeCamera=null;
-  let cameraFrame=0,lastZoomTransform='';
+  let updateWildlifeCamera=null,lastWildlifeFrame=null;
+  let cameraFrame=0,lastZoomTransform='',gestureGeometry=null,previousFarZoom=null;
   const scheduleCamera=()=>{if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;applyCamera();});};
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
@@ -699,10 +699,16 @@
   };
   const applyCamera=()=>{
     if(cameraFrame){cancelAnimationFrame(cameraFrame);cameraFrame=0;}
-    const {width,height}=viewportSize(),peek=borderPeek(width,height);
-    const mapW=cameraWorld.offsetWidth,mapH=cameraWorld.offsetHeight;
+    const activeGesture=!!pinchStart||!!cameraDrag;
+    const geometry=activeGesture&&gestureGeometry?.land===land?gestureGeometry:null;
+    const {width,height}=geometry||viewportSize();
+    const peek=geometry?.peek||borderPeek(width,height);
+    const mapW=geometry?.mapW??cameraWorld.offsetWidth,mapH=geometry?.mapH??cameraWorld.offsetHeight;
+    gestureGeometry=activeGesture?{width,height,peek,mapW,mapH,land}:null;
     const minimum=Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(mapW||width),(height-2*peek.y)/(mapH||height))));
     camera.zoom=clamp(camera.zoom,minimum,MAX_MAP_ZOOM);
+    const farZoom=camera.zoom<1;
+    if(previousFarZoom!==farZoom){previousFarZoom=farZoom;cameraWorld.classList.toggle("is-far-zoom",farZoom);}
     const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
     if(zoomInButton.disabled!==blockIn)zoomInButton.disabled=blockIn;
     if(zoomOutButton.disabled!==blockOut)zoomOutButton.disabled=blockOut;
@@ -728,7 +734,13 @@
     const x=Math.round(camera.x*density)/density,y=Math.round(camera.y*density)/density;
     const transform='matrix('+camera.zoom+',0,0,'+camera.zoom+','+x+','+y+')';
     if(lastZoomTransform!==transform){lastZoomTransform=transform;cameraWorld.style.transform=transform;}
-    updateWildlifeCamera?.({width,height,x,y,unitX,unitY,zoom:camera.zoom,polygons:land.owned,originX,originY});
+    const oldFrame=lastWildlifeFrame;
+    if(updateWildlifeCamera&&(!oldFrame||oldFrame.width!==width||oldFrame.height!==height||
+      oldFrame.x!==x||oldFrame.y!==y||oldFrame.unitX!==unitX||oldFrame.unitY!==unitY||
+      oldFrame.zoom!==camera.zoom||oldFrame.polygons!==land.owned||oldFrame.originX!==originX||oldFrame.originY!==originY)){
+      lastWildlifeFrame={width,height,x,y,unitX,unitY,zoom:camera.zoom,polygons:land.owned,originX,originY};
+      updateWildlifeCamera(lastWildlifeFrame);
+    }
     const scale=String(1/camera.zoom);
     if(offerLabels.style.getPropertyValue('--land-label-scale')!==scale){
       offerLabels.style.setProperty('--land-label-scale',scale);
@@ -736,6 +748,7 @@
     }
   };
   const resetCamera=()=>{
+    gestureGeometry=null;
     const {width,height}=viewportSize(),zoom=farmState.phase<=CLEANUP_PHASES?minZoom():Math.max(1.23,minZoom());
     const anchor=state.houseAnchor,artHeight=homeHouse.offsetWidth;
     camera={zoom,
@@ -1299,6 +1312,7 @@
   const mapUiSelector='button,input,select,textarea,.farm-header,.farm-brand,.farm-tools,.farm-footer,.player-badge,.farm-coins,.world-editor-panel,.world-editor-toggle,#farmActionPanel,#farmDock,.plant-plot,.farm-free-crop-layer,.farm-field-crop,.farm-site-layer,.region-lock-shade,.farm-toast,.cleared-farm-title';
   const isMapUiTarget=target=>!!target?.closest?.(mapUiSelector);
   function moveCameraByPointer(event,gesture){
+    if(!gesture.startedMotion){gesture.startedMotion=true;gestureGeometry=null;}
     camera.x+=event.clientX-gesture.x;camera.y+=event.clientY-gesture.y;
     gesture.x=event.clientX;gesture.y=event.clientY;
     scheduleCamera();
@@ -1566,6 +1580,7 @@
     if(panelPositioned)requestAnimationFrame(()=>clampEditorPanelToScreen());
   });
   window.addEventListener('resize',()=>{
+    gestureGeometry=null;
     const width=screen.clientWidth||screen.getBoundingClientRect().width,height=screen.clientHeight||screen.getBoundingClientRect().height;
     if(cameraViewportSize.width&&cameraViewportSize.height){camera.x*=width/cameraViewportSize.width;camera.y*=height/cameraViewportSize.height;}
     cameraViewportSize={width,height};applyCamera();
@@ -1573,7 +1588,7 @@
     if(panelPositioned&&!panel.hidden)clampEditorPanelToScreen();
   });
   resetCamera();localizeControls();redraw();window.updateFarmEditorAvailability();
-  if(window.ResizeObserver){const terrainObserver=new ResizeObserver(renderTiles);terrainObserver.observe(terrainLayer);}
+  if(window.ResizeObserver){const terrainObserver=new ResizeObserver(()=>{gestureGeometry=null;renderTiles();});terrainObserver.observe(terrainLayer);}
   else window.addEventListener('resize',renderTiles);
   document.getElementById('languageSelect')?.addEventListener('change',()=>{localizeControls();renderPalette();renderObjects();refreshLandOffers();});
   function resetScenery(){

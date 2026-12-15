@@ -1,0 +1,24 @@
+/* Reuse the plot button and its accessible action; the badge adds no moving layer. */
+body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.ready > .plot-action.harvest-bubble,
+#farmScreen .farm-field-crop.ready > .farm-field-crop-status.harvest-bubble {
+  --harvest-icon-size:clamp(24px,5.4vw,32px);
+  position:absolute!important;inset:auto auto calc(105% + 2px) 50%!important;
+  translate:-50% 0;transform:none!important;z-index:3;
+  display:block!important;box-sizing:content-box!important;width:var(--harvest-icon-size)!important;
+  height:var(--harvest-icon-size)!important;min-width:0!important;max-width:none!important;
+  padding:2px!important;overflow:visible!important;
+  color:transparent!important;font-size:0!important;text-shadow:none!important;line-height:0!important;
+  background:linear-gradient(#fff7d3,#ecc785)!important;
+  border:1.5px solid #925627!important;border-radius:40%!important;
+  box-shadow:0 2px 0 #663b2d73!important;pointer-events:auto;
+}
+body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.ready.is-tree > .plot-action.harvest-bubble {
+  bottom:calc(143% + 2px)!important;
+}
+#farmScreen .farm-field-crop.ready > .farm-field-crop-status.harvest-bubble {bottom:calc(100% + 2px)!important;}
+#farmScreen .harvest-bubble::before,#farmScreen .harvest-bubble::after {content:"";position:absolute;pointer-events:none;}
+#farmScreen .harvest-bubble::before {inset:2px;z-index:1;background:var(--harvest-item) center/contain no-repeat;}
+#farmScreen .harvest-bubble::after {width:7px;height:7px;left:50%;top:100%;
+  background:#ecc785;border-right:1.5px solid #925627;border-bottom:1.5px solid #925627;
+  transform:translate(-50%,-46%) rotate(45deg);}
+#farmScreen.is-world-editing .harvest-bubble {visibility:hidden;pointer-events:none!important;}

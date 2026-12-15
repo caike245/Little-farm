@@ -17,7 +17,7 @@ console.log('PASS: 120 queued camera inputs coalesce into one frame.');
 const app=fs.readFileSync('src/07-phase-planting-and-harvest-flow.js','utf8');
 const cropSource=app.slice(app.indexOf('    const fieldCropNodes='),app.indexOf('    window.updateFreeFieldCrops='));
 class El{
- constructor(){this.children=[];this.dataset={};this.attrs={};this.style={};this.classList={contains:()=>false,toggle(){}};this.writes=0;}
+ constructor(){this.children=[];this.dataset={};this.attrs={};this.style={setProperty:()=>{this.writes++;},removeProperty:()=>{this.writes++;}};this.classList={contains:()=>false,toggle(){}};this.writes=0;}
  set textContent(v){this._text=v;this.writes++;} get textContent(){return this._text;}
  setAttribute(k,v){this.attrs[k]=v;this.writes++;} getAttribute(k){return this.attrs[k];}
  append(...arr){for(const c of arr){this.children.push(c);c.parent=this;}}
@@ -25,7 +25,7 @@ class El{
  remove(){this.parent.children=this.parent.children.filter(x=>x!==this);}
 }
 const layer=new El(),state={phase:1,fieldCrops:Array.from({length:24},(_,i)=>({id:'crop'+i,crop:'carrot',x:i,y:i}))};
-const ctx={farmState:state,CLEANUP_PHASES:1,farmScreen:new El(),freeCropLayer:layer,CROP_BY_ID:{carrot:{id:'carrot'}},document:{createElement:()=>new El()},CROP_STAGE_SPRITES:{},FIELD_SPROUT_ART:'sprout',fieldRipeArt:()=> 'ready',FarmWeather:{growth:()=>({elapsed:1,sproutAt:0,readyAt:0,production:3})},farmHarvestLabel:()=> '3 cenouras',cropName:()=> 'Cenoura',handleFieldCropTap(){},language:'pt-BR'};
+const ctx={farmState:state,CLEANUP_PHASES:1,farmScreen:new El(),freeCropLayer:layer,CROP_BY_ID:{carrot:{id:'carrot'}},URL,document:{baseURI:'https://example.invalid/Little-farm/',createElement:()=>new El()},CROP_STAGE_SPRITES:{},FIELD_SPROUT_ART:'sprout',fieldRipeArt:()=> 'ready',FarmWeather:{growth:()=>({elapsed:1,sproutAt:0,readyAt:0,production:3})},farmHarvestLabel:()=> '3 cenouras',cropName:()=> 'Cenoura',handleFieldCropTap(){},language:'pt-BR'};
 const refresh=vm.runInNewContext(cropSource+"\nupdateFreeFieldCrops",ctx);
 refresh();assert.equal(layer.children.length,0);
 state.phase=2;refresh();assert.equal(layer.children.length,24);

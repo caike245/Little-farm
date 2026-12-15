@@ -38,3 +38,9 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   #puzzleScreen.app .tile-face {will-change:auto}
   #puzzleScreen.app .tile .produce-icon {filter:none}
 }
+
+/* On touch, keep the zoomed world composited during the drag only. No
+   permanent extra layer on idle screens and no changes to the art. */
+@media (pointer:coarse){
+  body main#farmScreen.app.farm-home.is-map-panning .farm-edit-workspace.is-far-zoom{will-change:transform}
+}
