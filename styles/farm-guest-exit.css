@@ -1,0 +1,22 @@
+.farm-guest-exit{
+ box-sizing:border-box;width:min(365px,calc(100% - 26px));max-width:none;
+ max-height:calc(100dvh - 26px);padding:15px;border:2px solid #d7ad6e;border-radius:14px;
+ background:linear-gradient(145deg,#fff4d4,#eac895);color:#4f3122;
+ box-shadow:inset 0 0 0 2px #fdf1c6,0 12px 35px #150d09a8;overflow:auto;overscroll-behavior:contain;
+}
+.farm-guest-exit::backdrop{background:#1e1512bc}
+.farm-guest-exit h2{margin:0 0 8px;font:900 clamp(19px,5.8vw,23px)/1.15 Georgia,serif;color:#542d22}
+.farm-guest-exit-description{font:650 13px/1.42 system-ui,sans-serif}
+.farm-guest-exit-description p{margin:0 0 9px}
+.farm-guest-exit-description .farm-guest-exit-loss{
+ padding:7px 8px;border:1px solid #c8715a;border-radius:7px;background:#ffe4ce;color:#732839;font-weight:800;
+}
+.farm-guest-exit-actions{display:grid;gap:6px;margin-top:11px}
+.farm-guest-exit-actions button{
+ box-sizing:border-box;width:100%;min-height:44px;padding:6px 10px;white-space:normal;
+ border:1px solid #9c754c;border-radius:9px;color:#552f23;background:#fff0d2;
+ font:850 13px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+.farm-guest-exit-actions .farm-guest-exit-link{color:#fffce3;background:linear-gradient(#5a8243,#396040);border-color:#496740}
+.farm-guest-exit-actions .farm-guest-exit-danger{color:#fff6e8;background:linear-gradient(#b84e53,#8c273a);border-color:#892f3c}
+.farm-guest-exit-actions button:focus-visible{outline:2px solid #71385b;outline-offset:2px}

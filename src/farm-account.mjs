@@ -1,6 +1,8 @@
+import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=cloud-2";
+import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-cloud-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=settings-2";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
-import {mountFarmVisits} from "./farm-visits.mjs?v=wool-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=guest-read-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -14,7 +16,7 @@ const text={
     linkConflict:"Este Facebook já está associado a outra conta. Nenhuma fazenda foi alterada ou mesclada.",
     otherSession:"Já existe uma sessão de outro método de login neste aparelho. Saia da conta nas configurações antes de trocar de método.",
     signedOut:"",disabled:"O serviço de login ainda não foi configurado.",gateIntro:"Entre com Google ou jogue como convidado. A conexão é necessária.",gateOffline:"Você está sem conexão. O jogo está pausado.",gateRetry:"Tentar novamente",
-    guest:"Jogar como convidado",guestNote:"Progresso salvo só neste navegador, sem ranking ou visitas. Se limpar os dados do navegador, você perde esse progresso.",guestExit:"Sair do modo convidado",
+    guest:"Jogar como convidado",guestNote:"O progresso tem backup na nuvem, mas só este app ou navegador guarda o acesso. Vincule o Google para poder recuperar sua fazenda em outro aparelho.",guestExit:"Sair do modo convidado",
     loading:"Conectando à nuvem…",pending:"Salvo neste aparelho. Sincronização pendente.",conflictPending:"Há outra versão na nuvem. Toque em Sincronizar agora para comparar.",saving:"Salvando na nuvem…",saved:"Fazenda salva na nuvem.",offline:"Sem sincronização. As mudanças estão salvas neste aparelho.",
     failed:"Não foi possível acessar a nuvem. Sua fazenda continua salva.",popup:"Permita a janela de login e tente de novo.",
     tooLarge:"Este save excede o limite da nuvem. A cópia local foi preservada.",badSave:"O save da nuvem é incompatível. Nenhuma cópia foi substituída.",
@@ -34,7 +36,7 @@ const text={
     linkConflict:"This Facebook account is already associated with another account. Neither farm was changed or merged.",
     otherSession:"This device is already signed in with a different method. Sign out in Settings before switching methods.",
     signedOut:"",disabled:"Sign-in has not been configured yet.",gateIntro:"Sign in with Google or play as a guest. An internet connection is required.",gateOffline:"You are offline. The game is paused.",gateRetry:"Try again",
-    guest:"Play as a guest",guestNote:"Progress stays in this browser, without leaderboards or farm visits. Clearing browser data erases it.",guestExit:"Leave guest mode",
+    guest:"Play as a guest",guestNote:"Progress is backed up, but only this app or browser holds access. Link Google to recover your farm on another device.",guestExit:"Leave guest mode",
     loading:"Connecting to the cloud…",pending:"Saved on this device. Cloud sync pending.",conflictPending:"There is another version in the cloud. Tap Sync now to compare.",saving:"Saving to the cloud…",saved:"Farm saved to the cloud.",offline:"Not synced. Changes are saved on this device.",
     failed:"Could not access the cloud save. Your local game is still safe.",popup:"Allow the sign-in window and try again.",
     tooLarge:"This save is too large for the cloud. Your local copy is safe.",badSave:"The cloud save is incompatible. Neither copy was replaced.",
@@ -54,7 +56,7 @@ const text={
     linkConflict:"此 Facebook 账号已关联其他账户，农场存档未被修改或合并。",
     otherSession:"此设备已用其他方式登录。请先在设置中退出账号，再切换登录方式。",
     signedOut:"",disabled:"登录服务尚未配置。",gateIntro:"使用 Google 登录或以访客身份游玩。游戏需要联网。",gateOffline:"网络已断开，游戏已暂停。",gateRetry:"重试",
-    guest:"以访客身份游玩",guestNote:"进度仅保存在此浏览器中，不参与排行榜或农场拜访。清除浏览器数据会丢失进度。",guestExit:"退出访客模式",
+    guest:"以访客身份游玩",guestNote:"进度已备份到云端，但只有本设备保留访问权限。关联 Google 后可在其他设备上找回农场。",guestExit:"退出访客模式",
     loading:"正在连接云端…",pending:"已保存在此设备上，等待同步到云端。",conflictPending:"云端存在其他版本。点击“立即同步”可进行比较。",saving:"正在保存到云端…",saved:"农场已保存到云端。",offline:"尚未同步，更改已保存在此设备。",
     failed:"无法访问云存档，本地游戏未受影响。",popup:"请允许弹出登录窗口，然后重试。",
     tooLarge:"存档超出云端大小限制，本地副本已保留。",badSave:"云存档不兼容，未替换任何副本。",
@@ -77,7 +79,10 @@ const settings=document.getElementById("farmAccountSettings");
 const loginGate=document.getElementById("farmLoginGate"),gate=loginGate.querySelector(".guest-card");
 loginGate.addEventListener("cancel",event=>event.preventDefault());
 let api=null,active=null,guest=false,epoch=0,attaching=false,writing=null,timer=0,publicTimer=0,paused=false;
-let resetting=false,publicWriting=null,rewardWriting=false;
+let resetting=false,publicWriting=null,rewardWriting=false,guestStarting=false,guestReminder=null;
+const guestResumeKey="littleFarm.resumeGuest.v1",guestMovedKey="littleFarm.movedGuest.v1";
+const deviceGuestValue=key=>{try{return localStorage.getItem(key);}catch(_){return null;}};
+const setDeviceGuestValue=(key,value)=>{try{localStorage.setItem(key,value);}catch(_){}};
 let hydrating=false,reconnect=false,resuming=false;
 let pendingSignIn=null,linking=false,providerNotice=null;
 let status=cloudConfigured?"loading":"disabled",choice=null;
@@ -101,7 +106,9 @@ const resetButton=button(buttons,"farm-account-reset",()=>{
 });
 const resetName=account=>farmState.playerName||(account.user.displayName||farmPublicName(account.uid));
 const resetUi=mountFarmReset({locale:()=>language,start:performReset});
-const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
+const guestExitUi=mountFarmGuestExit({locale:()=>language,isCurrent:()=>!!(guest&&active?.anonymous),link:()=>void preserveGuestWithGoogle(),exit:()=>void leave(),resume:maybeStartFarmTutorial});
+const logoutButton=button(document.getElementById("farmLogoutSetting")||buttons,"farm-account-logout",()=>guest?guestExitUi.open():void leave());
+logoutButton.id="farmLogoutButton";
 const termsUi=mountFarmTerms({host:document.getElementById("farmTermsSetting")||buttons,locale:()=>language,authenticated:canPlay,isAccepted:()=>acceptedTerms(farmState.termsAccepted),accept:acceptFarmTerms,leave});
 const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
 if(linkStatus)linkStatus.setAttribute("role","status");
@@ -110,6 +117,7 @@ const initialLogin=gate&&button(gate,"farm-account-google farm-account-initial",
 const initialFacebook=facebookConfigured&&gate&&button(gate,"farm-account-google farm-account-initial farm-account-facebook",()=>login("facebook"));
 const initialGuest=button(gate,"farm-account-google farm-account-guest",enterGuest);
 const guestNotice=add("p",gate,"farm-account-status");
+const loginLanguageRow=gate.querySelector(".farm-login-language");if(loginLanguageRow)gate.append(loginLanguageRow);
 const initialStatus=document.getElementById("farmLoginStatus");
 // Disclose what others can see without interrupting sign-in with a mode choice.
 const publicNotice=visitsConfigured&&add("p",gate,"farm-account-status");
@@ -142,21 +150,26 @@ const cached=uid=>{
   return progress?safeSnapshot({progress,world:parse(store.get(worldKey,uid))}):null;
 };
 const live=()=>({progress:farmState,world:window.LittleFarmWorld.getState()});
-function canPlay(){return online()&&(guest||!!active&&!reconnect&&api?.user()?.uid===active.uid);}
-function enterGuest(){
-  if(guest||active||api?.user()||attaching||pendingSignIn||resuming||!online())return;
+function canPlay(){return online()&&!!active&&!reconnect&&active.backend?.user()?.uid===active.uid;}
+async function enterGuest(){
+  if(guestStarting||guest||active||api?.user()||attaching||pendingSignIn||resuming||!online())return;
+  guestStarting=true;setStatus("loading");
   try{
-    const snapshot=cached(store.guestScope)||{...fallback(),progress:{missions:{tutorial:"pending"}}};
-    store.set(FARM_SAVE_KEY,JSON.stringify(snapshot.progress),{uid:store.guestScope,quiet:true});
-    guest=true;
-    hydrate(null,snapshot,{guestMode:true});
-    setStatus("signedOut");
-    maybeStartFarmTutorial();
-  }catch(_){guest=false;store.use(null);window.LittleFarmProfileUid=null;setStatus("local");}
+    const backend=await connectGuestFarmFirebase(),user=backend.user();
+    if(!user?.isAnonymous||!online()||api?.user()||active)throw new Error("Guest session unavailable");
+    if(!await attach(user,{backend,anonymous:true}))throw new Error("Guest save unavailable");
+    setDeviceGuestValue(guestResumeKey,"1");
+  }catch(_){if(!active)setStatus("failed");}
+  finally{guestStarting=false;update();}
 }
 window.LittleFarmCanPlay=()=>canPlay()&&acceptedTerms(farmState.termsAccepted);
-window.LittleFarmCanAutomate=()=>window.LittleFarmCanPlay()&&!paused&&!attaching&&!resuming&&!resetting&&!rewardWriting;
+window.LittleFarmCanAutomate=()=>window.LittleFarmCanPlay()&&!paused&&!attaching&&!resuming&&!resetting&&!rewardWriting&&!pendingSignIn;
+window.LittleFarmCanPurchaseWithGoogle=()=>!!(!guest&&active&&canPlay()&&active.user.providerData?.some(p=>p.providerId==="google.com"));
 function maybeStartFarmTutorial(){
+  if(guest&&window.LittleFarmCanPlay()&&active?.uid!==guestReminder){
+    guestReminder=active.uid;
+    if(guestExitUi.openReminder())return;
+  }
   if(window.LittleFarmCanPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
     initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}
   });
@@ -176,7 +189,7 @@ function updateGate(){
   if(!loginGate.open)loginGate.showModal();
   document.getElementById("farmLoginIntro").textContent=tr("gateIntro");
   initialStatus.textContent=!online()?tr("gateOffline"):tr(status);
-  const busy=attaching||!!pendingSignIn||resuming;
+  const busy=attaching||!!pendingSignIn||resuming||guestStarting;
   const user=api?.user();
   initialGuest.textContent=tr("guest");initialGuest.hidden=!!user||!!active||guest;
   initialGuest.disabled=busy||!online();
@@ -211,7 +224,7 @@ function update(){
   }
   if(linkStatus)linkStatus.textContent=providerNotice?tr(providerNotice):"";
   syncButton.textContent=tr("sync");syncButton.hidden=!active;syncButton.disabled=attaching||!!writing||resetting;
-  logoutButton.textContent=tr(guest?"guestExit":"logout");logoutButton.hidden=!guest&&!active&&!api?.user();logoutButton.disabled=authBusy;
+  logoutButton.textContent=tr("logout");logoutButton.hidden=!guest&&!active&&!api?.user();logoutButton.disabled=authBusy;
   if(initialLogin){initialLogin.textContent=tr("login");initialLogin.disabled=!api||authBusy;}
   if(initialFacebook){initialFacebook.textContent=tr("facebookLogin");initialFacebook.disabled=!api||authBusy;}
   settingsStatus.textContent=tr(guest&&status!=="local"?"guestNote":status);updateGate();
@@ -262,6 +275,31 @@ function login(provider){
     pendingSignIn=null;
     if(!active&&!attaching)setStatus(loginError(error,provider));
     else update();
+  });
+}
+function notifyGuestLink(key){
+  const copy={
+    "pt-BR":{existing:"O Google já tem uma fazenda. Nada foi substituído; sua fazenda de convidado continua aqui.",failed:"Não deu para vincular ao Google. Sua fazenda continua salva neste aparelho.",done:"Fazenda vinculada ao Google.",syncing:"Google conectado. O progresso ainda está pendente de sincronização."},
+    en:{existing:"Google already has a farm. Nothing was replaced; your guest farm is still on this device.",failed:"Could not link Google. Your farm is still saved on this device.",done:"Farm linked to Google.",syncing:"Google connected. Your progress is still awaiting sync."},
+    zh:{existing:"此 Google 账号已有农场。未覆盖任何存档，访客农场仍保存在本设备。",failed:"无法关联 Google。农场仍保存在本设备。",done:"农场已关联 Google。",syncing:"Google 已连接，游戏进度正在等待同步。"}
+  };
+  window.showFarmToast?.((copy[language]||copy["pt-BR"])[key]);
+}
+function preserveGuestWithGoogle(){
+  if(!guest)return;
+  if(!api||!online()||attaching||pendingSignIn||linking||!active?.anonymous||api.user()){notifyGuestLink("failed");return;}
+  if(!persistFarmState()){notifyGuestLink("failed");return;}
+  const attempt={};pendingSignIn=attempt;setStatus("loading");
+  api.login("google").then(async result=>{
+    if(pendingSignIn!==attempt||!guest)return;
+    const snapshot=safeSnapshot(live());
+    if(snapshot&&await attach(result.user,{guestSave:snapshot,backend:api})){
+      setDeviceGuestValue(guestResumeKey,"0");
+      const saved=await flush(false);notifyGuestLink(saved?"done":"syncing");return;
+    }
+    if(guest){try{await api.logout();}catch(_){}}
+  }).catch(()=>{if(guest)notifyGuestLink("failed");}).finally(()=>{
+    if(pendingSignIn===attempt){pendingSignIn=null;update();maybeStartFarmTutorial();}
   });
 }
 async function linkFacebook(){
@@ -324,7 +362,7 @@ function queue(){
 function clearPublicTimer(){clearTimeout(publicTimer);publicTimer=0;}
 function queuePublic(){
   const account=active;
-  if(resetting||!visitsConfigured||!canPlay()||!account?.publicPending||account.dirty||document.hidden||publicTimer)return;
+  if(account?.anonymous||resetting||!visitsConfigured||!canPlay()||!account?.publicPending||account.dirty||document.hidden||publicTimer)return;
   publicTimer=setTimeout(()=>{
     publicTimer=0;
     if(active!==account||account.dirty||!canPlay()||document.hidden)return;
@@ -351,22 +389,24 @@ async function performReset(target){
   catch(_){ /* Reload from the cloud before any retry: a timed-out write may have committed. */ }
   location.reload();
 }
-async function attach(user){
-  if(guest||active?.uid===user.uid||attaching||!online()){update();return;}
-  if(active)signedOut();
+async function attach(user,{guestSave=null,backend=api,anonymous=false}={}){
+  if((guest&&!guestSave)||active?.uid===user.uid||attaching||!online()){update();return;}
+  if(active&&!guestSave)signedOut();
   const op=++epoch;attaching=true;setStatus("loading");
   const uid=user.uid;
   let local,meta;
   try{local=cached(uid);meta=memory.get(uid)||parse(store.get(metaKey,uid));}
   catch(_){attaching=false;setStatus("local");return;}
   let remote=null,loaded=false;
-  try{if(online()){remote=await sleepLimit(api.read(uid),8500);if(remote?.resetPending)remote=await finishFarmReset(api,uid,remote);loaded=remote!==false;}}
+  try{if(online()){remote=await sleepLimit(backend.read(uid),8500);if(remote?.resetPending&&!anonymous)remote=await finishFarmReset(backend,uid,remote);loaded=remote!==false;}}
   catch(_){}
   if(op!==epoch)return;
   try{
     let snapshot,revision=0,dirty=false;
     if(!loaded||!online()){setStatus(online()?"failed":"offline");return;}
-    if(remote){
+    if(guestSave&&(remote||local)){notifyGuestLink("existing");return false;}
+    if(guestSave){snapshot=guestSave;dirty=true;}
+    else if(remote){
       const cloud=remoteValue(remote);revision=remote.revision;
       if(remote.resetId&&(meta?.resetId!==remote.resetId)){clearResetCache(uid);local=null;meta=null;}
       if(local&&meta?.dirty&&JSON.stringify(local)!==remote.snapshot){
@@ -381,6 +421,10 @@ async function attach(user){
       }else snapshot=cloud;
       if(snapshot!==cloud)snapshot={...snapshot,progress:{...snapshot.progress,loginRewards:cloud.progress.loginRewards,termsAccepted:latestAcceptance(cloud.progress.termsAccepted,snapshot.progress.termsAccepted)||undefined}};
     }else if(local&&meta?.dirty){snapshot=local;dirty=true;}
+    else if(anonymous){
+      const previous=deviceGuestValue(guestMovedKey)?null:cached(store.guestScope);
+      snapshot=previous||fallback();dirty=true;
+    }
     else{
       const legacy=cached(null);
       if(legacy){
@@ -391,13 +435,14 @@ async function attach(user){
       }else snapshot=fallback();
       dirty=true;
     }
-    if(!remote&&!local?.progress?.missions?.tutorial){
+    if(!guestSave&&!remote&&!local?.progress?.missions?.tutorial&&!(anonymous&&snapshot.progress.missions?.tutorial)){
       const progress=snapshot.progress;
       snapshot={...snapshot,progress:{...progress,missions:{...FarmMissionState.normalize(progress.missions,progress),tutorial:"pending"}}};
     }
-    const account={uid,user,revision,dirty,resetId:remote?.resetId||null,syncedSnapshot:null,retryAt:0,publicPending:true,nextPublicAt:0};
+    const account={uid,user,backend,anonymous,revision,dirty,legacyGuest:anonymous&&!remote&&!local&&!deviceGuestValue(guestMovedKey),resetId:remote?.resetId||null,syncedSnapshot:null,retryAt:0,publicPending:true,nextPublicAt:0};
     // Persist before changing identity; JavaScript failures never delete the guest save.
     stageLocal(account,snapshot);
+    guest=anonymous;guestReminder=null;
     hydrate(user,snapshot);
     if(!dirty&&(loaded||revision>0))account.syncedSnapshot=JSON.stringify(live());
     active=account;paused=false;reconnect=false;visitUi.resetPublication();visitUi.refresh();
@@ -405,7 +450,8 @@ async function attach(user){
     setStatus(dirty?"pending":"saved");
     maybeStartFarmTutorial();
     if(dirty)queue();
-  }catch(error){setStatus(error?.code==="bad-save"?"badSave":"local");}
+    return true;
+  }catch(error){if(guestSave&&active?.anonymous){guest=true;hydrate(active.user,guestSave);}setStatus(error?.code==="bad-save"?"badSave":"local");}
   finally{if(op===epoch){attaching=false;update();}}
 }
 async function resolveConflict(account,remote){
@@ -455,7 +501,7 @@ function flush(interactive,{signout=false}={}){
         stageLocal(account,JSON.parse(snapshot));
         setStatus("saving");
         // The database requires this exact next revision; no offline overwrites.
-        const result=await api.write(account.uid,account.revision,snapshot);
+        const result=await account.backend.write(account.uid,account.revision,snapshot);
         if(active!==account)return false;
         if("conflict" in result){
           const remote=result.conflict;
@@ -470,11 +516,12 @@ function flush(interactive,{signout=false}={}){
           continue;
         }
         account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
+        if(account.legacyGuest){setDeviceGuestValue(guestMovedKey,account.uid);account.legacyGuest=false;}
         account.publicPending=true;
         account.dirty=JSON.stringify(live())!==snapshot;
         followup=account.dirty;
         persistMeta(account);
-        if(!account.dirty)void visitUi.noteSaved(account.uid,account.revision);
+        if(!account.dirty&&!account.anonymous)void visitUi.noteSaved(account.uid,account.revision);
         setStatus(account.dirty?"pending":"saved");
         return !account.dirty;
       }while(true);
@@ -490,14 +537,15 @@ function flush(interactive,{signout=false}={}){
   update();return writing;
 }
 function rewardAvailability(){
-  if(guest||!active)return "guest";
+  if(!active)return "guest";
   if(!online()||!canPlay())return "offline";
   if(!acceptedTerms(farmState.termsAccepted))return "sync";
-  if(resetting||attaching||resuming||paused||writing||matchRunning()||
+  if(resetting||attaching||resuming||paused||writing||pendingSignIn||guestStarting||matchRunning()||
     document.querySelector("#farmTrainingDialog[open],#overlay.show"))return "sync";
   return "ready";
 }
 window.littleFarmRewardAvailability=rewardAvailability;
+window.littleFarmRewardGuestMode=()=>guest;
 window.claimLittleFarmLoginReward=async()=>{
   const access=rewardAvailability();
   if(access!=="ready")return {error:access};
@@ -514,10 +562,10 @@ window.claimLittleFarmLoginReward=async()=>{
   rewardWriting=true;
   writing=Promise.resolve().then(async()=>{
     let result;
-    try{result=await api.write(account.uid,startRevision,snapshot);}
+    try{result=await account.backend.write(account.uid,startRevision,snapshot);}
     catch(error){
       // A lost response can follow a successful commit. Read only on this exceptional path.
-      const remote=await api.read(account.uid).catch(()=>null);
+      const remote=await account.backend.read(account.uid).catch(()=>null);
       const compare=(a,b)=>a===b||!!a&&!!b&&typeof a==="object"&&typeof b==="object"&&
         Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&
         Object.keys(a).every(k=>Object.hasOwn(b,k)&&compare(a[k],b[k]));
@@ -554,7 +602,7 @@ window.claimLittleFarmLoginReward=async()=>{
     account.dirty=JSON.stringify(live())!==snapshot;account.publicPending=true;
     try{stageLocal(account);}catch(_){setStatus("local");}
     updateFarmScreen();
-    if(!account.dirty)void visitUi.noteSaved(account.uid,account.revision);
+    if(!account.dirty&&!account.anonymous)void visitUi.noteSaved(account.uid,account.revision);
     return {reward};
   }).catch(()=>({error:"error"})).finally(()=>{
     rewardWriting=false;writing=null;update();
@@ -567,11 +615,8 @@ function sleepLimit(promise,ms){
 }
 async function leave(){
   if(guest){
-    guest=false;
-    window.closeFarmMissions?.();
-    visitUi.refresh();
-    hydrate(null,fallback());
-    setStatus("signedOut");
+    if(active?.dirty)await sleepLimit(flush(false,{signout:true}),4000);
+    setDeviceGuestValue(guestResumeKey,"0");guest=false;guestReminder=null;signedOut();
     if(api?.user())void retryGate();
     return;
   }
@@ -595,7 +640,7 @@ function signedOut(){
   }
   setStatus("signedOut");
 }
-const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>active&&canPlay()?api.visits:null});
+const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>window.LittleFarmCanPlay()?active.backend.visits:null});
 store.onWrite(()=>{
   if(!active||attaching||hydrating||resetting)return;
   active.dirty=true;
@@ -609,15 +654,16 @@ store.onWrite(()=>{
 window.addEventListener("littlefarm-local-save-failed",()=>{if(active){active.dirty=true;setStatus("local");}else if(guest)setStatus("local");});
 async function retryGate(){
   if(!online()||attaching||pendingSignIn||resuming)return;
-  if(!api){location.reload();return;}
-  const user=api.user();
+  const backend=active?.backend||api;
+  if(!backend){location.reload();return;}
+  const user=backend.user();
   if(!user){update();return;}
   if(!active||active.uid!==user.uid){void attach(user);return;}
   if(!reconnect){update();return;}
   const account=active,op=epoch;
   resuming=true;setStatus("loading");
   try{
-    const result=await sleepLimit(api.read(account.uid),8500);
+    const result=await sleepLimit(account.backend.read(account.uid),8500);
     if(active!==account||op!==epoch)return;
     if(result===false||!online()){setStatus(online()?"failed":"offline");return;}
     reconnect=false;account.retryAt=0;
@@ -633,7 +679,7 @@ window.addEventListener("offline",()=>{
   resetUi.cancel();choice?.("cancel");window.closeFarmMissions?.();visitUi.refresh();setStatus("offline");
 });
 window.addEventListener("online",()=>{
-  if(guest){setStatus("signedOut");maybeStartFarmTutorial();return;}
+  if(guest){void retryGate();return;}
   update();
   if(api?.user())void retryGate();
   else if(!api&&status==="offline")location.reload();
@@ -653,6 +699,11 @@ update();
 if(cloudConfigured){
   try{
     api=await connectFarmFirebase();update();
-    api.watch(user=>{if(guest)return;if(user)void attach(user);else signedOut();},()=>{if(!guest)signedOut();});
+    api.watch(user=>{
+      if(guest||guestStarting)return;
+      if(user)void attach(user);
+      else if(!active&&deviceGuestValue(guestResumeKey)==="1")void enterGuest();
+      else signedOut();
+    },()=>{if(!guest)signedOut();});
   }catch(_){setStatus("failed");}
 }

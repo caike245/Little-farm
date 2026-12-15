@@ -4,7 +4,7 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  const project="demo-little-farm",url="http://"+host;
  const {createRealtimeFarmStore}=await import("../src/farm-realtime.mjs");
  const {rankingCutoff,DAY_MS}=await import("../src/farm-daily-ranking.mjs");
- const token=uid=>createMockUserToken({sub:uid,firebase:{sign_in_provider:"google.com"}},project);
+ const token=(uid,provider="google.com")=>createMockUserToken({sub:uid,firebase:{sign_in_provider:provider}},project);
  const authFor=uid=>({uid,getIdToken:async()=>token(uid)});
  const namespace=target=>{target.searchParams.set("ns",project+"-default-rtdb");return target;};
  const cutoff=rankingCutoff(),upcoming=cutoff+DAY_MS;
@@ -12,8 +12,8 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  const game=createRealtimeFarmStore({url,rankEnabled:true,user:()=>alice,
    fetcher:(target,init)=>{methods.push([init.method,target.pathname]);return fetch(namespace(target),init);},
    readLegacy:async()=>null});
- const request=(uid,p,query,body)=>{
-  const target=namespace(new URL(p+".json",url));if(uid)target.searchParams.set("auth",token(uid));
+ const request=(uid,p,query,body,provider)=>{
+  const target=namespace(new URL(p+".json",url));if(uid)target.searchParams.set("auth",token(uid,provider));
   for(const [key,value] of Object.entries(query||{}))target.searchParams.set(key,JSON.stringify(value));
   return fetch(target,{method:body?"PATCH":"GET",signal:AbortSignal.timeout(4000),
     ...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
@@ -48,6 +48,20 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  const seeded=await fetch(root,{method:"PUT",headers:{authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify(previousRow)});
  assert.equal(seeded.ok,true,await seeded.text());
  assert.deepEqual(await good(request("alice",visiblePath,query)),{bob_0:previousRow});
+ const anon=(path,params,body)=>request("bob",path,params,body,"anonymous");
+ assert.deepEqual(await good(anon(visiblePath,query)),{bob_0:previousRow});
+ await fail(anon(visiblePath));await fail(anon(visiblePath,{...query,endAt:upcoming}));
+ await fail(anon(visiblePath+"/bob_0"));
+ await fail(anon(visiblePath+"/bob_1",null,{...previousRow,visibleAt:upcoming,slot:1}));
+ await fail(anon("/farmSavesV1/alice"));await fail(anon("/farmSavesV1/alice",null,{version:1}));
+ const guest={uid:"bob",getIdToken:async()=>token("bob","anonymous")};
+ const guestFarm=createRealtimeFarmStore({url,user:()=>guest,readLegacy:async()=>null,
+  fetcher:(target,init)=>fetch(namespace(target),init)});
+ assert.equal(await guestFarm.read("bob"),null);
+ assert.deepEqual(await guestFarm.write("bob",0,JSON.stringify(save)),{revision:1});
+ assert.equal((await good(anon("/farmSavesV1/bob"))).progress.coins,300);
+ assert.equal((await good(anon("/farmSavesV1/bob"))).rankStage,undefined);
+ await fail(request("alice","/farmSavesV1/bob")); await fail(request(null,"/farmSavesV1/bob"));
  // An account can stage the second slot but cannot remove town's latest released score.
  await fail(request("bob",visiblePath+"/bob_0",null,{visibleAt:upcoming,coins:20}));
  await good(request("bob",visiblePath+"/bob_1",null,{...previousRow,slot:1,visibleAt:upcoming,coins:20}));

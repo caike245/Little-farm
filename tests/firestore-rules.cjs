@@ -11,6 +11,7 @@ try{
  const otherFacebook=env.authenticatedContext('carol',{firebase:{sign_in_provider:'facebook.com'}}).firestore();
  const password=env.authenticatedContext('alice',{firebase:{sign_in_provider:'password'}}).firestore();
  const guest=env.unauthenticatedContext().firestore();
+ const anonymous=env.authenticatedContext("alice",{firebase:{sign_in_provider:"anonymous"}}).firestore();
  const ref=(db,uid='alice')=>doc(db,'farmSaves',uid);
  const entry=(revision,snapshot='{"farm":"test"}')=>({revision,snapshot,version:1,updatedAt:serverTimestamp()});
  a.equal((await assertSucceeds(getDoc(ref(own)))).exists(),false);
@@ -20,7 +21,7 @@ try{
  });
  a.equal((await assertSucceeds(getDoc(ref(own)))).data().revision,2);
  a.equal((await assertSucceeds(getDoc(ref(sameFacebook)))).data().revision,2);
- for(const db of [other,otherFacebook,password,guest]){
+ for(const db of [other,otherFacebook,password,guest,anonymous]){
   await assertFails(getDoc(ref(db)));await assertFails(setDoc(ref(db),entry(3)));
  }
  await assertFails(getDocs(collection(own,'farmSaves')));
@@ -72,6 +73,13 @@ try{
  }
  await assertFails(setDoc(ranking(other),{...score,bestCombo:33}));
  await assertFails(getDocs(query(collection(guest,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50))));
+ const guestRanks=query(collection(anonymous,'farmCasualRanks'),orderBy('bestCombo','desc'),limit(50));
+ a.equal((await assertSucceeds(getDocs(guestRanks))).size,2);
+ await assertFails(getDocs(collection(anonymous,'farmCasualRanks')));
+ await assertFails(getDocs(query(collection(anonymous,'farmCasualRanks'),limit(51))));
+ for(const target of [visit,scene,ranking,ref]){
+  await assertFails(getDoc(target(anonymous)));await assertFails(setDoc(target(anonymous),score));await assertFails(deleteDoc(target(anonymous)));
+ }
  const mark=db=>doc(db,"farmResetReceipts","alice");
  await assertFails(setDoc(mark(other),{resetId:"12345678-1234-4234-a123-123456789abc",at:serverTimestamp()}));
  await assertSucceeds(setDoc(mark(own),{resetId:"12345678-1234-4234-a123-123456789abc",at:serverTimestamp()}));

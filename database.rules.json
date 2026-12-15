@@ -2,8 +2,8 @@
   "rules": {
     "farmSavesV1": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com')",
-        ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && newData.exists() && (!data.exists() || newData.child('revision').val() === data.child('revision').val() + 1) && (!data.child('resetId').exists() || newData.child('resetId').exists()) && (newData.child('resetId').val() === data.child('resetId').val() || newData.child('resetPending').val() === 1) && (!data.child('resetPending').exists() || (!newData.child('resetPending').exists() && newData.child('resetId').val() === data.child('resetId').val() && !newData.child('world').exists() && !newData.child('rankStage').exists()))",
+        ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous')",
+        ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && newData.exists() && (!data.exists() || newData.child('revision').val() === data.child('revision').val() + 1) && (!data.child('resetId').exists() || newData.child('resetId').exists()) && (newData.child('resetId').val() === data.child('resetId').val() || newData.child('resetPending').val() === 1) && (!data.child('resetPending').exists() || (!newData.child('resetPending').exists() && newData.child('resetId').val() === data.child('resetId').val() && !newData.child('world').exists() && !newData.child('rankStage').exists()))",
         ".validate": "newData.hasChildren(['version', 'revision', 'progress', 'updatedAt'])",
         "version": {
           ".validate": "newData.isNumber() && newData.val() === 1"
@@ -53,7 +53,7 @@
       ".indexOn": [
         "visibleAt"
       ],
-      ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && query.orderByChild === 'visibleAt' && query.endAt === now - (now % 86400000)",
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || auth.token.firebase.sign_in_provider === 'anonymous') && query.orderByChild === 'visibleAt' && query.endAt === now - (now % 86400000)",
       "$id": {
         ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com') && ((!newData.exists() && ($id === auth.uid + '_0' || $id === auth.uid + '_1')) || (newData.exists() && newData.child('uid').val() === auth.uid && $id === auth.uid + '_' + newData.child('slot').val() && (!data.exists() || data.child('uid').val() === auth.uid) && (!data.exists() || data.child('visibleAt').val() > now || (root.child('dailyRankSlots').child(auth.uid + '_' + (1 - newData.child('slot').val())).child('visibleAt').val() <= now && root.child('dailyRankSlots').child(auth.uid + '_' + (1 - newData.child('slot').val())).child('visibleAt').val() > data.child('visibleAt').val()))))",
         ".validate": "newData.hasChildren(['uid','slot','visibleAt','name','xp','coins','bestCombo'])",

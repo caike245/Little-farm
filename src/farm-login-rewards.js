@@ -51,6 +51,8 @@ const FarmLoginRewards=(()=>{
     if(!key||!Number.isSafeInteger(amount))return null;
     return {...state,[key]:{...bag,[item.id]:amount}};
   }
+  // Guest payout uses the existing scoped save, not Firebase. A same-origin lock
+  // serializes two open browser tabs wherever Web Locks is available.
   function itemInfo(item){
     if(item.kind==="gold")return farmGoldItemInfo(...item.id.split(":"));
     if(item.kind==="dish")return {name:farmCookingName(item.id),art:farmCookingArt(item.id)};
@@ -62,9 +64,9 @@ const FarmLoginRewards=(()=>{
 
 function mountFarmLoginRewards(menu,closeMore){
   const copy={
-    "pt-BR":{title:"Recompensas diárias",explain:"Comece pelo prêmio 1 em qualquer dia do mês. Resgate um por dia, em ordem. O passe reinicia no mês seguinte: se começar tarde, pode não chegar ao prêmio 28. O dia vira às 21h de Brasília.",claim:"Resgatar",taken:"Já resgatado hoje",soon:"Em breve",today:"Próximo prêmio",guest:"Entre na sua conta para resgatar.",offline:"Conecte-se para resgatar.",sync:"Sincronize sua fazenda antes de resgatar.",busy:"Resgatando…",error:"Não foi possível resgatar agora. Tente novamente.",clock:"A data está atrás do último resgate.",close:"Fechar",win:"Resgatado!",rewards:"Calendário de recompensas",grand:"Prêmio principal",earned:"Resgatado",complete:"Passe concluído! Volte no próximo mês.",full:"Libere espaço no inventário para resgatar este prêmio.",coins:"moedas"},
-    en:{title:"Daily rewards",explain:"Start at reward 1 on any day of the month. Claim one per day, in order. The pass resets next month: late starts may not reach reward 28. The day changes at 9 p.m. Brasília time (00:00 UTC).",claim:"Claim",taken:"Already claimed today",soon:"Upcoming",today:"Next reward",guest:"Sign in to claim rewards.",offline:"Connect to claim rewards.",sync:"Sync your farm before claiming.",busy:"Claiming…",error:"Could not claim the reward. Try again.",clock:"The date is behind your last claim.",close:"Close",win:"Claimed!",rewards:"Rewards calendar",grand:"Grand prize",earned:"Claimed",complete:"Pass complete! Come back next month.",full:"Make space in your inventory to claim this reward.",coins:"coins"},
-    zh:{title:"每日奖励",explain:"本月任意一天都可以从第 1 份奖励开始，按顺序每天领取一份。新月份会重置进度，开始太晚可能无法领取第 28 份大奖。每日于巴西利亚时间 21:00（UTC 00:00）刷新。",claim:"领取",taken:"今天已领取",soon:"即将解锁",today:"下一份奖励",guest:"请登录账号领取。",offline:"请联网领取。",sync:"请先同步农场。",busy:"正在领取…",error:"暂时无法领取，请重试。",clock:"当前日期早于上次领取日期。",close:"关闭",win:"领取成功！",rewards:"奖励日历",grand:"大奖",earned:"已领取",complete:"本月奖励已领完，下个月再来！",full:"请先腾出背包空间，再领取奖励。",coins:"金币"}
+    "pt-BR":{title:"Recompensas diárias",explain:"Comece pelo prêmio 1 em qualquer dia do mês. Resgate um por dia, em ordem. O passe reinicia no mês seguinte: se começar tarde, pode não chegar ao prêmio 28. O dia vira às 21h de Brasília.",claim:"Resgatar",taken:"Já resgatado hoje",soon:"Em breve",today:"Próximo prêmio",guest:"Entre na sua conta para resgatar.",offline:"Conecte-se para resgatar.",sync:"Sincronize sua fazenda antes de resgatar.",busy:"Resgatando…",error:"Não foi possível resgatar agora. Tente novamente.",clock:"A data está atrás do último resgate.",close:"Fechar",win:"Resgatado!",rewards:"Calendário de recompensas",grand:"Prêmio principal",earned:"Resgatado",complete:"Passe concluído! Volte no próximo mês.",full:"Libere espaço no inventário para resgatar este prêmio.",coins:"moedas",device:"No modo convidado, o passe tem backup na nuvem. Só este aparelho guarda o acesso."},
+    en:{title:"Daily rewards",explain:"Start at reward 1 on any day of the month. Claim one per day, in order. The pass resets next month: late starts may not reach reward 28. The day changes at 9 p.m. Brasília time (00:00 UTC).",claim:"Claim",taken:"Already claimed today",soon:"Upcoming",today:"Next reward",guest:"Sign in to claim rewards.",offline:"Connect to claim rewards.",sync:"Sync your farm before claiming.",busy:"Claiming…",error:"Could not claim the reward. Try again.",clock:"The date is behind your last claim.",close:"Close",win:"Claimed!",rewards:"Rewards calendar",grand:"Grand prize",earned:"Claimed",complete:"Pass complete! Come back next month.",full:"Make space in your inventory to claim this reward.",coins:"coins",device:"The guest pass is backed up online, but only this device holds access."},
+    zh:{title:"每日奖励",explain:"本月任意一天都可以从第 1 份奖励开始，按顺序每天领取一份。新月份会重置进度，开始太晚可能无法领取第 28 份大奖。每日于巴西利亚时间 21:00（UTC 00:00）刷新。",claim:"领取",taken:"今天已领取",soon:"即将解锁",today:"下一份奖励",guest:"请登录账号领取。",offline:"请联网领取。",sync:"请先同步农场。",busy:"正在领取…",error:"暂时无法领取，请重试。",clock:"当前日期早于上次领取日期。",close:"关闭",win:"领取成功！",rewards:"奖励日历",grand:"大奖",earned:"已领取",complete:"本月奖励已领完，下个月再来！",full:"请先腾出背包空间，再领取奖励。",coins:"金币",device:"访客通行证已备份到云端，但只有本设备保留访问权限。"}
   };
   const words=()=>copy[language]||copy["pt-BR"];
   const el=(tag,cls,parent)=>{const node=document.createElement(tag);if(cls)node.className=cls;parent.append(node);return node;};
@@ -95,7 +97,8 @@ function mountFarmLoginRewards(menu,closeMore){
     const first=new Date(now);first.setUTCDate(1);
     const last=new Date(first);last.setUTCDate(state.length);
     month.textContent=fmtDate.format(first)+" – "+fmtDate.format(last)+" · "+first.getUTCFullYear();
-    note.textContent=w.explain;
+    const guestMode=window.littleFarmRewardGuestMode?.()??window.LittleFarmProfileUid==="local-guest";
+    note.textContent=w.explain+(guestMode?" "+w.device:"");
     grid.setAttribute("aria-label",w.rewards);
     grid.replaceChildren();
     const num=new Intl.NumberFormat(language);

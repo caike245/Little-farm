@@ -32,7 +32,7 @@ function context(behavior,space=99){
   const state=mockState(),active={revision:1,dirty:false,uid:"test",resetId:null};
   const w={},f=()=>{};
   const c=vm.createContext({window:w,document:{querySelector:()=>null},canPlay:()=>true,online:()=>true,acceptedTerms:()=>true,
-   resetting:false,attaching:false,resuming:false,paused:false,writing:null,rewardWriting:false,active,guest:false,
+   resetting:false,attaching:false,resuming:false,pendingSignIn:null,guestStarting:false,paused:false,writing:null,rewardWriting:false,active,guest:false,
    farmState:state,FarmLoginRewards:{...core,claim:value=>core.claim(value,time("2026-12-30")),assess:value=>core.assess(value,time("2026-12-30"))},
    live:()=>({progress:state,world:null}),inventorySpaceFor:()=>space,
    api:{write:async(uid,rev,snapshot)=>{
@@ -47,12 +47,13 @@ function context(behavior,space=99){
    update:f,clearSyncTimer:f,matchRunning:()=>false,queue:f,queuePublic:f,stageLocal:f,setStatus:f,
    hydrate:(u,s)=>Object.assign(state,s.progress),remoteValue:r=>r?.snapshot?JSON.parse(r.snapshot):null,updateFarmScreen:f,
    visitUi:{noteSaved:f},TextEncoder});
+  active.backend=c.api;
   vm.runInContext("function rewardAvailability(){"+src,c);
   return {w,state,c};
 }
 (async()=>{
  const full=context(null,0);assert.equal((await full.w.claimLittleFarmLoginReward()).error,"full");
- const g=context();g.c.guest=true;assert.equal((await g.w.claimLittleFarmLoginReward()).error,"guest");
+ const g=context();g.c.active=null;assert.equal((await g.w.claimLittleFarmLoginReward()).error,"guest");
  assert.equal(writes,0);assert.equal(reads,0);
  const a=context("lose-response"), b=context();
  assert.equal((await a.w.claimLittleFarmLoginReward()).reward.coins,250);
@@ -61,5 +62,5 @@ function context(behavior,space=99){
  assert.equal((await a.w.claimLittleFarmLoginReward()).error,"taken");assert.equal(writes,1);
  assert.equal((await b.w.claimLittleFarmLoginReward()).error,"taken");assert.equal(writes,2);
  assert.equal(b.state.coins,300);assert.equal(JSON.parse(authoritative.snapshot).progress.goldenInventory["produce:strawberry"],3);
- console.log("PASS: date boundaries/FEB, legacy migration, 28 steps, late start/missed day/month reset, full bag + guest blocked, single atomic item/coins grant, lost response and cross-device conflict.");
+ console.log("PASS: date boundaries/FEB, legacy migration, 28 steps, late start/missed day/month reset, full bag + signed-out blocked, single atomic item/coins grant, lost response and cross-device conflict.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

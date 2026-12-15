@@ -138,8 +138,10 @@ export function mountFarmVisits({access,enabled}){
         add(li,"span","farm-rank-position").textContent=String(index+1);
         const name=String(row.name||t("name")).slice(0,28);
         add(li,"span","farm-rank-name").textContent=name;
-        const eye=btn(li,"open",()=>void view(row,eye,name));eye.className="farm-rank-eye";
-        eye.innerHTML=EYE;eye.setAttribute("aria-label",t("open").replace("{name}",()=>name));eye.title=eye.getAttribute("aria-label");
+        if(typeof api.read==="function"){
+          const eye=btn(li,"open",()=>void view(row,eye,name));eye.className="farm-rank-eye";
+          eye.innerHTML=EYE;eye.setAttribute("aria-label",t("open").replace("{name}",()=>name));eye.title=eye.getAttribute("aria-label");
+        }else add(li,"span").setAttribute("aria-hidden","true");
         const score=format.format(field==="level"?levelFromXp(capped(row.score)):capped(row.score));
         add(li,"b").textContent=field==="bestCombo"?"×"+score:score;
       }

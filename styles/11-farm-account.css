@@ -113,3 +113,10 @@
 #farmLoginGate .farm-login-language{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0;min-height:47px;margin:.45rem 0 .25rem;padding:3px 6px 3px 8px;border:1px solid #ceb681;border-radius:10px;background:#fff6dd;color:#4c3725;font:800 .86rem/1.2 system-ui,sans-serif;text-align:start}
 #farmLoginGate .farm-login-language select{min-height:38px;max-width:72%;min-width:0;font-size:.83rem;color:#4c3725}
 #farmLoginGate .farm-login-language select:focus-visible{outline:2px solid #507644;outline-offset:2px}
+
+#farmLogoutSetting{margin-top:.7rem;padding-top:.7rem;border-top:1px solid #a5784d57}
+#farmLogoutButton{width:100%;min-height:44px;border:1px solid #672938;border-radius:9px;padding:7px 10px;color:#fff7ed;background:linear-gradient(#a34b4e,#782b3b);font:850 14px/1.2 system-ui,sans-serif;cursor:pointer}
+#farmLogoutButton[hidden],#farmLogoutSetting:has(#farmLogoutButton[hidden]){display:none}
+#farmLogoutButton:focus-visible{outline:2px solid #491d2b;outline-offset:2px}
+
+#farmLoginGate .farm-login-language:last-child{margin:.7rem 0 0}

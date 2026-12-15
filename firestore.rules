@@ -8,6 +8,9 @@ service cloud.firestore {
     function isFarmOwner(uid) {
       return isPlayer() && request.auth.uid == uid;
     }
+    function canListRanks() {
+      return isPlayer() || (request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous');
+    }
     // These two collections are public display copies, never gameplay saves.
     match /farmVisitDirectory/{uid} {
       allow delete: if isFarmOwner(uid);
@@ -23,7 +26,7 @@ service cloud.firestore {
     match /farmCasualRanks/{uid} {
       allow delete: if isFarmOwner(uid);
       allow get: if isPlayer();
-      allow list: if isPlayer() && request.query.limit != null && request.query.limit <= 50;
+      allow list: if canListRanks() && request.query.limit != null && request.query.limit <= 50;
       // Frozen legacy leaderboard; new scores become visible in Realtime Database.
     }
     match /farmVisitScenes/{uid} {
