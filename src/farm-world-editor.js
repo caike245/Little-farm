@@ -439,11 +439,11 @@
     const inset=flat?.04:.09,top=flat?.09:.35;
     return mapBox(o.x+o.w*inset,o.y+o.h*top,o.w*(1-2*inset),o.h*(.98-top));
   };
-  function objectArtworkBox(o){
+  function objectArtworkBox(o,mapWidth=world.offsetWidth,mapHeight=world.offsetHeight){
     if(typeof FarmSpriteFootprints==='undefined')return null;
     const src=catalog.get(o.asset)?.src;if(!src)return null;
     const elevation=FarmBuildingArt.elevation(o,COLS);
-    return FarmSpriteFootprints.fit(elevation||o,src,world.offsetWidth,world.offsetHeight,{bottom:poultryKindByAsset.has(o.asset),native:!!elevation});
+    return FarmSpriteFootprints.fit(elevation||o,src,mapWidth,mapHeight,{bottom:poultryKindByAsset.has(o.asset),native:!!elevation});
   }
   const editingObjectBox=o=>objectArtworkBox(o)||objectBox(o);
   function houseEditBox(anchor){
@@ -1010,14 +1010,9 @@
     terrainContext.clearRect(0,0,COLS,ROWS);
     paintFarmTerrain(state,riverWeather(),riverEffects,mobileNightTerrain(),mobileTerrain);
   }
-  function renderObjects() {
-    updateFishingSpots();
-    objectLayer.replaceChildren();cleanupLayer.replaceChildren();
-    const editing=screen.classList.contains('is-world-editing');
-    const selectedProtected=!!selectedObjectId&&state.objects.some(o=>o.id===selectedObjectId&&protectedBuilding(o.asset));
-    for(const button of panel.querySelectorAll('.world-editor-tools [data-action]'))button.disabled=selectedProtected;
-    const remaining=remainingDirectCleanup();
-    const represented=new Set();
+  function visibleObjects(editing,remaining=remainingDirectCleanup()){
+    const phase=farmState.phase,anchor=state.houseAnchor;
+    const width=houseWidth()*BASE_COLS/COLS,height=width*(world.offsetWidth||screen.clientWidth||1)/(world.offsetHeight||screen.clientHeight||1);
     // If an older imported world lost any of the starter props, draw only that prop
     // at its original location. Do not rewrite the imported scenery or its history.
     const currentObjects=state.objects.slice();
@@ -1029,23 +1024,30 @@
           currentObjects.push({...fallback,id:fallback.id+'-fallback'});
       }
     }
-    currentObjects.forEach(source => {
+    return currentObjects.flatMap(source=>{
+      if(!catalog.has(source.asset)||(!editing&&(isCropAsset(source.asset)||source.stage==='cleared'&&phase<=CLEANUP_PHASES))
+        ||source.debris&&!(remaining[source.debris]>0))return [];
       let object=source;
-      // At the starter house's newer size the legacy branch can sit behind its
-      // roof. Draw it in front of the house while keeping saved geometry intact.
-      if(!editing&&source.debris==='branch'&&remaining.branch>0){
-        const width=houseWidth()*BASE_COLS/COLS,height=width*(world.offsetWidth||screen.clientWidth||1)/(world.offsetHeight||screen.clientHeight||1);
-        const anchor=state.houseAnchor,x=source.x+source.w/2,y=source.y+source.h/2;
+      // Share the same visible position with rendering and navigation.
+      if(!editing&&source.debris==='branch'){
+        const x=source.x+source.w/2,y=source.y+source.h/2;
         if(x>anchor.x-width/2&&x<anchor.x+width/2&&y>anchor.y-height&&y<anchor.y){
           const below=anchor.y+4*BASE_ROWS/ROWS;
           if(isOwnedPercent(x,below+source.h*.74))object={...source,y:below};
         }
       }
-      const item=catalog.get(object.asset); if(!item) return;
-      const phase=typeof farmState==='undefined'?1:farmState.phase;
-      if(!editing && isCropAsset(object.asset)) return;
-      if(!editing && object.stage==='cleared' && phase<=CLEANUP_PHASES) return;
-      if(!occupiesGround(object))return;
+      return [object];
+    });
+  }
+  function renderObjects() {
+    updateFishingSpots();
+    objectLayer.replaceChildren();cleanupLayer.replaceChildren();
+    const editing=screen.classList.contains('is-world-editing');
+    const selectedProtected=!!selectedObjectId&&state.objects.some(o=>o.id===selectedObjectId&&protectedBuilding(o.asset));
+    for(const button of panel.querySelectorAll('.world-editor-tools [data-action]'))button.disabled=selectedProtected;
+    const remaining=remainingDirectCleanup(),represented=new Set();
+    visibleObjects(editing,remaining).forEach(object=>{
+      const item=catalog.get(object.asset);
       const poultryKind=poultryKindByAsset.get(object.asset);
       const isLivestock=poultryKind==='barn'||poultryKind==='mill'||poultryKind==='sheepfold';
       const isWormFarm=poultryKind==='wormFarm';
@@ -1705,6 +1707,31 @@
     owned:(x,y)=>isOwnedPoint(x-originX,y-originY),obstacles:frame=>occupiedBoxes(state,bedDimensions(frame.unitX*COLS/frame.zoom,frame.unitY*ROWS/frame.zoom)).map(({box})=>box)
   });
   if(updateWildlifeCamera)applyCamera();
+  function ellieScenery(mapWidth,mapHeight){
+    const boxes=visibleObjects(false).map(o=>({
+      id:'object:'+o.id,box:objectArtworkBox(o,mapWidth,mapHeight)||objectBox(o)
+    }));
+    const size=bedDimensions(mapWidth,mapHeight),now=Date.now();
+    for(let i=0;i<state.plantingPlots.length;i++){
+      const p=state.plantingPlots[i];if(!p||!farmState.clearedPlots[i])continue;
+      boxes.push({id:'bed:'+i,box:bedBox(p,size)});
+      const plant=farmState.plots[i],crop=CROP_BY_ID[plant?.crop];
+      if(!crop)continue;
+      const scale=farmCropVisualSize(crop.id,'ready');
+      // Low crops stay inside the soil square; larger trees can extend behind it.
+      const top=.62-.94*scale;
+      if(top>=0||now<FarmWeather.growth(plant,crop,now).sproutAt)continue;
+      boxes.push({id:'canopy:'+i,box:mapBox(p.x+size.w*(1-scale)/2,p.y+size.h*top,size.w*scale,-size.h*top+.001)});
+    }
+    for(const p of farmState.fieldCrops||[]){
+      const crop=CROP_BY_ID[p.crop];if(!crop)continue;
+      const growth=FarmWeather.growth(p,crop,now),scale=farmCropVisualSize(crop.id,now<growth.sproutAt?'sprout':'ready');
+      const w=Math.max(4.8*BASE_COLS/COLS,clamp(innerWidth*.12,48,82)/mapWidth*100*scale);
+      const h=Math.max(4.8*BASE_ROWS/ROWS,clamp(innerHeight*.12,58,92)/mapHeight*76*scale);
+      boxes.push({id:'crop:'+p.id,box:mapBox(p.x-w/2,p.y-h,w,h)});
+    }
+    return boxes;
+  }
   window.installFarmEllie?.({
     screen,workspace:cameraWorld,
     camera:()=>({...viewportSize(),x:camera.x,y:camera.y,zoom:camera.zoom}),
@@ -1712,11 +1739,10 @@
     geometry:()=>{
       const here=state.houseAnchor;
       const anchor={x:here.x*COLS/100,y:here.y*ROWS/100};
-      const obstacles=occupiedBoxes();
-      // Use the house silhouette above its small footing, so Ellie never walks across the roof.
-      obstacles.push({id:'ellie-roof',box:houseArtworkBox(here,farmState.houseLevel)});
       const padX=12/COLS,padY=8/ROWS;
-      const mapWidth=cameraWorld.offsetWidth||1,mapHeight=cameraWorld.offsetHeight||1;
+      const mapWidth=world.offsetWidth||1,mapHeight=world.offsetHeight||1;
+      const scenery=ellieScenery(mapWidth,mapHeight);
+      const obstacles=[{id:'house',box:houseEditBox(here)},...scenery];
       const ellieHeight=clamp(Math.min(innerWidth,innerHeight)*.102,61,87);
       const halfBody=(Math.max(39,ellieHeight*.68)/2+3)*COLS/mapWidth;
       const head=(ellieHeight+4)*ROWS/mapHeight;
@@ -1736,15 +1762,20 @@
       const seat={x:anchor.x+(tread.x-.5)*artWidth/mapWidth*COLS,
         y:anchor.y-(1-tread.y)*artHeight/mapHeight*ROWS};
       const cellsFor=asset=>{
-        const building=findPaidBuilding(asset),box=building?objectBox(building):null;
+        const building=findPaidBuilding(asset),box=building?(objectArtworkBox(building,mapWidth,mapHeight)||objectBox(building)):null;
         return box?{x:box.x*COLS/100,y:box.y*ROWS/100,w:box.w*COLS/100,h:box.h*ROWS/100}:null;
       };
       const campfire=cellsFor(CAMPFIRE_ASSET),wormFarm=cellsFor(POULTRY_BUILDINGS.get('wormFarm').asset);
-      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,fenceClear,mill:cellsFor(POULTRY_BUILDINGS.get('mill').asset),fishingSpots:fishingPoints,allowed:(x,y)=>{
+      const canStand=(x,y,boxes,seated=false)=>{
         const feet=mapBox(x*100/COLS-padX,y*100/ROWS-padY,padX*2,padY*2);
-        return fenceClear(x,y)&&placementRule(feet,null,'ellie',obstacles)==='fits'&&
+        return fenceClear(x,y,seated)&&placementRule(feet,null,'ellie',boxes)==='fits'&&
           overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
-      }};
+      };
+      return {cols:COLS,rows:ROWS,anchor,seat,campfire,wormFarm,mill:cellsFor(POULTRY_BUILDINGS.get('mill').asset),fishingSpots:fishingPoints,
+        allowed:(x,y)=>canStand(x,y,obstacles),
+        // Only the house itself can be crossed during the final stair steps.
+        stairAllowed:(x,y,seated=false)=>canStand(x,y,scenery,seated)
+      };
     }
   });
   function loadAccountWorld(raw){

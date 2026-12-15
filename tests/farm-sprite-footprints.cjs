@@ -9,6 +9,17 @@ a.ok(stump.y>f.y&&stump.h<f.h*.5,"stump does not claim blank top area");
 const barn="assets/farm-livestock/barn.webp",ground={x:20,y:70,w:58};
 let b=fit(ground,barn,px,py,{native:true});
 a.ok(b.y+b.h<ground.y&&b.w>ground.w*.9,"large barn silhouette is anchored above the ground mark");
+// The roof of each enlarged building reaches well past its placement box.
+const {elevation}=require("../src/farm-building-art.js");
+for(const [id,src] of [
+  ["livestock-sheepfold","assets/farm-painted/sheepfold.webp"],
+  ["livestock-barn","assets/farm-livestock/barn.webp"],
+  ["livestock-mill","assets/farm-painted/windmill-turning.svg"]
+]){
+  const base={asset:id,x:40,y:40,w:12,h:11};
+  const art=fit(elevation(base,9),src,px,py,{bottom:true,native:true});
+  a.ok(art.y<base.y-6&&art.w>base.w*2,id+" has a substantial roof overhang");
+}
 a.equal(fit(frame,"unknown",px,py),null);
 a.deepEqual(fit(frame,pine+"?v=3",px,py),f);
 console.log("Measured sprite footprints trim transparent padding and letterboxing while preserving shape and anchors.");

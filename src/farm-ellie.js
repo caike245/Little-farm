@@ -513,7 +513,7 @@
     function takePorchTrip(g,ts,leaving=false){
       if(porchTrip||!point||ts<porchRetryAt)return false;
       stopWalk(ts);
-      const path=story.porchPath(point,g.seat,g.allowed,leaving,g.fenceClear);
+      const path=story.porchPath(point,g.seat,g.allowed,leaving,g.stairAllowed);
       if(!path){porchRetryAt=ts+2200;return false;}
       const trip={seat:g.seat,leaving};
       porchTrip=trip;actor.dataset.porch=leaving?"leaving":"returning";
@@ -926,7 +926,7 @@
         return;
       }
       const shelter=story.shelterWeather(screen.dataset.weather)&&
-        g.fenceClear(g.seat.x,g.seat.y)&&g.fenceClear(g.seat.x,g.seat.y,true);
+        g.stairAllowed(g.seat.x,g.seat.y)&&g.stairAllowed(g.seat.x,g.seat.y,true);
       if(!shelter)returnAfterWork=false;
       const busyOutside=!!task?.kind&&(!!errand||ts>=workRetryAt)&&(!seated||ts>=pauseUntil);
       const wantsPorch=shelter&&(returnAfterWork||!busyOutside);

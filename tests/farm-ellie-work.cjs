@@ -78,7 +78,7 @@ function fixture(mode,{reduced=false,commit=true,due=0,heading="front",deferVert
   };
   vm.runInNewContext(code,globals);
   window.installFarmEllie({screen,workspace,suppressClick:()=>false,camera:()=>({width:360,height:760,zoom:1,x:0,y:0}),
-    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},fenceClear:()=>true,allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
+    geometry:()=>({cols:6,rows:9,anchor:{x:2,y:2},seat:{x:1,y:1},stairAllowed:()=>true,allowed:()=>true,campfire:{x:2,y:1,w:1,h:1},mill:{x:1,y:1,w:1,h:1},
       fishingSpots:[{id:"river",x:3,y:2,banks:[{x:3,y:2,bx:2.5,by:2.5}]}]})});
   const actor=workspace.children[0],props=actor.children[2],art=props.children[1],tackle=props.children[0];
   const rig=actor.children[1].children.find(el=>el.className==="ellie-work-pose");
