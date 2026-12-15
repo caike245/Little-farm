@@ -214,6 +214,10 @@ function makeSheepGrazer(herd,point,index){
     image.draggable=false;return image;
   };
   sprite("still");
+  const sleep=farmCookArt(coat,livestockArt("sheep"),"farm-sheep-sleep-art");
+  sleep.draggable=false;
+  farmCookNode(actor,"span","farm-sleep-z","zzz");
+  actor.style.setProperty("--sleep-delay",(-index*.47)+"s");
   for(const leg of ["hind","front"])sprite("hoof-"+leg);
   sprite("body");
   sprite("head");

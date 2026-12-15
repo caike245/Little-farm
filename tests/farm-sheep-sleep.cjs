@@ -1,0 +1,23 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const source=fs.readFileSync("src/farm-sheep.js","utf8");
+const css=fs.readFileSync("styles/21-farm-poultry.css","utf8");
+const extract=source.slice(source.indexOf("function sheepMayAnimate"),source.indexOf("function syncSheepfoldMap"));
+vm.runInNewContext(extract+`
+let clock=0,night=false,wet=false;
+const live=new Set(),setTimeout=()=>{live.add(++clock);return clock;},clearTimeout=id=>live.delete(id);
+const sheepRoutes=new WeakMap(),sheepReducedMotion={matches:false};
+const screen={matches:()=>night||wet};
+const document={hidden:false,body:{classList:{contains:()=>false}}};
+const farmCookNode=(parent,_,cls,text)=>{const node={cls,text,children:[],dataset:{},style:{setProperty(){}},closest:()=>screen,isConnected:true};parent.children.push(node);return node;};
+const farmCookArt=(parent,art,cls)=>farmCookNode(parent,'img',cls,art),livestockArt=x=>x;
+const actor=makeSheepGrazer({children:[]},{x:10,y:20},1);
+assert.equal(actor.children.at(-1).text,"zzz");
+assert.equal(actor.children[1].children[1].cls,"farm-sheep-sleep-art");
+syncSheepGrazer(actor);assert.equal(live.size,1);
+night=true;syncSheepGrazer(actor);assert.equal(live.size,0);
+night=false;wet=true;syncSheepGrazer(actor);assert.equal(live.size,0);
+wet=false;syncSheepGrazer(actor);assert.equal(live.size,1);
+`,{assert});
+assert.match(css,/#farmScreen\.is-night \.farm-sheep-sleep-art/);
+assert.match(css,/\[data-weather="rain"\],\[data-weather="snow"\]\) \.farm-sheep-grazer\{display:none\}/);
+console.log("Sheep use Zzz and a sleeping pose; route stops at night and resumes in dry daytime.");

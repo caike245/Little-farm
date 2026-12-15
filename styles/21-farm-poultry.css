@@ -279,3 +279,22 @@ dialog.farm-poultry-dialog{
   transform:translate(-50%,-46%) rotate(45deg);pointer-events:none;
 }
 #farmScreen.is-world-editing :is(.farm-poultry-ready,.farm-campfire-ready){display:none!important}
+
+/* Sheep settle on the same dry pasture spots overnight. */
+.farm-sheep-sleep-art{display:none}
+#farmScreen.is-night .farm-sheep-grazer{transition:none}
+#farmScreen.is-night .farm-sheep-grazer .farm-sheep-pose{display:none!important}
+#farmScreen.is-night .farm-sheep-sleep-art{
+  display:block;position:absolute;inset:0;width:100%;height:auto;pointer-events:none;
+  clip-path:inset(0 0 23%);transform-origin:50% 76%;
+  animation:farm-sheep-doze 3.4s ease-in-out var(--sleep-delay) infinite
+}
+.farm-sheep-grazer .farm-sleep-z{left:3%;top:-16%;bottom:auto}
+#farmScreen:is([data-weather="rain"],[data-weather="snow"]) .farm-sheep-grazer{display:none}
+@keyframes farm-sheep-doze{
+  0%,100%{transform:translateY(12%)}
+  50%{transform:translateY(11%)}
+}
+@media(prefers-reduced-motion:reduce){
+  #farmScreen.is-night .farm-sheep-sleep-art{animation:none;transform:translateY(12%)}
+}
