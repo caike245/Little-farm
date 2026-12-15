@@ -22,7 +22,7 @@ function randomIndex(uid){
 export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=fetch,random=Math.random}){
   if(!uidOk(expectedUid)||user()?.uid!==expectedUid)throw new Error("Account changed");
   const self=expectedUid;
-  let published=null;
+  let published=null,publishing=null;
   const query=(field,startAt,endAt,limitToFirst=directoryLimit)=>({orderBy:JSON.stringify(field),
     ...(startAt!==undefined?{startAt:JSON.stringify(startAt)}:{}),
     ...(endAt!==undefined?{endAt:JSON.stringify(endAt)}:{}),limitToFirst});
@@ -55,10 +55,19 @@ export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=f
     const key=normalizeFarmSocialName(name);
     if(!recordName(name)||!key||key.length>80)throw new TypeError("Invalid player name");
     if(published===name)return;
-    const existing=await profile(self);
-    if(existing?.name!==name||existing?.key!==key||existing?.random!==randomIndex(self))
-      await request(ownPath(directory),{method:"PUT",body:{uid:self,name,key,random:randomIndex(self)}});
-    published=name;
+    if(publishing){
+      if(publishing.name===name)return publishing.done;
+      try{await publishing.done;}catch(_){}
+      return publishPlayer(name);
+    }
+    const done=(async()=>{
+      const existing=await profile(self),random=randomIndex(self);
+      if(existing?.name!==name||existing?.key!==key||existing?.random!==random)
+        await request(ownPath(directory),{method:"PUT",body:{uid:self,name,key,random}});
+      published=name;
+    })();
+    publishing={name,done};
+    try{return await done;}finally{if(publishing?.done===done)publishing=null;}
   }
   async function searchPlayers(name,{limit}={}){
     const key=normalizeFarmSocialName(name);
@@ -110,6 +119,7 @@ export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=f
   }
   return Object.freeze({publishPlayer,searchPlayers,suggestPlayers,listFriends,listIncoming,sendRequest,acceptRequest,declineRequest,removeFriend});
 }
+const connections=new WeakMap();
 export async function connectFarmSocialRtdb(expectedUid){
   const [appSdk,authSdk]=await Promise.all([
     import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),
@@ -118,5 +128,8 @@ export async function connectFarmSocialRtdb(expectedUid){
   const app=appSdk.getApps().find(candidate=>candidate.options.projectId==="little-farm-26e7d"&&authSdk.getAuth(candidate).currentUser?.uid===expectedUid);
   if(!app?.options.databaseURL)throw new Error("Firebase Realtime Database unavailable");
   const auth=authSdk.getAuth(app);
-  return createFarmSocialRtdb({url:app.options.databaseURL,user:()=>auth.currentUser,expectedUid});
+  const user=auth.currentUser;
+  if(!user||user.uid!==expectedUid)throw new Error("Account changed");
+  if(!connections.has(user))connections.set(user,createFarmSocialRtdb({url:app.options.databaseURL,user:()=>auth.currentUser,expectedUid}));
+  return connections.get(user);
 }

@@ -1,5 +1,5 @@
 import {createFarmFriends} from "./farm-friends.mjs?v=1";
-import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=1";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
 
 const browserSdk="https://www.gstatic.com/firebasejs/13.4.0/";
 const invitePattern=/^[A-Za-z0-9]{20}$/;
@@ -54,7 +54,7 @@ export async function connectCurrentFarmFriends(expected){
   throw Object.assign(new Error("Verified farm account required"),{code:"friends/sign-in"});
 }
 
-export function mountFarmFriends({account,publicName,visit,connect=connectCurrentFarmFriends,connectSocial=connectFarmSocialRtdb}){
+export function mountFarmFriends({account,publicName,visit,connect=connectCurrentFarmFriends,connectSocial=connectFarmSocialRtdb,prepareSocial=async(api,user)=>api.publishPlayer?.(publicName(user.uid))}){
   const menu=document.getElementById("farmMoreMenu");if(!menu)return;
   const entry=elem(menu,"button");entry.type="button";entry.id="farmFriendsButton";
   entry.setAttribute("aria-haspopup","dialog");entry.setAttribute("aria-controls","farmFriendsDialog");
@@ -168,7 +168,7 @@ export function mountFarmFriends({account,publicName,visit,connect=connectCurren
     }
     say("loading");
     let api;
-    try{api=await connectSocial(user.uid);}
+    try{api=await connectSocial(user.uid);await prepareSocial(api,user);}
     catch(_){if(still(g,user.uid)){say("fail");button(body,"farm-friends-action","refresh",()=>void render());}return;}
     if(!still(g,user.uid))return;
     state.textContent="";

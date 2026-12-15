@@ -3,8 +3,8 @@ import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-visit-
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=social-harvest-1";
-import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-1";
-import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=1";
+import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-2";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
 import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
@@ -689,6 +689,7 @@ const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>window.Little
 mountFarmFriends({
   account:socialAccount,
   publicName:()=>active?farmPublicName(active.uid):"",
+  prepareSocial:(api,user)=>api.publishPlayer(farmPublicName(user.uid)),
   visit:visitUi.openFriend
 });
 store.onWrite(()=>{

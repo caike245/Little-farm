@@ -19,7 +19,9 @@ if(!url){
   assert.equal(calls[0][0].searchParams.get("startAt"),'"vo l"');
   assert.equal(calls[0][0].searchParams.get("limitToFirst"),"32");
   assert.deepEqual(await adapter.suggestPlayers({limit:1}),[{uid:"two",name:"Vó Lúcia"}]);
-  await adapter.publishPlayer("First");
+  const beforePublish=calls.length;
+  await Promise.all([adapter.publishPlayer("First"),adapter.publishPlayer("First")]);
+  assert.equal(calls.length-beforePublish,2,"menu and login share one publication");
   const count=calls.length;
   await adapter.publishPlayer("First");
   assert.equal(calls.length,count);
