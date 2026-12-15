@@ -175,6 +175,31 @@ function makeVisitAnimals(map){
   }
   return out.sort((a,b)=>a.y-b.y);
 }
+// Paths are presentation only. They use the public terrain and never alter the snapshot.
+export function visitAnimalWalk(sprite,index,map,sprites){
+  const {cols,rows,tiles,lots}=map, x=sprite.x+sprite.w/2,y=sprite.y;
+  const margin=sprite.w*.28;
+  const safe=(px,py)=>{
+    for(const [a,b] of [[px,py],[px-margin,py],[px+margin,py],[px,py-.14],[px,py+.14]]){
+      if(a<0||a>=cols||b<0||b>=rows||tiles[Math.floor(b)*cols+Math.floor(a)]==="water_tile"||
+        !pointInVisitLot(a,b,lots))return false;
+    }
+    // Avoid building footprints and other animals' starting positions.
+    return sprites.every(s=>{
+      if(s===sprite)return true;
+      if(s.ground)return Math.abs(px-s.ground[0])>s.w*.42+margin||py>s.ground[1]+.12||py<s.ground[1]-.68;
+      return typeof s.gold!=="boolean"||Math.hypot(px-s.x-s.w/2,(py-s.y)*1.3)>(sprite.w+s.w)*.45;
+    });
+  };
+  const directions=[[1,.2],[-1,.2],[.85,.56],[-.85,.56],[.62,-.58],[-.62,-.58],[.32,.85],[-.32,.85]];
+  for(const length of [sprite.w<.4?.56:.79,.37,.19])
+    for(let j=0;j<directions.length;j++){
+      const [a,b]=directions[(index*3+j)%directions.length];
+      const dx=a*length,dy=b*length;
+      if([.25,.5,.75,1].every(t=>safe(x+t*dx,y+t*dy)))return [dx,dy];
+    }
+  return [0,0];
+}
 export function makeVisitSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
@@ -287,6 +312,61 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
     drawFrame=requestAnimationFrame(()=>{drawFrame=0;if(alive)draw();});
   }
   const terrain=FarmTerrainPainter.create(ctx,schedule);
+  const preferMotion=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
+  const animals=sprites.filter(s=>typeof s.gold==="boolean"),actors=[];
+  const animateAnimals=animals.length>0&&typeof canvas.after==="function"&&typeof document!=="undefined"&&typeof Element!=="undefined"&&typeof Element.prototype.animate==="function";
+  const animalLayer=animateAnimals?document.createElement("div"):null;
+  if(animalLayer){
+    animalLayer.className="farm-visit-animals";
+    animalLayer.setAttribute("aria-hidden","true");
+    animalLayer.style.cssText="position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0";
+    canvas.after(animalLayer);
+    animals.forEach((s,i)=>{
+      const img=document.createElement("img"), [dx,dy]=visitAnimalWalk(s,i,map,sprites);
+      img.alt="";img.draggable=false;img.src=s.art;
+      img.style.cssText="position:absolute;height:auto;pointer-events:none;transform-origin:50% 100%;max-width:none";
+      if(s.gold)img.style.filter="sepia(1) saturate(2.8) brightness(1.12)";
+      animalLayer.append(img);
+      const go='translate(var(--walk-x),var(--walk-y))',face=dx<0?-1:1;
+      const frames=dx||dy?[
+        {offset:0,translate:"0 -100%",transform:"scaleX("+face+")"},
+        {offset:.13,translate:"0 -100%",transform:"scaleX("+face+")"},
+        {offset:.45,translate:"0 -100%",transform:go+" scaleX("+face+")"},
+        {offset:.64,translate:"0 -100%",transform:go+" scaleX("+face+")"},
+        {offset:.65,translate:"0 -100%",transform:go+" scaleX("+(-face)+")"},
+        {offset:.95,translate:"0 -100%",transform:"scaleX("+(-face)+")"},
+        {offset:1,translate:"0 -100%",transform:"scaleX("+face+")"}
+      ]:[
+        {translate:"0 -100%",transform:"scaleY(1)"},
+        {translate:"0 -100%",transform:"scaleY(1.035)"},
+        {translate:"0 -100%",transform:"scaleY(1)"}
+      ];
+      const duration=s.w<.4?4600:s.w<.8?6400:7800;
+      const move=img.animate(frames,{duration:duration+i%4*460,iterations:Infinity,delay:-((i*1409+680)%duration),easing:"ease-in-out"});
+      // Separate, subtle footfall in walking segments, not while pausing at either end.
+      const gait=img.animate([{offset:0,scale:"1 1"},{offset:.14,scale:"1 1"},
+        {offset:.21,scale:"1 1.055"},{offset:.28,scale:"1 1"},{offset:.35,scale:"1 1.055"},
+        {offset:.46,scale:"1 1"},{offset:.66,scale:"1 1"},{offset:.72,scale:"1 1.055"},
+        {offset:.78,scale:"1 1"},{offset:.85,scale:"1 1.055"},{offset:.94,scale:"1 1"},{offset:1,scale:"1 1"}],
+        {duration:duration+i%4*460,iterations:Infinity,delay:-((i*1409+680)%duration)});
+      if(!dx&&!dy)gait.cancel();
+      actors.push({s,img,dx,dy,move,gait,moving:!!(dx||dy)});
+    });
+  }
+  function syncAnimalMotion(){
+    if(!animalLayer)return;
+    const still=!!preferMotion?.matches,paused=still||document.hidden||!viewport.clientWidth||!viewport.clientHeight;
+    animalLayer.hidden=still;
+    for(const {move,gait,moving} of actors){
+      if(paused){move.pause();if(moving)gait.pause();}
+      else{move.play();if(moving)gait.play();}
+    }
+    schedule();
+  }
+  if(animalLayer){
+    listen(document,"visibilitychange",syncAnimalMotion);
+    if(preferMotion?.addEventListener)listen(preferMotion,"change",syncAnimalMotion);
+  }
   for(const src of new Set(sprites.map(s=>s.art).filter(Boolean)))
     void loadImage(src).then(img=>{if(alive){cache.set(src,img);schedule();}});
   function draw(){
@@ -302,6 +382,7 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
     FarmLandPasture.paintBoundary(ctx,fenceEdges);
     let clipped=true;ctx.save();ctx.clip(shape);
     for(const s of sprites){
+      if(animalLayer&&!preferMotion?.matches&&typeof s.gold==="boolean")continue;
       const img=cache.get(s.art);if(!img)continue;
       if(s.overhang&&clipped){ctx.restore();clipped=false;}
       else if(!s.overhang&&!clipped){ctx.save();ctx.clip(shape);clipped=true;}
@@ -323,6 +404,7 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
     left=constrainVisitAxis(left,w,bounds.left*x,bounds.right*x);
     top=constrainVisitAxis(top,h,bounds.top*y,bounds.bottom*y);
     canvas.style.transform="translate("+(left-padLeft*x)+"px,"+(top-padTop*y)+"px) scale("+zoom+")";
+    if(animalLayer)animalLayer.style.transform="translate("+left+"px,"+top+"px) scale("+zoom+")";
     onPosition?.({left,top,unitX,unitY,zoom,anchors:harvestAnchors});
     controls.out.disabled=zoom<=min+.001;controls.in.disabled=zoom>=max-.001;
   }
@@ -334,7 +416,7 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
   }
   function resize(){
     const newW=viewport.clientWidth,newH=viewport.clientHeight;
-    if(!newW||!newH||w===newW&&h===newH)return;
+    if(!newW||!newH||w===newW&&h===newH){syncAnimalMotion();return;}
     const centered=w?[(w/2-left)/(unitX*zoom),(h/2-top)/(unitY*zoom)]:null;
     w=newW;h=newH;unitX=Math.min(w,620)*1.12/6;unitY=unitX*clamp(h/(unitX*9),1.02,1.55);
     min=clamp(Math.min(w/((bounds.right-bounds.left)*unitX),h/((bounds.bottom-bounds.top)*unitY)),.60,1);
@@ -342,7 +424,11 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
     canvas.style.width=canvasCols*unitX+"px";canvas.style.height=canvasRows*unitY+"px";
     if(centered){left=w/2-centered[0]*unitX*zoom;top=h/2-centered[1]*unitY*zoom;position();}
     else focusHouse();
-    schedule();
+    for(const {s,img,dx,dy} of actors){
+      img.style.left=s.x*unitX+"px";img.style.top=s.y*unitY+"px";img.style.width=s.w*unitX+"px";
+      img.style.setProperty("--walk-x",dx*unitX+"px");img.style.setProperty("--walk-y",dy*unitY+"px");
+    }
+    syncAnimalMotion();schedule();
   }
   function magnify(z,x=w/2,y=h/2,fromX=x,fromY=y){
     const next=clamp(z,min,max);
@@ -386,6 +472,7 @@ export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
   const observer=new ResizeObserver(resize);observer.observe(viewport);resize();
   return ()=>{
     alive=false;abort.abort();observer.disconnect();cancelAnimationFrame(drawFrame);pointers.clear();
-    canvas.width=canvas.height=1;
+    for(const {move,gait} of actors){move.cancel();gait.cancel();}
+    animalLayer?.remove();canvas.width=canvas.height=1;
   };
 }

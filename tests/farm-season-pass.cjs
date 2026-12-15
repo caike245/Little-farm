@@ -67,3 +67,15 @@ for(const [kind,index,count] of [["earn",3,3500],["seed",4,18],["cook",5,18],["p
 }
 assert.equal(api.missions(api.state(updated,Date.UTC(2027,2,1)),"month")[7].claimed,false);
 console.log("Pass: 3 daily, 7 weekly, 8 monthly, legacy compatibility, 28-day basic progression, rollover, and replay protection OK");
+
+const alertDay=now(7);
+let alert=api.progress(null,"plant",12,alertDay);
+alert=api.progress(alert,"harvest",4,alertDay);
+assert.deepEqual(api.readyByPeriod(alert),{day:2,week:1,month:0},"counts only finished tasks in each tab");
+alert=api.claimMission(alert,"day",0,alertDay);
+assert.deepEqual(api.readyByPeriod(alert),{day:1,week:1,month:0},"claim clears one alert");
+const dayBoundary=Date.parse("2027-02-08T00:00:00Z");
+assert.deepEqual(api.readyByPeriod(api.state(alert,dayBoundary-1)),{day:1,week:1,month:0});
+assert.deepEqual(api.readyByPeriod(api.state(alert,dayBoundary)),{day:0,week:0,month:0},"alert expires at 21h Brasília");
+assert.deepEqual(api.readyByPeriod({...alert,xp:api.maxXp}),{day:0,week:0,month:0},"maxed pass has no claimable XP");
+assert.deepEqual(api.readyByPeriod(null),{day:0,week:0,month:0},"no account has no alerts");

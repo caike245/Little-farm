@@ -1,4 +1,4 @@
-import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=harvest-notice-1";
+import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=daily-help-1";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
 
 /* Edit this catalog to publish in-game system notices. IDs are permanent per message.

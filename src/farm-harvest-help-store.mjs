@@ -3,12 +3,17 @@ const keyPattern=/^[A-Za-z0-9_-]{12,96}$/;
 const cropPattern=/^[a-z][a-z0-9-]{0,31}$/;
 const receiptPattern=/^[A-Za-z0-9_-]{20}$/;
 export const harvestMailLifetime=7*86400000;
-const freshness=harvestMailLifetime,maxPage=30;
+const freshness=harvestMailLifetime,maxPage=30,dayMs=86400000;
+export const dailyHarvestLimit=10;
+const dayStart=now=>Math.floor(now/dayMs)*dayMs; // midnight UTC is 21:00 in Brasília
+const slots=Array.from({length:dailyHarvestLimit},(_,i)=>"s"+i);
+const validSlot=value=>typeof value==="string"&&/^s[0-9]$/.test(value);
 const failure=code=>Object.assign(new Error(code),{code});
 const safeUid=uid=>typeof uid==="string"&&uid.length>0&&uid.length<=128&&!/[.$#[\]/\x00-\x1f\x7f]/.test(uid);
 const toMillis=value=>Number.isSafeInteger(value)?value:0;
 const requests=uid=>"farmHarvestHelp/v1/"+uid;
 const receipts=uid=>"farmHarvestRewards/v1/"+uid;
+const quota=(helper,owner)=>"farmHarvestQuota/v1/"+helper+"/"+owner;
 const permission=error=>/permission.?denied/i.test((error?.code||"")+" "+(error?.message||""));
 export function createFarmHarvestHelp({db,R,auth}){
   const account=()=>{
@@ -18,6 +23,24 @@ export function createFarmHarvestHelp({db,R,auth}){
   };
   const isCurrent=uid=>auth.currentUser?.uid===uid;
   const ref=path=>R.ref(db,path);
+  const recent=new Map();
+  async function usage(owner,force=false){
+    const {uid}=account();
+    if(!safeUid(owner)||uid===owner)throw failure("harvest-help/invalid");
+    const now=Date.now(),start=dayStart(now),path=quota(uid,owner);
+    const previous=recent.get(path);
+    if(!force&&previous?.start===start&&now-previous.checkedAt<4000)return previous;
+    let snapshot;
+    try{snapshot=await R.get(ref(path));}
+    catch(e){if(permission(e))throw failure("harvest-help/unavailable");throw e;}
+    if(!isCurrent(uid))throw failure("harvest-help/sign-in");
+    const checkedAt=Date.now(),today=dayStart(checkedAt);
+    const values=snapshot.val(),open=slots.filter(slot=>toMillis(values?.[slot]?.createdAt)<today);
+    const result={open,start:today,checkedAt,used:dailyHarvestLimit-open.length,limit:dailyHarvestLimit,resetAt:today+dayMs};
+    recent.set(path,result);
+    if(recent.size>24)recent.delete(recent.keys().next().value);
+    return result;
+  }
   const pendingQuery=uid=>R.query(ref(requests(uid)),R.orderByChild("status"),R.equalTo("pending"),R.limitToFirst(maxPage));
   const rewardsQuery=uid=>R.query(ref(receipts(uid)),R.orderByKey(),R.limitToFirst(maxPage));
   const unpackPending=snapshot=>{
@@ -38,13 +61,46 @@ export function createFarmHarvestHelp({db,R,auth}){
       const {uid}=account();
       if(!safeUid(ownerUid)||ownerUid===uid||typeof key!=="string"||!keyPattern.test(key)
         ||typeof crop!=="string"||!cropPattern.test(crop))throw failure("harvest-help/invalid");
-      try{
-        await R.set(ref(requests(ownerUid)+"/"+key),{helperUid:uid,crop,status:"pending",createdAt:R.serverTimestamp()});
-      }catch(error){
-        if(permission(error))throw failure("harvest-help/unavailable");
-        throw error;
+      const path=requests(ownerUid)+"/"+key,quotaPath=quota(uid,ownerUid);
+      let view=await usage(ownerUid);
+      for(let attempt=0;attempt<3;attempt++){
+        if(!isCurrent(uid))throw failure("harvest-help/sign-in");
+        const slot=view.open[0];
+        if(!slot)throw failure("harvest-help/limit");
+        try{
+          const createdAt=R.serverTimestamp();
+          await R.update(ref(),{
+            [path]:{helperUid:uid,crop,status:"pending",createdAt,quotaSlot:slot},
+            [quotaPath+"/"+slot]:{key,createdAt}
+          });
+          recent.delete(quotaPath);
+          return {key,crop,helperUid:uid};
+        }catch(error){
+          recent.delete(quotaPath);
+          if(!permission(error))throw error;
+          // Only the sender can see an existing record; other denials must stay retryable.
+          const duplicate=await R.get(ref(path)).then(s=>s.exists(),()=>false);
+          if(duplicate)throw failure("harvest-help/duplicate");
+          const next=await usage(ownerUid,true);
+          // Retry a reserved slot collision, not a duplicate/stale crop or an invalid request.
+          if(next.open[0]===slot&&next.start===view.start)break;
+          view=next;
+        }
       }
-      return {key,crop,helperUid:uid};
+      if(!view.open.length)throw failure("harvest-help/limit");
+      throw failure("harvest-help/unavailable");
+    },
+    watchRequest(owner,key,onChange,onError=()=>{}){
+      const {uid}=account();
+      if(!safeUid(owner)||!keyPattern.test(key))throw failure("harvest-help/invalid");
+      return R.onValue(ref(requests(owner)+"/"+key),snap=>{
+        const data=snap.val();
+        if(isCurrent(uid)&&data?.helperUid===uid)onChange(data.status);
+      },onError);
+    },
+    async usage(owner){
+      const {used,limit,resetAt}=await usage(owner);
+      return {used,limit,resetAt};
     },
     async pending(){
       const {uid}=account(),snapshot=await R.get(pendingQuery(uid));
@@ -60,7 +116,14 @@ export function createFarmHarvestHelp({db,R,auth}){
       if(!snapshot.exists())throw failure("harvest-help/unavailable");
       const data=snapshot.val();
       if(job.crop&&job.crop!==data.crop||job.helperUid&&job.helperUid!==data.helperUid)throw failure("harvest-help/invalid");
-      if(data.status!=="pending")return {key,rewarded:data.status==="granted"};
+      const release=async()=>{
+        if(isCurrent(uid)&&validSlot(data.quotaSlot)&&toMillis(data.createdAt)>=dayStart(Date.now()))
+          await R.remove(ref(quota(data.helperUid,uid)+"/"+data.quotaSlot)).catch(()=>{});
+      };
+      if(data.status!=="pending"){
+        if(data.status==="skipped")await release();
+        return {key,rewarded:data.status==="granted"};
+      }
       const rewarded=reward===true&&toMillis(data.createdAt)+freshness>Date.now();
       const finishedAt=R.serverTimestamp(),writes={
         [path+"/status"]:rewarded?"granted":"skipped",
@@ -75,10 +138,14 @@ export function createFarmHarvestHelp({db,R,auth}){
       catch(error){
         if(permission(error)&&isCurrent(uid)){
           const latest=(await R.get(ref(path))).val();
-          if(latest&&latest.status!=="pending")return {key,rewarded:latest.status==="granted"};
+          if(latest&&latest.status!=="pending"){
+            if(latest.status==="skipped")await release();
+            return {key,rewarded:latest.status==="granted"};
+          }
         }
         throw error;
       }
+      if(!rewarded)await release();
       return {key,rewarded};
     },
     async rewards(){

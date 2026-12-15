@@ -1,4 +1,4 @@
-import {createFarmHarvestHelp,harvestMailLifetime} from "./farm-harvest-help-store.mjs?v=mail-1";
+import {createFarmHarvestHelp,harvestMailLifetime} from "./farm-harvest-help-store.mjs?v=daily-help-1";
 const mailError=code=>Object.assign(new Error(code),{code});
 
 export async function openFarmSocialSession(expected){
@@ -148,17 +148,19 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
       // A receipt must never be issued or deleted before the matching owner/private save is confirmed.
       const saved=await save();
       if(!still()||!saved)return;
+      const confirmedHarvests=[];
       for(const [job,reward] of finish){
         if(!still())return;
         if(Object.hasOwn(journal.owner,job.key)&&saved.owner?.[job.key]!==journal.owner[job.key])continue;
-        await api.finish(job,{reward}).catch(()=>null);
+        const receipt=await api.finish(job,{reward}).catch(()=>null);
+        if(reward&&receipt?.rewarded===true&&saved.owner?.[job.key]===1)confirmedHarvests.push(job);
       }
-      const harvested=finish.filter(([job,reward])=>reward&&saved.owner?.[job.key]===1&&!notified.has(uid+":"+job.key));
+      const harvested=confirmedHarvests.filter(job=>!notified.has(uid+":"+job.key));
       if(still()&&harvested.length){
-        for(const [job] of harvested)notified.add(uid+":"+job.key);
+        for(const job of harvested)notified.add(uid+":"+job.key);
         while(notified.size>250)notified.delete(notified.values().next().value);
-        void Promise.resolve().then(()=>onHarvest(harvested.map(([job])=>job),uid,
-          ()=>account()?.uid===uid&&farmState===state&&!document.hidden)).catch(()=>{});
+        void Promise.resolve().then(()=>onHarvest(harvested,uid,
+          ()=>account()?.uid===uid&&farmState===state)).catch(()=>{});
       }
       const confirmed=consume.filter(id=>saved.helper?.includes(id));
       if(still()&&confirmed.length)await api.consume(confirmed);
@@ -169,7 +171,7 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
   function refresh(){
     const user=account();
     if(current&&current.uid!==user?.uid)reset();
-    if(!eligible(user)||document.hidden)return;
+    if(!eligible(user)||(!current&&document.hidden))return;
     if(!current&&Date.now()-lastFailed>30000)void transport().catch(()=>{lastFailed=Date.now();});
     else if(current&&!unsubscribe&&!working&&Date.now()>=cooldown){
       const ref=current;cooldown=Date.now()+120000;
@@ -179,7 +181,7 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
     }else void process();
   }
   window.addEventListener("littlefarm-login-reward-account",refresh);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();else refresh();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){void prune();refresh();}});
   setInterval(refresh,2000);
   return {transport};
 }

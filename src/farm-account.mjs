@@ -2,11 +2,11 @@ import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=es-ja-1";
 import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-visit-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
-import {mountFarmVisits} from "./farm-visits.mjs?v=friend-harvest-match-1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=daily-help-1";
 import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-3";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=harvest-notice-1";
-import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=harvest-sprite-1";
-import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=harvest-notice-1";
+import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=daily-help-1";
+import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=daily-help-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -486,11 +486,11 @@ async function resolveConflict(account,remote){
   else delete farmState.loginRewards;
   account.revision=revision;account.syncedSnapshot=null;persistMeta(account);return true;
 }
-function flush(interactive,{signout=false}={}){
+function flush(interactive,{signout=false,backgroundHarvest=false}={}){
   if(writing)return writing;
   if(resetting)return Promise.resolve(false);
   if(!active?.dirty||(!interactive&&paused))return Promise.resolve(!active?.dirty);
-  if(!online()||(!interactive&&!signout&&document.hidden)){
+  if(!online()||(!interactive&&!signout&&!backgroundHarvest&&document.hidden)){
     if(!online())setStatus("offline");
     return Promise.resolve(false);
   }
@@ -680,6 +680,9 @@ const friendHarvestCopy={
   zh:["一位好友","{name}帮你收获了{crop}！","{name}帮你收获了作物。"]
 };
 async function notifyFriendHarvest(jobs,uid,still){
+  // A confirmed friend harvest changes the public scene; don't leave its ready bubble there
+  // for the ordinary five-minute publication window.
+  if(active?.uid===uid&&active.publicPending){clearPublicTimer();active.nextPublicAt=0;queuePublic();}
   const helpers=[...new Set(jobs.map(job=>job.helperUid))];
   const social=await connectFarmSocialRtdb(uid).catch(()=>null);
   const names=await Promise.all(helpers.map(id=>social?.playerName(id).catch(()=>null)));
@@ -689,18 +692,25 @@ async function notifyFriendHarvest(jobs,uid,still){
   const joined=new Intl.ListFormat(local).format([...new Set(names.map(name=>name||fallback))]);
   const crop=jobs.length===1?cropName(jobs[0].crop):null;
   const message=(crop?single:multiple).replace(/\{(name|crop)\}/g,(_,key)=>key==="name"?joined:crop);
-  window.showFarmToast?.(message,4500);
+  if(document.hidden){
+    function onReturn(){
+      if(document.hidden)return;
+      document.removeEventListener("visibilitychange",onReturn);
+      if(still())window.showFarmToast?.(message,4500);
+    }
+    document.addEventListener("visibilitychange",onReturn);
+  }else window.showFarmToast?.(message,4500);
 }
 const harvestSync=mountFarmHarvestSync({
   account:socialAccount,
   mailbox:setFarmHarvestMailbox,
   onHarvest:notifyFriendHarvest,
   ready:()=>window.LittleFarmCanAutomate()&&!writing&&!matchRunning()&&farmState.phase>CLEANUP_PHASES&&
-    !window.LittleFarmTrainingActive&&!window.LittleFarmPracticeTimers&&!document.hidden&&
-    !document.querySelector("dialog[open],#overlay.show,#seedShop.show,#farmInventory.show,.is-world-editing,.farm-interior-view"),
+    !window.LittleFarmTrainingActive&&!window.LittleFarmPracticeTimers&&
+    !document.querySelector("dialog[open]:not(#farmVisitsDialog):not(#farmFriendsDialog):not(#farmMailboxDialog),#overlay.show,#seedShop.show,#farmInventory.show,.is-world-editing,.farm-interior-view"),
   save:async()=>{
     const before=active;
-    try{await flush(false);}catch(_){return null;}
+    try{await flush(false,{backgroundHarvest:true});}catch(_){return null;}
     if(!before||before!==active||paused||!before.syncedSnapshot)return null;
     try{return FarmFriendHarvest.normalize(JSON.parse(before.syncedSnapshot)?.progress?.friendHarvest);}
     catch(_){return null;}

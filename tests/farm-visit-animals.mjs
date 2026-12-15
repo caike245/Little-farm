@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {exportVisit,parseVisit,makeVisitSprites} from "../src/farm-visit-scene.mjs";
+import {exportVisit,parseVisit,makeVisitSprites,visitAnimalWalk} from "../src/farm-visit-scene.mjs";
 const [cols,rows]=[12,12];
 const fullLot=[[0,0],[cols,0],[cols,rows],[0,rows]];
 const buildings=[
@@ -40,6 +40,20 @@ for(const animal of animals){
   assert.ok(x>0&&x<cols&&y>0&&y<rows);
   assert.notEqual(scene.tiles[Math.floor(y)*cols+Math.floor(x)],"water_tile");
 }
+
+// Only visual movement: all species can roam in usable space, but not cross water or owned bounds.
+const sprites=makeVisitSprites(scene).filter(s=>typeof s.gold!=="boolean").concat(animals),walks=animals.map((animal,i)=>visitAnimalWalk(animal,i,scene,sprites));
+assert.deepEqual(walks,animals.map((animal,i)=>visitAnimalWalk(animal,i,scene,sprites)));
+for(const type of ["hen","cow","sheep"])
+  assert.ok(animals.some((s,i)=>s.art.endsWith("/"+type+".webp")&&walks[i].some(Boolean)));
+for(const [i,sprite] of animals.entries()){
+  for(let t=.25;t<=1;t+=.25){
+    const x=sprite.x+sprite.w/2+walks[i][0]*t,y=sprite.y+walks[i][1]*t;
+    assert.ok(x>0&&x<cols&&y>0&&y<rows);
+    assert.notEqual(scene.tiles[Math.floor(y)*cols+Math.floor(x)],"water_tile");
+  }
+}
+assert.deepEqual(visitAnimalWalk(animals[0],0,{...scene,tiles:tiles.map(()=>"water_tile")},sprites),[0,0]);
 assert.deepEqual(animals,animalsOf(scene));
 assert.deepEqual(animalsOf({...scene,objects:[]}),[]);
 assert.deepEqual(animalsOf(parseVisit(JSON.stringify({...snapshot,animals:undefined}))),[]);

@@ -69,3 +69,16 @@
 
 .farm-season-seed{display:flex;justify-content:center;align-items:center;gap:3px;font-size:.68rem;overflow-wrap:anywhere}
 .farm-season-seed img{width:1.35rem;height:1.35rem;flex:none;object-fit:contain}
+
+/* Red alerts only count missions with unclaimed XP, not pass-track prizes. */
+.farm-season-mission-badge{
+  display:inline-grid;place-items:center;min-width:1.12rem;height:1.12rem;box-sizing:border-box;padding:0 .2rem;
+  margin-inline-start:.18rem;border:1px solid #fff0d6;border-radius:999px;background:#a42837;color:#fff;
+  font:bold .65rem/1 system-ui,sans-serif;vertical-align:middle;
+}
+.farm-season-mission-badge[hidden]{display:none!important}
+#farmSeasonPassButton .farm-season-entry-badge{margin-inline-start:auto}
+#farmMoreButton{position:relative}
+#farmMoreButton .farm-season-more-badge{position:absolute;top:3px;right:5px;z-index:1}
+.farm-season-missions li[data-ready="true"]{border-color:#877635;box-shadow:inset 3px 0 #a13e40;background:linear-gradient(116deg,#fff4ce,#f0daa3)}
+.farm-season-ready-label{display:block;width:max-content;max-width:100%;margin-top:.22rem;color:#772d2e;font-size:.7rem;font-weight:800}
