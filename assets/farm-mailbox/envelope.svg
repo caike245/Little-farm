@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="paper" x2=".15" y2="1"><stop stop-color="#fff1ba"/><stop offset=".58" stop-color="#eaca8a"/><stop offset="1" stop-color="#b77949"/></linearGradient>
+  <linearGradient id="flap" x2=".5" y2="1"><stop stop-color="#fff5cd"/><stop offset="1" stop-color="#d5a269"/></linearGradient>
+  <linearGradient id="seal" x2=".15" y2="1"><stop stop-color="#c8575a"/><stop offset="1" stop-color="#833142"/></linearGradient>
+ </defs>
+ <ellipse cx="33" cy="52" rx="23" ry="5" fill="#412e24" opacity=".24"/>
+ <path d="M7 17q0-4 5-5l40 1q5 0 5 5l-1 26q0 5-5 6l-39-1q-6 0-6-6z" fill="url(#paper)" stroke="#7d4d34" stroke-width="2.2"/>
+ <path d="M9 45 27 28h11l15 19" fill="none" stroke="#9f6641" stroke-width="1.5"/>
+ <path d="M9 16q3-4 8-3l33 1q5 0 5 4L37 34q-5 5-11 0z" fill="url(#flap)" stroke="#a36945" stroke-width="1.6"/>
+ <path d="m11 18 16 13q4 4 8 1l13-11M11 43l11-11" fill="none" stroke="#fff4be" stroke-width="1.5" stroke-linecap="round" opacity=".78"/>
+ <path d="M32 29q6-2 9 4 1 7-4 10-8 3-12-3-4-8 7-11z" fill="url(#seal)" stroke="#723549" stroke-width="1.5"/>
+ <path d="M33 39q-2-5 2-7m-2 4q-6-2-5-4m5 5q5-1 5-3" fill="none" stroke="#f3aa8b" stroke-width="1.1" stroke-linecap="round"/>
+ <path d="m13 25 5 4m31 8 3-4m-33 10 4-3" stroke="#a27348" stroke-width=".75" opacity=".55"/>
+</svg>

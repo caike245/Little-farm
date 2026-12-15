@@ -1,0 +1,48 @@
+/* Upper left shortcuts share a stack; weather remains on the opposite side. */
+#farmScreen.farm-mailbox-mounted .farm-harvest-batch-button{left:10px;right:auto}
+#farmScreen.farm-mailbox-mounted .farm-weather-badge{left:auto;right:10px}
+#farmScreen .farm-mailbox-shortcut{
+ display:grid;place-items:center;position:absolute;z-index:71;left:10px;top:calc(var(--profile-top) + 106px);
+ width:44px;height:44px;padding:5px;box-sizing:border-box;cursor:pointer;touch-action:manipulation;
+ border:1px solid #f1d292;border-radius:11px;background:linear-gradient(#5c7d47,#334d36);
+ box-shadow:inset 0 1px #f3e3a64f,0 2px #233a26,0 4px 7px #12221865;
+}
+#farmScreen .farm-mailbox-shortcut[hidden],#farmScreen.is-world-editing .farm-mailbox-shortcut,
+body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show,#overlay.show,.farm-guided-tutorial) #farmScreen .farm-mailbox-shortcut{
+ display:none!important;
+}
+#farmScreen .farm-mailbox-shortcut:focus-visible,.farm-mailbox-card button:focus-visible{outline:2px solid #ffeabc;outline-offset:2px}
+.farm-mailbox-envelope{display:block;width:30px;height:30px;object-fit:contain;pointer-events:none}
+.farm-mailbox-unread,.farm-mailbox-menu-badge{
+ display:grid;place-items:center;min-width:17px;min-height:17px;padding:1px 3px;box-sizing:border-box;
+ border:1px solid #ffebbf;border-radius:99px;color:#fff;background:#a52d40;
+ font:900 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.farm-mailbox-unread[hidden],.farm-mailbox-menu-badge[hidden]{display:none}
+.farm-mailbox-unread{position:absolute;top:-5px;right:-4px}
+.farm-mailbox-menu-badge{margin-inline-start:auto}
+.farm-mailbox-dialog{
+ width:min(410px,calc(100% - 22px));max-width:none;padding:0;border:0;background:none;color:#573a23;
+ overflow:visible;
+}
+.farm-mailbox-dialog::backdrop{background:#122019c9}
+.farm-mailbox-dialog .farm-mailbox-card{
+ width:100%;box-sizing:border-box;margin:0;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;
+}
+.farm-mailbox-card .seed-shop-head h2{flex:1;margin:0;font-size:clamp(19px,6vw,26px)}
+.farm-mailbox-close{display:grid;place-items:center;padding:0;cursor:pointer;font-size:23px}
+.farm-mailbox-list{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.farm-mailbox-letter-button,.farm-mailbox-back{
+ display:flex;width:100%;min-height:48px;align-items:center;gap:7px;padding:6px 9px;box-sizing:border-box;
+ border:1px solid #a67749;border-radius:9px;background:linear-gradient(#fff8db,#efd09a);color:#593820;
+ cursor:pointer;text-align:start;font:750 13px/1.25 system-ui,sans-serif;
+}
+.farm-mailbox-letter-button:focus-visible,.farm-mailbox-back:focus-visible{outline-color:#305e42!important}
+.farm-mailbox-row-copy{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.farm-mailbox-row-copy small,.farm-mailbox-letter small{color:#79502e;font-weight:700}
+.farm-mailbox-letter-status{border-radius:99px;padding:3px 6px;color:#a21e35;background:#fee0c6;font-size:10px}
+.farm-mailbox-back{width:auto;min-height:44px;margin-bottom:8px}
+.farm-mailbox-letter{padding:10px;border:1px solid #c7975f;border-radius:10px;background:#fff1cc;line-height:1.45;overflow-wrap:anywhere}
+.farm-mailbox-letter h3{margin:.24em 0 .38em}
+.farm-mailbox-letter p{margin:0}
+.farm-mailbox-error{color:#8e2533;font-size:12px}

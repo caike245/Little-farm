@@ -1,0 +1,110 @@
+/* Edit this catalog to publish in-game system notices. IDs are permanent per message.
+   Never reuse an ID for a different notice; no network request or user-generated content. */
+const notices=Object.freeze([
+ {id:"welcome-to-little-farm",copy:{
+  "pt-BR":{title:"Boas-vindas à sua fazenda!",body:"Esta é a Caixa de Correio do Little Farm. Aqui você vai encontrar avisos sobre novidades e atualizações do jogo. Boa colheita!"},
+  en:{title:"Welcome to your farm!",body:"This is the Little Farm mailbox. This is where you’ll find game news and update notices. Happy harvesting!"},
+  zh:{title:"欢迎来到你的农场！",body:"这是 Little Farm 的邮箱。你可以在这里查看游戏新闻和更新通知。祝你收获满满！"}
+ }}
+]);
+const labels={
+ "pt-BR":{title:"Caixa de Correio",sender:"Equipe do Little Farm",unread:"Não lida",count:"{n} não lidas",close:"Fechar caixa de correio",back:"Voltar às mensagens",empty:"Nenhuma mensagem por enquanto.",save:"Não foi possível salvar a leitura. Tente novamente."},
+ en:{title:"Mailbox",sender:"Little Farm team",unread:"Unread",count:"{n} unread",close:"Close mailbox",back:"Back to messages",empty:"No messages yet.",save:"Your read status could not be saved. Please try again."},
+ zh:{title:"邮箱",sender:"Little Farm 团队",unread:"未读",count:"{n} 封未读",close:"关闭邮箱",back:"返回邮件列表",empty:"暂时没有邮件。",save:"无法保存阅读状态，请重试。"}
+};
+const artSrc="assets/farm-mailbox/envelope.svg";
+const lang=()=>typeof language!=="undefined"&&Object.hasOwn(labels,language)?language:"pt-BR";
+const label=(key,n)=>labels[lang()][key].replace("{n}",n??"");
+const make=(parent,tag,className,text)=>{
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text!==undefined)node.textContent=text;
+ parent.append(node);return node;
+};
+const art=parent=>{const img=make(parent,"img","farm-mailbox-envelope");img.src=artSrc;img.alt="";img.draggable=false;return img;};
+const button=(parent,id,cls,text,click)=>{
+ const el=make(parent,"button",cls,text);
+ if(id)el.id=id;
+ el.type="button";el.addEventListener("click",click);return el;
+};
+const app=document.getElementById("farmScreen"),more=document.getElementById("farmMoreMenu");
+if(app&&more){
+ const menu=button(more,"farmMailboxMenuButton","",undefined,()=>show(menu));art(menu);
+ const menuName=make(menu,"span");
+ const menuBadge=make(menu,"b","farm-mailbox-menu-badge");menuBadge.setAttribute("aria-hidden","true");
+ const shortcut=button(app,"farmMailboxShortcut","farm-mailbox-shortcut",undefined,()=>show(shortcut));
+ art(shortcut);const indicator=make(shortcut,"b","farm-mailbox-unread");indicator.setAttribute("aria-hidden","true");
+ const modal=make(document.body,"dialog","farm-mailbox-dialog");
+ modal.id="farmMailboxDialog";modal.setAttribute("aria-labelledby","farmMailboxTitle");
+ for(const el of [menu,shortcut]){el.setAttribute("aria-haspopup","dialog");el.setAttribute("aria-controls",modal.id);}
+ const panel=make(modal,"section","seed-shop-card farm-mailbox-card");
+ const head=make(panel,"header","seed-shop-head");art(head);
+ const title=make(head,"h2");title.id="farmMailboxTitle";
+ const close=button(head,null,"seed-shop-close farm-mailbox-close","×",()=>modal.close());
+ const contents=make(panel,"div","farm-mailbox-content");
+ let showing=null,opener=null,profileAtOpen=null,stateAtOpen=null;
+ const canOpen=()=>!!window.LittleFarmProfileUid&&window.LittleFarmCanPlay?.()===true;
+ const readIds=()=>new Set(Array.isArray(farmState.mailboxSeen)?farmState.mailboxSeen:[]);
+ function refresh(){
+  const enabled=canOpen();
+  if(modal.open&&(!enabled||profileAtOpen!==window.LittleFarmProfileUid||stateAtOpen!==farmState))modal.close();
+  const seen=readIds(),count=enabled?notices.filter(msg=>!seen.has(msg.id)).length:0;
+  shortcut.hidden=count===0;menuBadge.hidden=indicator.hidden=count===0;
+  menu.disabled=!enabled;
+  const countLabel=count?label("count",new Intl.NumberFormat(lang()).format(count)):"";
+  menuName.textContent=title.textContent=label("title");
+  menuBadge.textContent=indicator.textContent=countLabel?new Intl.NumberFormat(lang()).format(count):"";
+  menu.setAttribute("aria-label",count?label("title")+" · "+countLabel:label("title"));
+  shortcut.setAttribute("aria-label",menu.getAttribute("aria-label"));
+  close.setAttribute("aria-label",label("close"));
+ }
+ function render(){
+  refresh();contents.replaceChildren();
+  if(showing){
+   const back=button(contents,"farmMailboxBack","farm-mailbox-back",label("back"),()=>{showing=null;render();contents.querySelector("button")?.focus();});
+   const copy=showing.copy[lang()],note=make(contents,"article","farm-mailbox-letter");
+   make(note,"small",null,label("sender"));make(note,"h3",null,copy.title);make(note,"p",null,copy.body);
+   return back;
+  }
+  const seen=readIds(),list=make(contents,"ul","farm-mailbox-list");
+  for(const msg of notices){
+   const row=make(list,"li"),opens=button(row,null,"farm-mailbox-letter-button",undefined,()=>read(msg));
+   art(opens);const words=make(opens,"span","farm-mailbox-row-copy");
+   make(words,"strong",null,msg.copy[lang()].title);make(words,"small",null,label("sender"));
+   if(!seen.has(msg.id))make(opens,"b","farm-mailbox-letter-status",label("unread"));
+  }
+  if(!notices.length)make(contents,"p",null,label("empty"));
+  return contents.querySelector("button")||close;
+ }
+ function read(msg){
+  if(!canOpen()||profileAtOpen!==window.LittleFarmProfileUid||stateAtOpen!==farmState)return;
+  const previous=farmState.mailboxSeen;
+  if(!readIds().has(msg.id)){
+   farmState.mailboxSeen=[...readIds(),msg.id].slice(-96);
+   if(!persistFarmState()){
+    if(previous===undefined)delete farmState.mailboxSeen;else farmState.mailboxSeen=previous;
+    make(contents,"p","farm-mailbox-error",label("save")).setAttribute("role","status");
+    return;
+   }
+  }
+  showing=msg;render()?.focus();
+ }
+ function show(trigger){
+  if(!canOpen()||modal.open||document.querySelector("dialog[open]"))return;
+  closeOtherMenus?.();closeFarmMore?.();
+  opener=trigger;profileAtOpen=window.LittleFarmProfileUid;stateAtOpen=farmState;showing=null;
+  const initial=render();modal.showModal();initial?.focus();
+ }
+ modal.addEventListener("click",event=>{if(event.target===modal)modal.close();});
+ modal.addEventListener("close",()=>{
+  showing=null;profileAtOpen=stateAtOpen=null;contents.replaceChildren();
+  const focus=opener?.getClientRects().length?opener:document.getElementById("farmMoreButton");
+  opener=null;focus?.focus({preventScroll:true});
+ });
+ for(const event of ["littlefarm-clock-change","littlefarm-login-reward-account","online","offline"])window.addEventListener(event,refresh);
+ window.FarmSaveStore?.onWrite(()=>queueMicrotask(refresh));
+ document.getElementById("languageSelect")?.addEventListener("change",()=>{if(modal.open)render();else refresh();});
+ const login=document.getElementById("farmLoginGate");
+ if(login)new MutationObserver(refresh).observe(login,{attributes:true,attributeFilter:["open"]});
+ app.classList.add("farm-mailbox-mounted");refresh();
+}
