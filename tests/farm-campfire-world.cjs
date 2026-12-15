@@ -85,6 +85,8 @@ for(const kind of ['barn','mill','wormFarm']){
   assert.equal(reservation.apply(),true);assert.equal(api.hasPoultryBuilding(kind),true);
   assert.equal(api.reservePoultryBuilding(kind),false);
 }
+const coopGeometry=context.state.objects.find(o=>o.asset==='poultry-coop'),barnGeometry=context.state.objects.find(o=>o.asset==='livestock-barn');
+assert.ok(barnGeometry.w>coopGeometry.w*1.7&&barnGeometry.h>coopGeometry.h*1.4,'barn remains visibly larger on the starter farm');
 for(const object of context.state.objects.slice(1)){
   const occupied=api.objectBox(object),owned='object:'+object.id;
   assert.equal(api.placementRule(occupied,owned,'poultry-building'),'fits');

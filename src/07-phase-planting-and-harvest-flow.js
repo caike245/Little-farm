@@ -83,6 +83,16 @@ function startCurrentPhase(){
       "pepper":[91,59],"pineapple":[129,58],"lettuce":[81,50],"watermelon":[124,55],
       "wood-tree":[129,58],"sugarcane":[129,59],"hay":[75,46],"wheat":[91,58]
     });
+    function setPaintedCropScale(entry,id,stage){
+      const size=farmCropVisualSize(id,stage);
+      if(entry.visualSize===size)return;
+      entry.visualSize=size;
+      if(entry.field)entry.icon.style.setProperty("--field-crop-scale",String(size));
+      else {
+        entry.icon.style.setProperty("--plot-crop-size",size*100+"%");
+        entry.icon.style.setProperty("--plot-crop-base",(38-size*6)+"%");
+      }
+    }
     function setHarvestBubble(entry,crop,ready){
       const item=ready?crop.id:"";
       if(entry.harvestItem===item)return;
@@ -91,7 +101,10 @@ function startCurrentPhase(){
       if(!item){entry.label.style.removeProperty("--harvest-item");return;}
       const art=crop.category==="wood"?"assets/farm-painted/wood-item.webp":cropRasterSprite(item);
       const anchor=harvestAnchorByCrop[item];
-      if(anchor)entry.label.style.setProperty("--harvest-anchor",anchor[entry.field?1:0]+"%");
+      if(anchor){
+        const size=farmCropVisualSize(item,"ready"),oldSize=entry.field?1:tallBedCrop(crop)?1.16:.74;
+        entry.label.style.setProperty("--harvest-anchor",Math.round(anchor[entry.field?1:0]+(size-oldSize)*(entry.field?63:88))+"%");
+      }
       else entry.label.style.removeProperty("--harvest-anchor");
       entry.label.style.setProperty("--harvest-item",'url("'+new URL(art,document.baseURI).href+'")');
     }
@@ -130,6 +143,7 @@ function startCurrentPhase(){
         }
         if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
         const ready=!!plot.pendingYield||(crop.perennial?fruitReady:!sprout);
+        setPaintedCropScale(entry,crop.id,art===FIELD_SPROUT_ART?"sprout":ready?"ready":"growing");
         setHarvestBubble(entry,crop,ready);
         if(entry.ready!==ready){entry.ready=ready;button.classList.toggle("ready",ready);}
         if(entry.perennial!==crop.perennial){entry.perennial=crop.perennial;button.classList.toggle("perennial",!!crop.perennial);}
@@ -193,6 +207,7 @@ function startCurrentPhase(){
         }
         if(icon.hidden)icon.hidden=false;
         if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
+        setPaintedCropScale(entry,crop.id,art===FIELD_SPROUT_ART?"sprout":ready?"ready":"growing");
         const classes="plant-plot planted crop-"+crop.id+(ready?" ready":"")+
           (art!==FIELD_SPROUT_ART&&tallBedCrop(crop)?" is-tree":"")+(art===FIELD_SPROUT_ART?" is-sprout":"");
         if(button.className!==classes)button.className=classes;

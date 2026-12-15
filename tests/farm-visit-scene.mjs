@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
 import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites,mountVisitScene} from "../src/farm-visit-scene.mjs";
+const cropSettings=readFileSync(new URL("../src/00-config-and-sprite-data.js",import.meta.url),"utf8");
+const sizing=cropSettings.slice(cropSettings.indexOf("    const FARM_CROP_VISUAL_SIZE="),cropSettings.indexOf("    const CROP_BY_ID="));
+globalThis.farmCropVisualSize=runInNewContext(sizing+"\nfarmCropVisualSize");
 globalThis.CROP_BY_ID={carrot:{id:"carrot",growthMs:52000}};
 const old={v:1,c:6,r:9,t:"4"+"0".repeat(53),lots:[[[0,0],[6,0],[6,9],[0,9]]],house:[56,36,0],objects:[],beds:[[30,50,"carrot"]]};
 const legacy=parseVisit(JSON.stringify(old));
@@ -49,6 +54,14 @@ assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
 assert.ok(crops[0].w<1.5&&crops[1].w>1.5&&crops[2].w>1.5);
 assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5));
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
+const plantCodes=["banana","blueberry","lettuce","wood-tree"];
+for(const id of plantCodes)globalThis.CROP_BY_ID[id]={id};
+const calibrated=makeVisitSprites(parseVisit(JSON.stringify({...old,beds:plantCodes.map((id,i)=>[i*22,60,id,"ready"])}))).slice(-4);
+assert.ok(calibrated[0].w>calibrated[1].w*1.8);
+assert.ok(calibrated[3].w>calibrated[0].w&&calibrated[2].w<calibrated[1].w);
+for(const p of calibrated)assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"keep visible roots anchored");
+assert.equal(farmCropVisualSize("banana","sprout"),farmCropVisualSize("blueberry","sprout"));
+console.log("Plant size ladder and stable visual root anchor in the public map");
 
 /* Expansion geometry is for travel and sprite bounds, never a visible seam. */
 const calls=[];

@@ -110,7 +110,7 @@ function plantArt(id,stage){
 export function makeVisitSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
-  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,scale:id==='livestock-mill'?1.55:1}));
+  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,bottomFit:poultryArtPaths.has(id),scale:id==='livestock-mill'?1.35:1}));
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;
@@ -121,13 +121,14 @@ export function makeVisitSprites(map){
     sprites.push({art:bedArt,x:x*c/100,y:y*r/100,w:bedWidth,aspect:1,stretch:true});
   for(const [x,y,id,stage] of [...beds].sort((a,b)=>a[1]-b[1])){
     if(!id)continue;
-    const tall=stage!=="sprout"&&(id==="wood-tree"||CROP_BY_ID[id].perennial||id==="corn"||id==="sugarcane");
-    const width=bedWidth*(tall?1.16:stage==="sprout"?.4:.74);
+    const size=farmCropVisualSize(id,stage),width=bedWidth*size;
     sprites.push({art:plantArt(id,stage),x:x*c/100+(bedWidth-width)/2,y:y*r/100,
-      bedOffset:bedWidth*.69,w:width,aspect:1,atBottom:true});
+      bedOffset:bedWidth*(.62+size*.06),w:width,aspect:1,atBottom:true});
   }
-  for(const [x,y,id,stage] of fields)
-    sprites.push({art:plantArt(id,stage),x:x*c/100,y:y*r/100,w:1.04,h:1.0});
+  for(const [x,y,id,stage] of fields){
+    const width=1.04*farmCropVisualSize(id,stage);
+    sprites.push({art:plantArt(id,stage),x:x*c/100-width*.5,y:y*r/100,w:width,aspect:1,atBottom:true});
+  }
   return sprites;
 }
 export function visitBounds(map){
@@ -174,7 +175,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
       const available=s.w*unitX/(height*unitY),spriteRatio=img.naturalWidth/img.naturalHeight;
       const dx=!s.stretch&&spriteRatio<available?s.w*(1-spriteRatio/available)*.5:0;
       const dy=!s.stretch&&spriteRatio>available?height*(1-available/spriteRatio)*.5:0;
-      const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+dy;
+      const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+(s.bottomFit?2*dy:dy);
       const scale=s.scale??1,sw=s.w-2*dx,sh=height-2*dy;
       ctx.drawImage(img,s.x+dx-sw*(scale-1)*.5,y-sh*(scale-1)*.91,sw*scale,sh*scale);
     }

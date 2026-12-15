@@ -33,15 +33,15 @@
   const campfireNames={'pt-BR':'Fogueira com panela',en:'Campfire with pot',zh:'带锅篝火',es:'Hoguera con olla',ja:'鍋付きのたき火'};
   const campfireName=()=>campfireNames[language]||campfireNames['pt-BR'];
   const POULTRY_BUILDINGS=new Map([
-    ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.40,h:1.32}],
-    ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:1.03,h:1.10}],
-    ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:1.58,h:1.40}],
-    ['sheepfold',{asset:'livestock-sheepfold',id:'purchased-livestock-sheepfold',label:'Aprisco das Ovelhas',src:'assets/farm-painted/sheepfold.webp',w:1.58,h:1.40}],
-    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.12,h:1.14}],
-    ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp?v=painted-2',w:1.04,h:.86}]
+    ['coop',{asset:'poultry-coop',id:'purchased-poultry-coop',label:'Galinheiro pequeno',w:1.24,h:1.15}],
+    ['incubator',{asset:'poultry-incubator',id:'purchased-poultry-incubator',label:'Incubadora de ovos',w:.88,h:.86}],
+    ['barn',{asset:'livestock-barn',id:'purchased-livestock-barn',label:'Curral de vacas',src:'assets/farm-livestock/barn.webp',w:2.70,h:2.16}],
+    ['sheepfold',{asset:'livestock-sheepfold',id:'purchased-livestock-sheepfold',label:'Aprisco das Ovelhas',src:'assets/farm-painted/sheepfold.webp',w:2.14,h:1.77}],
+    ['mill',{asset:'livestock-mill',id:'purchased-livestock-mill',label:'Moinho',src:'assets/farm-painted/windmill.png',w:1.32,h:1.30}],
+    ['wormFarm',{asset:'worm-farm',id:'purchased-worm-farm',label:'Criadouro de minhocas',src:'assets/farm-fishing/worm-farm.webp?v=painted-2',w:.92,h:.70}]
   ]);
   const poultryKindByAsset=new Map([...POULTRY_BUILDINGS].map(([kind,entry])=>[entry.asset,kind]));
-  const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.08,h:1.18};
+  const campfireBuilding={asset:CAMPFIRE_ASSET,id:CAMPFIRE_ID,w:1.04,h:1.12};
   const paidByAsset=new Map([[CAMPFIRE_ASSET,campfireBuilding],...[...POULTRY_BUILDINGS.values()].map(entry=>[entry.asset,entry])]);
   const reservedIds=new Set([...paidByAsset.values()].map(entry=>entry.id));
   const protectedBuilding=asset=>paidByAsset.has(asset)||legacyBuildingIds.has(asset);
@@ -423,7 +423,11 @@
   const overlaps=(a,b)=>a.x<b.x+b.w-.001&&a.x+a.w>b.x+.001&&a.y<b.y+b.h-.001&&a.y+a.h>b.y+.001;
   const objectBox=o=>{
     if(o.asset===CAMPFIRE_ASSET)return mapBox(o.x+o.w*.06,o.y+o.h*.16,o.w*.88,o.h*.79);
-    if(poultryKindByAsset.has(o.asset))return mapBox(o.x+o.w*.04,o.y+o.h*.09,o.w*.92,o.h*.88);
+    if(poultryKindByAsset.has(o.asset)){
+      // Reserve the part that sits on the ground, not the roof above it.
+      const kind=poultryKindByAsset.get(o.asset),top=kind==='barn'?.43:kind==='coop'?.33:kind==='sheepfold'?.28:kind==='mill'?.46:.18;
+      return mapBox(o.x+o.w*.04,o.y+o.h*top,o.w*.92,o.h*(.97-top));
+    }
     const flat=!legacyBuildingIds.has(o.asset)||['bridge','pond','well'].includes(o.asset);
     const inset=flat?.04:.09,top=flat?.09:.35;
     return mapBox(o.x+o.w*inset,o.y+o.h*top,o.w*(1-2*inset),o.h*(.98-top));
@@ -496,7 +500,7 @@
     if(!barn||barn.id!==objectId)return [];
     const obstacles=occupiedBoxes();
     return FarmCowRoaming.pasture((x,y)=>{
-      const padX=barn.w*.075,padY=barn.h*.027;
+      const padX=actorWidth[kind]*.27*100/COLS,padY=.056*100/ROWS;
       const feet=mapBox(barn.x+barn.w*x/100-padX,barn.y+barn.h*y/100-padY,padX*2,padY*2);
       return placementRule(feet,null,'cow',obstacles)==='fits'&&
         overlappingTiles(feet).every(tile=>state.tiles[tile]!=='water_tile');
@@ -521,6 +525,29 @@
       if(tile!=='soil'&&!tile?.startsWith('grass_'))return 'water';
     }
     return 'fits';
+  }
+  const actorWidth={coop:.215,barn:.69,sheepfold:.43};
+  function reconcileBuildingScale(){
+    if(!world.offsetWidth||!world.offsetHeight)return;
+    const offsets=[[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25],[-.45,0],[.45,0],[0,-.45],[0,.45],[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35],[-.65,0],[.65,0],[0,-.65],[0,.65],[-.75,-.45],[.75,-.45],[-.75,.45],[.75,.45]];
+    for(const o of state.objects){
+      const target=paidByAsset.get(o.asset);if(!target)continue;
+      const fullW=target.w*100/COLS,fullH=target.h*100/ROWS;
+      if(Math.abs(o.w-fullW)<1e-5&&Math.abs(o.h-fullH)<1e-5)continue;
+      const foot=objectBox(o),cx=foot.x+foot.w/2,cy=foot.y+foot.h;
+      const occupied=occupiedBoxes(),kind=poultryKindByAsset.has(o.asset)?'poultry-building':'dry-building';
+      for(const f of [1,.92,.84,.76]){
+        if(f<1&&fullW*f<=o.w+1e-5)break;
+        const w=fullW*f,h=fullH*f;
+        let fit=null;
+        for(const [dx,dy] of offsets){
+          const proposal={...o,x:cx-w/2+dx*100/COLS,y:cy-h*.97+dy*100/ROWS,w,h};
+          if(proposal.x<-.001||proposal.x+w>100.001||proposal.y+h>100.001)continue;
+          if(placementRule(objectBox(proposal),'object:'+o.id,kind,occupied)==='fits'){fit=proposal;break;}
+        }
+        if(fit){Object.assign(o,fit);break;}
+      }
+    }
   }
   function setBox(element,box){
     for(const [style,key] of [['left','x'],['top','y'],['width','w'],['height','h']])element.style[style]=box[key]+'%';
@@ -865,7 +892,7 @@
       !world.offsetWidth||!world.offsetHeight)return false;
     const occupied=occupiedBoxes(),base=state,kind=poultryKindByAsset.has(building.asset)?'poultry-building':'dry-building';
     // Prefer dry ground beside/in front of the house, then check other owned areas.
-    const anchor=state.houseAnchor,wx=building.w,hy=building.h;
+    const anchor=state.houseAnchor;let wx=building.w,hy=building.h;
     const ax=anchor.x*COLS/100,ay=anchor.y*ROWS/100+.88;
     const objectAt=(x,y)=>({id:building.id,asset:building.asset,x:x*100/COLS,y:y*100/ROWS,w:wx*100/COLS,h:hy*100/ROWS,z:12,stage:'always',debris:null,cleanupAt:null});
     let pick=null,best=Infinity;
@@ -876,12 +903,17 @@
       if(placementRule(objectBox(candidate),null,kind,occupied)!=='fits')return;
       best=distance;pick=candidate;
     };
-    for(let y=Math.max(.04,ay-3.1);y<Math.min(ROWS-hy,ay+3.1);y+=.22)
-      for(let x=Math.max(.04,ax-3.1);x<Math.min(COLS-wx,ax+3.1);x+=.22)consider(x,y);
-    if(!pick)for(const polygon of land.owned){
-      const xs=polygon.map(([x])=>x+originX),ys=polygon.map(([,y])=>y+originY);
-      for(let y=Math.max(.03,Math.min(...ys));y<Math.min(ROWS-hy,Math.max(...ys));y+=.24)
-        for(let x=Math.max(.03,Math.min(...xs));x<Math.min(COLS-wx,Math.max(...xs));x+=.24)consider(x,y);
+    const compact=building.asset==='livestock-barn'?[1,.90,.80]:building.asset==='livestock-sheepfold'?[1,.88,.76]:[1];
+    for(const f of compact){
+      wx=building.w*f;hy=building.h*f;
+      for(let y=Math.max(.04,ay-3.1);y<Math.min(ROWS-hy,ay+3.1);y+=.22)
+        for(let x=Math.max(.04,ax-3.1);x<Math.min(COLS-wx,ax+3.1);x+=.22)consider(x,y);
+      if(!pick)for(const polygon of land.owned){
+        const xs=polygon.map(([x])=>x+originX),ys=polygon.map(([,y])=>y+originY);
+        for(let y=Math.max(.03,Math.min(...ys));y<Math.min(ROWS-hy,Math.max(...ys));y+=.20)
+          for(let x=Math.max(.03,Math.min(...xs));x<Math.min(COLS-wx,Math.max(...xs));x+=.20)consider(x,y);
+      }
+      if(pick)break;
     }
     if(!pick)return false;
     let previous,oldRaw,next=null;
@@ -993,6 +1025,8 @@
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       const windmill=poultryKind==='mill';
       if(windmill)sprite.classList.add('farm-windmill-sprite');
+      if(poultryKind)sprite.classList.add('farm-perspective-building');
+      if(actorWidth[poultryKind])sprite.style.setProperty('--farm-actor-width',10000*actorWidth[poultryKind]/(object.w*COLS)+'%');
       if(!interactive){sprite.src=item.src;sprite.alt='';sprite.draggable=false;}
       sprite.dataset.objectId=object.id;sprite.style.objectFit='contain';
       if(interactive){
@@ -1183,8 +1217,9 @@
     return changed;
   }
   const newObjectId=()=>`sprite-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const scenerySizes={pine_tree:[24,26],maple_tree:[24,23],flower_bush:[14,11],stump:[8,7],grass_a:[7,5],grass_b:[8,6],grass_clover:[6,4],grass_flower:[7,6]};
   function newPieceAt(point){
-    const w=16*BASE_COLS/COLS,h=14*BASE_ROWS/ROWS;
+    const [width,height]=scenerySizes[selectedAsset]||[16,14],w=width*BASE_COLS/COLS,h=height*BASE_ROWS/ROWS;
     return {asset:selectedAsset,x:point.x-w/2,y:point.y-h/2,w,h,z:10+state.objects.length,stage:'always',debris:null,
       ...(category==='details'&&detailGroundArt[selectedAsset]?{groundProp:true}:{})};
   }
@@ -1685,7 +1720,7 @@
       try{state=validState(JSON.parse(raw),defaultWorld.plantingPlots)||defaultWorld;}catch(_){}
     }
     selectedObjectId=null;hidePlacement();
-    syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();
+    syncWorkspaceDimensions();reconcileBuildingScale();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();
   }
   function focusCleanup(){
     const candidates=[...cleanupLayer.querySelectorAll('.farm-debris-clean')];

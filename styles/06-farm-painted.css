@@ -155,7 +155,7 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
   inset:0;z-index:0;background-position:center;background-size:100% 100%;
 }
 #farmScreen .plant-plot .plot-crop-art {
-  left:13%;width:74%;height:74%;bottom:31%;z-index:1;
+  left:50%;width:var(--plot-crop-size,74%);height:var(--plot-crop-size,74%);bottom:var(--plot-crop-base,31%);translate:-50% 0;z-index:1;
   background-position:center bottom;background-size:contain;
   filter:drop-shadow(0 2px 1px #3d28145c);transform-origin:50% 100%;
 }
@@ -164,8 +164,9 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted,
   filter:brightness(.72) saturate(.8) drop-shadow(0 2px 1px #212b2b59);
 }
 #farmScreen .plant-plot .plot-crop-art[hidden] { display:none }
-#farmScreen .plant-plot.is-sprout .plot-crop-art { left:30%;width:40%;height:40% }
-#farmScreen .plant-plot.is-tree .plot-crop-art { left:-8%;width:116%;height:116% }
+#farmScreen .farm-field-crop .farm-field-crop-art {
+  pointer-events:none;transform:scale(var(--field-crop-scale,1));transform-origin:50% 94%;
+}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot .plot-action {
   display:block!important;position:absolute!important;z-index:2;inset:auto auto 2% 50%!important;pointer-events:none;
   width:max-content;max-width:100%!important;translate:-50% 0;transform:none!important;
