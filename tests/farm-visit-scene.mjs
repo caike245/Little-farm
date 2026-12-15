@@ -4,10 +4,17 @@ import {runInNewContext} from "node:vm";
 import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites,mountVisitScene,visitFenceBoundary} from "../src/farm-visit-scene.mjs";
 const cropSettings=readFileSync(new URL("../src/00-config-and-sprite-data.js",import.meta.url),"utf8");
 const sizing=cropSettings.slice(cropSettings.indexOf("    const FARM_CROP_VISUAL_SIZE="),cropSettings.indexOf("    const CROP_BY_ID="));
-globalThis.farmCropVisualSize=runInNewContext(sizing+"\nfarmCropVisualSize");
+Object.assign(globalThis,runInNewContext(sizing+"\n({farmCropVisualSize,farmFruitPatch})"));
 globalThis.CROP_BY_ID={carrot:{id:"carrot",growthMs:52000}};
 const old={v:1,c:6,r:9,t:"4"+"0".repeat(53),lots:[[[0,0],[6,0],[6,9],[0,9]]],house:[56,36,0],objects:[],beds:[[30,50,"carrot"]]};
+globalThis.houseStageSprite=()=>"house.webp";
 const legacy=parseVisit(JSON.stringify(old));
+const berries=makeVisitSprites({...legacy,beds:[[30,50,"strawberry","ready"],[60,50,"orange","ready"]]}).filter(s=>s.art.startsWith("assets/field-crops/"));
+assert.equal(berries.filter(s=>s.art.endsWith("strawberry-ready.webp")).length,3);
+assert.equal(berries.filter(s=>s.art.endsWith("orange-ready.webp")).length,1);
+assert.ok(berries.slice(0,3).every(s=>s.w<.48&&s.x>=1.8&&s.x+s.w<=3.3));
+for(const id of ["banana","orange","apple","pear","peach","wood-tree"])assert.equal(farmFruitPatch(id,"ready"),null);
+for(const stage of ["sprout","growing","ready"])assert.equal(farmFruitPatch("blueberry",stage).length,3);
 assert.equal(legacy.beds[0][3],"ready");
 assert.equal(legacy.tiles[0],"path_cross");
 assert.deepEqual(visitBounds(legacy),{left:0,right:6,top:0,bottom:9});
@@ -36,7 +43,6 @@ assert.ok(!publicScene.includes("plantedAt")&&!publicScene.includes("pendingYiel
 assert.equal(parseVisit(publicScene).beds[0][3],"ready");
 console.log("Public visits: legacy compatibility, validated assets, crop stage only, projection of paths and bounded camera");
 
-globalThis.houseStageSprite=()=>"house.webp";
 globalThis.CROP_BY_ID.apple={id:"apple",perennial:true};
 globalThis.CROP_BY_ID.corn={id:"corn"};
 const bedScene=parseVisit(JSON.stringify({...old,
@@ -52,15 +58,15 @@ const crops=bedSprites.slice(-3);
 assert.match(crops[0].art,/field-crops\/carrot-ready.webp$/);
 assert.match(crops[1].art,/field-crops\/corn-ready.webp$/);
 assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
-assert.ok(crops[0].w<1.5&&crops[1].w>1.5&&crops[2].w>1.5);
+assert.ok(crops[0].w<crops[2].w&&crops[2].w<crops[1].w&&crops[1].w<1);
 assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5&&!s.ground));
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
 const plantCodes=["banana","blueberry","lettuce","wood-tree"];
 for(const id of plantCodes)globalThis.CROP_BY_ID[id]={id};
-const calibrated=makeVisitSprites(parseVisit(JSON.stringify({...old,beds:plantCodes.map((id,i)=>[i*22,60,id,"ready"])}))).slice(-4);
-assert.ok(calibrated[0].w>calibrated[1].w*1.8);
-assert.ok(calibrated[3].w>calibrated[0].w&&calibrated[2].w<calibrated[1].w);
-for(const p of calibrated)assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"keep visible roots anchored");
+const calibrated=makeVisitSprites(parseVisit(JSON.stringify({...old,beds:plantCodes.map((id,i)=>[i*22,60,id,"ready"])}))).slice(-6);
+assert.ok(calibrated.slice(1,4).every(b=>calibrated[0].w>b.w*1.8));
+assert.ok(calibrated[5].w>calibrated[0].w&&calibrated[4].w<calibrated[0].w);
+for(const p of [calibrated[0],...calibrated.slice(4)])assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"keep visible roots anchored");
 assert.equal(farmCropVisualSize("banana","sprout"),farmCropVisualSize("blueberry","sprout"));
 console.log("Plant size ladder and stable visual root anchor in the public map");
 

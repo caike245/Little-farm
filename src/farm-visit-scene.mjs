@@ -128,13 +128,16 @@ export function makeVisitSprites(map){
     sprites.push({art:bedArt,x:x*c/100,y:y*r/100,w:bedWidth,aspect:1,stretch:true});
   for(const [x,y,id,stage] of [...beds].sort((a,b)=>a[1]-b[1])){
     if(!id)continue;
-    const size=farmCropVisualSize(id,stage),width=bedWidth*size;
-    sprites.push({art:plantArt(id,stage),x:x*c/100+(bedWidth-width)/2,y:y*r/100,
-      bedOffset:bedWidth*(.62+size*.06),w:width,aspect:1,atBottom:true});
+    const size=farmCropVisualSize(id,stage),art=plantArt(id,stage);
+    for(const [cx,base,w] of farmFruitPatch(id,stage)??[[.5,.62+size*.06,size]])
+      sprites.push({art,x:x*c/100+bedWidth*(cx-w/2),y:y*r/100,
+        bedOffset:bedWidth*base,w:bedWidth*w,aspect:1,atBottom:true});
   }
   for(const [x,y,id,stage] of fields){
-    const width=1.04*farmCropVisualSize(id,stage);
-    sprites.push({art:plantArt(id,stage),x:x*c/100-width*.5,y:y*r/100,w:width,aspect:1,atBottom:true});
+    const size=farmCropVisualSize(id,stage),art=plantArt(id,stage),fieldWidth=1.04;
+    for(const [cx,base,w] of farmFruitPatch(id,stage)??[[.5,.67,size]])
+      sprites.push({art,x:x*c/100+fieldWidth*(cx-.5-w/2),y:y*r/100,
+        bedOffset:fieldWidth*(base-.67),w:fieldWidth*w,aspect:1,atBottom:true});
   }
   return sprites;
 }
