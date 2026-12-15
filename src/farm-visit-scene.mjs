@@ -149,7 +149,6 @@ export function mountVisitScene(viewport,canvas,raw,controls){
   for(const poly of map.lots){
     poly.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
   }
-  const mistArt=root+"exploration-mist.webp";
   let alive=true,drawFrame=0,unitX=1,unitY=1,zoom=1,min=1,max=1.65,left=0,top=0,w=0,h=0;
   const abort=new AbortController(),listen=(el,type,cb,opts={})=>el.addEventListener(type,cb,{...opts,signal:abort.signal});
   function schedule(){
@@ -157,7 +156,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     drawFrame=requestAnimationFrame(()=>{drawFrame=0;if(alive)draw();});
   }
   const terrain=FarmTerrainPainter.create(ctx,schedule);
-  for(const src of new Set([mistArt,...sprites.map(s=>s.art)].filter(Boolean)))
+  for(const src of new Set(sprites.map(s=>s.art).filter(Boolean)))
     void loadImage(src).then(img=>{if(alive){cache.set(src,img);schedule();}});
   function draw(){
     if(!w||!h)return;
@@ -165,15 +164,10 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(6000000/(mapW*mapH)));
     canvas.width=Math.max(2,Math.round(mapW*ratio));canvas.height=Math.max(2,Math.round(mapH*ratio));
     ctx.setTransform(canvas.width/map.cols,0,0,canvas.height/map.rows,0,0);
-    ctx.fillStyle="#14262c";ctx.fillRect(0,0,map.cols,map.rows);
-    const mist=cache.get(mistArt);
-    if(mist)for(let y=0;y<map.rows;y+=7)for(let x=0;x<map.cols;x+=9){
-      ctx.globalAlpha=.65;ctx.drawImage(mist,x,y,9,7);
-    }
-    ctx.globalAlpha=1;
-    ctx.save();ctx.clip(shape);terrain(map);ctx.restore();
+    // The lots constrain the camera and sprites, not the painted meadow.
+    // Drawing the ground once keeps shared edges between lots seamless.
+    terrain(map);
     ctx.save();ctx.clip(shape);
-    ctx.strokeStyle="#15282780";ctx.lineWidth=.13;ctx.stroke(shape);
     for(const s of sprites){
       const img=cache.get(s.art);if(!img)continue;
       const height=s.aspect?s.w*unitX/(unitY*s.aspect):s.h;

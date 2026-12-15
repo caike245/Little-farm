@@ -44,7 +44,16 @@ async function initializeGuestFarmFirebase(){
   if(!auth.currentUser)await authSdk.signInAnonymously(auth);
   if(!auth.currentUser?.isAnonymous)throw new Error("Guest ranking identity is not anonymous");
   const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,rankEnabled:true,readLegacy:async()=>null});
-  const legacyRank=createLegacyRankReader(dbSdk,dbSdk.getFirestore(app));
+  const db=dbSdk.getFirestore(app),legacyRank=createLegacyRankReader(dbSdk,db);
+  async function read(uid){
+    const user=auth.currentUser;
+    if(!user?.isAnonymous)throw new Error("Guest visit session has ended");
+    if(typeof uid!=="string"||uid.length<1||uid.length>128||uid.includes("/"))return null;
+    // Read only the already-published display scene on an explicit visit.
+    const published=await dbSdk.getDocFromServer(dbSdk.doc(db,"farmVisitScenes",uid));
+    if(user!==auth.currentUser)throw new Error("Guest visit session changed");
+    return published.exists()?published.data()?.scene||null:null;
+  }
   async function rank(field){
     if(!RANK_FIELDS.includes(field))throw new Error("Unknown ranking");
     const user=auth.currentUser;
@@ -53,7 +62,7 @@ async function initializeGuestFarmFirebase(){
     if(user!==auth.currentUser)throw new Error("Guest ranking session changed");
     return rankRows(wire,legacy,field,cutoff);
   }
-  return Object.freeze({user:()=>auth.currentUser,read:saves.read,write:saves.write,visits:Object.freeze({rank})});
+  return Object.freeze({user:()=>auth.currentUser,read:saves.read,write:saves.write,visits:Object.freeze({rank,read})});
 }
 export async function connectGuestFarmFirebase(){
   if(!guestRankConnection)guestRankConnection=initializeGuestFarmFirebase().catch(error=>{

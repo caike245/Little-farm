@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites} from "../src/farm-visit-scene.mjs";
+import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites,mountVisitScene} from "../src/farm-visit-scene.mjs";
 globalThis.CROP_BY_ID={carrot:{id:"carrot",growthMs:52000}};
 const old={v:1,c:6,r:9,t:"4"+"0".repeat(53),lots:[[[0,0],[6,0],[6,9],[0,9]]],house:[56,36,0],objects:[],beds:[[30,50,"carrot"]]};
 const legacy=parseVisit(JSON.stringify(old));
@@ -49,3 +49,33 @@ assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
 assert.ok(crops[0].w<1.5&&crops[1].w>1.5&&crops[2].w>1.5);
 assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5));
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
+
+/* Expansion geometry is for travel and sprite bounds, never a visible seam. */
+const calls=[];
+const target=()=>new EventTarget();
+const viewport=Object.assign(target(),{clientWidth:320,clientHeight:640});
+const context=new Proxy({},{
+  get:(_,key)=>(...args)=>calls.push([key,...args])
+});
+const canvas={width:0,height:0,style:{},getContext:()=>context};
+const mockPath=class {
+  moveTo(){} lineTo(){} closePath(){}
+};
+const queued=[];
+Object.assign(globalThis,{
+  Path2D:mockPath,devicePixelRatio:1,Image:class{
+    set src(value){calls.push(["image",value]);}
+  },
+  ResizeObserver:class{observe(){} disconnect(){}},
+  requestAnimationFrame:fn=>(queued.push(fn),queued.length),cancelAnimationFrame:()=>{},
+  FarmTerrainPainter:{create:()=>map=>calls.push(["terrain",map.lots.length])}
+});
+const twoLots={...old,lots:[[[0,0],[3,0],[3,9],[0,9]],[[3,0],[6,0],[6,9],[3,9]]]};
+const dispose=mountVisitScene(viewport,canvas,JSON.stringify(twoLots),{in:target(),out:target(),center:target()});
+queued.shift()();
+const firstPaint=calls.findIndex(row=>row[0]==="terrain"),firstClip=calls.findIndex(row=>row[0]==="clip");
+assert.ok(firstPaint>=0&&firstPaint<firstClip,"paint meadow as uninterrupted backdrop, then clip sprites");
+assert.deepEqual(calls.filter(row=>row[0]==="terrain"),[["terrain",2]]);
+assert.ok(calls.every(([type,path])=>type!=="stroke"&&(type!=="image"||!path.includes("mist"))));
+dispose();
+console.log("Read-only visit: seamless painted meadow; no expansion strokes or mist; sprites clipped to owned lots");

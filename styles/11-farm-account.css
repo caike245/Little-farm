@@ -64,7 +64,7 @@
 .farm-visit-screen,.farm-visit-viewport { position:absolute;inset:0;overflow:hidden }
 .farm-visit-viewport {
   touch-action:none;cursor:grab;user-select:none;overscroll-behavior:contain;
-  background:radial-gradient(ellipse at 50% 60%,#324744,#17292c 75%) center/cover;
+  background:#788f47 url("../assets/farm-painted/terrain-grass-varied.webp") center/190px 190px repeat;
 }
 .farm-visit-viewport:active { cursor:grabbing }
 .farm-visit-viewport:focus-visible { outline:2px solid #f6d992;outline-offset:-3px }

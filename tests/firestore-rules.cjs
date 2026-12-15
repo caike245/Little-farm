@@ -42,6 +42,7 @@ try{
  const score={...card,coins:17,xp:50};
  await assertSucceeds(setDoc(scene(own),map));
  await assertFails(getDoc(scene(other)));
+ await assertFails(getDoc(scene(anonymous)));
  await assertSucceeds(setDoc(visit(own),card));
  await assertFails(setDoc(ranking(own),score));
  await env.withSecurityRulesDisabled(async ctx=>setDoc(ranking(ctx.firestore()),score));
@@ -77,7 +78,10 @@ try{
  a.equal((await assertSucceeds(getDocs(guestRanks))).size,2);
  await assertFails(getDocs(collection(anonymous,'farmCasualRanks')));
  await assertFails(getDocs(query(collection(anonymous,'farmCasualRanks'),limit(51))));
- for(const target of [visit,scene,ranking,ref]){
+ a.equal((await assertSucceeds(getDoc(scene(anonymous)))).data().scene,map.scene);
+ await assertFails(getDocs(collection(anonymous,'farmVisitScenes')));
+ await assertFails(setDoc(scene(anonymous),map));await assertFails(deleteDoc(scene(anonymous)));
+ for(const target of [visit,ranking,ref]){
   await assertFails(getDoc(target(anonymous)));await assertFails(setDoc(target(anonymous),score));await assertFails(deleteDoc(target(anonymous)));
  }
  const mark=db=>doc(db,"farmResetReceipts","alice");
@@ -88,6 +92,7 @@ try{
  a.equal((await getDoc(ref(own))).exists(),false);
  a.equal((await getDoc(visit(own))).exists(),false);
  await assertFails(getDoc(ref(other)));
+ await assertFails(getDoc(scene(anonymous)));
  console.log('Firestore emulator: Google and Facebook same-UID access, isolation, legacy saves read-only, no list/delete OK');
 }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exit(1)});

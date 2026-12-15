@@ -92,7 +92,9 @@ function mountFarmSeasonPass(){
   const dialog=el("dialog",document.body,undefined,"farm-season-pass");
   dialog.setAttribute("aria-labelledby","farmSeasonPassTitle");
   const top=el("header",dialog);
-  const title=el("h2",top);title.id="farmSeasonPassTitle";
+  const heading=el("div",top,undefined,"farm-season-heading"),mark=el("img",heading);
+  mark.src="assets/farm-painted/friendship-medal.svg";mark.alt="";
+  const title=el("h2",heading);title.id="farmSeasonPassTitle";
   const close=btn(top,"×",()=>dialog.close());
   const body=el("div",dialog),status=el("p",dialog);status.setAttribute("role","status");
   let page="rewards",timer,reelOffset=0;
@@ -114,8 +116,10 @@ function mountFarmSeasonPass(){
     const s=api.state(farmState.seasonPass),date=api.current();
     const level=Math.floor((s?.xp||0)/api.perLevel),fmt=new Intl.NumberFormat(typeof language!=="undefined"?language:"pt-BR");
     body.replaceChildren();
-    el("p",body,w[15],"farm-season-note");
-    el("b",body,date.month+" · "+w[20]+" "+level+"/50 · "+fmt.format(s?.xp||0)+" / "+fmt.format(api.maxXp)+" XP");
+    const meta=el("div",body,undefined,"farm-season-meta");
+    el("b",meta,w[20]+" "+level+"/50");
+    el("span",meta,fmt.format(s?.xp||0)+" / "+fmt.format(api.maxXp)+" XP");
+    el("time",meta,date.month).dateTime=date.month;
     const progress=el("progress",body);progress.max=api.maxXp;progress.value=s?.xp||0;progress.setAttribute("aria-label",w[0]+" XP");
     const tabs=el("nav",body,undefined,"farm-season-tabs");tabs.setAttribute("aria-label",w[1]);
     for(const [i,key] of [...api.periods,"rewards"].entries()){
@@ -134,7 +138,6 @@ function mountFarmSeasonPass(){
       }
     }else{
       const active=entitled(date.month);
-      if(!active)el("p",body,w[14],"farm-season-note");
       const claims=el("div",body,undefined,"farm-season-claims");
       for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
         const b=btn(claims,trackLabel+": "+w[13],()=>{
@@ -186,7 +189,9 @@ function mountFarmSeasonPass(){
         else if(event.key==="Home"||event.key==="End"){event.preventDefault();reel.scrollLeft=event.key==="Home"?0:reel.scrollWidth;}
       });
       reel.scrollLeft=reelOffset;syncRail();
+      if(!active)el("p",body,w[14],"farm-season-note");
     }
+    el("p",body,w[15],"farm-season-note");
     clearTimeout(timer);const now=Date.now();timer=setTimeout(draw,86400000-now%86400000+100);
   }
   function open(){

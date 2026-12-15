@@ -1,39 +1,51 @@
-.farm-season-pass{width:min(95vw,820px);max-height:88dvh;overflow:auto;box-sizing:border-box;background:#fae9c1;color:#39261a;border:3px solid #915e37;border-radius:18px;padding:1rem;box-shadow:0 9px 30px #20160e80}
-.farm-season-pass::backdrop{background:#1d2920a6}
-.farm-season-pass header{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.farm-season-pass h2{margin:.1rem 0;font-size:1.25rem;color:inherit}
-.farm-season-pass button{min-height:44px;min-width:44px;border:1px solid #895a36;border-radius:9px;color:#39261a;background:#fdf2d6;padding:.35rem .5rem;font:inherit;line-height:1.2;font-weight:700}
-.farm-season-pass button[aria-pressed=true],.farm-season-pass header button{background:#865431;color:#fff6df}
-.farm-season-pass button:disabled{background:#eee4cd;color:#645950;opacity:.78}
-.farm-season-note{font-size:.85rem;margin:.6rem 0}
-.farm-season-pass progress{display:block;width:100%;height:.75rem;accent-color:#638342;margin:.4rem 0 .7rem}
-.farm-season-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
-@media(min-width:520px){.farm-season-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.farm-season-missions{list-style:none;padding:0;display:grid;gap:.45rem;margin:.5rem 0}
-.farm-season-missions li{background:#fff4d6;border:1px solid #c4a375;border-radius:9px;padding:.55rem;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem}
+/* Warm painted farm shop palette: walnut frame, pine-green lanes and brass milestones. */
+.farm-season-pass{--gold:#e6ba62;--ink:#fff0c8;--muted:#e0cc9d;--wood:#622f14;width:min(95vw,820px);max-height:92dvh;overflow:auto;box-sizing:border-box;color:var(--ink);padding:clamp(.62rem,2vw,1.05rem);border:3px solid #ad753a;border-radius:21px;background:radial-gradient(ellipse at 65% 0%,#49603a 0%,transparent 61%),repeating-linear-gradient(114deg,#fff1c503 0 1px,transparent 1px 4px),linear-gradient(158deg,#283f2b,#202e21 70%,#18261a);box-shadow:inset 0 0 0 2px #55371f,inset 0 0 0 4px #bc925b77,0 16px 45px #131a12a8;scrollbar-width:thin;scrollbar-color:#b78c51 #263421}
+.farm-season-pass::backdrop{background:#172519b8}
+.farm-season-pass header{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:68px;padding:.18rem .55rem;margin-bottom:.65rem;border:1px solid #c5995c;border-radius:14px;overflow:hidden;background:linear-gradient(100deg,#253b25 8%,#324e2b 55%,#69824e),url('../assets/farm-painted/terrain-grass-flowers.webp') right center/160px auto;box-shadow:inset 0 0 0 2px #efd29035,0 3px 8px #0a17143d}
+.farm-season-pass header::before{content:"";position:absolute;inset:0;z-index:-2;opacity:.43;background:linear-gradient(90deg,#162b1e 15%,transparent 88%),url('../assets/farm-painted/terrain-grass-flowers.webp') right 38%/178px auto}
+.farm-season-pass header::after{content:"";position:absolute;inset:0;z-index:-1;background:url('../assets/farm-painted/farmhouse.png') no-repeat right clamp(40px,9vw,85px) bottom -15px/104px auto;opacity:.82;mask-image:linear-gradient(90deg,transparent 25%,#000 55%)}
+.farm-season-heading{display:flex;align-items:center;gap:.36rem;min-width:0}
+.farm-season-heading img{width:clamp(32px,9vw,49px);height:auto;flex:none;filter:drop-shadow(0 2px 2px #201607)}
+.farm-season-pass h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.14rem,3.9vw,1.65rem);line-height:1.05;color:#ffefbd;text-shadow:0 2px 3px #151805;overflow-wrap:anywhere}
+.farm-season-pass button{min-height:44px;min-width:40px;border:1px solid #b58f56;border-radius:9px;color:var(--ink);background:linear-gradient(#455c3a,#2f432b);box-shadow:inset 0 1px #f3cd8c33,0 2px 3px #101b1260;padding:.35rem .43rem;font:inherit;font-size:.8rem;line-height:1.15;font-weight:800;touch-action:manipulation}
+.farm-season-pass button[aria-pressed=true],.farm-season-claims button:not(:disabled){color:#39271b;background:linear-gradient(#ffe5ac,#e6b45a 70%,#cf9849);border-color:#ffe2a0;box-shadow:inset 0 1px #fff3d6,0 2px 3px #0d170e85}
+.farm-season-pass header button{font-family:Arial,sans-serif;color:#ffe9ba;background:linear-gradient(#8b5934,#593825);border-color:#cd9c60;font-size:1.35rem}
+.farm-season-pass button:disabled{color:#c9be9d;border-color:#8c7b57;background:linear-gradient(#474b37,#333a2c);box-shadow:none}
+.farm-season-pass button:focus-visible,.farm-season-reel:focus-visible{outline:2px solid #ffe2a0;outline-offset:2px}
+.farm-season-note{font-size:.78rem;line-height:1.35;color:var(--muted);margin:.55rem .15rem .15rem}
+.farm-season-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.15rem .45rem;color:#f8e0a7;font-size:.77rem}
+.farm-season-pass progress{display:block;width:100%;height:.65rem;border:1px solid #a68447;border-radius:20px;overflow:hidden;appearance:none;background:#14261b;margin:.25rem 0 .62rem}
+.farm-season-pass progress::-webkit-progress-bar{background:#14261b}
+.farm-season-pass progress::-webkit-progress-value{background:linear-gradient(#f9dc91,#d49b41)}
+.farm-season-pass progress::-moz-progress-bar{background:linear-gradient(#f9dc91,#d49b41)}
+.farm-season-tabs{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,.98fr) minmax(0,.96fr) minmax(0,1.18fr);gap:.24rem}
+.farm-season-tabs button{min-width:0;overflow-wrap:anywhere;padding:.26rem .1rem}
+.farm-season-missions{list-style:none;padding:0;display:grid;gap:.45rem;margin:.62rem 0}
+.farm-season-missions li{background:linear-gradient(116deg,#fff0c8,#e9d09b);color:#39271a;border:1px solid #bb9459;border-radius:9px;padding:.55rem;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem}
+.farm-season-missions li small{color:#5b4a2a;margin-top:.15rem}
 .farm-season-pass small{display:block}
-.farm-season-claims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin:.65rem 0}
-.farm-season-track-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.4rem;margin:.45rem 0;text-align:center}
-.farm-season-track-nav button{font-size:1.5rem;padding:0;line-height:1}
-.farm-season-reel{overflow-x:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:#99784f #f0d8a6;overscroll-behavior-x:contain;border:1px solid #c5a572;border-radius:12px;background:#f4dcb1}
-.farm-season-reel:focus-visible{outline:2px solid #5c7539;outline-offset:2px}
-.farm-season-table{width:max-content;border-collapse:separate;border-spacing:0;font-size:.76rem;text-align:center}
-.farm-season-table th,.farm-season-table td{box-sizing:border-box;text-align:center;padding:4px 5px;min-width:104px;max-width:104px}
-.farm-season-table thead th{background:linear-gradient(#edcf9b,#edcf9b) center/100% 2px no-repeat}
-.farm-season-table thead th span{display:inline-grid;place-items:center;min-width:30px;height:30px;background:#fff2cf;border:1px solid #bc945f;border-radius:50%}
-.farm-season-table thead th[data-milestone=true] span{background:#ffe495;border-color:#a96c27}
-.farm-season-table thead th[aria-current=step] span{color:#fff9de;background:#557038;border-color:#405428;box-shadow:0 0 0 2px #e3c87f}
-.farm-season-table th:first-child{position:sticky;left:0;z-index:1;min-width:78px;max-width:78px;overflow-wrap:anywhere;background:#f1d7a7;border-right:1px solid #c5a572;box-shadow:3px 0 5px #573c2022}
-.farm-season-table tr[data-track=free] th{color:#304421;background:#d6e1b5}
-.farm-season-table tr[data-track=premium] th{color:#644210;background:#f7d58d}
-.farm-season-reward{min-height:75px;display:grid;grid-template-rows:auto auto auto;align-content:center;gap:3px;padding:.35rem .2rem;border:1px solid #b7a174;border-radius:9px;background:#f6edcf;line-height:1.15}
-.farm-season-reward[data-state=ready]{background:#e5edc7;border-color:#789752}
-.farm-season-reward[data-state=claimed]{background:#d7e5b6;border-color:#8d9d6d}
-.farm-season-reward[data-state=locked]{background:#ece2cc;border-color:#baaa89}
-.farm-season-reward[data-milestone=true]{border-color:#ad7b33;box-shadow:inset 0 0 0 1px #f9dc94}
-.farm-season-amount,.farm-season-medals{display:flex;align-items:center;justify-content:center;gap:3px;overflow-wrap:anywhere}
-.farm-season-coin{width:.85rem;height:.85rem;flex:none;border:1px solid #966224;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff0a3,#e5a239 65%,#c08532);box-shadow:inset 0 0 0 1px #f6cf71}
-.farm-season-medals img{width:1.15rem;height:1.15rem}
-.farm-season-reward-state{color:#655135;font-size:.7rem}
+.farm-season-claims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin:.6rem 0 .4rem}
+.farm-season-track-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.4rem;margin:.4rem 0;text-align:center;color:var(--muted)}
+.farm-season-track-nav button{font-size:1.6rem;padding:0;line-height:1}
+.farm-season-reel{overflow-x:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:#bd965a #233923;overscroll-behavior-x:contain;border:1px solid #a18049;border-radius:12px;background:repeating-linear-gradient(30deg,transparent 0 2px,#fff1c304 2px 3px),linear-gradient(130deg,#273b2a,#233020);box-shadow:inset 0 0 12px #101911a8}
+.farm-season-table{width:max-content;border-collapse:separate;border-spacing:0;font-size:.77rem;text-align:center}
+.farm-season-table th,.farm-season-table td{box-sizing:border-box;text-align:center;padding:4px 4px;min-width:104px;max-width:104px}
+.farm-season-table thead th{background:linear-gradient(90deg,#7b6238,#b09153,#7b6238) center/100% 2px no-repeat}
+.farm-season-table thead th span{display:inline-grid;place-items:center;min-width:28px;height:27px;color:#eddca9;background:linear-gradient(#546b46,#34472e);border:1px solid #b48a52;border-radius:50%;box-shadow:0 2px 2px #142318}
+.farm-season-table thead th[data-milestone=true] span{color:#462d19;background:linear-gradient(#ffeaad,#ca8d43);border-color:#ffdf9c;box-shadow:0 0 9px #ffda8b55}
+.farm-season-table thead th[aria-current=step] span{color:#fffbd2;background:#537d35;border-color:#c4df93;box-shadow:0 0 0 2px #f1cf72}
+.farm-season-table th:first-child{position:sticky;left:0;z-index:1;white-space:nowrap;min-width:74px;max-width:74px;overflow-wrap:anywhere;background:#2f432e;border-right:1px solid #a48554;box-shadow:3px 0 5px #121b1377}
+.farm-season-table tr[data-track=free] th{color:#e6efb7;background:linear-gradient(#3e6138,#293e26)}
+.farm-season-table tr[data-track=premium] th{color:#f4d28c;background:linear-gradient(#63472a,#3e3223)}
+.farm-season-reward{min-height:82px;display:grid;grid-template-rows:auto auto auto;align-content:center;gap:4px;padding:.32rem .18rem;border:1px solid #b29460;border-radius:10px;background:radial-gradient(ellipse at 50% 0%,#fff3d1,transparent 74%),linear-gradient(#ead9af,#d4bc89);color:#342917;line-height:1.13;box-shadow:inset 0 0 0 2px #fff1be60,0 2px 3px #121b1480}
+.farm-season-reward[data-state=ready]{background:linear-gradient(#ecf4bd,#b5cd82);border-color:#d0df85}
+.farm-season-reward[data-state=claimed]{background:linear-gradient(#e1edb3,#adc29b);border-color:#b9ce97}
+.farm-season-reward[data-state=locked]{color:#e5d2a7;background:radial-gradient(ellipse at top,#645941,#484235 72%);border-color:#a18455;box-shadow:inset 0 0 0 2px #f1d09318,0 2px 3px #121b1480}
+.farm-season-reward[data-milestone=true]{border-color:#edbf6e;box-shadow:inset 0 0 0 2px #f5d89055,0 0 7px #e9b95b54}
+.farm-season-amount,.farm-season-medals{display:flex;align-items:center;justify-content:center;gap:4px;overflow-wrap:anywhere}
+.farm-season-coin{width:.95rem;height:.95rem;flex:none;border:1px solid #996521;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff0a3,#e5a239 65%,#c08532);box-shadow:inset 0 0 0 1px #f6cf71,0 1px 2px #331e1260}
+.farm-season-medals img{width:1.2rem;height:1.2rem}
+.farm-season-reward-state{opacity:.91;font-size:.68rem}
+.farm-season-reward[data-state=locked] .farm-season-reward-state::before{content:"";display:inline-block;width:.52rem;height:.65rem;margin-inline-end:.2rem;vertical-align:-.04rem;background:currentColor;clip-path:polygon(15% 42%,15% 22%,30% 0,70% 0,85% 22%,85% 42%,68% 42%,68% 23%,58% 14%,42% 14%,32% 23%,32% 42%,100% 42%,100% 100%,0 100%,0 42%)}
 .farm-season-pass [role=status]:empty,.farm-season-reward-state:empty{display:none}
-@media(max-width:380px){.farm-season-pass{padding:.7rem}.farm-season-table th,.farm-season-table td{min-width:96px;max-width:96px}.farm-season-table th:first-child{min-width:65px;max-width:65px}}
+@media(max-width:380px){.farm-season-pass header{min-height:55px}.farm-season-table th,.farm-season-table td{min-width:94px;max-width:94px}.farm-season-table th:first-child{min-width:66px;max-width:66px}}
