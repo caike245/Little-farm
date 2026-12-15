@@ -31,7 +31,12 @@ for(let i=0;i<100;i++){
 assert.ok(patterns.size>90);
 assert.deepEqual([...berryCounts].sort(),[2,3,4]);
 assert.deepEqual([...vineCounts].sort(),[1,2]);
-assert.ok(farmCropVisualSize("orange","ready")>.70&&farmCropVisualSize("orange","ready")<.79);
+for(const [id,oldSize] of Object.entries({orange:.74,banana:.73,apple:.60,pear:.58,peach:.57,"wood-tree":.81})){
+  assert.ok(farmCropVisualSize(id,"ready")/oldSize>=1.10&&farmCropVisualSize(id,"ready")/oldSize<=1.13);
+  assert.equal(farmCropVisualSize(id,"sprout"),.19);
+}
+assert.equal(farmCropVisualSize("grape","ready"),.54);
+assert.equal(farmCropVisualSize("strawberry","ready"),.23);
 assert.equal(legacy.beds[0][3],"ready");
 assert.equal(legacy.tiles[0],"path_cross");
 assert.deepEqual(visitBounds(legacy),{left:0,right:6,top:0,bottom:9});
@@ -75,7 +80,7 @@ const crops=bedSprites.slice(-3);
 assert.match(crops[0].art,/field-crops\/carrot-ready.webp$/);
 assert.match(crops[1].art,/field-crops\/corn-ready.webp$/);
 assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
-assert.ok(crops[0].w<crops[2].w&&crops[2].w<=crops[1].w&&crops[1].w<1);
+assert.ok(crops[0].w<crops[1].w&&crops[1].w<crops[2].w&&crops[2].w<1.1);
 assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5&&!s.ground));
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
 const plantCodes=["banana","blueberry","lettuce","wood-tree"];

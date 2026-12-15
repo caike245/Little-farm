@@ -74,10 +74,10 @@ const FRUIT_STAGE_SPRITES={"strawberry":{tree:"data:image/webp;base64,UklGRm4CAA
     if(globalThis.LittleFarmPracticeTimers)for(const crop of CROP_CATALOG)crop.growthMs=LittleFarmPracticeTimers.duration(crop.growthMs);
     // Painted silhouette sizes as a fraction of the garden bed, not the crop hit area.
     const FARM_CROP_VISUAL_SIZE=Object.freeze({
-      carrot:.36,tomato:.42,strawberry:.23,blueberry:.26,corn:.60,banana:.73,
-      potato:.38,orange:.74,grape:.54,broccoli:.43,apple:.60,cucumber:.44,
-      pumpkin:.51,pear:.58,eggplant:.48,peach:.57,pepper:.46,pineapple:.29,
-      lettuce:.37,watermelon:.32,"wood-tree":.81,sugarcane:.62,hay:.40,wheat:.48
+      carrot:.36,tomato:.42,strawberry:.23,blueberry:.26,corn:.60,banana:.81,
+      potato:.38,orange:.82,grape:.54,broccoli:.43,apple:.67,cucumber:.44,
+      pumpkin:.51,pear:.65,eggplant:.48,peach:.64,pepper:.46,pineapple:.29,
+      lettuce:.37,watermelon:.32,"wood-tree":.90,sugarcane:.62,hay:.40,wheat:.48
     });
     const farmCropVisualSize=(id,stage)=>stage==="sprout"?.19:id==="carrot"&&stage==="growing"?.33:(FARM_CROP_VISUAL_SIZE[id]??.46);
     // Back row first. The same bed-space layout is used in visits.
