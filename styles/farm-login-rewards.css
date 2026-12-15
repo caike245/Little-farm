@@ -14,7 +14,7 @@
 }
 .farm-login-rewards-close {width:44px}
 .farm-login-rewards-grid {display:grid;gap:4px}
-.farm-login-rewards-week {display:grid;grid-template-columns:minmax(0,1.38fr) repeat(6,minmax(0,1fr));gap:3px}
+.farm-login-rewards-week {display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.38fr);gap:3px}
 .farm-login-rewards-entry-icon {width:24px;height:24px;object-fit:contain;margin-inline-end:5px;vertical-align:middle}
 .farm-login-rewards-item {display:flex;justify-content:center;align-items:center;font-size:.57rem;line-height:1}
 .farm-login-rewards-item img {width:clamp(12px,4.8vw,22px);height:clamp(12px,4.8vw,22px);object-fit:contain}

@@ -84,7 +84,9 @@ function mountFarmLoginRewards(menu,closeMore){
   const footer=el("footer","",dialog);
   const status=el("div","",footer);status.setAttribute("aria-live","polite");
   const claimButton=el("button","farm-login-rewards-claim",footer);claimButton.type="button";
-  let claiming=false,outcome=null,timer=0;
+  let claiming=false,outcome=null,timer=0,autoTimer=0;
+  const seenThisLaunch=new Set();
+  const presentationKey=(uid,now=Date.now())=>uid+"\n"+FarmLoginRewards.date(now).key;
   function localize(){const w=words();menuLabel.textContent=w.title;title.textContent=w.title;close.setAttribute("aria-label",w.close);}
   function draw(){
     localize();if(!dialog.open)return;
@@ -103,7 +105,7 @@ function mountFarmLoginRewards(menu,closeMore){
     ].filter(Boolean).join(" + ");
     for(let week=0;week<4;week++){
       const row=el("div","farm-login-rewards-week",grid);
-      for(const place of [7,1,2,3,4,5,6]){
+      for(const place of [1,2,3,4,5,6,7]){
         const step=week*7+place,kind=step<=state.count?"earned":step===state.count+1?"today":"soon";
         const prize=FarmLoginRewards.reward(step),art=prize.item&&FarmLoginRewards.itemInfo(prize.item);
         const cell=el("div","farm-login-reward-slot",row);cell.dataset.state=kind;
@@ -131,7 +133,36 @@ function mountFarmLoginRewards(menu,closeMore){
   close.addEventListener("click",()=>{if(!claiming)dialog.close();});
   dialog.addEventListener("cancel",event=>{if(claiming)event.preventDefault();});
   dialog.addEventListener("close",()=>{clearTimeout(timer);document.getElementById("farmMoreButton")?.focus({preventScroll:true});});
-  entry.addEventListener("click",()=>{closeMore();outcome=null;dialog.showModal();draw();});
+  function open(){
+    if(dialog.open)return;
+    closeMore();outcome=null;dialog.showModal();
+    const uid=window.LittleFarmProfileUid;
+    if(uid)seenThisLaunch.add(presentationKey(uid));
+    draw();
+  }
+  function tryAutoOpen(){
+    autoTimer=0;
+    const uid=window.LittleFarmProfileUid,now=Date.now();
+    if(document.hidden||!uid||dialog.open||seenThisLaunch.has(presentationKey(uid,now))||
+      window.LittleFarmCanPlay?.()!==true||!farmState.missions)return;
+    const reward=FarmLoginRewards.claim(farmState.loginRewards,now);
+    if(!reward||reward.item&&inventorySpaceFor(reward.item.kind,reward.item.id)<reward.item.amount)return;
+    const access=window.littleFarmRewardAvailability?.();
+    if(access!=="ready"&&access!=="sync")return;
+    // Wait for account/terms initialization, guided play, or existing dialogs without replacing them.
+    if(farmState.missions.tutorial==="pending"||
+      document.querySelector("dialog[open],[role=dialog].show,.farm-guided-tutorial,#puzzleScreen:not(.screen-hidden)")||
+      !menu.hidden){
+      autoTimer=setTimeout(tryAutoOpen,850);
+      return;
+    }
+    if(access==="ready")open();
+  }
+  function scheduleAutoOpen(){
+    if(!autoTimer&&!document.hidden)autoTimer=setTimeout(tryAutoOpen,0);
+  }
+  function stopAutoOpen(){clearTimeout(autoTimer);autoTimer=0;}
+  entry.addEventListener("click",open);
   claimButton.addEventListener("click",async()=>{
     if(claimButton.disabled||claiming)return;
     claiming=true;outcome=null;draw();
@@ -140,8 +171,15 @@ function mountFarmLoginRewards(menu,closeMore){
     finally{claiming=false;draw();}
   });
   document.getElementById("languageSelect")?.addEventListener("change",draw);
-  window.addEventListener("online",draw);window.addEventListener("offline",draw);
-  window.addEventListener("littlefarm-login-reward-account",draw);
+  function accountChanged(){draw();scheduleAutoOpen();}
+  window.addEventListener("online",accountChanged);window.addEventListener("offline",()=>{stopAutoOpen();draw();});
+  window.addEventListener("littlefarm-login-reward-account",accountChanged);
+  window.addEventListener("littlefarm-missions-ready",scheduleAutoOpen);
+  window.addEventListener("pageshow",scheduleAutoOpen);
+  window.addEventListener("pagehide",stopAutoOpen);
+  document.addEventListener("visibilitychange",()=>document.hidden?stopAutoOpen():scheduleAutoOpen());
+  document.addEventListener("close",scheduleAutoOpen,true);
   localize();
+  scheduleAutoOpen();
 }
 if(typeof module!=="undefined")module.exports=FarmLoginRewards;
