@@ -66,7 +66,7 @@ const FarmWeatherSurface=(()=>{
     const layer=document.createElement("div");
     layer.className="farm-weather-ground";layer.setAttribute("aria-hidden","true");
     terrainLayer.append(layer);
-    let timer=0,key="";
+    let timer=0,key="",wasWet=false;
     const wet=()=>screen.dataset.weather==="rain"&&screen.classList.contains("has-farm-weather");
     function render(){
       timer=0;
@@ -92,8 +92,13 @@ const FarmWeatherSurface=(()=>{
       if(!wet()||timer)return;
       timer=setTimeout(render,50);
     }
-    new MutationObserver(refresh).observe(screen,{attributes:true,attributeFilter:["data-weather","class"]});
-    refresh();return {refresh};
+    function weatherChanged(){
+      const nowWet=wet();
+      if(nowWet!==wasWet){wasWet=nowWet;if(nowWet)refresh();}
+      if(screen.dataset.weather==="snow"&&screen.classList.contains("has-farm-weather")&&screen.dataset.snowArt!=="ready")screen.dataset.snowArt="ready";
+    }
+    new MutationObserver(weatherChanged).observe(screen,{attributes:true,attributeFilter:["data-weather","class"]});
+    weatherChanged();return {refresh};
   }
   return Object.freeze({scatter,install});
 })();

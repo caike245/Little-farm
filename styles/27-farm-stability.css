@@ -1,0 +1,12 @@
+/* The layout styles use display:...!important, which must never reveal hidden plots. */
+body main#farmScreen.app.farm-home #plantingGrid[hidden],
+body main#farmScreen.app.farm-home #plantingGrid .plant-plot[hidden],
+body main#farmScreen.app.farm-home #plantingGrid.is-world-editor-active .plant-plot[hidden],
+body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
+  display:none!important;
+}
+@media (pointer:coarse){
+  body main#farmScreen.app.farm-home .farm-edit-workspace{will-change:auto}
+  body main#farmScreen.app.farm-home .farm-edit-viewport{contain:paint}
+  body main#farmScreen.app.farm-home .farm-terrain-canvas{transition:none}
+}

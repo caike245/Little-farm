@@ -284,7 +284,9 @@ const FarmTerrainPainter=(()=>{
   function stableRasterSize(layoutWidth,layoutHeight,dpr,displayScale){
     if(!(layoutWidth>0&&layoutHeight>0&&displayScale>0))return null;
     const w=layoutWidth*displayScale,h=layoutHeight*displayScale;
-    const ratio=Math.min(2,dpr||1,4096/w,3072/h,Math.sqrt(6_000_000/(w*h)));
+    const handheld=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+    const ratio=handheld?Math.min(1.4,dpr||1,2048/w,2048/h,Math.sqrt(2_400_000/(w*h))):
+      Math.min(2,dpr||1,4096/w,3072/h,Math.sqrt(6_000_000/(w*h)));
     return {width:Math.max(1,Math.floor(w*ratio)),height:Math.max(1,Math.floor(h*ratio))};
   }
   return Object.freeze({create,createRiverEffects,riverCells,riverGeometry,riverSvgPath,stableRasterSize,random:terrainRandom});

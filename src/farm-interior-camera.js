@@ -8,7 +8,7 @@ function mountHouseCamera(viewport,world,camera,events){
     const view=rect(),wide=world.offsetWidth*camera.scale,tall=world.offsetHeight*camera.scale;
     const bound=(v,visible,total)=>total<=visible?(visible-total)/2:clamp(v,visible-total,0);
     camera.x=bound(camera.x,view.width,wide);camera.y=bound(camera.y,view.height,tall);
-    world.style.transform="translate3d("+camera.x+"px,"+camera.y+"px,0px) scale("+camera.scale+")";
+    const px=Math.min(3,window.devicePixelRatio||1); const transform="matrix("+camera.scale+",0,0,"+camera.scale+","+Math.round(camera.x*px)/px+","+Math.round(camera.y*px)/px+")"; if(world.style.transform!==transform)world.style.transform=transform;
   }
   function center(){
     const view=rect();

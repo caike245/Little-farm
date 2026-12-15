@@ -313,7 +313,9 @@ function renderMissionDetails(){
       const region=farmRegions[selectedRegionIndex]||farmRegions[0];
       renderFarmSites(region,farmState.unlockedRegions.includes(region.id),isCleared);
       document.getElementById("regionLockShade").hidden=true;
-      const grid=document.getElementById("plantingGrid");grid.hidden=!isCleared;
+      const grid=document.getElementById("plantingGrid");
+      if(grid.hidden===isCleared)grid.hidden=!isCleared;
+      grid.inert=!isCleared;
       if(isCleared)renderPlantingPlots();
       if(window.LittleFarmWorld?.refresh)window.LittleFarmWorld.refresh();
     }

@@ -677,6 +677,8 @@
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null,suppressOfferClickUntil=0;
   let updateWildlifeCamera=null;
+  let cameraFrame=0,lastZoomTransform='';
+  const scheduleCamera=()=>{if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;applyCamera();});};
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
   const viewportSize=()=>({width:cameraViewport.clientWidth||screen.clientWidth||1,height:cameraViewport.clientHeight||screen.clientHeight||1});
@@ -696,11 +698,15 @@
     return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
   };
   const applyCamera=()=>{
-    camera.zoom=limitZoom(camera.zoom);
-    zoomInButton.disabled=camera.zoom>=MAX_MAP_ZOOM-.001;
-    zoomOutButton.disabled=camera.zoom<=minZoom()+.001;
+    if(cameraFrame){cancelAnimationFrame(cameraFrame);cameraFrame=0;}
     const {width,height}=viewportSize(),peek=borderPeek(width,height);
-    const unitX=cameraWorld.offsetWidth*camera.zoom/COLS,unitY=cameraWorld.offsetHeight*camera.zoom/ROWS;
+    const mapW=cameraWorld.offsetWidth,mapH=cameraWorld.offsetHeight;
+    const minimum=Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(mapW||width),(height-2*peek.y)/(mapH||height))));
+    camera.zoom=clamp(camera.zoom,minimum,MAX_MAP_ZOOM);
+    const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
+    if(zoomInButton.disabled!==blockIn)zoomInButton.disabled=blockIn;
+    if(zoomOutButton.disabled!==blockOut)zoomOutButton.disabled=blockOut;
+    const unitX=mapW*camera.zoom/COLS,unitY=mapH*camera.zoom/ROWS;
     if(!unitX||!unitY)return;
     const restrict=()=>{
       camera.x=cameraLimit(camera.x,width,-peek.x,COLS*unitX+peek.x);
@@ -718,9 +724,11 @@
     }
     // Pan and pinch reuse the same ground and fence pixels. Resizing the backing
     // canvases with the gesture can briefly expose the fallback grass at their seam.
-    const transform='translate3d('+camera.x+'px,'+camera.y+'px,0px) scale('+camera.zoom+')';
-    if(cameraWorld.style.transform!==transform)cameraWorld.style.transform=transform;
-    updateWildlifeCamera?.({width,height,x:camera.x,y:camera.y,unitX,unitY,zoom:camera.zoom,polygons:land.owned,originX,originY});
+    const density=Math.min(3,window.devicePixelRatio||1);
+    const x=Math.round(camera.x*density)/density,y=Math.round(camera.y*density)/density;
+    const transform='matrix('+camera.zoom+',0,0,'+camera.zoom+','+x+','+y+')';
+    if(lastZoomTransform!==transform){lastZoomTransform=transform;cameraWorld.style.transform=transform;}
+    updateWildlifeCamera?.({width,height,x,y,unitX,unitY,zoom:camera.zoom,polygons:land.owned,originX,originY});
     const scale=String(1/camera.zoom);
     if(offerLabels.style.getPropertyValue('--land-label-scale')!==scale){
       offerLabels.style.setProperty('--land-label-scale',scale);
@@ -889,6 +897,7 @@
   // can still paint a new frame at any time.
   function renderTiles(){
     updateFishingSpots();
+    weatherSurface?.refresh();
     if(!terrainContext)return;
     const raster=FarmTerrainPainter.stableRasterSize(terrainLayer.offsetWidth,terrainLayer.offsetHeight,
       window.devicePixelRatio,MAX_MAP_ZOOM);
@@ -1292,7 +1301,7 @@
   function moveCameraByPointer(event,gesture){
     camera.x+=event.clientX-gesture.x;camera.y+=event.clientY-gesture.y;
     gesture.x=event.clientX;gesture.y=event.clientY;
-    applyCamera();
+    scheduleCamera();
   }
   screen.addEventListener('pointerdown',event=>{
     const hasTap=event.target.closest('.farm-land-offer,.plant-plot,.farm-field-crop,.farm-house-building,.farm-debris-clean,.farm-campfire-button,.farm-poultry-button,.farm-ellie-hit');
@@ -1301,7 +1310,7 @@
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(cameraPointers.size>=2){
         const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
-        pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
+        pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y,bounds:screen.getBoundingClientRect(),minZoom:minZoom()};
         for(const id of cameraPointers.keys())screen.setPointerCapture?.(id);
         suppressOfferClickUntil=performance.now()+400;cameraDrag=null;event.preventDefault();return;
       }
@@ -1315,13 +1324,13 @@
     if(tracked){tracked.x=event.clientX;tracked.y=event.clientY;}
     if(pinchStart&&cameraPointers.size>=2){
       const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
-      const bounds=screen.getBoundingClientRect(),startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top;
+      const bounds=pinchStart.bounds,startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top;
       const currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
       const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
-      const zoom=limitZoom(pinchStart.zoom*distance/Math.max(1,pinchStart.distance));
+      const zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),pinchStart.minZoom,MAX_MAP_ZOOM);
       camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;
       camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
-      camera.zoom=zoom;applyCamera();event.preventDefault();return;
+      camera.zoom=zoom;scheduleCamera();event.preventDefault();return;
     }
     if(cameraDrag?.pointerId!==event.pointerId)return;
     if(!cameraDrag.active){
@@ -1356,14 +1365,14 @@
     const bounds=screen.getBoundingClientRect(),ratio=event.deltaY<0?1.12:1/1.12;
     const zoom=limitZoom(camera.zoom*ratio),x=event.clientX-bounds.left,y=event.clientY-bounds.top;
     camera.x=x-(x-camera.x)*zoom/camera.zoom;camera.y=y-(y-camera.y)*zoom/camera.zoom;
-    camera.zoom=zoom;applyCamera();event.preventDefault();
+    camera.zoom=zoom;scheduleCamera();event.preventDefault();
   },{capture:true,passive:false});
   cameraViewport.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'){
       cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(cameraPointers.size===2){
         const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
-        pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y};
+        pinchStart={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),mid,zoom:camera.zoom,x:camera.x,y:camera.y,bounds:screen.getBoundingClientRect(),minZoom:minZoom()};
         dragging=null;painting=null;plotDragging=null;houseDrag=null;hidePlacement();cameraDrag=null;cameraViewport.setPointerCapture?.(event.pointerId);event.preventDefault();event.stopPropagation();
       }else if(camera.panMode){
         cameraDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,cameraX:camera.x,cameraY:camera.y};
@@ -1380,10 +1389,10 @@
     if(pinchStart&&cameraPointers.size>=2){
       const points=[...cameraPointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
       const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
-      const bounds=screen.getBoundingClientRect(),zoom=limitZoom(pinchStart.zoom*distance/Math.max(1,pinchStart.distance));
+      const bounds=pinchStart.bounds,zoom=clamp(pinchStart.zoom*distance/Math.max(1,pinchStart.distance),pinchStart.minZoom,MAX_MAP_ZOOM);
       const startX=pinchStart.mid.x-bounds.left,startY=pinchStart.mid.y-bounds.top,currentX=mid.x-bounds.left,currentY=mid.y-bounds.top;
       camera.x=currentX-(startX-pinchStart.x)*zoom/pinchStart.zoom;camera.y=currentY-(startY-pinchStart.y)*zoom/pinchStart.zoom;
-      camera.zoom=zoom;applyCamera();event.preventDefault();return;
+      camera.zoom=zoom;scheduleCamera();event.preventDefault();return;
     }
     if(cameraDrag?.pointerId===event.pointerId){moveCameraByPointer(event,cameraDrag);event.preventDefault();}
   },true);

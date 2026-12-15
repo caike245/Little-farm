@@ -28,14 +28,16 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
     sun:'<circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity=".38"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>'
   };
   const gate=document.getElementById("farmLoginGate"),motion=matchMedia("(prefers-reduced-motion: reduce)");
-  const ctx=canvas.getContext("2d");
+  const ctx=canvas.getContext("2d"),handheld=matchMedia("(pointer: coarse)").matches;
   const random=(min,max)=>min+(max-min)*Math.random();
   let nowKind,seenLanguage,seenMitigation,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false;
   function size(){
     w=view.clientWidth;h=view.clientHeight;
-    const dpr=Math.min(1.5,devicePixelRatio||1);
-    canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
-    ctx?.setTransform(dpr,0,0,dpr,0,0);
+    const dpr=Math.min(handheld ? .85 : 1.5,devicePixelRatio||1);
+    const rw=Math.max(1,Math.round(w*dpr)),rh=Math.max(1,Math.round(h*dpr));
+    if(canvas.width===rw&&canvas.height===rh)return;
+    canvas.width=rw;canvas.height=rh;
+    ctx?.setTransform(rw/Math.max(1,w),0,0,rh/Math.max(1,h),0,0);
     resetParticles();
   }
   function particle(inside=true){
@@ -43,12 +45,13 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   }
   function resetParticles(){
     const area=w*h;
-    const count=Math.floor(Math.max(16,Math.min(64,area/(nowKind==="rain"?4800:8200))));
+    const count=Math.floor(Math.max(handheld?12:16,Math.min(handheld?34:64,area/(nowKind==="rain"?(handheld?8200:4800):(handheld?12000:8200)))));
     particles=Array.from({length:count},()=>particle());
   }
   function draw(time){
     frame=0;if(!visible||motion.matches||!ctx)return;
-    const dt=last?Math.min(33,time-last):16;last=time;
+    if(handheld&&last&&time-last<31){frame=requestAnimationFrame(draw);return;}
+    const dt=last?Math.min(60,time-last):16;last=time;
     ctx.clearRect(0,0,w,h);
     for(const p of particles){
       ctx.globalAlpha=p.alpha;

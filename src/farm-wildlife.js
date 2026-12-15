@@ -1,6 +1,6 @@
 /* Small ambient animals, in world coordinates. They don't occupy tiles or alter saves. */
 window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),handheld=matchMedia('(pointer: coarse)').matches;
   const rand=(lo,hi)=>lo+Math.random()*(hi-lo);
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const lerp=(a,b,t)=>a+(b-a)*t;
@@ -36,7 +36,7 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   function updateFlightCamera(frame){
     if(!flightContext||frame.width<=0||frame.height<=0)return;
     const {width,height,x,y,unitX,unitY,polygons,originX,originY}=frame;
-    const ratio=Math.min(1.5,window.devicePixelRatio||1,2048/width,2048/height);
+    const ratio=Math.min(handheld?1:1.5,window.devicePixelRatio||1,2048/width,2048/height);
     const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
     if(projection&&projection.polygons===polygons&&
        [width,height,x,y,unitX,unitY,originX,originY].every((v,i)=>v===projection.signature[i])&&
@@ -49,7 +49,8 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
       flightContext.setTransform(w/width,0,0,h/height,0,0);dirtyFlight=null;
     }
     projection={...frame,ratioWidth:w,ratioHeight:h,signature:[width,height,x,y,unitX,unitY,originX,originY]};
-    flightClip=null;landRects=null;lastFlightKey=null;paintFlights();
+    flightClip=null;landRects=null;lastFlightKey=null;
+    if(actors.length||dirtyFlight)paintFlights();
   }
   function propertyClip(){
     if(flightClip)return flightClip;

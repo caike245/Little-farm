@@ -51,17 +51,29 @@ function startCurrentPhase(){
     freeCropLayer.className="farm-free-crop-layer";
     freeCropLayer.setAttribute("aria-label",language==="en"?"Field crops":language==="zh"?"田间作物":"Cultivos no terreno");
     farmScreen.appendChild(freeCropLayer);
+    const fieldCropNodes=new Map(),bedNodes=new WeakMap();
+    function setCropLabel(node,value){if(node.textContent!==value)node.textContent=value;}
+    function setCropAria(node,value){if(node.getAttribute("aria-label")!==value)node.setAttribute("aria-label",value);}
     function updateFreeFieldCrops(){
       // Keep legacy on-map crop targets mounted until a pending hold becomes a tap or an edit.
       if(farmScreen.classList.contains("is-map-hold-pending"))return;
-      freeCropLayer.replaceChildren();
-      for(const plot of farmState.fieldCrops||[]){
+      const seen=new Set(),now=Date.now();
+      for(const plot of farmState.phase>CLEANUP_PHASES?(farmState.fieldCrops||[]):[]){
         const crop=CROP_BY_ID[plot.crop];if(!crop)continue;
-        const button=document.createElement("button"),icon=document.createElement("span"),label=document.createElement("span");
-        button.type="button";button.className="farm-field-crop";button.dataset.fieldCropId=plot.id;
-        button.style.left=plot.x+"%";button.style.top=plot.y+"%";
-        icon.className="farm-field-crop-art";icon.setAttribute("aria-hidden","true");label.className="farm-field-crop-status";
-        const now=Date.now(),{elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now),sprout=now<sproutAt;
+        seen.add(plot.id);
+        let entry=fieldCropNodes.get(plot.id);
+        if(!entry){
+          const button=document.createElement("button"),icon=document.createElement("span"),label=document.createElement("span");
+          button.type="button";button.className="farm-field-crop";button.dataset.fieldCropId=plot.id;
+          icon.className="farm-field-crop-art";icon.setAttribute("aria-hidden","true");label.className="farm-field-crop-status";
+          const id=plot.id;button.addEventListener("click",()=>handleFieldCropTap(id));
+          button.append(icon,label);freeCropLayer.append(button);
+          entry={button,icon,label};fieldCropNodes.set(id,entry);
+        }
+        const {button,icon,label}=entry;
+        if(entry.x!==plot.x){entry.x=plot.x;button.style.left=plot.x+"%";}
+        if(entry.y!==plot.y){entry.y=plot.y;button.style.top=plot.y+"%";}
+        const {elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now),sprout=now<sproutAt;
         const fruitReady=crop.perennial&&now>=readyAt;
         let status="",remaining=0,art="";
         if(crop.perennial){
@@ -75,13 +87,14 @@ function startCurrentPhase(){
           art=!sprout?fieldRipeArt(crop.id):FIELD_SPROUT_ART;
           if(sprout){status=gameText("growing");remaining=sproutAt-now;}
         }
-        icon.style.backgroundImage='url("'+art+'")';
+        if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
         const ready=crop.perennial?fruitReady:!sprout;
-        button.classList.toggle("ready",ready);button.classList.toggle("perennial",crop.perennial);
-        label.textContent=plot.pendingYield?houseText("partial"):ready?farmHarvestLabel(production):status+" · "+formatGrowthTime(remaining);
-        button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
-        button.append(icon,label);button.addEventListener("click",()=>handleFieldCropTap(plot.id));freeCropLayer.append(button);
+        if(entry.ready!==ready){entry.ready=ready;button.classList.toggle("ready",ready);}
+        if(entry.perennial!==crop.perennial){entry.perennial=crop.perennial;button.classList.toggle("perennial",!!crop.perennial);}
+        setCropLabel(label,plot.pendingYield?houseText("partial"):ready?farmHarvestLabel(production):status+" · "+formatGrowthTime(remaining));
+        setCropAria(button,cropName(crop.id)+" · "+label.textContent);
       }
+      for(const [id,entry] of fieldCropNodes)if(!seen.has(id)){entry.button.remove();fieldCropNodes.delete(id);}
     }
     window.updateFreeFieldCrops=updateFreeFieldCrops;
     // Existing field crops stay harvestable, but new planting starts from a garden bed.
@@ -96,7 +109,7 @@ function startCurrentPhase(){
         bed.className="plot-bed-art";bed.setAttribute("aria-hidden","true");
         bed.style.backgroundImage='url("'+GARDEN_BED_ART.empty+'")';
         icon.className="plot-crop-art";icon.setAttribute("aria-hidden","true");button.append(bed,icon);
-        const label=document.createElement("span");label.className="plot-action";button.appendChild(label);
+        const label=document.createElement("span");label.className="plot-action";button.appendChild(label);bedNodes.set(button,{icon,label,art:null});
         button.addEventListener("click",()=>handlePlotTap(index));grid.appendChild(button);
       }
       updatePlantingPlots();
@@ -108,15 +121,17 @@ function startCurrentPhase(){
       const now=Date.now();
       farmState.plots.forEach((plot,index)=>{
         const button=grid.children[index];if(!button)return;
-        const icon=button.querySelector(".plot-crop-art"),label=button.querySelector(".plot-action");
-        button.className="plant-plot";
-        button.hidden=!farmState.clearedPlots[index];
-        if(button.hidden)return;
+        const entry=bedNodes.get(button);if(!entry)return;
+        const {icon,label}=entry,hidden=!farmState.clearedPlots[index];
+        if(button.hidden!==hidden)button.hidden=hidden;
+        if(hidden)return;
         if(!plot){
-          icon.hidden=true;icon.style.backgroundImage="";
+          if(!icon.hidden)icon.hidden=true;
+          if(entry.art){entry.art=null;icon.style.backgroundImage="";}
+          if(button.className!=="plant-plot empty-plot")button.className="plant-plot empty-plot";
           const seedCrop=CROP_BY_ID[selectedSeedCrop]||CROP_BY_ID.carrot;
-          button.classList.add("empty-plot");label.textContent="+";
-          button.setAttribute("aria-label",gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
+          setCropLabel(label,"+");
+          setCropAria(button,gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
         }
         const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,{elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now);
         const sproutStage=now<sproutAt,ready=now>=readyAt;
@@ -132,15 +147,13 @@ function startCurrentPhase(){
           status=sproutStage||!crop.perennial?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");
           remaining=(sproutStage?sproutAt:readyAt)-now;
         }
-        const background='url("'+art+'")';
-        icon.hidden=false;
-        if(icon.style.backgroundImage!==background)icon.style.backgroundImage=background;
-        button.classList.add("planted","crop-"+crop.id);
-        button.classList.toggle("ready",ready);
-        button.classList.toggle("is-tree",art!==FIELD_SPROUT_ART&&tallBedCrop(crop));
-        button.classList.toggle("is-sprout",art===FIELD_SPROUT_ART);
-        label.textContent=plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):(status+" · "+formatGrowthTime(remaining));
-        button.setAttribute("aria-label",cropName(crop.id)+" · "+label.textContent);
+        if(icon.hidden)icon.hidden=false;
+        if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
+        const classes="plant-plot planted crop-"+crop.id+(ready?" ready":"")+
+          (art!==FIELD_SPROUT_ART&&tallBedCrop(crop)?" is-tree":"")+(art===FIELD_SPROUT_ART?" is-sprout":"");
+        if(button.className!==classes)button.className=classes;
+        setCropLabel(label,plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):(status+" · "+formatGrowthTime(remaining)));
+        setCropAria(button,cropName(crop.id)+" · "+label.textContent);
       });
     }
     function startFarmCookingPuzzle(recipeId,preferGold=false){
