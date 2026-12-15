@@ -11,6 +11,17 @@ for(let day=1;day<=28;day++){
   }
 }
 assert.equal(s.xp,5000,"50 levels in a 28-day season with basic daily activities");
+let dailyOnly;
+for(let day=1;day<=28;day++){
+  for(const [i,kind] of actions.entries())dailyOnly=api.progress(dailyOnly,kind,[2,4,2][i],now(day))||dailyOnly;
+  for(const m of api.missions(dailyOnly,"day")){
+    assert.equal(m.xp,60);
+    dailyOnly=api.claimMission(dailyOnly,"day",m.i,now(day))||dailyOnly;
+  }
+  if(day===1)assert.equal(dailyOnly.xp,180);
+  if(day===27)assert.equal(dailyOnly.xp,4860);
+}
+assert.equal(dailyOnly.xp,5000,"daily missions alone can finish February");
 assert.deepEqual(api.normalize(JSON.parse(JSON.stringify(s))),s);
 assert.equal(api.claimRewards(s,"premium",false,now(28)),null);
 const free=api.claimRewards(s,"free",false,now(28));

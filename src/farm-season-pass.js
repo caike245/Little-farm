@@ -3,7 +3,7 @@ const FarmSeasonPass=(()=>{
   const maxXp=5000, perLevel=100, maxLevel=50, periods=["day","week","month"];
   // Keep the original three indices in every period so existing saves keep their claims.
   const goals={
-    day:[["plant",2,45],["harvest",4,45],["match",2,45]],
+    day:[["plant",2,60],["harvest",4,60],["match",2,60]],
     week:[["plant",12,120],["harvest",24,120],["match",10,120],
       ["earn",600,100],["seed",5,90],["cook",4,100],["harvest",55,140]],
     month:[["plant",45,200],["harvest",90,200],["match",36,200],
@@ -112,6 +112,13 @@ function mountFarmSeasonPass(){
     zh:{earn:"赚取 {n} 枚金币",seed:"购买种子 {n} 次",cook:"烹饪 {n} 道菜"}
   };
   const missionCopy=(kind,w)=>({plant:w[8],harvest:w[9],match:w[10]}[kind]||(extraGoals[typeof language!=="undefined"?language:"pt-BR"]||extraGoals["pt-BR"])[kind]);
+  const progressCopy={
+    "pt-BR":["{n} / {max} XP para o próximo nível","Passe concluído"],
+    en:["{n} / {max} XP toward the next level","Pass complete"],
+    es:["{n} / {max} XP para el próximo nivel","Pase completado"],
+    ja:["次のレベルまで {n} / {max} XP","パス達成"],
+    zh:["下一级进度：{n} / {max} XP","通行证已完成"]
+  };
   const el=(tag,parent,copy,className)=>{const node=document.createElement(tag);if(copy!==undefined)node.textContent=copy;if(className)node.className=className;parent.append(node);return node;};
   const btn=(parent,copy,fn)=>{const b=el("button",parent,copy);b.type="button";b.addEventListener("click",fn);return b;};
   const entry=btn(menu,"",open);entry.id="farmSeasonPassButton";entry.setAttribute("aria-haspopup","dialog");
@@ -146,10 +153,13 @@ function mountFarmSeasonPass(){
     const level=Math.floor((s?.xp||0)/api.perLevel),fmt=new Intl.NumberFormat(typeof language!=="undefined"?language:"pt-BR");
     body.replaceChildren();
     const meta=el("div",body,undefined,"farm-season-meta");
-    el("b",meta,w[20]+" "+level+"/50");
-    el("span",meta,fmt.format(s?.xp||0)+" / "+fmt.format(api.maxXp)+" XP");
+    const full=level>=api.maxLevel,levelXp=full?api.perLevel:(s?.xp||0)%api.perLevel;
+    const levelCopy=progressCopy[language]||progressCopy["pt-BR"];
+    const caption=full?levelCopy[1]:levelCopy[0].replace("{n}",fmt.format(levelXp)).replace("{max}",fmt.format(api.perLevel));
+    el("b",meta,w[20]+" "+level+"/"+api.maxLevel);
+    el("span",meta,caption,"farm-season-level-xp");
     el("time",meta,date.month).dateTime=date.month;
-    const progress=el("progress",body);progress.max=api.maxXp;progress.value=s?.xp||0;progress.setAttribute("aria-label",w[0]+" XP");
+    const progress=el("progress",body);progress.max=api.perLevel;progress.value=levelXp;progress.setAttribute("aria-label",caption);
     const tabs=el("nav",body,undefined,"farm-season-tabs");tabs.setAttribute("aria-label",w[1]);
     for(const [i,key] of [...api.periods,"rewards"].entries()){
       const tab=btn(tabs,w[i===3?2:5+i],()=>{page=key;status.textContent="";draw();});tab.setAttribute("aria-pressed",String(key===page));
@@ -197,18 +207,22 @@ function mountFarmSeasonPass(){
           const claimed=s?.[track].includes(i),locked=track==="premium"&&!active;
           card.dataset.state=claimed?"claimed":locked?"locked":i>level?"future":"ready";
           card.dataset.milestone=String(i%5===0);
-          if(r.outfit){
-            const outfit=FARM_REWARD_OUTFITS[r.outfit];
+          const outfit=FARM_REWARD_OUTFITS[r.outfit];
+          if(outfit){
+            card.classList.add("has-outfit");
             const cameo=el("span",card,undefined,"farm-season-outfit"),portrait=el("img",cameo);
             portrait.src="assets/farm-ellie/ellie-"+outfit.stage+"-front-idle.webp";portrait.alt="";portrait.loading="lazy";
             window.paintFarmOutfitPreview?.(portrait,outfit);
             el("b",cameo,farmOutfitName(outfit));
           }
-          const amount=el("span",card,undefined,"farm-season-amount");
+          const payout=outfit?el("span",card,undefined,"farm-season-outfit-payout"):card;
+          const amount=el("span",payout,undefined,"farm-season-amount");
           el("i",amount,undefined,"farm-season-coin").setAttribute("aria-hidden","true");
-          el("b",amount,fmt.format(r.coins)+" "+w[16]);
+          const coinLabel=fmt.format(r.coins)+" "+w[16];
+          if(outfit){amount.title=coinLabel;amount.setAttribute("aria-label",coinLabel);}
+          el("b",amount,outfit?fmt.format(r.coins):coinLabel);
           if(r.medals){
-            const bonus=el("span",card,undefined,"farm-season-medals"),medal=el("img",bonus);
+            const bonus=el("span",payout,undefined,"farm-season-medals"),medal=el("img",bonus);
             medal.src="assets/farm-painted/friendship-medal.svg?v=1";medal.alt="";medal.loading="lazy";
             el("b",bonus,"+"+fmt.format(r.medals)).setAttribute("aria-label",r.medals+" "+w[17]);
           }
