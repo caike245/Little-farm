@@ -4,9 +4,11 @@ const weatherMusicKinds=new Set(["sun","rain","snow","wind","heat"]);
 const weatherMusicScreen=document.getElementById("farmScreen");
 const themeBuffers=new Map(),themePending=new Map(),themeRetryAt=new Map(),themePositions=new Map();
 const fadingThemes=new Set();
-let themeUnlocked=false,themeSource=null;
+const farmAudioGate=document.getElementById("farmLoginGate");
+const nativeAudio=typeof window.LittleFarmAndroidAuth?.postMessage==="function";
+let themeUnlocked=nativeAudio,themeSource=null,warmThemeRequest=null;
 function farmThemeKind(){
-  const kind=weatherMusicScreen?.dataset.weather;
+  const kind=weatherMusicScreen?.dataset.weather||(typeof FarmWeather!=="undefined"?FarmWeather.kindAt(Date.now()):"sun");
   return weatherMusicKinds.has(kind)?kind:"sun";
 }
 function pauseAudioForBackground(){
@@ -21,7 +23,7 @@ function pauseAudioForBackground(){
     function resumeAudioAfterForeground(){
       if(document.hidden)return;
       audioSuspendedForBackground=false;
-      if(themeUnlocked&&musicEnabled)startMusic();
+      syncFarmTheme();
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)pauseAudioForBackground();else resumeAudioAfterForeground();
@@ -53,13 +55,33 @@ function pauseAudioForBackground(){
       oscillator.start(start);oscillator.stop(start+duration+.025);
     }
     function mayPlayTheme(){
-      return themeUnlocked&&musicEnabled&&!audioSuspendedForBackground&&!document.hidden;
+      return themeUnlocked&&musicEnabled&&!audioSuspendedForBackground&&!document.hidden&&!farmAudioGate?.open&&window.LittleFarmCanPlay?.()!==false;
+    }
+    function requestThemeBytes(kind){
+      if(warmThemeRequest?.kind===kind)return warmThemeRequest.promise;
+      const promise=fetch("assets/audio/weather/"+kind+".mp3?v="+(kind==="sun"?"2":"1"),{cache:"force-cache"})
+        .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();});
+      warmThemeRequest={kind,promise};
+      promise.catch(()=>{if(warmThemeRequest?.promise===promise)warmThemeRequest=null;});
+      return promise;
+    }
+    function warmFarmTheme(){
+      if(!musicEnabled||document.hidden)return;
+      const kind=farmThemeKind();
+      if(themeBuffers.has(kind)||themePending.has(kind))return;
+      if(themeUnlocked){
+        const ctx=getAudioContext();
+        if(ctx){loadTheme(ctx,kind);return;}
+      }
+      requestThemeBytes(kind);
     }
     function loadTheme(ctx,kind){
       if(themePending.has(kind)||Date.now()<(themeRetryAt.get(kind)||0))return;
-      const pending=fetch("assets/audio/weather/"+kind+".mp3?v="+(kind==="sun"?"2":"1"),{cache:"force-cache"})
-        .then(response=>{if(!response.ok)throw Error("Music unavailable");return response.arrayBuffer();})
-        .then(bytes=>ctx.decodeAudioData(bytes))
+      const encoded=requestThemeBytes(kind);
+      const pending=encoded.then(bytes=>{
+        if(warmThemeRequest?.promise===encoded)warmThemeRequest=null;
+        return ctx.decodeAudioData(bytes);
+      })
         .then(buffer=>{
           themeBuffers.delete(kind);themeBuffers.set(kind,buffer);
           // Keep a short decoded cache; encoded music still uses the browser cache.
@@ -86,7 +108,7 @@ function pauseAudioForBackground(){
       if(!ctx)return;
       const buffer=themeBuffers.get(kind);
       if(!buffer){loadTheme(ctx,kind);return;}
-      const prev=themeSource,time=ctx.currentTime,fade=prev?1.8:.28;
+      const prev=themeSource,time=ctx.currentTime,fade=prev?1.8:.12;
       const source=ctx.createBufferSource(),gain=ctx.createGain();
       const offset=(themePositions.get(kind)||0)%buffer.duration;
       source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(musicBus);
@@ -112,16 +134,25 @@ function pauseAudioForBackground(){
       }
       for(const theme of fadingThemes)releaseTheme(theme);
     }
-    if(weatherMusicScreen)new MutationObserver(()=>startMusic()).observe(weatherMusicScreen,{attributes:true,attributeFilter:["data-weather"]});
-    // Only browser-approved input unlocks audio. Keep listening so an account
-    // login, a failed fetch, or an initially disabled theme can recover later.
-    function tryFarmTheme(event){
-      if(!event.isTrusted||document.hidden||audioSuspendedForBackground||
-         window.LittleFarmCanPlay?.()===false||!musicEnabled||themeSource?.kind===farmThemeKind())return;
-      themeUnlocked=true;startMusic();
+    function syncFarmTheme(){
+      if(!musicEnabled||document.hidden||audioSuspendedForBackground){stopMusic();return;}
+      if(farmAudioGate?.open||window.LittleFarmCanPlay?.()===false){stopMusic();warmFarmTheme();return;}
+      if(themeUnlocked)startMusic();else warmFarmTheme();
     }
-    document.addEventListener("click",tryFarmTheme);
-    document.addEventListener("keydown",tryFarmTheme);
+    if(weatherMusicScreen)new MutationObserver(syncFarmTheme).observe(weatherMusicScreen,{attributes:true,attributeFilter:["data-weather"]});
+    if(farmAudioGate)new MutationObserver(syncFarmTheme).observe(farmAudioGate,{attributes:true,attributeFilter:["open"]});
+    // A tap on the login button also unlocks audio while sign-in is still pending.
+    // Browsers still control whether automatic sound is allowed.
+    function tryFarmTheme(event){
+      if(!event.isTrusted||document.hidden||!musicEnabled)return;
+      audioSuspendedForBackground=false;
+      themeUnlocked=true;
+      if(!audioContext||audioContext.state!=="running")getAudioContext();
+      syncFarmTheme();
+    }
+    document.addEventListener("click",tryFarmTheme,true);
+    document.addEventListener("keydown",tryFarmTheme,true);
+    syncFarmTheme();
     function playSwapSound(){playTone(440,.07,.045,"triangle");playTone(587.33,.09,.05,"sine",.035);playTone(698.46,.08,.025,"sine",.07);}
     function playClearSound(amount,chain){
       const lift=Math.min(chain,6)*62;

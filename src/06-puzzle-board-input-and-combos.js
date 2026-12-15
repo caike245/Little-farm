@@ -139,15 +139,16 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       }
       return false;
     }
-    let boardRunId=0,matchWeatherKind="sun";
+    let boardRunId=0,matchWeatherKind="sun",fallVisualEpoch=0;
+    const renderedPieceArts=new WeakMap();
     function renderMatchWeather(){
       const badge=document.getElementById("matchWeatherBadge");
-      badge.hidden=isPreparationPuzzle();if(badge.hidden)return;
+      const hidden=isPreparationPuzzle();if(badge.hidden!==hidden)badge.hidden=hidden;if(hidden)return;
       const [name,part]=FarmMatchWeather.info(matchWeatherKind,language);
       const label=gameMode==="harvest"&&part?name+" · "+part:name;
-      badge.querySelector("b").textContent=label;
+      const caption=badge.querySelector("b");if(caption.textContent!==label)caption.textContent=label;
       const hint=gameMode==="harvest"&&part?label+" · "+FarmMatchWeather.tip(language):label;
-      badge.title=hint;badge.setAttribute("aria-label",hint);
+      if(badge.title!==hint){badge.title=hint;badge.setAttribute("aria-label",hint);}
     }
     function createBoard(){
       document.getElementById("playAgain").disabled=false;
@@ -198,9 +199,12 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       collected=0;busy=false;finished=false;
       clearTimeout(comboTimer);comboTimer=null;if(comboAnimation){comboAnimation.cancel();comboAnimation=null;}document.getElementById("comboBanner").classList.remove("show");overlay.classList.remove("show");updateHud();render();setStatus("start");
     }
+    function resetPieceMotion(element){
+      for(const prop of ["transition","transform","opacity","willChange"])if(element.style[prop])element.style[prop]="";
+    }
     function render(fallDistances=null){
+      const visualEpoch=++fallVisualEpoch;
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
-      const stride=(boardEl.firstElementChild?.getBoundingClientRect().height||42)+(parseFloat(getComputedStyle(boardEl).rowGap)||0);
       if(boardEl.children.length!==SIZE*SIZE){
         boardEl.replaceChildren();tileElements.clear();
         const fragment=document.createDocumentFragment();
@@ -212,50 +216,56 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         }
         boardEl.appendChild(fragment);
       }
-      const cells=boardEl.children,wanted=new Set(grid),oldRects=new Map();
-      if(fallDistances)for(const [item,face] of tileElements){if(wanted.has(item)&&face.isConnected)oldRects.set(item,face.getBoundingClientRect());}
+      const cells=boardEl.children,wanted=new Set(grid),motions=[];
+      // Gravity does not change columns. Read the board once, then use game row deltas.
+      const stride=fallDistances?.size?Math.max(1,(cells[SIZE].getBoundingClientRect().top-cells[0].getBoundingClientRect().top)):0;
       for(const [item,face] of tileElements){if(!wanted.has(item)){face.remove();tileElements.delete(item);}}
       grid.forEach((item,i)=>{
-        const cell=cells[i];let face=tileElements.get(item);
+        const cell=cells[i];let face=tileElements.get(item);const existing=!!face;
         if(!face){
           face=document.createElement("span");face.className="tile-face";
           face.innerHTML='<span class="produce-icon"></span>';
+          const icon=face.firstElementChild;
+          icon.style.backgroundPosition="center";icon.style.backgroundSize="contain";icon.style.backgroundRepeat="no-repeat";
           tileElements.set(item,face);
         }
         if(face.parentElement!==cell)cell.insertBefore(face,cell.firstChild);
-        cell.className="tile"+(i===selected?" selected":"")+(item.special?" special "+item.special:"")+(item.golden?" golden":"")+(gameMode==="harvest"&&item.type==="bug"?" fruit-bug":"");
-        cell.dataset.index=i;
-        cell.dataset.kind = item.type;
-        cell.setAttribute("aria-label",tileLabel(item)+(item.special?", "+t("specialPiece"):""));
-        const pieceIcon=face.querySelector(".produce-icon");pieceIcon.classList.toggle("debris-icon",gameMode==="cleanup");pieceIcon.style.backgroundImage='url("'+tileSpriteUri(item)+'")';pieceIcon.style.backgroundPosition="center";pieceIcon.style.backgroundSize="contain";pieceIcon.style.backgroundRepeat="no-repeat";
+        const classes="tile"+(i===selected?" selected":"")+(item.special?" special "+item.special:"")+(item.golden?" golden":"")+(gameMode==="harvest"&&item.type==="bug"?" fruit-bug":"");
+        if(cell.className!==classes)cell.className=classes;
+        if(cell.dataset.kind!==item.type)cell.dataset.kind=item.type;
+        const label=tileLabel(item)+(item.special?", "+t("specialPiece"):"");
+        if(cell.getAttribute("aria-label")!==label)cell.setAttribute("aria-label",label);
+        const pieceIcon=face.firstElementChild,art=tileSpriteUri(item);
+        if(renderedPieceArts.get(face)!==art){
+          renderedPieceArts.set(face,art);pieceIcon.style.backgroundImage='url("'+art+'")';
+        }
+        if(pieceIcon.classList.contains("debris-icon")!==(gameMode==="cleanup"))pieceIcon.classList.toggle("debris-icon",gameMode==="cleanup");
         let badge=face.querySelector(".special-badge");
         if(item.special&&!badge){badge=document.createElement("span");badge.className="special-badge";badge.setAttribute("aria-hidden","true");face.appendChild(badge);}
         if(!item.special&&badge)badge.remove();
         if(item.special&&badge&&badge.dataset.mark!==item.special){badge.dataset.mark=item.special;badge.innerHTML=farmSprite(item.special.startsWith("line")?"line":item.special);}
-        cell.style.transition="";cell.style.transform="";cell.style.opacity="";
-        face.style.transition="";face.style.transform="";face.style.opacity="";
+        resetPieceMotion(cell);resetPieceMotion(face);
+        const distance=fallDistances?.get(item)||0;
+        if(distance>0)motions.push({face,dy:-(distance*stride),row:rowOf(i),opacity:existing?"1":".82"});
       });
       renderMatchWeather();
-      if(fallDistances){
-        const motions=[];
-        grid.forEach((item,i)=>{
-          const face=tileElements.get(item),prior=oldRects.get(item),distance=fallDistances.get(item);
-          if(!prior&&!(distance>0))return;
-          let dx=0,dy=0;
-          if(prior){const rect=face.getBoundingClientRect();dx=prior.left-rect.left;dy=prior.top-rect.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;}
-          else dy=-(distance*stride);
-          motions.push({face,dx,dy,row:rowOf(i),opacity:prior?"1":".82"});
-        });
-        if(motions.length){
-          const duration=300,maxDelay=Math.min((SIZE-1)*5,35);
-          for(const motion of motions){motion.face.style.transition="none";motion.face.style.transform="translate("+motion.dx+"px,"+motion.dy+"px)";motion.face.style.opacity=motion.opacity;}
-          requestAnimationFrame(()=>requestAnimationFrame(()=>motions.forEach(({face,row})=>{
-            const delay=Math.min(row*5,35);
-            face.style.transition="transform "+duration+"ms cubic-bezier(.18,.72,.2,1) "+delay+"ms, opacity 180ms ease "+delay+"ms";
-            face.style.transform="translate(0,0)";face.style.opacity="1";
-          })));
-          fallingTimer=setTimeout(()=>{motions.forEach(({face})=>{face.style.transition="";face.style.transform="";face.style.opacity="";});fallingTimer=null;},maxDelay+duration+60);
+      if(motions.length){
+        const duration=285,maxDelay=Math.min((SIZE-1)*4,28);
+        for(const motion of motions){
+          motion.face.style.willChange="transform, opacity";
+          motion.face.style.transition="none";
+          motion.face.style.transform="translateY("+motion.dy+"px)";
+          motion.face.style.opacity=motion.opacity;
         }
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(visualEpoch!==fallVisualEpoch)return;
+          for(const {face,row} of motions){
+            const delay=Math.min(row*4,28);
+            face.style.transition="transform "+duration+"ms cubic-bezier(.18,.72,.2,1) "+delay+"ms, opacity 160ms ease "+delay+"ms";
+            face.style.transform="translateY(0)";face.style.opacity="1";
+          }
+        }));
+        fallingTimer=setTimeout(()=>{motions.forEach(({face})=>resetPieceMotion(face));fallingTimer=null;},maxDelay+duration+60);
       }
     }
     function onTileClick(i,event){
@@ -351,6 +361,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       if(!first||!second)return;
       const r1=first.getBoundingClientRect(),r2=second.getBoundingClientRect();
       const dx=r2.left-r1.left,dy=r2.top-r1.top;
+      first.style.willChange="transform";second.style.willChange="transform";
       first.style.transition="transform 230ms cubic-bezier(.2,.78,.2,1)";second.style.transition="transform 230ms cubic-bezier(.2,.78,.2,1)";
       first.style.transform="translate("+dx+"px,"+dy+"px) scale(1.06)";
       second.style.transform="translate("+(-dx)+"px,"+(-dy)+"px) scale(1.06)";
@@ -360,7 +371,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       const first=boardEl.children[a]?.querySelector(".tile-face"),second=boardEl.children[b]?.querySelector(".tile-face");
       [first,second].forEach(face=>{if(face){face.style.transition="transform 210ms cubic-bezier(.2,.78,.2,1)";face.style.transform="translate(0,0) scale(1)";}});
       await sleep(230);
-      [first,second].forEach(face=>{if(face){face.style.transition="";face.style.transform="";}});
+      [first,second].forEach(face=>{if(face)resetPieceMotion(face);});
     }
     async function playSwap(a,b){
       if(busy||finished)return;
@@ -574,7 +585,8 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         matchMap=findMatches();preferredCell=undefined;
       }
       if(fallingTimer){clearTimeout(fallingTimer);fallingTimer=null;}
-      for(const face of tileElements.values()){face.style.transition="";face.style.transform="";face.style.opacity="";}
+      fallVisualEpoch++;
+      for(const face of tileElements.values())resetPieceMotion(face);
       // The ranking counts a completed cascade from one swap, not a partial or cancelled move.
       if(!isPreparationPuzzle()){
         if(loops>=2&&loops>farmState.bestCombo)farmState.bestCombo=loops;

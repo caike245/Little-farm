@@ -10,3 +10,31 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   body main#farmScreen.app.farm-home .farm-edit-viewport{contain:paint}
   body main#farmScreen.app.farm-home .farm-terrain-canvas{transition:none}
 }
+
+/* Mobile night lighting is composited in viewport space, not on the zoomed world.
+   Use one fixed layer instead of running color filters on every zoomed sprite. */
+@media (pointer:coarse){
+  #farmScreen .farm-edit-viewport::after {
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;display:none;
+    background:linear-gradient(180deg,#0f204975 0%,#122a484d 43%,#0d274968 100%);
+  }
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport::after {display:block}
+  #farmScreen .farm-edit-viewport .farm-world-night-overlay {display:none}
+  #farmScreen.is-night .farm-edit-viewport .farm-object-sprite:not(.is-selected),
+  #farmScreen.is-night .farm-edit-viewport :is(.plot-bed-art,.plot-crop-art,.farm-field-crop-art,.farm-house-motion) {filter:none!important}
+  #farmScreen.is-night .farm-edit-viewport .farm-world-lantern {mix-blend-mode:normal;filter:none;transition:none}
+}
+
+/* Keep the painted upper stage and the tool art aligned throughout tall phone viewports. */
+@media (orientation:portrait) and (pointer:coarse){
+  body #puzzleScreen.app {
+    box-sizing:border-box;width:100%;max-width:none;height:100dvh;min-height:0;max-height:100dvh;
+    aspect-ratio:auto;margin:0;padding:0;border-radius:0;
+  }
+  #puzzleScreen.app .painted-tools {
+    bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;
+    background:#684529;
+  }
+  #puzzleScreen.app .tile-face {will-change:auto}
+  #puzzleScreen.app .tile .produce-icon {filter:none}
+}
