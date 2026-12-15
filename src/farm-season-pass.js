@@ -95,7 +95,7 @@ function mountFarmSeasonPass(){
   const title=el("h2",top);title.id="farmSeasonPassTitle";
   const close=btn(top,"×",()=>dialog.close());
   const body=el("div",dialog),status=el("p",dialog);status.setAttribute("role","status");
-  let page="day",timer;
+  let page="rewards",timer,reelOffset=0;
   const access=()=>window.LittleFarmCanPlay?.()===true&&Boolean(window.LittleFarmProfileUid)&&navigator.onLine!==false;
   const entitled=season=>window.littleFarmHasVerifiedSeasonPass?.(season)===true&&window.LittleFarmCanPurchaseWithGoogle?.()===true;
   function save(s,coins=0,medals=0){
@@ -143,18 +143,49 @@ function mountFarmSeasonPass(){
         });
         b.disabled=!access()||!s||!api.claimRewards(s,track,active);
       }
-      const table=el("table",body,undefined,"farm-season-table");const head=el("tr",el("thead",table));for(const h of [w[20],w[3],w[4]])el("th",head,h);
-      const rows=el("tbody",table);
-      for(let i=1;i<=50;i++){
-        const row=el("tr",rows);row.dataset.milestone=String(i%5===0);
-        el("th",row,fmt.format(i)).scope="row";
-        for(const track of ["free","premium"]){
-          const cell=el("td",row),r=api.reward(track,i);
-          el("span",cell,fmt.format(r.coins)+" "+w[16]);
-          if(r.medals)el("small",cell,"+"+r.medals+" "+w[17]);
-          el("small",cell,s?.[track].includes(i)?"✓ "+w[12]:track==="premium"&&!active?"🔒":i>level?w[21]:"");
+      const hints={ "pt-BR":["Deslize para ver os 50 níveis","Níveis anteriores","Próximos níveis","Bloqueado"],en:["Swipe to see all 50 levels","Previous levels","Next levels","Locked"],es:["Desliza para ver los 50 niveles","Niveles anteriores","Siguientes niveles","Bloqueado"],ja:["横にスワイプして全50レベルを表示","前のレベル","次のレベル","ロック中"],zh:["横向滑动查看全部 50 级","前面的等级","后续等级","未解锁"]};
+      const h=hints[language]||hints["pt-BR"];
+      const nav=el("div",body,undefined,"farm-season-track-nav");
+      const back=btn(nav,"‹",()=>move(-1)),hint=el("small",nav,h[0]),next=btn(nav,"›",()=>move(1));
+      hint.setAttribute("aria-hidden","true");back.setAttribute("aria-label",h[1]);next.setAttribute("aria-label",h[2]);
+      const reel=el("div",body,undefined,"farm-season-reel");reel.setAttribute("role","region");reel.setAttribute("aria-label",w[2]);reel.tabIndex=0;
+      const table=el("table",reel,undefined,"farm-season-table"),head=el("tr",el("thead",table)),rows=el("tbody",table);
+      el("th",head,w[20]).scope="col";
+      for(let i=1;i<=api.maxLevel;i++){
+        const th=el("th",head,undefined);th.scope="col";
+        th.dataset.milestone=String(i%5===0);
+        if(i===level)th.setAttribute("aria-current","step");
+        el("span",th,fmt.format(i));
+      }
+      for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
+        const row=el("tr",rows);row.dataset.track=track;
+        el("th",row,trackLabel).scope="row";
+        for(let i=1;i<=api.maxLevel;i++){
+          const cell=el("td",row),r=api.reward(track,i),card=el("div",cell,undefined,"farm-season-reward");
+          const claimed=s?.[track].includes(i),locked=track==="premium"&&!active;
+          card.dataset.state=claimed?"claimed":locked?"locked":i>level?"future":"ready";
+          card.dataset.milestone=String(i%5===0);
+          const amount=el("span",card,undefined,"farm-season-amount");
+          el("i",amount,undefined,"farm-season-coin").setAttribute("aria-hidden","true");
+          el("b",amount,fmt.format(r.coins)+" "+w[16]);
+          if(r.medals){
+            const bonus=el("span",card,undefined,"farm-season-medals"),medal=el("img",bonus);
+            medal.src="assets/farm-painted/friendship-medal.svg?v=1";medal.alt="";medal.loading="lazy";
+            el("b",bonus,"+"+fmt.format(r.medals)).setAttribute("aria-label",r.medals+" "+w[17]);
+          }
+          el("small",card,claimed?"✓ "+w[12]:locked?h[3]:i>level?"":w[11],"farm-season-reward-state");
         }
       }
+      function syncRail(){reelOffset=reel.scrollLeft;back.disabled=reelOffset<2;next.disabled=reelOffset>=reel.scrollWidth-reel.clientWidth-2;}
+      function move(dir){
+        reel.scrollBy({left:dir*Math.max(115,reel.clientWidth-94),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      }
+      reel.addEventListener("scroll",syncRail,{passive:true});
+      reel.addEventListener("keydown",event=>{
+        if(event.key==="ArrowRight"||event.key==="ArrowLeft"){event.preventDefault();move(event.key==="ArrowRight"?1:-1);}
+        else if(event.key==="Home"||event.key==="End"){event.preventDefault();reel.scrollLeft=event.key==="Home"?0:reel.scrollWidth;}
+      });
+      reel.scrollLeft=reelOffset;syncRail();
     }
     clearTimeout(timer);const now=Date.now();timer=setTimeout(draw,86400000-now%86400000+100);
   }

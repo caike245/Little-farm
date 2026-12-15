@@ -1,4 +1,4 @@
-.farm-season-pass{width:min(94vw,560px);max-height:88dvh;overflow:auto;box-sizing:border-box;background:#fae9c1;color:#39261a;border:3px solid #915e37;border-radius:18px;padding:1rem;box-shadow:0 9px 30px #20160e80}
+.farm-season-pass{width:min(95vw,820px);max-height:88dvh;overflow:auto;box-sizing:border-box;background:#fae9c1;color:#39261a;border:3px solid #915e37;border-radius:18px;padding:1rem;box-shadow:0 9px 30px #20160e80}
 .farm-season-pass::backdrop{background:#1d2920a6}
 .farm-season-pass header{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .farm-season-pass h2{margin:.1rem 0;font-size:1.25rem;color:inherit}
@@ -13,7 +13,27 @@
 .farm-season-missions li{background:#fff4d6;border:1px solid #c4a375;border-radius:9px;padding:.55rem;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem}
 .farm-season-pass small{display:block}
 .farm-season-claims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin:.65rem 0}
-.farm-season-table{border-collapse:collapse;width:100%;font-size:.82rem;text-align:center}
-.farm-season-table th,.farm-season-table td{border-bottom:1px solid #d6b583;padding:.34rem}
-.farm-season-table tr[data-milestone=true]{background:#ffe29c}
-.farm-season-pass [role=status]:empty,.farm-season-table small:empty{display:none}
+.farm-season-track-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.4rem;margin:.45rem 0;text-align:center}
+.farm-season-track-nav button{font-size:1.5rem;padding:0;line-height:1}
+.farm-season-reel{overflow-x:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:#99784f #f0d8a6;overscroll-behavior-x:contain;border:1px solid #c5a572;border-radius:12px;background:#f4dcb1}
+.farm-season-reel:focus-visible{outline:2px solid #5c7539;outline-offset:2px}
+.farm-season-table{width:max-content;border-collapse:separate;border-spacing:0;font-size:.76rem;text-align:center}
+.farm-season-table th,.farm-season-table td{box-sizing:border-box;text-align:center;padding:4px 5px;min-width:104px;max-width:104px}
+.farm-season-table thead th{background:linear-gradient(#edcf9b,#edcf9b) center/100% 2px no-repeat}
+.farm-season-table thead th span{display:inline-grid;place-items:center;min-width:30px;height:30px;background:#fff2cf;border:1px solid #bc945f;border-radius:50%}
+.farm-season-table thead th[data-milestone=true] span{background:#ffe495;border-color:#a96c27}
+.farm-season-table thead th[aria-current=step] span{color:#fff9de;background:#557038;border-color:#405428;box-shadow:0 0 0 2px #e3c87f}
+.farm-season-table th:first-child{position:sticky;left:0;z-index:1;min-width:78px;max-width:78px;overflow-wrap:anywhere;background:#f1d7a7;border-right:1px solid #c5a572;box-shadow:3px 0 5px #573c2022}
+.farm-season-table tr[data-track=free] th{color:#304421;background:#d6e1b5}
+.farm-season-table tr[data-track=premium] th{color:#644210;background:#f7d58d}
+.farm-season-reward{min-height:75px;display:grid;grid-template-rows:auto auto auto;align-content:center;gap:3px;padding:.35rem .2rem;border:1px solid #b7a174;border-radius:9px;background:#f6edcf;line-height:1.15}
+.farm-season-reward[data-state=ready]{background:#e5edc7;border-color:#789752}
+.farm-season-reward[data-state=claimed]{background:#d7e5b6;border-color:#8d9d6d}
+.farm-season-reward[data-state=locked]{background:#ece2cc;border-color:#baaa89}
+.farm-season-reward[data-milestone=true]{border-color:#ad7b33;box-shadow:inset 0 0 0 1px #f9dc94}
+.farm-season-amount,.farm-season-medals{display:flex;align-items:center;justify-content:center;gap:3px;overflow-wrap:anywhere}
+.farm-season-coin{width:.85rem;height:.85rem;flex:none;border:1px solid #966224;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff0a3,#e5a239 65%,#c08532);box-shadow:inset 0 0 0 1px #f6cf71}
+.farm-season-medals img{width:1.15rem;height:1.15rem}
+.farm-season-reward-state{color:#655135;font-size:.7rem}
+.farm-season-pass [role=status]:empty,.farm-season-reward-state:empty{display:none}
+@media(max-width:380px){.farm-season-pass{padding:.7rem}.farm-season-table th,.farm-season-table td{min-width:96px;max-width:96px}.farm-season-table th:first-child{min-width:65px;max-width:65px}}
