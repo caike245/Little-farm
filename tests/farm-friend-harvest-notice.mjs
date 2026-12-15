@@ -11,8 +11,8 @@ globalThis.farmState={plots:[],harvestInventory:{}};
 globalThis.persistFarmState=()=>true;
 globalThis.updateFarmScreen=()=>{};
 globalThis.FarmFriendHarvest={
- normalize:j=>({owner:{...j?.owner},helper:[]}),valid:()=>true,
- applyOwner(job){if(job.crop==="gone")return "gone";applied++;return "credited";}
+ normalize:j=>({owner:{...j?.owner},ownerItems:{...j?.ownerItems},helper:[]}),valid:()=>true,
+ applyOwner(job,at,credit){if(job.crop==="gone")return "gone";applied++;credit([4,1]);return "credited";}
 };
 const user={uid:"owner",emailVerified:true},notes=[];
 const job={key:"carrot-help-key",helperUid:"friend",crop:"carrot"};
@@ -28,13 +28,14 @@ await sync.transport();
 watch({pending:[job,gone],rewards:[]});await settle();
 assert.deepEqual(notes,[],"not before cloud save");
 assert.equal(finishCount,0);
+assert.deepEqual(farmState.friendHarvest.ownerItems[job.key],[4,1],"exact counts are saved for retries");
 hasCloudSave=true;
 document.hidden=true;document.dispatchEvent(new Event("visibilitychange"));
 now+=11000;tick();await settle();
-assert.deepEqual(notes,[job],"owner tab in the background still processes the credited crop and its helper");
+assert.deepEqual(notes,[{...job,items:[4,1]}],"owner tab in the background still processes the credited crop and its helper");
 document.hidden=false;document.dispatchEvent(new Event("visibilitychange"));
 assert.equal(applied,1,"retry does not harvest twice");
 now+=11000;tick();await settle();
-assert.deepEqual(notes,[job],"reconnection and retry do not duplicate the notice");
+assert.deepEqual(notes,[{...job,items:[4,1]}],"reconnection and retry do not duplicate the notice");
 Date.now=clock;
 console.log("Confirmed friend harvest notices: save gate, credited crops only, no repeated notification.");

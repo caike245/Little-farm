@@ -5,8 +5,8 @@ import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "
 import {mountFarmVisits} from "./farm-visits.mjs?v=daily-help-1";
 import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-3";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=harvest-notice-1";
-import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=daily-help-1";
-import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=daily-help-1";
+import {startFarmMailboxInvites,setFarmHarvestMailbox,frameFarmReceiptCrop} from "./farm-mailbox.mjs?v=harvest-receipt-1";
+import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=harvest-receipt-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -692,6 +692,17 @@ async function notifyFriendHarvest(jobs,uid,still){
   const joined=new Intl.ListFormat(local).format([...new Set(names.map(name=>name||fallback))]);
   const crop=jobs.length===1?cropName(jobs[0].crop):null;
   const message=(crop?single:multiple).replace(/\{(name|crop)\}/g,(_,key)=>key==="name"?joined:crop);
+  const totals=new Map();
+  for(const job of jobs)for(const [i,count] of (job.items||[]).entries()){
+    if(!count)continue;
+    const key=job.crop+":"+i,entry=totals.get(key);
+    const meta=i===1?farmGoldItemInfo("produce",job.crop):{name:cropName(job.crop),art:cropRasterSprite(job.crop)};
+    if(meta)totals.set(key,{name:meta.name,art:meta.art,amount:(entry?.amount||0)+count,golden:i===1,
+      paint:img=>frameFarmReceiptCrop(img,meta.art)});
+  }
+  const titles={"pt-BR":"Colheita dos amigos",en:"Friends’ harvest",es:"Cosecha de amigos",ja:"フレンドの収穫",zh:"好友帮忙收获"};
+  if(totals.size&&window.LittleFarmRewardReceipt?.queue({title:titles[local],description:message,rows:[...totals.values()],still}))return;
+  // Old queued requests lacked exact counts; don't guess how much they collected.
   if(document.hidden){
     function onReturn(){
       if(document.hidden)return;

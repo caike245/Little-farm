@@ -73,6 +73,8 @@ const FarmSeasonPass=(()=>{
   }
   // Keep the same prize on both tracks; Premium triples stackable rewards.
   const seedMilestones={
+    5:["carrot",false,3],10:["tomato",false,2],15:["strawberry",false,1],
+    20:["carrot",false,3],25:["corn",false,3],30:["tomato",false,2],
     34:["carrot",false,4],37:["strawberry",false,3],40:["apple",true,1],
     43:["orange",false,3],46:["strawberry",true,1],49:["grape",true,1]
   };
@@ -187,6 +189,30 @@ function mountFarmSeasonPass(){
     zh:["种子","黄金种子","请腾出背包空间再领取种子。"]
   };
   const seedCopy=()=>seedWords[language]||seedWords["pt-BR"];
+  const receiptTitles={
+    "pt-BR":"Recompensas resgatadas!",
+    en:"Rewards claimed!",
+    es:"¡Recompensas reclamadas!",
+    ja:"報酬を受け取りました！",
+    zh:"奖励已领取！"
+  };
+  function showClaimReceipt(reward,trackLabel,w){
+    const receipt=window.LittleFarmRewardReceipt;
+    if(!receipt?.show)return;
+    const rows=[];
+    if(reward.coins)rows.push({name:w[16],art:"assets/puzzle-items/coin.webp",amount:reward.coins});
+    if(reward.medals)rows.push({name:w[17],art:"assets/farm-painted/friendship-medal.svg",amount:reward.medals});
+    for(const {crop,golden,count} of reward.seeds||[]){
+      rows.push({name:seedCopy()[golden?1:0]+": "+cropName(crop),art:seedPacketSprite(crop),amount:count,golden});
+    }
+    for(const id of reward.outfits||[]){
+      const outfit=FARM_REWARD_OUTFITS[id];if(!outfit)continue;
+      rows.push({name:farmOutfitName(outfit),art:"assets/farm-ellie/ellie-"+outfit.stage+"-front-idle.webp",amount:1,
+        paint:img=>window.paintFarmOutfitPreview?.(img,outfit)});
+    }
+    if(rows.length)receipt.show({title:receiptTitles[language]||receiptTitles["pt-BR"],description:w[0]+" · "+trackLabel,rows,
+      onClose:()=>{if(dialog.open)body.querySelector('.farm-season-tabs [aria-pressed="true"]')?.focus();}});
+  }
   function seedRewardsFit(seeds){
     return seeds.every(({crop,golden,count})=>Object.hasOwn(CROP_BY_ID,crop)&&Number.isSafeInteger(farmSeedStock(crop,golden)+count))&&
       (!seeds.length||inventoryCanApply(seeds.map(({crop,golden,count})=>golden?["gold",farmGoldKey("seed",crop),count]:["seed",crop,count])));
@@ -259,8 +285,11 @@ function mountFarmSeasonPass(){
       for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
         const b=btn(claims,trackLabel+": "+w[13],()=>{
           const r=api.claimRewards(farmState.seasonPass,track,entitled(api.current().month));
-          status.textContent=r&&!seedRewardsFit(r.seeds||[])?seedCopy()[2]
-            :r&&save(r.state,r.coins,r.medals,r.outfits,r.seeds)?"":w[19];draw();
+          const noSpace=r&&!seedRewardsFit(r.seeds||[]);
+          const saved=!!r&&!noSpace&&save(r.state,r.coins,r.medals,r.outfits,r.seeds);
+          status.textContent=noSpace?seedCopy()[2]:saved?"":w[19];
+          draw();
+          if(saved)showClaimReceipt(r,trackLabel,w);
         });
         b.disabled=!access()||!s||!api.claimRewards(s,track,active);
       }

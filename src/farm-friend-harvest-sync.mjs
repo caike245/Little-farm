@@ -119,7 +119,9 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
         if(Object.hasOwn(journal.owner,job.key)){finish.push([job,journal.owner[job.key]===1]);continue;}
         if(job.expired){finish.push([job,false]);continue;}
         if(!FarmFriendHarvest.valid(job.key)||Object.keys(journal.owner).length>=250)continue;
-        const result=FarmFriendHarvest.applyOwner(job);
+        const result=FarmFriendHarvest.applyOwner(job,Date.now(),items=>{
+          (journal.ownerItems??={})[job.key]=items;
+        });
         if(result==="wait")continue;
         if(result==="gone"){finish.push([job,false]);continue;}
         journal.owner[job.key]=result==="credited"?1:0;changed=true;
@@ -130,7 +132,10 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
       }
       // Trim only against a complete bounded query; confirmed missing docs cannot pay again.
       if(pending.length<30)for(const id of Object.keys(journal.owner))
-        if(!pending.some(j=>j.key===id)){delete journal.owner[id];changed=true;}
+        if(!pending.some(j=>j.key===id)){
+          delete journal.owner[id];if(journal.ownerItems)delete journal.ownerItems[id];changed=true;
+        }
+      if(journal.ownerItems&&!Object.keys(journal.ownerItems).length)delete journal.ownerItems;
       if(rewards.length<30){
         const remaining=journal.helper.filter(id=>rewards.some(j=>j.id===id));
         if(remaining.length!==journal.helper.length){journal.helper=remaining;changed=true;}
@@ -153,7 +158,8 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarves
         if(!still())return;
         if(Object.hasOwn(journal.owner,job.key)&&saved.owner?.[job.key]!==journal.owner[job.key])continue;
         const receipt=await api.finish(job,{reward}).catch(()=>null);
-        if(reward&&receipt?.rewarded===true&&saved.owner?.[job.key]===1)confirmedHarvests.push(job);
+        if(reward&&receipt?.rewarded===true&&saved.owner?.[job.key]===1)
+          confirmedHarvests.push(saved.ownerItems?.[job.key]?{...job,items:saved.ownerItems[job.key]}:job);
       }
       const harvested=confirmedHarvests.filter(job=>!notified.has(uid+":"+job.key));
       if(still()&&harvested.length){

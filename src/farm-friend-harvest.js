@@ -15,7 +15,9 @@ const FarmFriendHarvest=(()=>{
   function normalize(value){
     const owner=Object.fromEntries(Object.entries(value?.owner||{}).filter(([id,n])=>valid(id)&&(n===1||n===0)).slice(-256));
     const helper=[...new Set((Array.isArray(value?.helper)?value.helper:[]).filter(valid))].slice(-256);
-    return {owner,helper};
+    const ownerItems=Object.fromEntries(Object.entries(value?.ownerItems||{}).filter(([id,item])=>
+      owner[id]===1&&Array.isArray(item)&&item.length===2&&item.every(n=>Number.isSafeInteger(n)&&n>=0)&&Number.isSafeInteger(item[0]+item[1])&&item[0]+item[1]>0));
+    return {owner,helper,...(Object.keys(ownerItems).length?{ownerItems}:{})};
   }
   const cropFor=id=>Object.hasOwn(CROP_BY_ID,id)&&CROP_BY_ID[id].category!=="wood"?CROP_BY_ID[id]:null;
   function project(plant,ref,x,y,now){
@@ -47,13 +49,18 @@ const FarmFriendHarvest=(()=>{
     }
     return null;
   }
-  function applyOwner(job,now=Date.now()){
+  function applyOwner(job,now=Date.now(),onCredit){
     const crop=cropFor(job.crop),entry=crop&&find(job);
     if(!entry)return "gone";
     if(!entry.plant.pendingYield&&now<FarmWeather.growth(entry.plant,crop,now).readyAt)return "wait";
     if(!farmHarvestHasRoom(crop,entry.plant))return "wait";
     const result=putBatchHarvest([entry]);
-    return result?(result.stored>0?"credited":"zero"):"wait";
+    if(result?.stored>0){
+      const gold=Math.max(0,Math.min(result.stored,result.gold||0));
+      onCredit?.([result.stored-gold,gold]);
+      return "credited";
+    }
+    return result?"zero":"wait";
   }
   function applyHelper(reward){
     if(!cropFor(reward.crop)||inventorySpaceFor("produce",reward.crop)<1)return false;

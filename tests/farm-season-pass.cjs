@@ -31,7 +31,17 @@ const premium=api.claimRewards(free.state,"premium",true,now(28));
 assert.equal(premium.count,50);assert.equal(premium.medals,30);
 assert.equal(premium.coins,free.coins*3);
 assert.equal(free.seeds.filter(seed=>seed.golden).length,3);
-assert.equal(free.seeds.filter(seed=>!seed.golden).length,3);
+assert.equal(free.seeds.filter(seed=>!seed.golden).length,5);
+assert.equal(api.reward("free",4).seed,undefined);
+assert.deepEqual(api.reward("free",5).seed,{crop:"carrot",golden:false,count:3});
+assert.deepEqual(api.reward("premium",5).seed,{crop:"carrot",golden:false,count:9});
+assert.deepEqual([5,10,15,20,25,30].map(n=>api.reward("free",n).seed.crop),
+  ["carrot","tomato","strawberry","carrot","corn","tomato"]);
+assert.ok(Array.from({length:39},(_,i)=>!api.reward("premium",i+1).seed?.golden).every(Boolean));
+const atFive={...s,xp:500};
+assert.deepEqual(api.claimRewards(atFive,"free",false,now(28)).seeds,[{crop:"carrot",golden:false,count:3}]);
+assert.equal(api.claimRewards({...atFive,free:[1,2,3,4,5]},"free",false,now(28)),null,
+  "levels claimed before the update do not produce duplicate rewards");
 assert.deepEqual(premium.seeds,free.seeds.map(seed=>({...seed,count:seed.count*3})));
 assert.deepEqual(premium.outfits,["pass-red-gala"]);
 assert.equal(free.outfits,undefined);

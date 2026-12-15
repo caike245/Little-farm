@@ -1,4 +1,4 @@
-import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=daily-help-1";
+import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=harvest-receipt-1";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
 
 /* Edit this catalog to publish in-game system notices. IDs are permanent per message.
@@ -119,6 +119,23 @@ const make=(parent,tag,className,text)=>{
  parent.append(node);return node;
 };
 const art=parent=>{const img=make(parent,"img","farm-mailbox-envelope");img.src=artSrc;img.alt="";img.draggable=false;return img;};
+// Some atlas-derived sprites retain a detached fragment of the tile above.
+const mailCropTop=Object.freeze({apple:20,banana:16,cabbage:17,corn:20,cucumber:17,eggplant:13,grapes:19,onion:13,orange:17,peach:16,pear:14,pepper:22,potato:24,pumpkin:18});
+export function frameFarmReceiptCrop(img,source){
+ const [,id]=/^assets\/game-sprites\/crops\/([a-z]+)\.webp$/.exec(source)||[];
+ if(!Object.hasOwn(mailCropTop,id))return;
+ img.classList.add("farm-receipt-crop-trim");
+ img.style.setProperty("--farm-mail-crop-top",mailCropTop[id]+"%");
+}
+export function paintFarmMailCrop(parent,crop){
+ if(typeof cropRasterSprite!=="function"||typeof CROP_BY_ID==="undefined"||!Object.hasOwn(CROP_BY_ID,crop))return art(parent);
+ const img=make(parent,"img","farm-mailbox-crop");
+ const source=cropRasterSprite(crop);
+ frameFarmReceiptCrop(img,source);
+ img.src=source;img.alt="";img.draggable=false;
+ img.addEventListener("error",()=>{img.remove();art(parent);},{once:true});
+ return img;
+}
 const button=(parent,id,cls,text,click)=>{
  const el=make(parent,"button",cls,text);
  if(id)el.id=id;
@@ -147,14 +164,6 @@ if(app&&more){
  function isCurrentMailAtNow(msg){return isCurrentMail(msg);}
  const rewardLabel=(index,key,value)=>rewardText[lang()][index].replace("{"+key+"}",()=>value??"");
  const rewardSender=msg=>msg.ownerName?rewardLabel(1,"name",msg.ownerName):rewardLabel(9);
- const rewardArt=(parent,msg)=>{
-  const crop=msg.crop;
-  if(typeof cropRasterSprite!=="function"||typeof CROP_BY_ID==="undefined"||!Object.hasOwn(CROP_BY_ID,crop))return art(parent);
-  const img=make(parent,"img","farm-mailbox-crop");
-  img.src=cropRasterSprite(crop);img.alt="";img.draggable=false;
-  img.addEventListener("error",()=>{img.remove();art(parent);},{once:true});
-  return img;
- };
  const harvestName=msg=>typeof cropName==="function"?cropName(msg.crop)||rewardLabel(10):rewardLabel(10);
  let expiryTimer=null;
  function expiryText(msg){
@@ -199,7 +208,7 @@ if(app&&more){
     const msg=showing,owner=rewardsOwner,note=make(contents,"article","farm-mailbox-letter");
     make(note,"small",null,rewardSender(msg));make(note,"h3",null,rewardLabel(0));
     const item=make(note,"div","farm-mailbox-reward-item");
-    rewardArt(item,msg);
+    paintFarmMailCrop(item,msg.crop);
     make(item,"p",null,rewardLabel(2,"crop",harvestName(msg)));
     make(note,"small","farm-mailbox-expiry",expiryText(msg));
     const actions=make(note,"div","farm-friends-actions");
@@ -255,7 +264,7 @@ if(app&&more){
   }
   for(const msg of liveRewards()){
    const row=make(list,"li"),opens=button(row,null,"farm-mailbox-letter-button",undefined,()=>{showing=msg;render()?.focus();});
-   rewardArt(opens,msg);const words=make(opens,"span","farm-mailbox-row-copy");
+   paintFarmMailCrop(opens,msg.crop);const words=make(opens,"span","farm-mailbox-row-copy");
    make(words,"strong",null,rewardLabel(0));make(words,"small",null,harvestName(msg)+" · "+expiryText(msg));
    make(opens,"b","farm-mailbox-letter-status",rewardLabel(3));
   }
