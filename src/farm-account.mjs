@@ -4,9 +4,9 @@ import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=friend-harvest-match-1";
 import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-3";
-import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
-import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=friend-mail-2";
-import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=friend-mail-2";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=harvest-notice-1";
+import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=harvest-sprite-1";
+import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=harvest-notice-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -672,9 +672,29 @@ function refreshDirectory(){
 window.addEventListener("littlefarm-login-reward-account",refreshDirectory);
 startFarmMailboxInvites({account:socialAccount,publicName:farmPublicName});
 document.addEventListener("visibilitychange",refreshDirectory);
+const friendHarvestCopy={
+  "pt-BR":["Um amigo","{name} colheu {crop} para você!","{name} ajudou na sua colheita."],
+  en:["A friend","{name} harvested {crop} for you!","{name} helped harvest your crops."],
+  es:["Un amigo","¡{name} cosechó {crop} para ti!","{name} ayudó con tu cosecha."],
+  ja:["フレンド","{name}があなたのために{crop}を収穫しました！","{name}が収穫を手伝いました。"],
+  zh:["一位好友","{name}帮你收获了{crop}！","{name}帮你收获了作物。"]
+};
+async function notifyFriendHarvest(jobs,uid,still){
+  const helpers=[...new Set(jobs.map(job=>job.helperUid))];
+  const social=await connectFarmSocialRtdb(uid).catch(()=>null);
+  const names=await Promise.all(helpers.map(id=>social?.playerName(id).catch(()=>null)));
+  if(!still())return;
+  const local=friendHarvestCopy[language]?language:"pt-BR";
+  const [fallback,single,multiple]=friendHarvestCopy[local];
+  const joined=new Intl.ListFormat(local).format([...new Set(names.map(name=>name||fallback))]);
+  const crop=jobs.length===1?cropName(jobs[0].crop):null;
+  const message=(crop?single:multiple).replace(/\{(name|crop)\}/g,(_,key)=>key==="name"?joined:crop);
+  window.showFarmToast?.(message,4500);
+}
 const harvestSync=mountFarmHarvestSync({
   account:socialAccount,
   mailbox:setFarmHarvestMailbox,
+  onHarvest:notifyFriendHarvest,
   ready:()=>window.LittleFarmCanAutomate()&&!writing&&!matchRunning()&&farmState.phase>CLEANUP_PHASES&&
     !window.LittleFarmTrainingActive&&!window.LittleFarmPracticeTimers&&!document.hidden&&
     !document.querySelector("dialog[open],#overlay.show,#seedShop.show,#farmInventory.show,.is-world-editing,.farm-interior-view"),

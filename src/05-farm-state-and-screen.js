@@ -22,9 +22,9 @@ function renderCleanupScene(){
       if(typeof syncPoultryMap==="function")syncPoultryMap();
       if(typeof syncLivestockMap==="function")syncLivestockMap();
     }
-    function showFarmToast(message){
+    function showFarmToast(message,duration=2400){
       const toast=document.getElementById("farmToast");toast.textContent=message;toast.classList.add("show");
-      clearTimeout(farmToastTimer);farmToastTimer=setTimeout(()=>toast.classList.remove("show"),2400);
+      clearTimeout(farmToastTimer);farmToastTimer=setTimeout(()=>toast.classList.remove("show"),duration);
     }
     function persistFarmState(){
       farmState.schemaVersion=FARM_SAVE_VERSION;farmState.level=levelFromXp(farmState.xp||0);

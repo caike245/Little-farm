@@ -50,6 +50,10 @@ export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=f
     return uid;
   };
   const profile=uid=>request(directory+"/"+uid);
+  async function playerName(uid){
+    const row=await profile(validPeer(uid));
+    return row?.uid===uid&&recordName(row.name)?row.name:null;
+  }
   const ownPath=path=>path+"/"+self;
   async function publishPlayer(name){
     name=String(name??"").trim().normalize("NFC");
@@ -119,7 +123,7 @@ export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=f
     validPeer(uid);
     return request("/",{method:"PATCH",body:{[ownPath(friends)+"/"+uid]:null,[friends+"/"+uid+"/"+self]:null}});
   }
-  return Object.freeze({publishPlayer,searchPlayers,suggestPlayers,listFriends,listIncoming,sendRequest,acceptRequest,declineRequest,removeFriend});
+  return Object.freeze({publishPlayer,playerName,searchPlayers,suggestPlayers,listFriends,listIncoming,sendRequest,acceptRequest,declineRequest,removeFriend});
 }
 const connections=new WeakMap();
 export async function connectFarmSocialRtdb(expectedUid){

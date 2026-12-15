@@ -1,4 +1,4 @@
-import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=friend-mail-2";
+import {openFarmSocialSession} from "./farm-friend-harvest-sync.mjs?v=harvest-notice-1";
 import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
 
 /* Edit this catalog to publish in-game system notices. IDs are permanent per message.
@@ -147,6 +147,14 @@ if(app&&more){
  function isCurrentMailAtNow(msg){return isCurrentMail(msg);}
  const rewardLabel=(index,key,value)=>rewardText[lang()][index].replace("{"+key+"}",()=>value??"");
  const rewardSender=msg=>msg.ownerName?rewardLabel(1,"name",msg.ownerName):rewardLabel(9);
+ const rewardArt=(parent,msg)=>{
+  const crop=msg.crop;
+  if(typeof cropRasterSprite!=="function"||typeof CROP_BY_ID==="undefined"||!Object.hasOwn(CROP_BY_ID,crop))return art(parent);
+  const img=make(parent,"img","farm-mailbox-crop");
+  img.src=cropRasterSprite(crop);img.alt="";img.draggable=false;
+  img.addEventListener("error",()=>{img.remove();art(parent);},{once:true});
+  return img;
+ };
  const harvestName=msg=>typeof cropName==="function"?cropName(msg.crop)||rewardLabel(10):rewardLabel(10);
  let expiryTimer=null;
  function expiryText(msg){
@@ -190,7 +198,9 @@ if(app&&more){
    if(showing.kind==="reward"){
     const msg=showing,owner=rewardsOwner,note=make(contents,"article","farm-mailbox-letter");
     make(note,"small",null,rewardSender(msg));make(note,"h3",null,rewardLabel(0));
-    make(note,"p",null,rewardLabel(2,"crop",harvestName(msg)));
+    const item=make(note,"div","farm-mailbox-reward-item");
+    rewardArt(item,msg);
+    make(item,"p",null,rewardLabel(2,"crop",harvestName(msg)));
     make(note,"small","farm-mailbox-expiry",expiryText(msg));
     const actions=make(note,"div","farm-friends-actions");
     const claimButton=button(actions,null,"farm-friends-action",rewardLabel(3),()=>void claimReward());
@@ -245,7 +255,7 @@ if(app&&more){
   }
   for(const msg of liveRewards()){
    const row=make(list,"li"),opens=button(row,null,"farm-mailbox-letter-button",undefined,()=>{showing=msg;render()?.focus();});
-   art(opens);const words=make(opens,"span","farm-mailbox-row-copy");
+   rewardArt(opens,msg);const words=make(opens,"span","farm-mailbox-row-copy");
    make(words,"strong",null,rewardLabel(0));make(words,"small",null,harvestName(msg)+" · "+expiryText(msg));
    make(opens,"b","farm-mailbox-letter-status",rewardLabel(3));
   }

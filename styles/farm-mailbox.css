@@ -12,6 +12,9 @@ body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#far
  display:none!important;
 }
 #farmScreen .farm-mailbox-shortcut:focus-visible,.farm-mailbox-card button:focus-visible{outline:2px solid #ffeabc;outline-offset:2px}
+.farm-mailbox-crop{display:block;width:38px;height:38px;flex:none;object-fit:contain;pointer-events:none}
+.farm-mailbox-reward-item{display:flex;align-items:center;gap:12px}
+.farm-mailbox-reward-item .farm-mailbox-crop{width:56px;height:56px;flex:none}
 .farm-mailbox-envelope{display:block;width:30px;height:30px;object-fit:contain;pointer-events:none}
 .farm-mailbox-unread,.farm-mailbox-menu-badge{
  display:grid;place-items:center;min-width:17px;min-height:17px;padding:1px 3px;box-sizing:border-box;

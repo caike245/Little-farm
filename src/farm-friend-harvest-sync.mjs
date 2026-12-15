@@ -11,9 +11,10 @@ export async function openFarmSocialSession(expected){
   throw new Error("Farm account unavailable");
 }
 
-export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},openSession=openFarmSocialSession,makeTransport=createFarmHarvestHelp}){
+export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},onHarvest=()=>{},openSession=openFarmSocialSession,makeTransport=createFarmHarvestHelp}){
   let current=null,pending=[],rewards=[],unsubscribe=null,Connecting=null,lastFailed=0,working=false,cooldown=0;
   let expiryTimer=0,pruning=null,claiming=null;
+  const notified=new Set();
   const expired=r=>r.createdAt+harvestMailLifetime<=Date.now();
   function publish(){
     const uid=current?.uid;
@@ -151,6 +152,13 @@ export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},openSess
         if(!still())return;
         if(Object.hasOwn(journal.owner,job.key)&&saved.owner?.[job.key]!==journal.owner[job.key])continue;
         await api.finish(job,{reward}).catch(()=>null);
+      }
+      const harvested=finish.filter(([job,reward])=>reward&&saved.owner?.[job.key]===1&&!notified.has(uid+":"+job.key));
+      if(still()&&harvested.length){
+        for(const [job] of harvested)notified.add(uid+":"+job.key);
+        while(notified.size>250)notified.delete(notified.values().next().value);
+        void Promise.resolve().then(()=>onHarvest(harvested.map(([job])=>job),uid,
+          ()=>account()?.uid===uid&&farmState===state&&!document.hidden)).catch(()=>{});
       }
       const confirmed=consume.filter(id=>saved.helper?.includes(id));
       if(still()&&confirmed.length)await api.consume(confirmed);
