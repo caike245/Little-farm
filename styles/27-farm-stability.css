@@ -11,15 +11,18 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   body main#farmScreen.app.farm-home .farm-terrain-canvas{transition:none}
 }
 
-/* Mobile night lighting is composited in viewport space, not on the zoomed world.
-   Use one fixed layer instead of running color filters on every zoomed sprite. */
+/* Mobile night tint is a real layer above the camera, not part of the paint-contained
+   viewport, its zoom transform, or its weather/terrain canvas repaint. */
+#farmScreen > .farm-mobile-night-screen{display:none}
 @media (pointer:coarse){
-  #farmScreen .farm-edit-viewport::after {
-    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;display:none;
-    background:linear-gradient(180deg,#0f204975 0%,#122a484d 43%,#0d274968 100%);
+  #farmScreen.is-night:not(.is-world-editing) > .farm-mobile-night-screen {
+    display:block;position:absolute;inset:0;z-index:7;pointer-events:none;
+    transform:translateZ(0);
+    background:linear-gradient(180deg,#0f204982 0%,#122a484d 43%,#0d274974 100%);
   }
-  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport::after {display:block}
-  #farmScreen .farm-edit-viewport .farm-world-night-overlay {display:none}
+  #farmScreen .farm-edit-viewport .farm-world-night-overlay,
+  #farmScreen.is-night .farm-edit-viewport .farm-painted-light {display:none}
+  #farmScreen.is-night:not(.is-world-editing) .farm-edit-viewport{background-color:#355632}
   #farmScreen.is-night .farm-edit-viewport .farm-object-sprite:not(.is-selected),
   #farmScreen.is-night .farm-edit-viewport :is(.plot-bed-art,.plot-crop-art,.farm-field-crop-art,.farm-house-motion) {filter:none!important}
   #farmScreen.is-night .farm-edit-viewport .farm-world-lantern {mix-blend-mode:normal;filter:none;transition:none}

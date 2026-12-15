@@ -30,13 +30,15 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
   const gate=document.getElementById("farmLoginGate"),motion=matchMedia("(prefers-reduced-motion: reduce)");
   const ctx=canvas.getContext("2d"),handheld=matchMedia("(pointer: coarse)").matches;
   const random=(min,max)=>min+(max-min)*Math.random();
-  let nowKind,seenLanguage,seenMitigation,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false;
+  let nowKind,seenLanguage,seenMitigation,frame=0,timer=0,last=0,w=0,h=0,particles=[],visible=false,painted=false;
+  function clearParticles(){if(painted&&ctx)ctx.clearRect(0,0,w,h);painted=false;}
+  const shouldShow=()=>!document.hidden&&!gate?.open&&!screen.hidden&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing");
   function size(){
     w=view.clientWidth;h=view.clientHeight;
     const dpr=Math.min(handheld ? .85 : 1.5,devicePixelRatio||1);
     const rw=Math.max(1,Math.round(w*dpr)),rh=Math.max(1,Math.round(h*dpr));
     if(canvas.width===rw&&canvas.height===rh)return;
-    canvas.width=rw;canvas.height=rh;
+    canvas.width=rw;canvas.height=rh;painted=false;
     ctx?.setTransform(rw/Math.max(1,w),0,0,rh/Math.max(1,h),0,0);
     resetParticles();
   }
@@ -52,7 +54,7 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
     frame=0;if(!visible||motion.matches||!ctx)return;
     if(handheld&&last&&time-last<31){frame=requestAnimationFrame(draw);return;}
     const dt=last?Math.min(60,time-last):16;last=time;
-    ctx.clearRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h);painted=true;
     for(const p of particles){
       ctx.globalAlpha=p.alpha;
       if(nowKind==="snow"){
@@ -86,7 +88,7 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
     const kind=FarmWeather.kindAt(Date.now());
     const mitigation=typeof farmSkillLevel==="function"?farmSkillLevel("climate"):0;
     if(kind!==nowKind||seenLanguage!==language||seenMitigation!==mitigation){
-      if(kind!==nowKind){nowKind=kind;resetParticles();ctx?.clearRect(0,0,w,h);}
+      if(kind!==nowKind){nowKind=kind;resetParticles();clearParticles();}
       seenLanguage=language;seenMitigation=mitigation;screen.dataset.weather=kind;
       const [title,message]=farmWeatherText(kind),rates=FarmWeather.effects(kind,mitigation);
       const percent=new Intl.NumberFormat(language,{maximumFractionDigits:1});
@@ -95,19 +97,20 @@ const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-B
         .replace("{yield}",percent.format((1-rates.production)*100));
       icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+symbols[kind]+'</svg>';
     }
-    visible=!document.hidden&&!gate?.open&&!screen.hidden&&!screen.classList.contains("screen-hidden")&&!screen.classList.contains("is-world-editing");
+    visible=shouldShow();
     screen.classList.toggle("has-farm-weather",visible);
     if(visible&&!motion.matches&&ctx&&["snow","rain","wind"].includes(kind)){
       if(!frame){last=0;frame=requestAnimationFrame(draw);}
     }else{
       if(frame)cancelAnimationFrame(frame);
-      frame=0;ctx?.clearRect(0,0,w,h);
+      frame=0;clearParticles();
     }
     clearTimeout(timer);
     if(visible)timer=setTimeout(sync,Math.max(10,FarmWeather.nextBoundary(Date.now())-Date.now()+5));
   }
   const observer=new MutationObserver(sync);
-  observer.observe(screen,{attributes:true,attributeFilter:["class","hidden"]});
+  // Camera panning and night class changes do not alter weather visibility.
+  new MutationObserver(()=>{if(visible!==shouldShow())sync();}).observe(screen,{attributes:true,attributeFilter:["class","hidden"]});
   observer.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   if(gate)observer.observe(gate,{attributes:true,attributeFilter:["open"]});
   new ResizeObserver(size).observe(view);

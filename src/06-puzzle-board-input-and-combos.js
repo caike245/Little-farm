@@ -268,13 +268,20 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         fallingTimer=setTimeout(()=>{motions.forEach(({face})=>resetPieceMotion(face));fallingTimer=null;},maxDelay+duration+60);
       }
     }
+    function selectTile(index){
+      if(selected===index)return;
+      boardEl.children[selected]?.classList.remove("selected");
+      selected=index;
+      boardEl.children[index]?.classList.add("selected");
+    }
     function onTileClick(i,event){
       if(event&&event.detail>0&&performance.now()<ignoreClickUntil)return;
       if(busy||finished)return;
-      if(selected<0){selected=i;render();return;}
-      if(selected===i){selected=-1;render();return;}
-      if(adjacent(selected,i)){const from=selected;selected=-1;render();playSwap(from,i);return;}
-      selected=i;render();
+      if(selected===i){selectTile(-1);return;}
+      if(selected>=0&&adjacent(selected,i)){
+        const from=selected;selectTile(-1);playSwap(from,i);return;
+      }
+      selectTile(i);
     }
     function measureBoard(){
       const rect=boardEl.getBoundingClientRect(),style=getComputedStyle(boardEl);
@@ -319,12 +326,19 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       if(boardEl.setPointerCapture&&event.pointerId!==undefined){try{boardEl.setPointerCapture(event.pointerId);}catch(_){}}
       startMusic();
     });
+    let dragVisualFrame=0,dragVisualX=0,dragVisualY=0;
+    function stopDragVisual(){if(dragVisualFrame)cancelAnimationFrame(dragVisualFrame);dragVisualFrame=0;}
     boardEl.addEventListener("pointermove",event=>{
       if(pointerStart===null||event.pointerId!==activePointerId||!pointerPosition)return;
       event.preventDefault();
       const dx=event.clientX-pointerPosition.x,dy=event.clientY-pointerPosition.y;
       if(Math.hypot(dx,dy)>8)pointerPosition.moved=true;
-      const source=boardEl.children[pointerStart];if(source&&pointerPosition.moved)source.style.transform="translate("+dx+"px,"+dy+"px) scale(1.08)";
+      dragVisualX=dx;dragVisualY=dy;
+      if(pointerPosition.moved&&!dragVisualFrame)dragVisualFrame=requestAnimationFrame(()=>{
+        dragVisualFrame=0;
+        const source=pointerStart===null?null:boardEl.children[pointerStart];
+        if(source&&pointerPosition?.moved)source.style.transform="translate("+dragVisualX+"px,"+dragVisualY+"px) scale(1.08)";
+      });
       const button=swipeDestination(pointerStart,event.clientX,event.clientY)||tileAtPoint(event.clientX,event.clientY);
       const next=pointerPosition.moved&&button&&adjacent(pointerStart,Number(button.dataset.index))?button:null;
       if(activeDropTarget!==next){if(activeDropTarget)activeDropTarget.classList.remove("drop-target");activeDropTarget=next;if(activeDropTarget)activeDropTarget.classList.add("drop-target");}
@@ -332,24 +346,24 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
     boardEl.addEventListener("pointerup",event=>{
       if(pointerStart===null||event.pointerId!==activePointerId)return;
       const from=pointerStart,button=swipeDestination(pointerStart,event.clientX,event.clientY)||tileAtPoint(event.clientX,event.clientY);
-      pointerStart=null; activePointerId=null; boardEl.classList.remove("is-dragging");
+      stopDragVisual();pointerStart=null; activePointerId=null; boardEl.classList.remove("is-dragging");
       const wasDrag=!!(pointerPosition&&pointerPosition.moved);pointerPosition=null;
       const source=boardEl.children[from];if(source){source.classList.remove("pointer-dragging");source.style.transform="";}
       clearDropTarget();
       boardMetrics=null;
-      if(!button){selected=from;render();return;}
+      if(!button){selectTile(from);return;}
       const to=Number(button.dataset.index);
       ignoreClickUntil=performance.now()+450;
       if(from!==to && adjacent(from,to) && !busy && !finished){
-        selected=-1;playSwap(from,to);
+        selectTile(-1);playSwap(from,to);
       }else if(to===from&&!wasDrag){
         onTileClick(from);
       }else{
-        selected=from;render();setStatus("dragNeighbor");
+        selectTile(from);setStatus("dragNeighbor");
       }
     });
     boardEl.addEventListener("pointercancel",()=>{
-      pointerStart=null;activePointerId=null;boardEl.classList.remove("is-dragging");
+      stopDragVisual();pointerStart=null;activePointerId=null;boardEl.classList.remove("is-dragging");
       pointerPosition=null;boardEl.querySelectorAll(".pointer-dragging").forEach(cell=>{cell.classList.remove("pointer-dragging");cell.style.transform="";});
       clearDropTarget();
       boardMetrics=null;
