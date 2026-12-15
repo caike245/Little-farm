@@ -1,0 +1,17 @@
+.farm-terms-dialog{width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;background:#fff3d5;color:#49311e;border:2px solid #ac7446;border-radius:18px;padding:clamp(12px,4vw,20px);box-shadow:0 12px 34px #23160991;font:500 14px/1.46 system-ui,sans-serif}
+.farm-terms-dialog::backdrop{background:#19251ed9}
+.farm-terms-dialog h2{font-size:clamp(1.15rem,5vw,1.55rem);line-height:1.17;margin:0}
+.farm-terms-dialog small{display:block;margin:.3rem 0;color:#775638}
+.farm-terms-dialog article{background:#f7e8be;border:1px solid #bc9363;padding:.7rem;max-height:min(45dvh,340px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:10px}
+.farm-terms-dialog article h3{font-size:.91rem;margin:0 0 .25rem}
+.farm-terms-dialog article p{margin:0 0 .75rem}
+.farm-terms-dialog article p:last-child{margin:0}
+.farm-terms-dialog label{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.farm-terms-dialog input{width:20px;height:20px;accent-color:#54703e;flex:none}
+.farm-terms-dialog footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.4rem}
+.farm-terms-dialog footer button{min-height:44px;border-radius:9px;border:1px solid #996d48;background:#f6e3b5;padding:.3rem .6rem;color:#49311e;font:800 .85rem/1.2 system-ui;cursor:pointer}
+.farm-terms-dialog footer button.farm-terms-primary{background:#527244;color:white}
+.farm-terms-dialog footer button:disabled{opacity:.55;cursor:default}
+.farm-terms-dialog [hidden]{display:none!important}
+.farm-terms-error{color:#8b2836;margin:.4rem 0}
+.farm-terms-error:empty{display:none}

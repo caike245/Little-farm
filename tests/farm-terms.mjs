@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {acceptedTerms,latestAcceptance,FARM_TERMS_VERSION,FARM_TERMS_COPY} from "../src/farm-terms.mjs";
+const old={version:FARM_TERMS_VERSION,at:100},next={version:FARM_TERMS_VERSION+1,at:200};
+assert.equal(acceptedTerms(undefined),false);
+assert.equal(acceptedTerms({version:1,at:-1}),false);
+assert.equal(acceptedTerms(old),true);
+assert.deepEqual(latestAcceptance(old,next),next);
+assert.deepEqual(latestAcceptance(null,old),old);
+assert.deepEqual(latestAcceptance(old,{...old,at:200}),old);
+const portuguese=FARM_TERMS_COPY["pt-BR"].sections.map(([title,body])=>title+" "+body).join(" ");
+assert(portuguese.length>500);
+assert.match(portuguese,/racismo/);
+assert.match(portuguese,/fraude/);
+assert.match(portuguese,/natureza sexual/);
+assert.match(portuguese,/banimento permanente/);
+assert.doesNotMatch(portuguese,/contestar|contestaçã[oõ]/i);
+console.log("Terms version, required content and preserved receipt across save choices passed.");

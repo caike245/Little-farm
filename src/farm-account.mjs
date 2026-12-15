@@ -1,3 +1,4 @@
+import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=1";
 import {mountFarmVisits} from "./farm-visits.mjs?v=wool-1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=1";
@@ -101,6 +102,7 @@ const resetButton=button(buttons,"farm-account-reset",()=>{
 const resetName=account=>farmState.playerName||(account.user.displayName||farmPublicName(account.uid));
 const resetUi=mountFarmReset({locale:()=>language,start:performReset});
 const logoutButton=button(buttons,"farm-account-logout",()=>void leave());
+const termsUi=mountFarmTerms({host:buttons,locale:()=>language,authenticated:canPlay,isAccepted:()=>acceptedTerms(farmState.termsAccepted),accept:acceptFarmTerms,leave});
 const linkStatus=facebookConfigured&&add("p",settings,"farm-account-status");
 if(linkStatus)linkStatus.setAttribute("role","status");
 const playerNameUi=mountFarmPlayerName(buttons,()=>canPlay()&&!attaching&&!pendingSignIn&&!linking);
@@ -152,16 +154,25 @@ function enterGuest(){
     maybeStartFarmTutorial();
   }catch(_){guest=false;store.use(null);window.LittleFarmProfileUid=null;setStatus("local");}
 }
-window.LittleFarmCanPlay=canPlay;
-window.LittleFarmCanAutomate=()=>canPlay()&&!paused&&!attaching&&!resuming&&!resetting&&!rewardWriting;
+window.LittleFarmCanPlay=()=>canPlay()&&acceptedTerms(farmState.termsAccepted);
+window.LittleFarmCanAutomate=()=>window.LittleFarmCanPlay()&&!paused&&!attaching&&!resuming&&!resetting&&!rewardWriting;
 function maybeStartFarmTutorial(){
-  if(canPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
+  if(window.LittleFarmCanPlay()&&farmState.missions.tutorial==="pending")window.openFarmTutorial?.({
     initial:true,onDone:outcome=>{if(outcome==="skip"||outcome==="finish")FarmMissionState.finishTutorial();}
   });
 }
 window.addEventListener("littlefarm-missions-ready",maybeStartFarmTutorial);
+function acceptFarmTerms(){
+  if(!canPlay()||attaching||hydrating)return false;
+  if(acceptedTerms(farmState.termsAccepted))return true;
+  const previous=farmState.termsAccepted;
+  farmState.termsAccepted={version:FARM_TERMS_VERSION,at:Date.now()};
+  if(!persistFarmState()){if(previous)farmState.termsAccepted=previous;else delete farmState.termsAccepted;return false;}
+  update();maybeStartFarmTutorial();return true;
+}
 function updateGate(){
-  if(canPlay()){if(loginGate.open)loginGate.close();return;}
+  if(canPlay()){if(loginGate.open)loginGate.close();termsUi.refresh();return;}
+  termsUi.refresh();
   if(!loginGate.open)loginGate.showModal();
   document.getElementById("farmLoginIntro").textContent=tr("gateIntro");
   initialStatus.textContent=!online()?tr("gateOffline"):tr(status);
@@ -335,7 +346,7 @@ async function performReset(target){
   resetting=true;clearSyncTimer();clearPublicTimer();update();
   await Promise.allSettled([writing,publicWriting]);
   if(active!==account||!canPlay()){resetting=false;update();throw new Error("Account changed");}
-  const fresh={progress:normalizeFarmSave({missions:{tutorial:"pending"},loginRewards:farmState.loginRewards}),world:null};
+  const fresh={progress:normalizeFarmSave({missions:{tutorial:"pending"},loginRewards:farmState.loginRewards,termsAccepted:farmState.termsAccepted}),world:null};
   try{await resetFarmProgress(api,account.uid,account.revision,fresh,crypto.randomUUID());clearResetCache(account.uid);}
   catch(_){ /* Reload from the cloud before any retry: a timed-out write may have committed. */ }
   location.reload();
@@ -368,7 +379,7 @@ async function attach(user){
           else{store.set(recoveryKey,JSON.stringify(local),{uid,quiet:true});snapshot=cloud;}
         }
       }else snapshot=cloud;
-      if(snapshot!==cloud)snapshot={...snapshot,progress:{...snapshot.progress,loginRewards:cloud.progress.loginRewards}};
+      if(snapshot!==cloud)snapshot={...snapshot,progress:{...snapshot.progress,loginRewards:cloud.progress.loginRewards,termsAccepted:latestAcceptance(cloud.progress.termsAccepted,snapshot.progress.termsAccepted)||undefined}};
     }else if(local&&meta?.dirty){snapshot=local;dirty=true;}
     else{
       const legacy=cached(null);
@@ -412,6 +423,8 @@ async function resolveConflict(account,remote){
     account.syncedSnapshot=JSON.stringify(live());account.retryAt=0;
     paused=false;setStatus("saved");return false;
   }
+  const acceptance=latestAcceptance(fromCloud?.progress.termsAccepted,farmState.termsAccepted);
+  if(acceptance)farmState.termsAccepted=acceptance;
   if(fromCloud?.progress.loginRewards)farmState.loginRewards=fromCloud.progress.loginRewards;
   else delete farmState.loginRewards;
   account.revision=revision;account.syncedSnapshot=null;persistMeta(account);return true;
@@ -479,6 +492,7 @@ function flush(interactive,{signout=false}={}){
 function rewardAvailability(){
   if(guest||!active)return "guest";
   if(!online()||!canPlay())return "offline";
+  if(!acceptedTerms(farmState.termsAccepted))return "sync";
   if(resetting||attaching||resuming||paused||writing||matchRunning()||
     document.querySelector("#farmTrainingDialog[open],#overlay.show"))return "sync";
   return "ready";

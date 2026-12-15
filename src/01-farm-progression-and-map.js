@@ -118,6 +118,7 @@ function renderMissionDetails(){
       const previousCrop=Object.hasOwn(CROP_BY_ID,saved.selectedCrop)?CROP_BY_ID[saved.selectedCrop]:null;
       const selectedCrop=previousCrop&&(seeds[previousCrop.id]>0||previousCrop.unlockLevel<=levelFromXp(xp))?previousCrop.id:"carrot";
       const landSides=normalizeLandSides(saved);
+      const accepted=saved.termsAccepted,termsAccepted=Number.isSafeInteger(accepted?.version)&&accepted.version>0&&Number.isSafeInteger(accepted.at)&&accepted.at>0?{version:accepted.version,at:accepted.at}:null;
       const mailboxSeen=Array.isArray(saved.mailboxSeen)?[...new Set(saved.mailboxSeen.slice(-96).filter(id=>typeof id==="string"&&/^[a-z0-9-]{1,64}$/.test(id)))]:[];
       const skills=typeof FarmSkillTree==="undefined"?{}:FarmSkillTree.normalizeLevels(saved.skills);
       const ellieCooking=typeof normalizeFarmEllieCooking==="function"?normalizeFarmEllieCooking(saved.ellieCooking):null;
@@ -134,6 +135,7 @@ function renderMissionDetails(){
         ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
         ...(mailboxSeen.length?{mailboxSeen}:{}),
+        ...(termsAccepted?{termsAccepted}:{}),
         ...(typeof FarmLoginRewards!=="undefined"&&FarmLoginRewards.normalize(saved.loginRewards)?{loginRewards:FarmLoginRewards.normalize(saved.loginRewards)}:{}),
         playerName:normalizeFarmPlayerName(saved.playerName),playerNameChanged:saved.playerNameChanged===true,
         coins:Number.isFinite(Number(saved.coins))?Math.max(0,Math.floor(Number(saved.coins))):0,

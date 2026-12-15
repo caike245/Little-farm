@@ -31,7 +31,7 @@ let authoritative={revision:1,snapshot:JSON.stringify({progress:mockState(),worl
 function context(behavior,space=99){
   const state=mockState(),active={revision:1,dirty:false,uid:"test",resetId:null};
   const w={},f=()=>{};
-  const c=vm.createContext({window:w,document:{querySelector:()=>null},canPlay:()=>true,online:()=>true,
+  const c=vm.createContext({window:w,document:{querySelector:()=>null},canPlay:()=>true,online:()=>true,acceptedTerms:()=>true,
    resetting:false,attaching:false,resuming:false,paused:false,writing:null,rewardWriting:false,active,guest:false,
    farmState:state,FarmLoginRewards:{...core,claim:value=>core.claim(value,time("2026-12-30")),assess:value=>core.assess(value,time("2026-12-30"))},
    live:()=>({progress:state,world:null}),inventorySpaceFor:()=>space,
