@@ -18,6 +18,21 @@ const poultryArtPaths=new Map([
   ["livestock-mill","assets/farm-painted/windmill-turning.svg"],
   ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);
+// Keep only the species and golden appearance; timestamps, yields and IDs stay private.
+const visitAnimalKinds=[
+  ["poultry-coop","assets/farm-poultry/hen.webp",.34],
+  ["livestock-barn","assets/farm-livestock/cow.webp",.95],
+  ["livestock-sheepfold","assets/farm-painted/sheep.webp",.66]
+];
+const visitAnimalLimit=5;
+function visitAnimalAppearance(state){
+  const flags=(list,isGold)=>Array.isArray(list)?list.slice(0,visitAnimalLimit).map((animal,i)=>isGold(animal,i)?"1":"0").join(""):"";
+  return [
+    flags(state?.flock,(_,i)=>state.henGolden?.[i]===true),
+    flags(state?.cows,animal=>animal?.golden===true),
+    flags(state?.sheep,animal=>animal?.golden===true)
+  ];
+}
 const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
 const visitBuilding= new Set(["farmhouse","wood_cabin","red_barn","chicken_coop","well","windmill","campfire-pot"]);
 const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);
@@ -57,6 +72,8 @@ export function exportVisit(){
     debris:s.objects.filter(o=>debrisIds.has(o.debris)&&remaining[o.debris]>0&&o.stage!=="cleared").slice(0,24)
       .map(o=>[o.debris,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)])
   };
+  const animals=visitAnimalAppearance(farmState.poultry);
+  if(animals.some(Boolean))scene.animals=animals;
   let raw=JSON.stringify(scene);
   // Large existing layouts used the same payload ceiling; prefer geometry over optional enhancements.
   if(new TextEncoder().encode(raw).length>sizeLimit){
@@ -90,6 +107,10 @@ export function parseVisit(raw){
     cols:c,rows:r,tiles,lots:validLots,house,originX:coord(scene.origin?.[0],c),originY:coord(scene.origin?.[1],r),
     objects:objects.filter(o=>validObject(o,allowedObject)),
     beds:beds.filter(pos).map(validCrop),
+    animals:visitAnimalKinds.map((_,i)=>{
+      const flags=Array.isArray(scene.animals)?scene.animals[i]:null;
+      return typeof flags==="string"&&flags.length<=visitAnimalLimit&&/^[01]*$/.test(flags)?flags:"";
+    }),
     fields:Array.isArray(scene.fields)?scene.fields.slice(0,200).filter(pos).map(validCrop).filter(b=>b[2]):[],
     debris:Array.isArray(scene.debris)?scene.debris.slice(0,24).filter(o=>validObject(o,id=>debrisIds.has(id))):[]
   };
@@ -107,6 +128,45 @@ function plantArt(id,stage){
   if(id==="wood-tree")return "assets/farm-painted/wood-tree.webp";
   if(stage==="growing"&&id==="carrot")return CROP_STAGE_SPRITES.carrotGrowing;
   return "assets/field-crops/"+id+"-"+stage+".webp";
+}
+function pointInVisitLot(x,y,lots){
+  return lots.some(poly=>{
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [a,b]=poly[i], [c,d]=poly[j];
+      if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+    }
+    return inside;
+  });
+}
+function makeVisitAnimals(map){
+  const {cols:c,rows:r,objects,animals=[],lots,tiles}=map;
+  const out=[];
+  for(const [kind,[building,art,width]] of visitAnimalKinds.entries()){
+    if(!animals[kind])continue;
+    const shelter=objects.find(([id])=>id===building);
+    if(!shelter)continue;
+    const [,x,y,w,h]=shelter;
+    const elevation=typeof FarmBuildingArt!=="undefined"&&FarmBuildingArt.elevation({asset:building,x,y,w,h},c);
+    const cx=(x+w*.5)*c/100, base=(elevation?.y??y+h*.97)*r/100;
+    const scaleX=Math.max(width*1.1,(elevation?.w??w)*c/220);
+    const offsets=[[0,.4],[-1,.25],[1,.28],[-.53,.79],[.58,.86],
+      [-1.6,-.4],[1.6,-.34],[-1.65,-.94],[1.65,-.87],[-1,.93],[1,.98],
+      [0,1.38],[-.62,1.42],[.69,1.48],[-1.86,.3],[1.86,.3],
+      [-1.56,-1.55],[1.56,-1.55],[-.74,-1.92],[.76,-1.85],[0,-2.05]];
+    const points=offsets.map(([dx,dy])=>[cx+dx*scaleX,base+dy]);
+    for(const gold of animals[kind]){
+      const i=points.findIndex(([px,py])=>{
+        if(px<0||px>=c||py<0||py>=r||tiles[Math.floor(py)*c+Math.floor(px)]==="water_tile")return false;
+        if(!pointInVisitLot(px,py,lots))return false;
+        return out.every(s=>Math.hypot(s.x+s.w/2-px,(s.y-py)*1.25)>=(s.w+width)*.51);
+      });
+      if(i<0)break;
+      const [[px,py]]=points.splice(i,1);
+      out.push({art,x:px-width/2,y:py,w:width,gold:gold==="1",nativeAspect:true,atBottom:true});
+    }
+  }
+  return out.sort((a,b)=>a.y-b.y);
 }
 export function makeVisitSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
@@ -139,6 +199,7 @@ export function makeVisitSprites(map){
       sprites.push({art,x:x*c/100+fieldWidth*(cx-.5-w/2),y:y*r/100,
         bedOffset:fieldWidth*(base-.67),w:fieldWidth*w,aspect:1,atBottom:true});
   }
+  sprites.push(...makeVisitAnimals(map));
   return sprites;
 }
 export function visitBounds(map){
@@ -233,7 +294,9 @@ export function mountVisitScene(viewport,canvas,raw,controls){
       const dy=!s.stretch&&spriteRatio>available?height*(1-available/spriteRatio)*.5:0;
       const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+(s.bottomFit?2*dy:dy);
       const scale=s.scale??1,sw=s.w-2*dx,sh=height-2*dy;
+      if(s.gold){ctx.save();ctx.filter="sepia(1) saturate(2.8) brightness(1.12)";}
       ctx.drawImage(img,s.x+dx-sw*(scale-1)*.5,y-sh*(scale-1)*.91,sw*scale,sh*scale);
+      if(s.gold)ctx.restore();
     }
     if(clipped)ctx.restore();
   }
