@@ -147,11 +147,40 @@ export function visitBounds(map){
 export function constrainVisitAxis(position,viewport,start,end){
   return end-start<=viewport?(viewport-start-end)/2:clamp(position,viewport-end,-start);
 }
+// These parcels meet without overlapping their interiors. An odd number of
+// covering edges on a line belongs to the exterior. Sweeping endpoint parity
+// also cancels shared sub-edges where neighboring polygons use extra vertices.
+export function visitFenceBoundary(lots){
+  const lines=new Map(),precision=10000;
+  const int=p=>p.map(n=>Math.round(n*precision));
+  function gcd(a,b){while(b)[a,b]=[b,a%b];return a;}
+  for(const lot of lots)for(let i=0;i<lot.length;i++){
+    const start=int(lot[i]),end=int(lot[(i+1)%lot.length]);
+    let dx=end[0]-start[0],dy=end[1]-start[1];
+    const mag=gcd(Math.abs(dx),Math.abs(dy));if(!mag)continue;
+    const sign=dx<0||dx===0&&dy<0?-1:1;
+    dx=dx/mag*sign;dy=dy/mag*sign;
+    const key=dx+','+dy+','+(start[0]*dy-start[1]*dx);
+    let endpoints=lines.get(key);if(!endpoints)lines.set(key,endpoints=new Map());
+    for(const p of [start,end]){
+      const t=p[0]*dx+p[1]*dy;
+      if(endpoints.has(t))endpoints.delete(t);else endpoints.set(t,p);
+    }
+  }
+  const result=[];
+  for(const points of lines.values()){
+    const ends=[...points].sort(([a],[b])=>a-b);
+    for(let i=1;i<ends.length;i+=2)result.push([ends[i-1][1],ends[i][1]].map(p=>p.map(n=>n/precision)));
+  }
+  return result;
+}
 export function mountVisitScene(viewport,canvas,raw,controls){
   const map=parseVisit(raw),sprites=makeVisitSprites(map),cache=new Map();
   const ctx=canvas.getContext("2d");
   if(!ctx)throw new Error("Canvas not available");
-  const bounds=visitBounds(map),shape=new Path2D();
+  const bounds=visitBounds(map),shape=new Path2D(),fenceEdges=visitFenceBoundary(map.lots);
+  // Give the rails at the map edge room to rise without shifting the camera.
+  const padding=.4,canvasCols=map.cols+padding*2,canvasRows=map.rows+padding*2;
   for(const poly of map.lots){
     poly.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
   }
@@ -166,10 +195,11 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     void loadImage(src).then(img=>{if(alive){cache.set(src,img);schedule();}});
   function draw(){
     if(!w||!h)return;
-    const mapW=map.cols*unitX,mapH=map.rows*unitY;
+    const mapW=canvasCols*unitX,mapH=canvasRows*unitY;
     const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(6000000/(mapW*mapH)));
     canvas.width=Math.max(2,Math.round(mapW*ratio));canvas.height=Math.max(2,Math.round(mapH*ratio));
-    ctx.setTransform(canvas.width/map.cols,0,0,canvas.height/map.rows,0,0);
+    const sx=canvas.width/canvasCols,sy=canvas.height/canvasRows;
+    ctx.setTransform(sx,0,0,sy,padding*sx,padding*sy);
     // The lots constrain the camera and sprites, not the painted meadow.
     // Drawing the ground once keeps shared edges between lots seamless.
     terrain(map);
@@ -186,12 +216,13 @@ export function mountVisitScene(viewport,canvas,raw,controls){
       ctx.drawImage(img,s.x+dx-sw*(scale-1)*.5,y-sh*(scale-1)*.91,sw*scale,sh*scale);
     }
     ctx.restore();
+    FarmLandPasture.paintBoundary(ctx,fenceEdges);
   }
   function position(){
     const x=unitX*zoom,y=unitY*zoom;
     left=constrainVisitAxis(left,w,bounds.left*x,bounds.right*x);
     top=constrainVisitAxis(top,h,bounds.top*y,bounds.bottom*y);
-    canvas.style.transform="translate("+left+"px,"+top+"px) scale("+zoom+")";
+    canvas.style.transform="translate("+(left-padding*x)+"px,"+(top-padding*y)+"px) scale("+zoom+")";
     controls.out.disabled=zoom<=min+.001;controls.in.disabled=zoom>=max-.001;
   }
   function focusHouse(){
@@ -207,7 +238,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     w=newW;h=newH;unitX=Math.min(w,620)*1.12/6;unitY=unitX*clamp(h/(unitX*9),1.02,1.55);
     min=clamp(Math.min(w/((bounds.right-bounds.left)*unitX),h/((bounds.bottom-bounds.top)*unitY)),.60,1);
     zoom=clamp(zoom,min,max);
-    canvas.style.width=map.cols*unitX+"px";canvas.style.height=map.rows*unitY+"px";
+    canvas.style.width=canvasCols*unitX+"px";canvas.style.height=canvasRows*unitY+"px";
     if(centered){left=w/2-centered[0]*unitX*zoom;top=h/2-centered[1]*unitY*zoom;position();}
     else focusHouse();
     schedule();

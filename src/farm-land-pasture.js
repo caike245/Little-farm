@@ -11,8 +11,9 @@ const FarmLandPasture=(()=>{
   }
 
   const pointKey=([x,y])=>x.toFixed(5)+','+y.toFixed(5);
-  function fenceLayout(polygons){
-    const edges=frontier(polygons),junctions=new Map(),used=new Set(),rails=[],posts=new Map();
+  const fenceLayout=polygons=>layoutFenceEdges(frontier(polygons));
+  function layoutFenceEdges(edges){
+    const junctions=new Map(),used=new Set(),rails=[],posts=new Map();
     for(let i=0;i<edges.length;i++)for(const p of edges[i]){
       const key=pointKey(p);
       if(!junctions.has(key))junctions.set(key,[]);
@@ -53,8 +54,8 @@ const FarmLandPasture=(()=>{
     return {rails,posts:[...posts.values()]};
   }
 
-  function paintFence(ctx,polygons,offsetX,offsetY){
-    const {rails,posts}=fenceLayout(polygons);
+  function paintBoundary(ctx,edges,offsetX=0,offsetY=0){
+    const {rails,posts}=layoutFenceEdges(edges);
     const stroke=(x1,y1,x2,y2,width,color)=>{
       ctx.strokeStyle=color;ctx.lineWidth=width;
       ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -118,8 +119,8 @@ const FarmLandPasture=(()=>{
     // Keep real scenery inside owned parcels and only show the pasture outside.
     ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';ctx.fill();
     ctx.globalCompositeOperation='source-over';
-    paintFence(ctx,polygons,dx,dy);
+    paintBoundary(ctx,frontier(polygons),dx,dy);
   }
 
-  return Object.freeze({frontier,fenceLayout,paint});
+  return Object.freeze({frontier,fenceLayout,paint,paintBoundary});
 })();

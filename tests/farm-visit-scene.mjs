@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites,mountVisitScene} from "../src/farm-visit-scene.mjs";
+import {parseVisit,visitBounds,constrainVisitAxis,exportVisit,makeVisitSprites,mountVisitScene,visitFenceBoundary} from "../src/farm-visit-scene.mjs";
 const cropSettings=readFileSync(new URL("../src/00-config-and-sprite-data.js",import.meta.url),"utf8");
 const sizing=cropSettings.slice(cropSettings.indexOf("    const FARM_CROP_VISUAL_SIZE="),cropSettings.indexOf("    const CROP_BY_ID="));
 globalThis.farmCropVisualSize=runInNewContext(sizing+"\nfarmCropVisualSize");
@@ -63,7 +63,16 @@ for(const p of calibrated)assert.ok(Math.abs(p.bedOffset-p.w*.06-.93)<1e-10,"kee
 assert.equal(farmCropVisualSize("banana","sprout"),farmCropVisualSize("blueberry","sprout"));
 console.log("Plant size ladder and stable visual root anchor in the public map");
 
-/* Expansion geometry is for travel and sprite bounds, never a visible seam. */
+/* Partial shared edges are not fenced: only the outer property line is visible. */
+const joinedLots=[[[0,0],[3,0],[3,9],[0,9]],[[3,1],[5,1],[6,4],[5,8],[3,8],[3,4]]];
+const boundary=visitFenceBoundary(joinedLots);
+const onJoin=boundary.filter(([a,b])=>a[0]===3&&b[0]===3);
+assert.deepEqual(onJoin,[[[3,0],[3,1]],[[3,8],[3,9]]]);
+assert.equal(boundary.length,9);
+assert.equal(visitFenceBoundary([[[0,0],[6,6],[0,6]],[[1,1],[5,1],[5,5],[3,3]]]).
+  filter(([a,b])=>a[0]===a[1]&&b[0]===b[1]).length,2);
+const painter=runInNewContext(readFileSync(new URL("../src/farm-land-pasture.js",import.meta.url),"utf8")+"\nFarmLandPasture");
+assert.equal(typeof painter.paintBoundary,"function");
 const calls=[];
 const target=()=>new EventTarget();
 const viewport=Object.assign(target(),{clientWidth:320,clientHeight:640});
@@ -81,14 +90,16 @@ Object.assign(globalThis,{
   },
   ResizeObserver:class{observe(){} disconnect(){}},
   requestAnimationFrame:fn=>(queued.push(fn),queued.length),cancelAnimationFrame:()=>{},
-  FarmTerrainPainter:{create:()=>map=>calls.push(["terrain",map.lots.length])}
+  FarmTerrainPainter:{create:()=>map=>calls.push(["terrain",map.lots.length])},
+  FarmLandPasture:{paintBoundary:(_ctx,edges)=>calls.push(["fence",edges])}
 });
-const twoLots={...old,lots:[[[0,0],[3,0],[3,9],[0,9]],[[3,0],[6,0],[6,9],[3,9]]]};
+const twoLots={...old,lots:joinedLots};
 const dispose=mountVisitScene(viewport,canvas,JSON.stringify(twoLots),{in:target(),out:target(),center:target()});
 queued.shift()();
 const firstPaint=calls.findIndex(row=>row[0]==="terrain"),firstClip=calls.findIndex(row=>row[0]==="clip");
 assert.ok(firstPaint>=0&&firstPaint<firstClip,"paint meadow as uninterrupted backdrop, then clip sprites");
 assert.deepEqual(calls.filter(row=>row[0]==="terrain"),[["terrain",2]]);
-assert.ok(calls.every(([type,path])=>type!=="stroke"&&(type!=="image"||!path.includes("mist"))));
+assert.ok(calls.every(([type,path])=>type!=="stroke"&&type!=="fillText"&&(type!=="image"||!path.includes("mist"))));
+assert.deepEqual(calls.filter(row=>row[0]==="fence"),[["fence",boundary]]);
 dispose();
-console.log("Read-only visit: seamless painted meadow; no expansion strokes or mist; sprites clipped to owned lots");
+console.log("Read-only visit: seamless meadow, sprites clipped to owned land, and wood fence only on the outer boundary (no prices or seams).");
