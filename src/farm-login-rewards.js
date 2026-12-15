@@ -89,6 +89,10 @@ function mountFarmLoginRewards(menu,closeMore){
   const month=el("b","farm-login-rewards-month",dialog);
   const note=el("p","",dialog);
   const grid=el("div","farm-login-rewards-grid",dialog);
+  const legend=el("div","farm-login-rewards-legend",dialog);
+  const legendCheck=el("span","farm-login-reward-check",legend);
+  legendCheck.textContent="\u2713";legendCheck.setAttribute("aria-hidden","true");
+  const legendLabel=el("span","",legend);
   const footer=el("footer","",dialog);
   const status=el("div","",footer);status.setAttribute("aria-live","polite");
   const claimButton=el("button","farm-login-rewards-claim",footer);claimButton.type="button";
@@ -107,6 +111,7 @@ function mountFarmLoginRewards(menu,closeMore){
     note.textContent=w.explain+(guestMode?" "+w.device:"");
     grid.setAttribute("aria-label",w.rewards);
     grid.replaceChildren();
+    legend.hidden=state.count===0;legendLabel.textContent=w.earned;
     const num=new Intl.NumberFormat(language);
     const describe=prize=>[
       prize.coins?num.format(prize.coins)+" "+w.coins:null,
@@ -123,7 +128,10 @@ function mountFarmLoginRewards(menu,closeMore){
         if(kind==="today")cell.setAttribute("aria-current","step");
         const detail=step+" · "+w[kind]+" · "+describe(prize)+(step===28?" · "+w.grand:"");
         cell.setAttribute("aria-label",detail);cell.title=detail;
-        el("b","",cell).textContent=step+(kind==="earned"?" ✓":"");
+        const stepLabel=el("b","farm-login-reward-step",cell);stepLabel.textContent=num.format(step);
+        if(kind==="earned"){
+          const mark=el("span","farm-login-reward-check",stepLabel);mark.textContent="\u2713";mark.setAttribute("aria-hidden","true");
+        }
         if(art?.art){
           const badge=el("span","farm-login-rewards-item",cell);
           const img=el("img","",badge);img.alt="";img.src=art.art;if(prize.item.kind==="gold")img.classList.add("farm-golden-art");
@@ -138,7 +146,7 @@ function mountFarmLoginRewards(menu,closeMore){
       }
     }
     const access=window.littleFarmRewardAvailability?.()||"guest";
-    claimButton.textContent=w.claim;
+    claimButton.textContent=state.status==="taken"?w.earned:w.claim;
     claimButton.disabled=claiming||access!=="ready"||state.status!=="ready";
     status.textContent=claiming?w.busy:outcome?.reward?w.win+" "+describe(outcome.reward):
       access!=="ready"?w[access]:outcome?.error?w[outcome.error]:state.status!=="ready"?w[state.status]:describe(FarmLoginRewards.reward(state.count+1));

@@ -226,7 +226,11 @@ function mountFarmSeasonPass(){
             medal.src="assets/farm-painted/friendship-medal.svg?v=1";medal.alt="";medal.loading="lazy";
             el("b",bonus,"+"+fmt.format(r.medals)).setAttribute("aria-label",r.medals+" "+w[17]);
           }
-          el("small",card,claimed?"✓ "+w[12]:locked?h[3]:i>level?"":w[11],"farm-season-reward-state");
+          const rewardStatus=el("small",card,claimed?undefined:locked?h[3]:i>level?"":w[11],"farm-season-reward-state");
+          if(claimed){
+            el("span",rewardStatus,"\u2713","farm-season-reward-check").setAttribute("aria-hidden","true");
+            el("span",rewardStatus,w[12]);
+          }
         }
       }
       function syncRail(){reelOffset=reel.scrollLeft;back.disabled=reelOffset<2;next.disabled=reelOffset>=reel.scrollWidth-reel.clientWidth-2;}

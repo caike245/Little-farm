@@ -39,3 +39,12 @@
   content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:.09em;vertical-align:-.03em;
   background:url("../assets/puzzle-items/coin.webp") center/contain no-repeat;
 }
+
+.farm-login-reward-slot[data-state="earned"]{background:linear-gradient(#e7efc8,#c8dca4);border-color:#587942;box-shadow:inset 0 0 0 1px #f9ffdc88}
+.farm-login-reward-step{display:flex;justify-content:center;align-items:center;gap:2px;line-height:1.16}
+.farm-login-reward-check,.farm-season-reward-check{
+ display:inline-grid;place-items:center;flex:0 0 auto;width:12px;height:12px;box-sizing:border-box;border:1px solid #315334;
+ border-radius:50%;background:#436d43;color:#fff8dc;font:900 9px/1 system-ui,sans-serif;
+}
+.farm-login-rewards-legend{display:flex;align-items:center;gap:5px;margin-top:.42rem;color:#385735;font:800 .72rem/1.2 system-ui,sans-serif}
+.farm-login-rewards-legend[hidden]{display:none}
