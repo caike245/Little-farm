@@ -1,9 +1,11 @@
-/* Only the two gameplay saves are scoped. Settings and existing guest saves stay put. */
+/* Gameplay saves are scoped; settings and legacy saves stay put. */
 window.FarmSaveStore=(()=>{
   let scope=null;
+  const guestScope=Symbol("local guest");
   const observers=new Set();
-  const key=(name,uid)=>uid?'littleFarm.account.'+encodeURIComponent(uid)+'.'+name:name;
+  const key=(name,uid)=>uid===guestScope?'littleFarm.guest.v1.'+name:uid?'littleFarm.account.'+encodeURIComponent(uid)+'.'+name:name;
   return Object.freeze({
+    guestScope,
     use(uid){scope=uid||null;},
     get(name,uid=scope){return localStorage.getItem(key(name,uid));},
     set(name,raw,{quiet=false,uid=scope}={}){
