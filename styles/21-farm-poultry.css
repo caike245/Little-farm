@@ -178,9 +178,12 @@ dialog.farm-poultry-dialog{
 .farm-livestock-removal-row .farm-cooking-action{min-height:44px;padding:.25rem;font-size:.79rem}
 .farm-livestock-golden-preview{filter:sepia(1) saturate(2.8) brightness(1.12) drop-shadow(0 0 .18rem #ffda65)}
 /* The tower and sails extend above the placement footprint without moving any saved buildings. */
-#farmScreen .farm-windmill-sprite {
-  transform:scale(1.35);
-  transform-origin:center 91%;
+#farmScreen .farm-poultry-button.farm-monument>img:first-child{
+  position:absolute;left:50%;bottom:0;width:var(--farm-elevation-width);height:auto;max-width:none;
+  transform:translateX(-50%);
+}
+#farmScreen :is(img.farm-monument,.farm-placement-ghost[data-monument]){
+  height:auto!important;max-width:none;transform:translateY(-100%);
 }
 
 .farm-incubation-batch{display:grid;gap:.4rem;border-top:1px solid #dbc99136;padding-top:.5rem}

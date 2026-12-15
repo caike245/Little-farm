@@ -1,3 +1,18 @@
+// Audio is a device preference, independent from the signed-in farm.
+const farmAudioPreferenceKey="littleFarm.audioPreferences.v1";
+function restoreAudioPreferences(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(farmAudioPreferenceKey));
+    if(typeof saved?.musicEnabled==="boolean")musicEnabled=saved.musicEnabled;
+    if(typeof saved?.soundEnabled==="boolean")soundEnabled=saved.soundEnabled;
+    if(typeof saved?.musicVolume==="number"&&Number.isFinite(saved.musicVolume))
+      musicVolume=Math.max(0,Math.min(1,saved.musicVolume));
+  }catch(_){/* Unavailable storage must not stop the game. */}
+}
+function persistAudioPreferences(){
+  try{localStorage.setItem(farmAudioPreferenceKey,JSON.stringify({musicEnabled,soundEnabled,musicVolume}));}catch(_){}
+}
+restoreAudioPreferences();
 let audioSuspendedForBackground=document.hidden===true;
 const activeAudioSources=new Set();
 const weatherMusicKinds=new Set(["sun","rain","snow","wind","heat"]);
@@ -42,7 +57,7 @@ function pauseAudioForBackground(){
     }
     function syncAudioBuses(){if(musicBus)musicBus.gain.setTargetAtTime(musicEnabled?musicVolume*.54:0,audioContext.currentTime,.035);if(effectsBus)effectsBus.gain.setTargetAtTime(soundEnabled?1:0,audioContext.currentTime,.025);}
     function playTone(frequency,duration,volume,wave="sine",delay=0,bus="effects"){
-      if(audioSuspendedForBackground||document.hidden)return;
+      if(audioSuspendedForBackground||document.hidden||(bus==="music"?(!musicEnabled||musicVolume===0):!soundEnabled))return;
       const ctx=getAudioContext();if(!ctx)return;
       const start=ctx.currentTime+delay;
       const oscillator=ctx.createOscillator(),gain=ctx.createGain();
@@ -55,7 +70,7 @@ function pauseAudioForBackground(){
       oscillator.start(start);oscillator.stop(start+duration+.025);
     }
     function mayPlayTheme(){
-      return themeUnlocked&&musicEnabled&&!audioSuspendedForBackground&&!document.hidden&&!farmAudioGate?.open&&window.LittleFarmCanPlay?.()!==false;
+      return themeUnlocked&&musicEnabled&&musicVolume>0&&!audioSuspendedForBackground&&!document.hidden&&!farmAudioGate?.open&&window.LittleFarmCanPlay?.()!==false;
     }
     function requestThemeBytes(kind){
       if(warmThemeRequest?.kind===kind)return warmThemeRequest.promise;
@@ -66,7 +81,7 @@ function pauseAudioForBackground(){
       return promise;
     }
     function warmFarmTheme(){
-      if(!musicEnabled||document.hidden)return;
+      if(!musicEnabled||musicVolume===0||document.hidden)return;
       const kind=farmThemeKind();
       if(themeBuffers.has(kind)||themePending.has(kind))return;
       if(themeUnlocked){
@@ -135,7 +150,7 @@ function pauseAudioForBackground(){
       for(const theme of fadingThemes)releaseTheme(theme);
     }
     function syncFarmTheme(){
-      if(!musicEnabled||document.hidden||audioSuspendedForBackground){stopMusic();return;}
+      if(!musicEnabled||musicVolume===0||document.hidden||audioSuspendedForBackground){stopMusic();return;}
       if(farmAudioGate?.open||window.LittleFarmCanPlay?.()===false){stopMusic();warmFarmTheme();return;}
       if(themeUnlocked)startMusic();else warmFarmTheme();
     }
@@ -144,9 +159,10 @@ function pauseAudioForBackground(){
     // A tap on the login button also unlocks audio while sign-in is still pending.
     // Browsers still control whether automatic sound is allowed.
     function tryFarmTheme(event){
-      if(!event.isTrusted||document.hidden||!musicEnabled)return;
+      if(!event.isTrusted||document.hidden)return;
       audioSuspendedForBackground=false;
       themeUnlocked=true;
+      if(!musicEnabled||musicVolume===0)return;
       if(!audioContext||audioContext.state!=="running")getAudioContext();
       syncFarmTheme();
     }

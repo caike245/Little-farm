@@ -1,4 +1,8 @@
-function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolume+amount));volumeValue.textContent=Math.round(musicVolume*100)+"%";syncAudioBuses();}
+function changeMusicVolume(amount){
+      musicVolume=Math.max(0,Math.min(100,Math.round((musicVolume+amount)*100)))/100;
+      persistAudioPreferences();syncAudioSettingsControls();syncAudioBuses();syncFarmTheme();
+    }
+    syncAudioSettingsControls();
     volumeDown.addEventListener("click",()=>changeMusicVolume(-.1));volumeUp.addEventListener("click",()=>changeMusicVolume(.1));
     const loginLanguage=document.getElementById("farmLoginLanguage"),loginLanguageLabel=document.getElementById("farmLoginLanguageLabel");
     function syncLoginLanguage(){if(loginLanguage)loginLanguage.value=language;if(loginLanguageLabel)loginLanguageLabel.textContent=t("language");}

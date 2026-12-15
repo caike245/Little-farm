@@ -359,6 +359,7 @@
   screen.append(panel);
   const plantingGrid=screen.querySelector('#plantingGrid');
   const freeCropLayer=screen.querySelector('.farm-free-crop-layer');
+  const growthTimerLayer=screen.querySelector('.farm-growth-timer-layer');
   const cameraViewport=document.createElement('div');cameraViewport.className='farm-edit-viewport';cameraViewport.id='farmEditViewport';
   const cameraWorld=document.createElement('div');cameraWorld.className='farm-edit-workspace';cameraWorld.id='farmEditWorkspace';
   world.parentNode.insertBefore(cameraViewport,world);cameraViewport.append(cameraWorld);cameraWorld.append(world);
@@ -379,6 +380,7 @@
   }
   if(plantingGrid)cameraWorld.append(plantingGrid);
   if(freeCropLayer)cameraWorld.append(freeCropLayer);
+  if(growthTimerLayer)cameraWorld.append(growthTimerLayer);
   const cleanupLayer=document.createElement('div');
   cleanupLayer.className='farm-debris-actions';cameraWorld.append(cleanupLayer);
   const homeHouse=document.createElement('button'),homeHouseArt=document.createElement('img');
@@ -566,7 +568,9 @@
     placementLayer.classList.toggle('is-blocked',result!=='fits');
     marker.dataset.result=result;marker.dataset.label=fitText(result);
     ghost.hidden=!src;
-    if(src){if(ghost.getAttribute('src')!==src)ghost.src=src;setBox(ghost,visual||box);}
+    const elevation=src&&FarmBuildingArt.elevation(visual,COLS);
+    ghost.toggleAttribute('data-monument',!!elevation);
+    if(src){if(ghost.getAttribute('src')!==src)ghost.src=src;setBox(ghost,elevation?{...elevation,h:0}:visual||box);}
     placementLayer.hidden=false;
   }
   function finishPlacement(result){
@@ -852,6 +856,7 @@
         plot.style.zIndex=String(Math.round(top*1000));
       }
       else for(const property of ['left','top','z-index'])plot.style.removeProperty(property);
+      if(typeof syncGrowthTimerPosition==='function')syncGrowthTimerPosition(plot);
     });
   }
   function reserveBed(index){
@@ -1024,7 +1029,11 @@
       const sprite=document.createElement(interactive?'button':'img');
       sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       const windmill=poultryKind==='mill';
-      if(windmill)sprite.classList.add('farm-windmill-sprite');
+      const elevation=FarmBuildingArt.elevation(object,COLS);
+      if(elevation){
+        sprite.classList.add('farm-monument');
+        if(interactive)sprite.style.setProperty('--farm-elevation-width',elevation.w*100/object.w+'%');
+      }
       if(poultryKind)sprite.classList.add('farm-perspective-building');
       if(actorWidth[poultryKind])sprite.style.setProperty('--farm-actor-width',10000*actorWidth[poultryKind]/(object.w*COLS)+'%');
       if(!interactive){sprite.src=item.src;sprite.alt='';sprite.draggable=false;}
@@ -1054,7 +1063,9 @@
       }
       if(legacyBuildingIds.has(object.asset))sprite.classList.add('is-legacy-building');
       sprite.style.left=`${object.x}%`; sprite.style.top=`${object.y}%`;
-      sprite.style.width=`${object.w}%`; sprite.style.height=`${object.h}%`; sprite.style.zIndex=String(object.z);
+      sprite.style.width=object.w+'%';sprite.style.height=object.h+'%';
+      sprite.style.zIndex=String(elevation?object.y+object.h<state.houseAnchor.y?10:12:object.z);
+      if(elevation&&!interactive)setBox(sprite,{...elevation,h:0});
       if(object.id===selectedObjectId) sprite.classList.add('is-selected');
       objectLayer.append(sprite);
       if(['pine_tree','maple_tree','flower_bush'].includes(object.asset)){

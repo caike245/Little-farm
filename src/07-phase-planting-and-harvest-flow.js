@@ -71,6 +71,30 @@ function startCurrentPhase(){
     freeCropLayer.setAttribute("aria-label",language==="en"?"Field crops":language==="zh"?"田间作物":"Cultivos no terreno");
     farmScreen.appendChild(freeCropLayer);
     const fieldCropNodes=new Map(),bedNodes=new WeakMap();
+    const growthTimerLayer=document.createElement("div");
+    growthTimerLayer.className="farm-growth-timer-layer";
+    growthTimerLayer.setAttribute("aria-hidden","true");
+    farmScreen.appendChild(growthTimerLayer);
+    function syncGrowthTimerPosition(button,entry=bedNodes.get(button)){
+      const slot=entry?.growthTimer;
+      if(!slot||slot.hidden)return;
+      const {left,top}=button.style;
+      slot.toggleAttribute("data-positioned",Boolean(left&&top));
+      if(slot.style.left!==left)slot.style.left=left;
+      if(slot.style.top!==top)slot.style.top=top;
+    }
+    function setGrowthTimer(entry,countdown){
+      if(!entry.growthTimer&&!countdown)return;
+      if(!entry.growthTimer){
+        const slot=document.createElement("span"),badge=document.createElement("span");
+        slot.className="farm-growth-timer-slot"+(entry.field?" is-field-timer":"");
+        badge.className="farm-growth-timer-badge";slot.append(badge);growthTimerLayer.append(slot);entry.growthTimer=slot;
+      }
+      const slot=entry.growthTimer;
+      if(slot.hidden!==!countdown)slot.hidden=!countdown;
+      if(countdown){setCropLabel(slot.firstElementChild,countdown);syncGrowthTimerPosition(entry.button,entry);}
+    }
+    const cropFruitStatus=()=>({en:"Fruit in",zh:"结果中",es:"Fructificando",ja:"結実中"}[language]||"Frutificando");
     function setCropLabel(node,value){if(node.textContent!==value)node.textContent=value;}
     function setCropAria(node,value){if(node.getAttribute("aria-label")!==value)node.setAttribute("aria-label",value);}
     // Bottom anchors by visible silhouette rather than the transparent sprite box.
@@ -129,17 +153,17 @@ function startCurrentPhase(){
         if(entry.y!==plot.y){entry.y=plot.y;button.style.top=plot.y+"%";}
         const {elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now),sprout=now<sproutAt;
         const fruitReady=crop.perennial&&now>=readyAt;
-        let status="",remaining=0,art="";
+        let status="",art="";
         if(crop.perennial){
-          if(sprout){art=FIELD_SPROUT_ART;status=gameText("growing");remaining=sproutAt-now;}
+          if(sprout){art=FIELD_SPROUT_ART;status=gameText("growing");}
           else if(fruitReady)art=fieldRipeArt(crop.id);
-          else{art=fieldTreeArt(crop.id);status=language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando";remaining=readyAt-now;}
+          else{art=fieldTreeArt(crop.id);status=cropFruitStatus();}
         }else if(crop.id==="carrot"){
           const progress=elapsed/crop.growthMs;art=!sprout?fieldRipeArt(crop.id):progress<.45?FIELD_SPROUT_ART:CROP_STAGE_SPRITES.carrotGrowing;
-          if(sprout){status=gameText("growing");remaining=sproutAt-now;}
+          if(sprout){status=gameText("growing");}
         }else{
           art=!sprout?fieldRipeArt(crop.id):FIELD_SPROUT_ART;
-          if(sprout){status=gameText("growing");remaining=sproutAt-now;}
+          if(sprout){status=gameText("growing");}
         }
         if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
         const ready=!!plot.pendingYield||(crop.perennial?fruitReady:!sprout);
@@ -147,10 +171,13 @@ function startCurrentPhase(){
         setHarvestBubble(entry,crop,ready);
         if(entry.ready!==ready){entry.ready=ready;button.classList.toggle("ready",ready);}
         if(entry.perennial!==crop.perennial){entry.perennial=crop.perennial;button.classList.toggle("perennial",!!crop.perennial);}
-        setCropLabel(label,plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):status+" · "+formatGrowthTime(remaining));
-        setCropAria(button,cropName(crop.id)+" · "+label.textContent);
+        const countdown=ready?"":formatGrowthTime(Math.max(0,readyAt-now));
+        const fullLabel=plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):status+" · "+countdown;
+        setGrowthTimer(entry,countdown);
+        label.hidden=!ready;setCropLabel(label,ready?fullLabel:"");
+        setCropAria(button,cropName(crop.id)+" · "+fullLabel);
       }
-      for(const [id,entry] of fieldCropNodes)if(!seen.has(id)){entry.button.remove();fieldCropNodes.delete(id);}
+      for(const [id,entry] of fieldCropNodes)if(!seen.has(id)){entry.growthTimer?.remove();entry.button.remove();fieldCropNodes.delete(id);}
     }
     window.updateFreeFieldCrops=updateFreeFieldCrops;
     // Existing field crops stay harvestable, but new planting starts from a garden bed.
@@ -158,14 +185,16 @@ function startCurrentPhase(){
     const tallBedCrop=crop=>crop.perennial||crop.category==="wood"||crop.id==="corn"||crop.id==="sugarcane";
     function renderPlantingPlots(){
       const grid=document.getElementById("plantingGrid");
-      while(grid.children.length>farmState.plots.length)grid.lastElementChild.remove();
+      while(grid.children.length>farmState.plots.length){
+        bedNodes.get(grid.lastElementChild)?.growthTimer?.remove();grid.lastElementChild.remove();
+      }
       for(let index=grid.children.length;index<farmState.plots.length;index++){
         const button=document.createElement("button");button.type="button";button.className="plant-plot";button.dataset.index=index;
         const bed=document.createElement("span"),icon=document.createElement("span");
         bed.className="plot-bed-art";bed.setAttribute("aria-hidden","true");
         bed.style.backgroundImage='url("'+GARDEN_BED_ART.empty+'")';
         icon.className="plot-crop-art";icon.setAttribute("aria-hidden","true");button.append(bed,icon);
-        const label=document.createElement("span");label.className="plot-action";button.appendChild(label);bedNodes.set(button,{icon,label,art:null});
+        const label=document.createElement("span");label.className="plot-action";button.appendChild(label);bedNodes.set(button,{button,icon,label,art:null});
         button.addEventListener("click",()=>handlePlotTap(index));grid.appendChild(button);
       }
       updatePlantingPlots();
@@ -180,20 +209,20 @@ function startCurrentPhase(){
         const entry=bedNodes.get(button);if(!entry)return;
         const {icon,label}=entry,hidden=!farmState.clearedPlots[index];
         if(button.hidden!==hidden)button.hidden=hidden;
-        if(hidden)return;
+        if(hidden){setGrowthTimer(entry,"");return;}
         if(!plot){
           if(!icon.hidden)icon.hidden=true;
           if(entry.art){entry.art=null;icon.style.backgroundImage="";}
           if(button.className!=="plant-plot empty-plot")button.className="plant-plot empty-plot";
           const seedCrop=CROP_BY_ID[selectedSeedCrop]||CROP_BY_ID.carrot;
           setHarvestBubble(entry,null,false);
-          setCropLabel(label,"+");
+          setGrowthTimer(entry,"");label.hidden=true;setCropLabel(label,"");
           setCropAria(button,gameText("select")+" "+cropName(seedCrop.id)+" · "+(farmState.seeds[seedCrop.id]||0)+" "+gameText("seed"));return;
         }
         const crop=CROP_BY_ID[plot.crop]||CROP_BY_ID.carrot,{elapsed,sproutAt,readyAt,production}=FarmWeather.growth(plot,crop,now);
         const sproutStage=now<sproutAt,ready=!!plot.pendingYield||now>=readyAt;
         setHarvestBubble(entry,crop,ready);
-        let status="",remaining=0,art="";
+        let status="",art="";
         if(crop.id==="carrot"){
           art=ready?fieldRipeArt(crop.id):elapsed>=crop.growthMs*.45?CROP_STAGE_SPRITES.carrotGrowing:FIELD_SPROUT_ART;
         }else if(crop.perennial&&!sproutStage){
@@ -202,8 +231,7 @@ function startCurrentPhase(){
           art=ready?fieldRipeArt(crop.id):FIELD_SPROUT_ART;
         }
         if(!ready){
-          status=sproutStage||!crop.perennial?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");
-          remaining=(sproutStage?sproutAt:readyAt)-now;
+          status=sproutStage||!crop.perennial?gameText("growing"):cropFruitStatus();
         }
         if(icon.hidden)icon.hidden=false;
         if(entry.art!==art){entry.art=art;icon.style.backgroundImage='url("'+art+'")';}
@@ -211,8 +239,11 @@ function startCurrentPhase(){
         const classes="plant-plot planted crop-"+crop.id+(ready?" ready":"")+
           (art!==FIELD_SPROUT_ART&&tallBedCrop(crop)?" is-tree":"")+(art===FIELD_SPROUT_ART?" is-sprout":"");
         if(button.className!==classes)button.className=classes;
-        setCropLabel(label,plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):(status+" · "+formatGrowthTime(remaining)));
-        setCropAria(button,cropName(crop.id)+" · "+label.textContent);
+        const countdown=ready?"":formatGrowthTime(Math.max(0,readyAt-now));
+        const fullLabel=plot.pendingYield?houseText("partial"):ready?(crop.category==="wood"?farmCookingText("chop"):farmHarvestLabel(production)):status+" · "+countdown;
+        setGrowthTimer(entry,countdown);
+        label.hidden=!ready;setCropLabel(label,ready?fullLabel:"");
+        setCropAria(button,cropName(crop.id)+" · "+fullLabel);
       });
     }
     function startFarmCookingPuzzle(recipeId,preferGold=false){
@@ -398,7 +429,7 @@ function startCurrentPhase(){
     function cropReadyToHarvest(plot,crop,now=Date.now()){
       const {sproutAt,readyAt}=FarmWeather.growth(plot,crop,now);
       if(now>=readyAt||plot.pendingYield)return true;
-      const status=now<sproutAt?gameText("growing"):(language==="en"?"Fruit in":language==="zh"?"结果中":"Frutificando");
+      const status=now<sproutAt?gameText("growing"):cropFruitStatus();
       showFarmToast(status+" · "+formatGrowthTime((now<sproutAt?sproutAt:readyAt)-now));return false;
     }
     function handleFieldCropTap(id){

@@ -175,18 +175,32 @@ body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot .plot-ac
   padding:4px 7px;font:800 clamp(9px,2.6cqw,13px)/1 system-ui,sans-serif!important;
   box-shadow:0 2px #3e2719,0 4px 6px #18281570;
 }
-body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.empty-plot .plot-action {
-  width:26px;height:26px;display:grid!important;place-items:center;padding:0;
-  border-color:#f0d991!important;background:linear-gradient(#7cae46,#3f652c)!important;
-  font-size:19px!important;
-}
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.ready .plot-action {
   background:linear-gradient(#7ba940,#41642a)!important;
 }
 body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.ready::after { content:none!important }
 #farmScreen.is-world-editing #plantingGrid .plot-action { visibility:hidden }
-body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot.planted:not(.ready) .plot-action {
-  display:block!important;
+/* One world-space overlay above crop depth sorting keeps each clock on its own soil. */
+#farmScreen .farm-growth-timer-layer { position:absolute;inset:0;z-index:16;pointer-events:none }
+#farmScreen .farm-growth-timer-slot {
+  position:absolute;display:block;width:max(44px,calc(150% / var(--farm-world-cols,6)));
+  aspect-ratio:1;container-type:inline-size;pointer-events:none;
+}
+#farmScreen .farm-growth-timer-slot.is-field-timer {
+  width:clamp(48px,12vw,82px);height:clamp(58px,12vh,92px);aspect-ratio:auto;transform:translate(-50%,-78%);
+}
+#farmScreen .farm-growth-timer-badge {
+  position:absolute;left:50%;bottom:11%;translate:-50% 0;display:block;box-sizing:border-box;
+  width:max-content;max-width:83%;padding:2px 5px;border:1px solid #e6c580;border-radius:7px;
+  background:linear-gradient(#624629,#3a2518);color:#fff3cf;box-shadow:0 1px 2px #21150b88;
+  font:800 11px/1.1 system-ui,sans-serif;font-size:clamp(9px,21cqw,12px);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#farmScreen .farm-growth-timer-slot[hidden],#farmScreen .farm-growth-timer-slot:not([data-positioned]),
+#farmScreen.is-world-editing .farm-growth-timer-layer,#farmScreen.farm-home:not(.is-cleared) .farm-growth-timer-layer,
+body main#farmScreen.app.farm-home.is-cleared #plantingGrid .plant-plot .plot-action[hidden],
+#farmScreen .farm-field-crop .farm-field-crop-status[hidden] {
+  display:none!important;
 }
 body main#farmScreen.app.farm-home.is-cleared #startGameButton[hidden] {
   display:none!important;

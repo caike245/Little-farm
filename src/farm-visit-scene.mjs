@@ -15,7 +15,7 @@ const poultryArtPaths=new Map([
   ["poultry-incubator","assets/farm-poultry/incubator.webp"],
   ["livestock-barn","assets/farm-livestock/barn.webp"],
   ["livestock-sheepfold","assets/farm-painted/sheepfold.webp"],
-  ["livestock-mill","assets/farm-painted/windmill.png"],
+  ["livestock-mill","assets/farm-painted/windmill-turning.svg"],
   ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);
 const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
@@ -110,7 +110,12 @@ function plantArt(id,stage){
 export function makeVisitSprites(map){
   const {cols:c,rows:r,house,beds,fields,debris,objects}=map;
   const [hx,hy]=[house[0]*c/100,house[1]*r/100];
-  const pre=objects.map(([id,x,y,w,h,z])=>({art:poultryArtPaths.get(id)??root+objectArt[id],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,bottomFit:poultryArtPaths.has(id),scale:id==='livestock-mill'?1.35:1}));
+  const pre=objects.map(([id,x,y,w,h,z])=>{
+    const art=poultryArtPaths.get(id)??root+objectArt[id];
+    const elevation=typeof FarmBuildingArt!=="undefined"&&FarmBuildingArt.elevation({asset:id,x,y,w,h},c);
+    return elevation?{art,x:elevation.x*c/100,y:elevation.y*r/100,w:elevation.w*c/100,z,nativeAspect:true,atBottom:true}:
+      {art,x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,bottomFit:poultryArtPaths.has(id)};
+  });
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;
@@ -171,8 +176,9 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     ctx.save();ctx.clip(shape);
     for(const s of sprites){
       const img=cache.get(s.art);if(!img)continue;
-      const height=s.aspect?s.w*unitX/(unitY*s.aspect):s.h;
-      const available=s.w*unitX/(height*unitY),spriteRatio=img.naturalWidth/img.naturalHeight;
+      const spriteRatio=img.naturalWidth/img.naturalHeight,aspect=s.nativeAspect?spriteRatio:s.aspect;
+      const height=aspect?s.w*unitX/(unitY*aspect):s.h;
+      const available=s.w*unitX/(height*unitY);
       const dx=!s.stretch&&spriteRatio<available?s.w*(1-spriteRatio/available)*.5:0;
       const dy=!s.stretch&&spriteRatio>available?height*(1-available/spriteRatio)*.5:0;
       const y=s.atBottom?s.y+(s.bedOffset||0)*unitX/unitY-height+2*dy:s.y+(s.bottomFit?2*dy:dy);

@@ -880,15 +880,19 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     const musicToggle=document.getElementById("musicToggle"),soundToggle=document.getElementById("soundToggle");
     const volumeDown=document.getElementById("volumeDown"),volumeUp=document.getElementById("volumeUp"),volumeValue=document.getElementById("volumeValue"),languageSelect=document.getElementById("languageSelect");
     const settingsButton=document.getElementById("settingsButton"),farmSettingsButton=document.getElementById("farmProfileSettingsButton"),settingsOverlay=document.getElementById("settingsOverlay"),closeSettings=document.getElementById("closeSettings");
+    function syncAudioSettingsControls(){
+      musicToggle.setAttribute("aria-pressed",String(musicEnabled));
+      soundToggle.setAttribute("aria-pressed",String(soundEnabled));
+      volumeValue.textContent=Math.round(musicVolume*100)+"%";
+      updateAudioLabels();
+    }
     musicToggle.addEventListener("click",()=>{
       musicEnabled=!musicEnabled;
-      musicToggle.setAttribute("aria-pressed",String(musicEnabled));
-      updateAudioLabels();syncAudioBuses();
-      if(musicEnabled)startMusic();else stopMusic();
+      persistAudioPreferences();syncAudioSettingsControls();syncAudioBuses();
+      syncFarmTheme();
     });
     soundToggle.addEventListener("click",()=>{
       soundEnabled=!soundEnabled;
-      soundToggle.setAttribute("aria-pressed",String(soundEnabled));
-      updateAudioLabels();syncAudioBuses();
+      persistAudioPreferences();syncAudioSettingsControls();syncAudioBuses();
     });
     
