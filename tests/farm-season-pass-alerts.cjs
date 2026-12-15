@@ -61,7 +61,11 @@ class Element extends EventTarget{
   allowSave=true;tasks()[0].children[1].click();await Promise.resolve();
   assert.equal(moreBadge.textContent,"2");
   assert.equal(entryBadge.textContent,"2");
-  assert.equal(tasks()[0].children[1].textContent,"Resgatado");
+  assert.deepEqual(tasks().map(row=>row.children[0].children[0].textContent),[
+    "Colha 4 itens","Vença 2 partidas de Match-3","Plante 2 vezes"
+  ],"ready first, in progress second, claimed last");
+  assert.deepEqual(tasks().map(row=>row.children[1].disabled),[false,true,true]);
+  assert.equal(tasks()[2].children[1].textContent,"Resgatado");
   const switchToWeek=tabs()[1];switchToWeek.click();
   assert.equal(tasks()[0].dataset.ready,"true");
   clock=Date.parse("2027-02-08T00:00:00Z");

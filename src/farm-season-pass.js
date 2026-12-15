@@ -63,6 +63,10 @@ const FarmSeasonPass=(()=>{
   function missionReady(s,m){
     return !!s&&s.xp<maxXp&&!!m&&!m.claimed&&m.count>=m.target;
   }
+  function sortedMissions(s,p){
+    const priority=m=>m.claimed?2:m.count>=m.target?0:1;
+    return missions(s,p).sort((a,b)=>priority(a)-priority(b)||a.i-b.i);
+  }
   function readyByPeriod(s){
     return Object.fromEntries(periods.map(p=>[p,missions(s,p).filter(m=>missionReady(s,m)).length]));
   }
@@ -101,7 +105,7 @@ const FarmSeasonPass=(()=>{
     }
     return count?{state:s,coins,medals,count,...(outfits.length?{outfits}:{}),...(seeds.size?{seeds:[...seeds.values()]}:{})}:null;
   }
-  return {normalize,current,state,progress,missions,missionReady,readyByPeriod,claimMission,claimRewards,reward,periods,maxXp,maxLevel,perLevel};
+  return {normalize,current,state,progress,missions,sortedMissions,missionReady,readyByPeriod,claimMission,claimRewards,reward,periods,maxXp,maxLevel,perLevel};
 })();
 if(typeof module!=="undefined")module.exports=FarmSeasonPass;
 if(typeof window!=="undefined"){
@@ -266,7 +270,7 @@ function mountFarmSeasonPass(){
     }
     if(page!=="rewards"){
       const list=el("ul",body,undefined,"farm-season-missions");
-      for(const m of api.missions(s,page)){
+      for(const m of api.sortedMissions(s,page)){
         const row=el("li",list),ready=api.missionReady(s,m);
         const detail=el("span",row);el("b",detail,missionCopy(m.kind,w).replace("{n}",fmt.format(m.target)));el("small",detail,m.count+"/"+m.target+" · +"+m.xp+" XP");
         if(ready){
