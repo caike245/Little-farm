@@ -19,6 +19,7 @@ const poultryArtPaths=new Map([
   ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);
 const allowedObject=id=>Object.hasOwn(objectArt,id)||poultryArtPaths.has(id);
+const visitBuilding= new Set(["farmhouse","wood_cabin","red_barn","chicken_coop","well","windmill","campfire-pot"]);
 const debrisIds=new Set(["stone","branch","grass","bottle","can","snack","shoe"]);
 const stages=new Set(["sprout","growing","ready"]);
 const finite=(n,min,max)=>typeof n==="number"&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -113,14 +114,15 @@ export function makeVisitSprites(map){
   const pre=objects.map(([id,x,y,w,h,z])=>{
     const art=poultryArtPaths.get(id)??root+objectArt[id];
     const elevation=typeof FarmBuildingArt!=="undefined"&&FarmBuildingArt.elevation({asset:id,x,y,w,h},c);
-    return elevation?{art,x:elevation.x*c/100,y:elevation.y*r/100,w:elevation.w*c/100,z,nativeAspect:true,atBottom:true}:
-      {art,x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,bottomFit:poultryArtPaths.has(id)};
+    const ground=poultryArtPaths.has(id)||visitBuilding.has(id)?[(x+w*.5)*c/100,(elevation?.y??y+h*.97)*r/100]:null;
+    return elevation?{art,x:elevation.x*c/100,y:elevation.y*r/100,w:elevation.w*c/100,z,nativeAspect:true,atBottom:true,ground}:
+      {art,x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z,bottomFit:poultryArtPaths.has(id),ground};
   });
   for(const [kind,x,y,w,h,z] of debris)pre.push({art:DEBRIS_SPRITES[kind],x:x*c/100,y:y*r/100,w:w*c/100,h:h*r/100,z});
   pre.sort((a,b)=>a.z-b.z);
   const houseWidth=(48+house[2])*.06;
   // Bed soil is always a square. Paint taller crops above the ground, back to front.
-  const sprites=[...pre,{art:houseStageSprite(house[2]),x:hx-houseWidth/2,y:hy,w:houseWidth,aspect:304/280,atBottom:true}];
+  const sprites=[...pre,{art:houseStageSprite(house[2]),x:hx-houseWidth/2,y:hy,w:houseWidth,aspect:304/280,atBottom:true,ground:[hx,hy]}];
   const bedWidth=1.5;
   for(const [x,y] of beds)
     sprites.push({art:bedArt,x:x*c/100,y:y*r/100,w:bedWidth,aspect:1,stretch:true});
@@ -179,11 +181,23 @@ export function mountVisitScene(viewport,canvas,raw,controls){
   const ctx=canvas.getContext("2d");
   if(!ctx)throw new Error("Canvas not available");
   const bounds=visitBounds(map),shape=new Path2D(),fenceEdges=visitFenceBoundary(map.lots);
-  // Give the rails at the map edge room to rise without shifting the camera.
-  const padding=.4,canvasCols=map.cols+padding*2,canvasRows=map.rows+padding*2;
   for(const poly of map.lots){
     poly.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
   }
+  // A licensed building can rise past the fence, but only if its feet are inside the property.
+  // Use bounded extra raster padding for the silhouette, not for the camera or placement bounds.
+  let padLeft=.4,padRight=.4,padTop=.4,padBottom=.4;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  for(const sprite of sprites){
+    if(!sprite.ground||!ctx.isPointInPath(shape,...sprite.ground))continue;
+    sprite.overhang=true;
+    padLeft=Math.max(padLeft,Math.min(3,-sprite.x));
+    padRight=Math.max(padRight,Math.min(3,sprite.x+sprite.w-map.cols));
+    if(sprite.atBottom)padTop=Math.max(padTop,Math.min(4,sprite.w*(sprite.aspect?1/sprite.aspect:1.35)-sprite.y));
+    else padBottom=Math.max(padBottom,Math.min(3,sprite.y+sprite.h-map.rows));
+  }
+  ctx.restore();
+  const canvasCols=map.cols+padLeft+padRight,canvasRows=map.rows+padTop+padBottom;
   let alive=true,drawFrame=0,unitX=1,unitY=1,zoom=1,min=1,max=1.65,left=0,top=0,w=0,h=0;
   const abort=new AbortController(),listen=(el,type,cb,opts={})=>el.addEventListener(type,cb,{...opts,signal:abort.signal});
   function schedule(){
@@ -199,13 +213,16 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     const ratio=Math.min(2,devicePixelRatio||1,4096/mapW,3072/mapH,Math.sqrt(6000000/(mapW*mapH)));
     canvas.width=Math.max(2,Math.round(mapW*ratio));canvas.height=Math.max(2,Math.round(mapH*ratio));
     const sx=canvas.width/canvasCols,sy=canvas.height/canvasRows;
-    ctx.setTransform(sx,0,0,sy,padding*sx,padding*sy);
+    ctx.setTransform(sx,0,0,sy,padLeft*sx,padTop*sy);
     // The lots constrain the camera and sprites, not the painted meadow.
     // Drawing the ground once keeps shared edges between lots seamless.
     terrain(map);
-    ctx.save();ctx.clip(shape);
+    FarmLandPasture.paintBoundary(ctx,fenceEdges);
+    let clipped=true;ctx.save();ctx.clip(shape);
     for(const s of sprites){
       const img=cache.get(s.art);if(!img)continue;
+      if(s.overhang&&clipped){ctx.restore();clipped=false;}
+      else if(!s.overhang&&!clipped){ctx.save();ctx.clip(shape);clipped=true;}
       const spriteRatio=img.naturalWidth/img.naturalHeight,aspect=s.nativeAspect?spriteRatio:s.aspect;
       const height=aspect?s.w*unitX/(unitY*aspect):s.h;
       const available=s.w*unitX/(height*unitY);
@@ -215,14 +232,13 @@ export function mountVisitScene(viewport,canvas,raw,controls){
       const scale=s.scale??1,sw=s.w-2*dx,sh=height-2*dy;
       ctx.drawImage(img,s.x+dx-sw*(scale-1)*.5,y-sh*(scale-1)*.91,sw*scale,sh*scale);
     }
-    ctx.restore();
-    FarmLandPasture.paintBoundary(ctx,fenceEdges);
+    if(clipped)ctx.restore();
   }
   function position(){
     const x=unitX*zoom,y=unitY*zoom;
     left=constrainVisitAxis(left,w,bounds.left*x,bounds.right*x);
     top=constrainVisitAxis(top,h,bounds.top*y,bounds.bottom*y);
-    canvas.style.transform="translate("+(left-padding*x)+"px,"+(top-padding*y)+"px) scale("+zoom+")";
+    canvas.style.transform="translate("+(left-padLeft*x)+"px,"+(top-padTop*y)+"px) scale("+zoom+")";
     controls.out.disabled=zoom<=min+.001;controls.in.disabled=zoom>=max-.001;
   }
   function focusHouse(){

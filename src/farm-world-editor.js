@@ -422,6 +422,7 @@
   };
   const fitText=key=>(FIT_COPY[language]||FIT_COPY['pt-BR'])[key];
   const mapBox=(x,y,w,h)=>({x,y,w,h});
+  const pointInBox=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
   const overlaps=(a,b)=>a.x<b.x+b.w-.001&&a.x+a.w>b.x+.001&&a.y<b.y+b.h-.001&&a.y+a.h>b.y+.001;
   const objectBox=o=>{
     if(o.asset===CAMPFIRE_ASSET)return mapBox(o.x+o.w*.06,o.y+o.h*.16,o.w*.88,o.h*.79);
@@ -430,10 +431,22 @@
       const kind=poultryKindByAsset.get(o.asset),top=kind==='barn'?.43:kind==='coop'?.33:kind==='sheepfold'?.28:kind==='mill'?.46:.18;
       return mapBox(o.x+o.w*.04,o.y+o.h*top,o.w*.92,o.h*(.97-top));
     }
+    const painted=objectArtworkBox(o);if(painted)return painted;
     const flat=!legacyBuildingIds.has(o.asset)||['bridge','pond','well'].includes(o.asset);
     const inset=flat?.04:.09,top=flat?.09:.35;
     return mapBox(o.x+o.w*inset,o.y+o.h*top,o.w*(1-2*inset),o.h*(.98-top));
   };
+  function objectArtworkBox(o){
+    if(typeof FarmSpriteFootprints==='undefined')return null;
+    const src=catalog.get(o.asset)?.src;if(!src)return null;
+    const elevation=FarmBuildingArt.elevation(o,COLS);
+    return FarmSpriteFootprints.fit(elevation||o,src,world.offsetWidth,world.offsetHeight,{bottom:poultryKindByAsset.has(o.asset),native:!!elevation});
+  }
+  const editingObjectBox=o=>objectArtworkBox(o)||objectBox(o);
+  function houseEditBox(anchor){
+    const frame=houseArtworkBox(anchor,farmState.houseLevel);
+    return (typeof FarmSpriteFootprints!=='undefined'&&FarmSpriteFootprints.fit(frame,houseStageSprite(farmState.houseLevel),world.offsetWidth,world.offsetHeight,{bottom:true}))||frame;
+  }
   function houseBox(anchor){
     // Reserve the future home's base so upgrades cannot create a collision.
     const w=(48+FARM_HOUSE_MAX)*BASE_COLS/COLS*.76,h=6.1*BASE_ROWS/ROWS;
@@ -452,11 +465,11 @@
   function occupiesGround(object) {
     return !object.debris||remainingDirectCleanup()[object.debris]>0;
   }
-  function occupiedBoxes(scene=state,size=bedDimensions()){
+  function occupiedBoxes(scene=state,size=bedDimensions(),visual=false){
     return [
-      {id:'house',box:houseBox(scene.houseAnchor)},
+      {id:'house',box:visual?houseEditBox(scene.houseAnchor):houseBox(scene.houseAnchor)},
       ...scene.plantingPlots.flatMap((p,i)=>p&&farmState.clearedPlots[i]?[{id:'bed:'+i,box:bedBox(p,size)}]:[]),
-      ...scene.objects.filter(occupiesGround).map(o=>({id:'object:'+o.id,box:objectBox(o)})),
+      ...scene.objects.filter(occupiesGround).map(o=>({id:'object:'+o.id,box:visual?editingObjectBox(o):objectBox(o)})),
       ...(farmState.fieldCrops||[]).map(c=>{
         const w=4.8*BASE_COLS/COLS,h=4.8*BASE_ROWS/ROWS;
         return {id:'crop:'+c.id,box:mapBox(c.x-w/2,c.y-h/2,w,h)};
@@ -528,7 +541,7 @@
     }
     return 'fits';
   }
-  const actorWidth={coop:.215,barn:.69,sheepfold:.43};
+  const actorWidth={coop:.34,barn:.95,sheepfold:.66};
   function reconcileBuildingScale(){
     if(!world.offsetWidth||!world.offsetHeight)return;
     const offsets=[[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25],[-.45,0],[.45,0],[0,-.45],[0,.45],[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35],[-.65,0],[.65,0],[0,-.65],[0,.65],[-.75,-.45],[.75,-.45],[-.75,.45],[.75,.45]];
@@ -554,11 +567,16 @@
   function setBox(element,box){
     for(const [style,key] of [['left','x'],['top','y'],['width','w'],['height','h']])element.style[style]=box[key]+'%';
   }
+  function editPlacementRule(visual,ground,except,kind,occupied=occupiedBoxes(state,bedDimensions(),true)){
+    const result=placementRule(ground,except,kind,[]);
+    if(result!=='fits')return result;
+    return occupied.some(o=>o.id!==except&&overlaps(visual,o.box))?'busy':'fits';
+  }
   function renderFootprints(){
     if(!screen.classList.contains('is-world-editing')){footprintLayer.hidden=true;return;}
     const fragment=document.createDocumentFragment();
-    for(const {box} of occupiedBoxes()){
-      const outline=document.createElement('i');setBox(outline,box);fragment.append(outline);
+    for(const {id,box} of occupiedBoxes(state,bedDimensions(),true)){
+      const outline=document.createElement('i');outline.dataset.footprint=id;setBox(outline,box);fragment.append(outline);
     }
     footprintLayer.replaceChildren(fragment);footprintLayer.hidden=false;
   }
@@ -570,6 +588,7 @@
     ghost.hidden=!src;
     const elevation=src&&FarmBuildingArt.elevation(visual,COLS);
     ghost.toggleAttribute('data-monument',!!elevation);
+    ghost.style.objectPosition=visual?.house||poultryKindByAsset.has(visual?.asset)?'center bottom':'center';
     if(src){if(ghost.getAttribute('src')!==src)ghost.src=src;setBox(ghost,elevation?{...elevation,h:0}:visual||box);}
     placementLayer.hidden=false;
   }
@@ -577,9 +596,9 @@
     if(result==='fits'){hidePlacement();renderFootprints();save();}
     else say(fitText(result));
   }
-  const houseVisual=anchor=>houseArtworkBox(anchor,farmState.houseLevel);
+  const houseVisual=anchor=>({...houseArtworkBox(anchor,farmState.houseLevel),house:true});
   function housePlacementRule(anchor){
-    const result=placementRule(houseBox(anchor),'house');
+    const result=editPlacementRule(houseEditBox(anchor),houseBox(anchor),'house');
     if(result!=='fits')return result;
     return state.objects.some(o=>poultryKindByAsset.has(o.asset)&&overlaps(touchCenter(objectBox(o)),houseArtworkBox(anchor)))?'busy':'fits';
   }
@@ -597,7 +616,7 @@
   function previewHouseDrag(event){
     const point=positionFromEvent(event);
     const anchor={x:point.x+houseDrag.dx,y:point.y+houseDrag.dy};
-    const box=houseBox(anchor),result=housePlacementRule(anchor);
+    const box=houseEditBox(anchor),result=housePlacementRule(anchor);
     showPlacement(box,result,houseVisual(anchor),houseStageSprite(farmState.houseLevel));
     return {anchor,result};
   }
@@ -1027,7 +1046,7 @@
       const interactivePoultry=!!poultryKind&&!editing;
       const interactive=interactiveCampfire||interactivePoultry;
       const sprite=document.createElement(interactive?'button':'img');
-      sprite.className=`farm-object-sprite${['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
+      sprite.className=`farm-object-sprite${!editing&&['pine_tree','flower_bush'].includes(object.asset)?' is-animated':''}`;
       const windmill=poultryKind==='mill';
       const elevation=FarmBuildingArt.elevation(object,COLS);
       if(elevation){
@@ -1235,7 +1254,9 @@
       ...(category==='details'&&detailGroundArt[selectedAsset]?{groundProp:true}:{})};
   }
   function previewObject(object,except){
-    const box=objectBox(object),result=placementRule(box,except,poultryKindByAsset.has(object.asset)?'poultry-building':paidByAsset.has(object.asset)?'dry-building':null);
+    const box=editingObjectBox(object),ground=objectBox(object),kind=poultryKindByAsset.has(object.asset)?'poultry-building':paidByAsset.has(object.asset)?'dry-building':null;
+    const outside=object.x<-.001||object.y<-.001||object.x+object.w>100.001||object.y+object.h>100.001;
+    const result=outside?'land':editPlacementRule(box,ground,except,kind);
     showPlacement(box,result,object,catalog.get(object.asset)?.src);
     return result;
   }
@@ -1243,7 +1264,12 @@
     if(!screen.classList.contains('is-world-editing')||camera.panMode||event.button>0||dragging||painting||houseDrag||plotDragging)return;
     const point=positionFromEvent(event);
     const sprite=event.target.closest('.farm-object-sprite');
-    const object=sprite&&state.objects.find(value=>value.id===sprite.dataset.objectId&&!legacyBuildingIds.has(value.asset));
+    const find=s=>s&&state.objects.find(value=>value.id===s.dataset.objectId&&!legacyBuildingIds.has(value.asset)&&pointInBox(point,editingObjectBox(value)));
+    let object=find(sprite);
+    // A transparent corner of a taller sprite must not swallow the object behind it.
+    if(!object&&sprite)for(const hit of document.elementsFromPoint(event.clientX,event.clientY)){
+      object=find(hit.closest('.farm-object-sprite'));if(object)break;
+    }
     if(object) {
       event.preventDefault();event.stopPropagation();
       selectedObjectId=object.id;renderObjects();
@@ -1313,7 +1339,7 @@
     const point=positionFromEvent(event),index=plotDragging.index;
     const raw={x:point.x-plotDragging.offsetX,y:point.y-plotDragging.offsetY};
     let position=raw;
-    const size=bedDimensions(),occupied=occupiedBoxes(),except='bed:'+index;
+    const size=bedDimensions(),occupied=occupiedBoxes(state,size,true),except='bed:'+index;
     let best=.18**2;
     for(let i=0;i<state.plantingPlots.length;i++){
       const bed=state.plantingPlots[i];
@@ -1490,13 +1516,6 @@
       !screen.classList.contains('screen-hidden')&&window.LittleFarmCanPlay?.()&&
       !document.querySelector('dialog[open],#overlay.show,#settingsOverlay.show,#seedShop.show,#seedPicker.show,#farmInventory.show');
   }
-  function holdsInSprite(sprite,x,y){
-    const rect=sprite.getBoundingClientRect(),ratio=sprite.naturalWidth/sprite.naturalHeight;
-    if(!rect.width||!rect.height||!ratio)return false;
-    // The img box may have empty bands because the sprite uses object-fit: contain.
-    const height=Math.min(rect.height,rect.width/ratio),width=height*ratio;
-    return Math.abs(x-rect.left-rect.width/2)<width*.44&&Math.abs(y-rect.top-rect.height/2)<height*.46;
-  }
   FarmLongPress.bind(screen,{
     press:active=>screen.classList.toggle("is-map-hold-pending",active),
     pick(event){
@@ -1507,7 +1526,7 @@
       const point=positionFromEvent(event);
       if(!isOwnedPercent(point.x,point.y))return null;
       const topmost=[...objectLayer.querySelectorAll('img.farm-object-sprite')]
-        .filter(sprite=>holdsInSprite(sprite,event.clientX,event.clientY))
+        .filter(sprite=>{const o=state.objects.find(value=>value.id===sprite.dataset.objectId);return o&&pointInBox(point,editingObjectBox(o));})
         .sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
       return topmost?{id:topmost.dataset.objectId}:null;
     },
@@ -1551,7 +1570,7 @@
     if(action==='smaller'||action==='larger'){
       const scale=action==='smaller'?.88:1.12;
       const next={...object,w:clamp(object.w*scale,3*BASE_COLS/COLS,55*BASE_COLS/COLS),h:clamp(object.h*scale,3*BASE_ROWS/ROWS,45*BASE_ROWS/ROWS)};
-      const oldBase=objectBox(object),newBase=objectBox(next);
+      const oldBase=editingObjectBox(object),newBase=editingObjectBox(next);
       next.x+=(oldBase.w-newBase.w)/2+oldBase.x-newBase.x;
       next.y+=oldBase.y+oldBase.h-newBase.y-newBase.h;
       const result=previewObject(next,'object:'+object.id);
@@ -1562,9 +1581,9 @@
     if(action==='back') object.z=Math.min(...state.objects.map(value=>value.z))-1;
     if(action==='duplicate') {
       if(state.objects.length>=250){say(fitText('busy'));return;}
-      const distanceX=object.w*.91,distanceY=object.h*.91,occupied=occupiedBoxes();
+      const artwork=editingObjectBox(object),distanceX=artwork.w+.04,distanceY=artwork.h+.04,occupied=occupiedBoxes(state,bedDimensions(),true);
       const candidates=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].map(([dx,dy])=>({...object,x:object.x+dx*distanceX,y:object.y+dy*distanceY}));
-      const copy=candidates.find(candidate=>placementRule(objectBox(candidate),null,null,occupied)==='fits');
+      const copy=candidates.find(candidate=>candidate.x>=0&&candidate.y>=0&&candidate.x+candidate.w<=100&&candidate.y+candidate.h<=100&&editPlacementRule(editingObjectBox(candidate),objectBox(candidate),null,null,occupied)==='fits');
       if(!copy){const result=previewObject(candidates[0]);finishPlacement(result);return;}
       Object.assign(copy,{id:newObjectId(),z:object.z+1});
       state.objects.push(copy);selectedObjectId=copy.id;hidePlacement();

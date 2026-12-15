@@ -43,6 +43,7 @@ const bedScene=parseVisit(JSON.stringify({...old,
   beds:[[10,50,"apple","ready"],[35,40,"carrot","ready"],[60,40,"corn","ready"],[60,57,null]]
 }));
 const bedSprites=makeVisitSprites(bedScene);
+assert.deepEqual(bedSprites[0].ground,[3.36,3.24]);
 const soil=bedSprites.filter(s=>s.art.endsWith("bed-raised.webp"));
 assert.equal(soil.length,4);
 assert.ok(soil.every(s=>s.aspect===1&&s.w===1.5&&s.stretch));
@@ -52,7 +53,7 @@ assert.match(crops[0].art,/field-crops\/carrot-ready.webp$/);
 assert.match(crops[1].art,/field-crops\/corn-ready.webp$/);
 assert.match(crops[2].art,/field-crops\/apple-ready.webp$/);
 assert.ok(crops[0].w<1.5&&crops[1].w>1.5&&crops[2].w>1.5);
-assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5));
+assert.ok(crops.every(s=>s.atBottom&&s.bedOffset>0&&s.bedOffset<1.5&&!s.ground));
 console.log("Square painted soil in public visits; single anchored crop, tall canopies, depth order");
 const plantCodes=["banana","blueberry","lettuce","wood-tree"];
 for(const id of plantCodes)globalThis.CROP_BY_ID[id]={id};
@@ -77,7 +78,7 @@ const calls=[];
 const target=()=>new EventTarget();
 const viewport=Object.assign(target(),{clientWidth:320,clientHeight:640});
 const context=new Proxy({},{
-  get:(_,key)=>(...args)=>calls.push([key,...args])
+  get:(_,key)=>(...args)=>{calls.push([key,...args]);return key==="isPointInPath";}
 });
 const canvas={width:0,height:0,style:{},getContext:()=>context};
 const mockPath=class {
@@ -97,9 +98,11 @@ const twoLots={...old,lots:joinedLots};
 const dispose=mountVisitScene(viewport,canvas,JSON.stringify(twoLots),{in:target(),out:target(),center:target()});
 queued.shift()();
 const firstPaint=calls.findIndex(row=>row[0]==="terrain"),firstClip=calls.findIndex(row=>row[0]==="clip");
-assert.ok(firstPaint>=0&&firstPaint<firstClip,"paint meadow as uninterrupted backdrop, then clip sprites");
+const firstFence=calls.findIndex(row=>row[0]==="fence");
+assert.ok(firstPaint>=0&&firstPaint<firstFence&&firstFence<firstClip,"paint meadow and perimeter fence behind all read-only sprites");
 assert.deepEqual(calls.filter(row=>row[0]==="terrain"),[["terrain",2]]);
 assert.ok(calls.every(([type,path])=>type!=="stroke"&&type!=="fillText"&&(type!=="image"||!path.includes("mist"))));
 assert.deepEqual(calls.filter(row=>row[0]==="fence"),[["fence",boundary]]);
+assert.deepEqual(calls.find(row=>row[0]==="isPointInPath").slice(2),[3.36,3.24]);
 dispose();
 console.log("Read-only visit: seamless meadow, sprites clipped to owned land, and wood fence only on the outer boundary (no prices or seams).");
