@@ -1,6 +1,7 @@
 import {createVisitCheckpoint} from "./farm-visit-sync.mjs?v=1";
 import {DAY_MS,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
-import {exportVisit,mountVisitScene} from "./farm-visit-scene.mjs?v=visit-animals-1";
+import {mountVisitHarvest} from "./farm-visit-harvest.mjs?v=1";
+import {exportVisit,mountVisitScene,parseVisit} from "./farm-visit-scene.mjs?v=social-harvest-1";
 const copy={
   "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",missions:"Missões",missionsRule:"Cada missão diária ou da conta com recompensa resgatada vale 1 ponto.",noMissions:"Ainda não há missões resgatadas no ranking.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
   en:{rank:"Ranking",guest:"Sign in to open the ranking.",close:"Close",loading:"Loading…",error:"Could not load this. Try again when online.",disabled:"Waiting for access rules to be enabled.",missing:"This farm has not been synced yet.",view:"Read only",name:"Farm",level:"Level",coins:"Coins",combo:"Best combo",noCombo:"No combos recorded yet.",missions:"Missions",missionsRule:"Each claimed daily or account mission is worth one point.",noMissions:"No claimed missions in the ranking yet.",casual:"Casual leaderboard, without prizes.",rollover:"Updated daily at 9 p.m. Brasília time.",noRank:"No scores yet.",open:"Visit {name}’s farm",farm:"{name}’s farm",back:"Back to ranking",camera:"Drag to explore and pinch to zoom.",in:"Zoom in",out:"Zoom out",center:"Go to house"},
@@ -13,7 +14,7 @@ const add=(parent,tag,cls)=>{const el=document.createElement(tag);if(cls)el.clas
 const btn=(parent,key,fn)=>{const el=add(parent,"button");el.type="button";el.textContent=t(key);if(fn)el.addEventListener("click",fn);return el;};
 const capped=n=>Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.trunc(Number(n)||0)));
 const EYE='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.7-5.8 9.5-5.8 9.5 5.8 9.5 5.8-3.7 5.8-9.5 5.8S2.5 12 2.5 12Z" fill="#fff2ca" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.15" fill="#678359" stroke="currentColor" stroke-width="1.15"/><circle cx="11.25" cy="10.9" r="1" fill="#fff7d9"/></svg>';
-export function mountFarmVisits({access,enabled}){
+export function mountFarmVisits({access,enabled,helpAccess,helpAllowed=()=>false}){
   const rankTab=document.getElementById("farmRankingButton");
   const dialog=add(document.body,"dialog","farm-visits-dialog");
   dialog.id="farmVisitsDialog";dialog.setAttribute("aria-labelledby","farmVisitsTitle");
@@ -40,9 +41,9 @@ export function mountFarmVisits({access,enabled}){
   const controls={out:btn(camera,"out"),center:btn(camera,"center"),in:btn(camera,"in")};
   for(const [key,icon] of [["out","minus"],["center","home"],["in","plus"]])controls[key].innerHTML=farmSprite(icon);
 
-  let generation=0,api=null,rankCache=new Map(),lastEye=null,friendReturn=null,destroyScene=null,rollTimer=0,activeField="level";
+  let generation=0,api=null,rankCache=new Map(),lastEye=null,friendReturn=null,destroyScene=null,destroyHelp=null,rollTimer=0,activeField="level";
   const err=e=>t(e?.code==="permission-denied"?"disabled":"error");
-  function stopScene(){destroyScene?.();destroyScene=null;}
+  function stopScene(){destroyHelp?.();destroyHelp=null;destroyScene?.();destroyScene=null;}
   function reset(){
     clearTimeout(rollTimer);generation++;stopScene();api=null;rankCache.clear();lastEye=null;friendReturn=null;
     rankTab.setAttribute("aria-expanded","false");
@@ -119,17 +120,18 @@ export function mountFarmVisits({access,enabled}){
       const raw=await api.read(row.id);if(!current(g,"visit"))return;
       if(!raw){visitStatus.textContent=t("missing");return;}
       destroyScene=mountVisitScene(viewport,canvas,raw,controls);
+      if(external&&row.social===true&&helpAccess&&helpAllowed())destroyHelp=mountVisitHarvest(visit,row.id,parseVisit(raw).help,helpAccess);
       visitStatus.hidden=true;camera.hidden=false;
     }catch(e){if(current(g,"visit"))visitStatus.textContent=err(e);}
   }
   let externalBack=()=>t("close");
-  function openFriend({uid,name},onBack,backLabel){
+  function openFriend({uid,name,social=false},onBack,backLabel){
     if(!enabled||dialog.open||!access()?.read)return false;
     closeOtherMenus();closeFarmMore();
     api=access();friendReturn=onBack;externalBack=backLabel;
     dialog.showModal();
     window.dispatchEvent(new Event("littlefarm-more-visibility"));
-    void view({id:uid},null,name,true);
+    void view({id:uid,social},null,name,true);
     return true;
   }
   async function rank(field){

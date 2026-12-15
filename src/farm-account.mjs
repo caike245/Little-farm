@@ -2,8 +2,10 @@ import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=es-ja-1";
 import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-visit-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
-import {mountFarmVisits} from "./farm-visits.mjs?v=visit-animals-1";
-import {mountFarmFriends} from "./farm-friends-ui.mjs?v=1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=social-harvest-1";
+import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-1";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=1";
+import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=1";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -650,9 +652,42 @@ function signedOut(){
   }
   setStatus("signedOut");
 }
-const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>window.LittleFarmCanPlay()?active.backend.visits:null});
+const socialAccount=()=>window.LittleFarmCanPlay()&&active?active.backend.user():null;
+let directoryKey="",directoryFlight=false,directoryRetry=0;
+function refreshDirectory(){
+  const u=socialAccount();
+  if(!u||document.hidden)return;
+  const name=farmPublicName(u.uid),key=u.uid+":"+name;
+  if(directoryFlight||directoryKey===key||Date.now()<directoryRetry)return;
+  directoryFlight=true;
+  void connectFarmSocialRtdb(u.uid).then(api=>api.publishPlayer(name)).then(()=>{
+    if(socialAccount()?.uid===u.uid)directoryKey=key;
+  }).catch(()=>{directoryRetry=Date.now()+60000;}).finally(()=>{
+    directoryFlight=false;
+    const live=socialAccount();
+    if(live?.uid===u.uid&&farmPublicName(u.uid)!==name)refreshDirectory();
+  });
+}
+window.addEventListener("littlefarm-login-reward-account",refreshDirectory);
+document.addEventListener("visibilitychange",refreshDirectory);
+const harvestSync=mountFarmHarvestSync({
+  account:socialAccount,
+  ready:()=>window.LittleFarmCanAutomate()&&!writing&&!matchRunning()&&farmState.phase>CLEANUP_PHASES&&
+    !window.LittleFarmTrainingActive&&!window.LittleFarmPracticeTimers&&!document.hidden&&
+    !document.querySelector("dialog[open],#overlay.show,#seedShop.show,#farmInventory.show,.is-world-editing,.farm-interior-view"),
+  save:async()=>{
+    const before=active;
+    try{await flush(false);}catch(_){return null;}
+    if(!before||before!==active||paused||!before.syncedSnapshot)return null;
+    try{return FarmFriendHarvest.normalize(JSON.parse(before.syncedSnapshot)?.progress?.friendHarvest);}
+    catch(_){return null;}
+  }
+});
+const visitUi=mountFarmVisits({enabled:visitsConfigured,access:()=>window.LittleFarmCanPlay()?active.backend.visits:null,
+  helpAccess:harvestSync.transport,
+  helpAllowed:()=>{const user=socialAccount();return !!user&&!user.isAnonymous&&user.emailVerified===true;}});
 mountFarmFriends({
-  account:()=>window.LittleFarmCanPlay()&&active?active.backend.user():null,
+  account:socialAccount,
   publicName:()=>active?farmPublicName(active.uid):"",
   visit:visitUi.openFriend
 });

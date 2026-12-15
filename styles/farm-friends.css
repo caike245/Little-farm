@@ -22,3 +22,17 @@
 .farm-friends-list{padding:0;margin:0;display:grid;gap:.4rem;list-style:none}
 .farm-friends-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem;border-radius:10px;background:#f3dfaf;color:#3b2818;padding:.3rem .45rem;min-height:45px}
 .farm-friends-list li b{overflow-wrap:anywhere}
+
+.farm-friends-search-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem}
+.farm-friends-panel{display:grid;gap:.45rem;background:#17291f76;border:1px solid #a0825b;border-radius:12px;padding:.6rem}
+.farm-friends-panel[hidden]{display:none}
+.farm-friends-panel summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font:700 1rem Georgia,serif}
+.farm-friends-panel .farm-friends-list-head{margin:0}
+.farm-friends-panel .farm-friends-list{margin-top:.35rem}
+.farm-friends-muted,.farm-friends-panel p{font:.87rem/1.4 system-ui,sans-serif}
+.farm-friends-dialog .farm-friends-quiet{background:#fff5d4;color:#624933;border-color:#896e48}
+.farm-friends-confirm{grid-column:1/-1;display:grid;gap:.4rem;padding:.55rem 0 0;border-top:1px solid #b49058}
+@media(max-width:440px){
+  .farm-friends-list li{grid-template-columns:minmax(0,1fr)}
+  .farm-friends-list .farm-friends-actions button{flex:0 1 auto}
+}

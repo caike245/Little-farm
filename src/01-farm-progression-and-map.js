@@ -136,6 +136,7 @@ function renderMissionDetails(){
         ...(skillTrail?{skillTrail}:{}),
         ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
+        ...(saved.friendHarvest&&typeof FarmFriendHarvest!=="undefined"?{friendHarvest:FarmFriendHarvest.normalize(saved.friendHarvest)}:{}),
         friendshipMedals:Number.isSafeInteger(saved.friendshipMedals)&&saved.friendshipMedals>0?saved.friendshipMedals:0,
         ...(globalThis.LittleFarmSeasonPass?{seasonPass:globalThis.LittleFarmSeasonPass.normalize(saved.seasonPass)}:{}),
         ...(mailboxSeen.length?{mailboxSeen}:{}),

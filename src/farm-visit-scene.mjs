@@ -72,12 +72,18 @@ export function exportVisit(){
     debris:s.objects.filter(o=>debrisIds.has(o.debris)&&remaining[o.debris]>0&&o.stage!=="cleared").slice(0,24)
       .map(o=>[o.debris,q(o.x),q(o.y),q(o.w),q(o.h),q(o.z||0)])
   };
+  if(typeof FarmFriendHarvest!=="undefined"){
+    const beds=s.plantingPlots.slice(0,500).flatMap((p,plotIndex)=>p&&farmState.clearedPlots[plotIndex]?
+      FarmFriendHarvest.project(farmState.plots[plotIndex],{plotIndex},q(p.x),q(p.y),now):[]);
+    const fields=(farmState.fieldCrops||[]).slice(0,200).flatMap(p=>FarmFriendHarvest.project(p,{fieldId:p.id},q(p.x),q(p.y),now));
+    if(beds.length||fields.length)scene.help=[...beds,...fields];
+  }
   const animals=visitAnimalAppearance(farmState.poultry);
   if(animals.some(Boolean))scene.animals=animals;
   let raw=JSON.stringify(scene);
   // Large existing layouts used the same payload ceiling; prefer geometry over optional enhancements.
   if(new TextEncoder().encode(raw).length>sizeLimit){
-    delete scene.trails;delete scene.fields;delete scene.debris;
+    delete scene.trails;delete scene.fields;delete scene.debris;delete scene.help;
     scene.beds=scene.beds.map(b=>b.slice(0,3));
     raw=JSON.stringify(scene);
   }
@@ -107,6 +113,7 @@ export function parseVisit(raw){
     cols:c,rows:r,tiles,lots:validLots,house,originX:coord(scene.origin?.[0],c),originY:coord(scene.origin?.[1],r),
     objects:objects.filter(o=>validObject(o,allowedObject)),
     beds:beds.filter(pos).map(validCrop),
+    help:typeof FarmFriendHarvest!=="undefined"?FarmFriendHarvest.parse(scene.help):[],
     animals:visitAnimalKinds.map((_,i)=>{
       const flags=Array.isArray(scene.animals)?scene.animals[i]:null;
       return typeof flags==="string"&&flags.length<=visitAnimalLimit&&/^[01]*$/.test(flags)?flags:"";
