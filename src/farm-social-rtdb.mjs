@@ -2,6 +2,7 @@ const directory="/farmSocialDirectory/v1";
 const requests="/farmSocialRequests/v1";
 const friends="/farmSocialFriends/v1";
 const directoryLimit=32,listLimit=60;
+const legacyMailCreated=Date.UTC(2026,11,15,20),inviteLifetime=7*86400000;
 const uidOk=uid=>typeof uid==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(uid);
 const recordName=name=>typeof name==="string"&&name.length>0&&name.length<=28&&!/[@\p{Cc}\p{Cf}]/u.test(name);
 export function normalizeFarmSocialName(value){
@@ -92,13 +93,14 @@ export function createFarmSocialRtdb({url,user,expectedUid=user()?.uid,fetcher=f
     return playerRows(await request(ownPath(friends),{params:query("$key",undefined,undefined,listLimit)}));
   }
   async function listIncoming(){
-    return playerRows(await request(ownPath(requests),{params:query("$key",undefined,undefined,listLimit)}));
+    const rows=await request(ownPath(requests),{params:query("$key",undefined,undefined,listLimit)});
+    return playerRows(rows).filter(row=>Number(rows[row.uid]?.createdAt??legacyMailCreated)+inviteLifetime>Date.now());
   }
   async function sendRequest(uid){
     validPeer(uid);
     const name=published??(await profile(self))?.name;
     if(!recordName(name))throw new Error("Player profile unavailable");
-    return request(requests+"/"+uid+"/"+self,{method:"PUT",body:{uid:self,name}});
+    return request(requests+"/"+uid+"/"+self,{method:"PUT",body:{uid:self,name,createdAt:{".sv":"timestamp"}}});
   }
   async function acceptRequest(uid){
     validPeer(uid);

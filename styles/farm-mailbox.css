@@ -83,3 +83,5 @@ body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#far
 .farm-mailbox-letter .farm-friends-actions>button:focus-visible{outline-color:#305e42!important}
 .farm-mailbox-letter .farm-friends-actions>button:disabled{opacity:.56;cursor:default}
 .farm-mailbox-letter .farm-mailbox-error:empty{display:none}
+
+.farm-mailbox-letter .farm-mailbox-expiry{display:block;margin:10px 0 4px;color:#6f5138;font-weight:700}

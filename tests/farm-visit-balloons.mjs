@@ -7,6 +7,7 @@ class Node extends EventTarget {
   remove(){this.parent.children=this.parent.children.filter(child=>child!==this);}
   setAttribute(key,value){this.attrs[key]=value;}
   removeAttribute(key){delete this.attrs[key];}
+  focus(){}
 }
 let resize;
 Object.assign(globalThis,{
@@ -28,10 +29,10 @@ const entries=[
 const v=Object.assign(new Node("div"),{clientWidth:350,clientHeight:700,getBoundingClientRect:()=>({left:0,top:0})});
 const canvas=Object.assign(new Node("canvas"),{getContext:()=>new Proxy({},{get:()=>()=>false})});
 const controls={in:new Node("button"),out:new Node("button"),center:new Node("button")};
-const calls=[];
+const calls=[],matches=[];
 const stop=mountVisitHarvest(v,"farm-owner",entries,async()=>({
   request:async (...args)=>{calls.push(args);if(calls.length===1)throw new Error("retry");}
-}));
+}),(crop,result)=>{matches.push({crop,result});return true;},()=>true);
 const dispose=mountVisitScene(v,canvas,raw,controls,stop.position);
 const [layer,status]=v.children,[bed,field]=layer.children;
 assert.equal(layer.children.length,2);
@@ -53,10 +54,19 @@ assert.notEqual(layer.style.transform,zoomed,"pointer panning should move balloo
 const original=bed.style.left;v.clientWidth=400;resize();
 assert.notEqual(bed.style.left,original,"resizing should recompute positions in CSS pixels");
 const click=()=>bed.dispatchEvent(new Event("click"));
-click();click();await new Promise(r=>setImmediate(r));
+click();click();field.dispatchEvent(new Event("click"));
+assert.equal(matches.length,1,"only one puzzle can start per visit");
+assert.equal(calls.length,0,"opening the puzzle does not request a harvest");
+await matches[0].result(false,"moves");
+assert.equal(calls.length,0,"losing does not request a harvest");
+assert.equal(bed.disabled,false);
+click();await matches[1].result(false,"cancel");
+assert.equal(calls.length,0,"quitting does not request a harvest");
+assert.equal(bed.disabled,false);
+click();click();await matches[2].result(true,"moves");
 assert.equal(calls.length,1,"disable duplicate submissions while the request is pending");
 assert.equal(bed.disabled,false);assert.match(status.textContent,/Tente novamente/);
-click();await new Promise(r=>setImmediate(r));
+click();await matches[3].result(true,"moves");
 assert.deepEqual(calls,[["farm-owner","picked","carrot"],["farm-owner","picked","carrot"]]);
 assert.ok(!layer.children.includes(bed));assert.match(status.textContent,/Ajuda enviada/);
 await new Promise(r=>setTimeout(r,260));

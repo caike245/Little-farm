@@ -828,6 +828,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     document.getElementById("phaseTrailSign").addEventListener("click",startCurrentPhase);
     document.getElementById("henHotspot").addEventListener("click",()=>{});
     function returnToFarm(stoveMenu=false){
+      if(finishFarmFriendHarvestMatch())return;
       if(gameMode==="fish")leaveFishAttempt();
       if(gameMode==="worm-start"||gameMode==="worm-collect")cancelPoultryPuzzle(gameMode);
       const returnToTextile=gameMode==="loom-spin"||gameMode==="basin-dye";

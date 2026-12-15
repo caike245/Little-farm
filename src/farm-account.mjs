@@ -2,11 +2,11 @@ import {mountFarmGuestExit} from "./farm-guest-exit.mjs?v=es-ja-1";
 import {connectGuestFarmFirebase} from "./farm-guest-firebase.mjs?v=guest-visit-1";
 import {FARM_TERMS_VERSION,acceptedTerms,latestAcceptance,mountFarmTerms} from "./farm-terms.mjs?v=es-ja-1";
 import {mountFarmReset,resetButtonText,resetFarmProgress,finishFarmReset} from "./farm-reset.mjs?v=recovery-i18n-1";
-import {mountFarmVisits} from "./farm-visits.mjs?v=crop-balloons-1";
-import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-2";
-import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
-import {startFarmMailboxInvites} from "./farm-mailbox.mjs?v=friend-mail-1";
-import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=1";
+import {mountFarmVisits} from "./farm-visits.mjs?v=friend-harvest-match-1";
+import {mountFarmFriends} from "./farm-friends-ui.mjs?v=social-rtdb-3";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
+import {startFarmMailboxInvites,setFarmHarvestMailbox} from "./farm-mailbox.mjs?v=friend-mail-2";
+import {mountFarmHarvestSync} from "./farm-friend-harvest-sync.mjs?v=friend-mail-2";
 import {mountFarmPlayerName} from "./farm-player-name.mjs?v=ellie-i18n-2";
 import {cloudConfigured,facebookConfigured,visitsConfigured,connectFarmFirebase} from "./farm-firebase.mjs?v=mission-ranking-1";
 
@@ -674,6 +674,7 @@ startFarmMailboxInvites({account:socialAccount,publicName:farmPublicName});
 document.addEventListener("visibilitychange",refreshDirectory);
 const harvestSync=mountFarmHarvestSync({
   account:socialAccount,
+  mailbox:setFarmHarvestMailbox,
   ready:()=>window.LittleFarmCanAutomate()&&!writing&&!matchRunning()&&farmState.phase>CLEANUP_PHASES&&
     !window.LittleFarmTrainingActive&&!window.LittleFarmPracticeTimers&&!document.hidden&&
     !document.querySelector("dialog[open],#overlay.show,#seedShop.show,#farmInventory.show,.is-world-editing,.farm-interior-view"),

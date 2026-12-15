@@ -1,5 +1,5 @@
 import {createFarmFriends} from "./farm-friends.mjs?v=1";
-import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=2";
+import {connectFarmSocialRtdb} from "./farm-social-rtdb.mjs?v=3";
 
 const browserSdk="https://www.gstatic.com/firebasejs/13.4.0/";
 const invitePattern=/^[A-Za-z0-9]{20}$/;

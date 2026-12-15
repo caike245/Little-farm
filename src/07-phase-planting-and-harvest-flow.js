@@ -320,6 +320,29 @@ function startCurrentPhase(){
       if(gameMode!==mode&&pendingPoultryPuzzle?.mode!==mode)return;
       pendingPoultryPuzzle=null;gameMode="cleanup";quitRun=true;boardRunId++;busy=false;
     }
+    function farmFriendHarvestMatch(){return gameMode==="harvest"?pendingHarvest?.friend||null:null;}
+    function finishFarmFriendHarvestMatch(won=false,reason="cancel",restore=true){
+      const attempt=farmFriendHarvestMatch();if(!attempt)return false;
+      const valid=attempt.state===farmState&&attempt.uid===window.LittleFarmProfileUid;
+      pendingHarvest=null;gameMode="cleanup";quitRun=true;busy=false;finished=true;boardRunId++;
+      overlay.classList.remove("show");puzzleScreen.classList.add("screen-hidden");farmScreen.classList.remove("screen-hidden");
+      document.body.classList.add("farm-view");
+      attempt.done(valid&&won,valid?reason:"cancel",valid&&restore);
+      return true;
+    }
+    window.startFarmFriendHarvestMatch=(cropId,done)=>{
+      if(typeof done!=="function"||!Object.hasOwn(CROP_BY_ID,cropId)||!window.LittleFarmCanPlay?.()||
+        !puzzleScreen.classList.contains("screen-hidden")||farmScreen.classList.contains("screen-hidden"))return false;
+      pendingCleanupDebris=null;pendingPlotClean=null;pendingPlant=null;farmReward=null;
+      gameMode="harvest";activeCropId=cropId;
+      pendingHarvest={crop:cropId,weather:FarmWeather.kindAt(Date.now()),friend:{state:farmState,uid:window.LittleFarmProfileUid,done}};
+      missionProgress={};harvestBugHit=false;
+      farmScreen.classList.add("screen-hidden");puzzleScreen.classList.remove("screen-hidden");document.body.classList.remove("farm-view");
+      try{createBoard();startMusic();}
+      catch(err){finishFarmFriendHarvestMatch(false,"error");console.error("Friend harvest Match-3 failed",err);}
+      return true;
+    };
+    window.cancelFarmFriendHarvestMatch=()=>finishFarmFriendHarvestMatch(false,"cancel",false);
     function beginFarmPuzzle(mode,cropId,plotIndex,golden=false){
       pendingCleanupDebris=null;gameMode=mode;activeCropId=cropId;
       pendingPlant=mode==="plant"?(typeof plotIndex==="object"?{field:true,x:plotIndex.x,y:plotIndex.y,crop:cropId}:{plotIndex,crop:cropId}):null;

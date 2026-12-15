@@ -545,7 +545,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       playTone(880,.15,.11,"triangle");playTone(1174.66,.22,.08,"sine",.07);
     }
     function rewardGoldenGroups(groups){
-       if(gameMode!=="harvest")return;
+       if(gameMode!=="harvest"||pendingHarvest?.friend)return;
       let rewards=0;
       for(const group of groups){
          if(grid[group[0]].type==="goldenCrop"&&group.length>=3)rewards++;
@@ -577,7 +577,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         const boardButtons=[...boardEl.children];
         for(const i of clearSet){
           const item=grid[i],before=collected;
-          if(gameMode==="harvest"&&item.type==="coin"){addFarmMissionCoins(1);document.getElementById("gameCoinCount").textContent=farmState.coins;}
+          if(gameMode==="harvest"&&!pendingHarvest?.friend&&item.type==="coin"){addFarmMissionCoins(1);document.getElementById("gameCoinCount").textContent=farmState.coins;}
           if(gameMode==="cleanup"){
             const relevant=pendingCleanupDebris?item.type===pendingCleanupDebris:pendingPlotClean!==null?true:(activePhase<=5?item.type===activeTarget:true);
             if(relevant){collected++;if(pendingPlotClean===null&&!pendingCleanupDebris){farmState.debrisRemaining[item.type]=Math.max(0,(farmState.debrisRemaining[item.type]||0)-1);farmState.phaseProgress=Math.min(farmState.phaseGoal,(Number(farmState.phaseProgress)||0)+1);}}
@@ -591,7 +591,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
           if(collected>before)flySprite(boardButtons[i],gameMode==="plant"?document.querySelector('#missionDetail [data-kind="'+item.type+'"]'):goalIcon,tileSpriteUri(item));
           if(boardButtons[i])boardButtons[i].classList.add("clearing");
         }
-        if(!isPreparationPuzzle())grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
+        if(!isPreparationPuzzle()&&(gameMode!=="harvest"||!pendingHarvest?.friend))grantFarmXp(clearSet.size*(farmState.level>=8?3:2));
         playClearSound(clearSet.size,loops);
         updateHud(); await sleep(340);
         if(cancelled())return false;
@@ -616,7 +616,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       fallVisualEpoch++;
       for(const face of tileElements.values())resetPieceMotion(face);
       // The ranking counts a completed cascade from one swap, not a partial or cancelled move.
-      if(!isPreparationPuzzle()){
+      if(!isPreparationPuzzle()&&(gameMode!=="harvest"||!pendingHarvest?.friend)){
         if(loops>=2&&loops>farmState.bestCombo)farmState.bestCombo=loops;
         persistFarmState();
       }
@@ -653,6 +653,10 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
       motion.onfinish=()=>icon.remove();
     }
     function finish(won,reason="moves"){
+      if(gameMode==="harvest"&&pendingHarvest?.friend){
+        if(!finished&&!quitRun&&!puzzleScreen.classList.contains("screen-hidden"))finishFarmFriendHarvestMatch(won&&missionComplete()&&reason!=="bug",reason);
+        return;
+      }
       const fishing=gameMode==="fish";
       if(fishing&&(finished||quitRun||!fishAttemptCurrent(pendingFishing)||puzzleScreen.classList.contains("screen-hidden")))return;
       if(gameMode==="cook"&&(finished||quitRun||!pendingCook||pendingCook.state!==farmState||

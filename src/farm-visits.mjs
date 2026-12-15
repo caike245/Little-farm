@@ -1,6 +1,6 @@
 import {createVisitCheckpoint} from "./farm-visit-sync.mjs?v=1";
 import {DAY_MS,rankingCutoff} from "./farm-daily-ranking.mjs?v=1";
-import {mountVisitHarvest} from "./farm-visit-harvest.mjs?v=crop-balloons-1";
+import {mountVisitHarvest} from "./farm-visit-harvest.mjs?v=friend-harvest-match-1";
 import {exportVisit,mountVisitScene,parseVisit} from "./farm-visit-scene.mjs?v=crop-balloons-1";
 const copy={
   "pt-BR":{rank:"Ranking",guest:"Entre para abrir o ranking.",close:"Fechar",loading:"Carregando…",error:"Não foi possível carregar. Tente de novo quando estiver online.",disabled:"Aguardando a ativação das regras de acesso.",missing:"Esta fazenda ainda não foi sincronizada.",view:"Somente leitura",name:"Fazenda",level:"Nível",coins:"Moedas",combo:"Maior combo",noCombo:"Ainda não há combos registrados.",missions:"Missões",missionsRule:"Cada missão diária ou da conta com recompensa resgatada vale 1 ponto.",noMissions:"Ainda não há missões resgatadas no ranking.",casual:"Ranking casual, sem prêmios.",rollover:"Atualizado todos os dias às 21h (horário de Brasília).",noRank:"Ainda não há pontuações.",open:"Visitar fazenda de {name}",farm:"Fazenda de {name}",back:"Voltar ao ranking",camera:"Arraste para explorar e use dois dedos para aproximar.",in:"Aproximar",out:"Afastar",center:"Ir para a casa"},
@@ -42,10 +42,13 @@ export function mountFarmVisits({access,enabled,helpAccess,helpAllowed=()=>false
   for(const [key,icon] of [["out","minus"],["center","home"],["in","plus"]])controls[key].innerHTML=farmSprite(icon);
 
   let generation=0,api=null,rankCache=new Map(),lastEye=null,friendReturn=null,destroyScene=null,destroyHelp=null,rollTimer=0,activeField="level";
+  let suspension=null;
   const err=e=>t(e?.code==="permission-denied"?"disabled":"error");
   function stopScene(){destroyHelp?.();destroyHelp=null;destroyScene?.();destroyScene=null;}
   function reset(){
-    clearTimeout(rollTimer);generation++;stopScene();api=null;rankCache.clear();lastEye=null;friendReturn=null;
+    const paused=!!suspension;suspension=null;
+    clearTimeout(rollTimer);generation++;stopScene();
+    if(paused)window.cancelFarmFriendHarvestMatch?.();api=null;rankCache.clear();lastEye=null;friendReturn=null;
     rankTab.setAttribute("aria-expanded","false");
     delete dialog.dataset.mode;
     dialog.setAttribute("aria-labelledby",h.id);
@@ -61,7 +64,7 @@ export function mountFarmVisits({access,enabled,helpAccess,helpAllowed=()=>false
     if(dialog.dataset.mode==="visit")backToRank();else refresh();
   });
   dialog.addEventListener("close",()=>{
-    if(dialog.open)return;
+    if(dialog.open||suspension)return;
     reset();window.dispatchEvent(new Event("littlefarm-more-visibility"));
     document.getElementById("farmMoreButton")?.focus({preventScroll:true});
   });
@@ -104,6 +107,22 @@ export function mountFarmVisits({access,enabled,helpAccess,helpAllowed=()=>false
     (lastEye||close).focus({preventScroll:true});lastEye=null;
     if(!rankCache.has(rankingCutoff()+":"+activeField))void rank(activeField);
   }
+  function startHelpMatch(crop,complete){
+    if(!dialog.open||dialog.dataset.mode!=="visit"||suspension||!helpAllowed())return false;
+    const token={generation,api};suspension=token;dialog.close();
+    const restore=()=>{
+      if(suspension!==token||token.generation!==generation||token.api!==access())return false;
+      suspension=null;dialog.showModal();
+      window.dispatchEvent(new Event("littlefarm-more-visibility"));
+      return true;
+    };
+    const started=window.startFarmFriendHarvestMatch?.(crop,(won,reason,returnToVisit)=>{
+      if(returnToVisit&&restore())void complete(won,reason);
+      else if(suspension===token)reset();
+    });
+    if(!started)restore();
+    return started===true;
+  }
   async function view(row,eye,name,external=false){
     if(!dialog.open||(!external&&dialog.dataset.mode!=="rank")||!api||api!==access())return;
     const g=++generation;
@@ -119,7 +138,7 @@ export function mountFarmVisits({access,enabled,helpAccess,helpAllowed=()=>false
     try{
       const raw=await api.read(row.id);if(!current(g,"visit"))return;
       if(!raw){visitStatus.textContent=t("missing");return;}
-      if(external&&row.social===true&&helpAccess&&helpAllowed())destroyHelp=mountVisitHarvest(viewport,row.id,parseVisit(raw).help,helpAccess);
+      if(external&&row.social===true&&helpAccess&&helpAllowed())destroyHelp=mountVisitHarvest(viewport,row.id,parseVisit(raw).help,helpAccess,startHelpMatch,()=>current(g,"visit")&&helpAllowed());
       try{destroyScene=mountVisitScene(viewport,canvas,raw,controls,destroyHelp?.position);}
       catch(e){stopScene();throw e;}
       visitStatus.hidden=true;camera.hidden=false;

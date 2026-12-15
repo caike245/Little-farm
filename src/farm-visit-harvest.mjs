@@ -7,13 +7,21 @@ const text={
 };
 const el=(parent,tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;parent.append(n);return n;};
 const button=(parent,caption,action)=>{const b=el(parent,"button");b.type="button";b.textContent=caption;b.addEventListener("click",action);return b;};
-export function mountVisitHarvest(host,owner,entries,connect){
+export function mountVisitHarvest(host,owner,entries,connect,startMatch,allowed){
+  const matchCopy={
+    "pt-BR":{lost:"Colheita não concluída. Toque no balão para tentar de novo.",bug:"Os insetos acabaram com a tentativa. Toque no balão para tentar de novo."},
+    en:{lost:"Harvest not completed. Tap the bubble to try again.",bug:"Pests ended the attempt. Tap the bubble to try again."},
+    es:{lost:"Cosecha no completada. Toca el globo para volver a intentarlo.",bug:"Las plagas acabaron con el intento. Toca el globo para volver a intentarlo."},
+    ja:{lost:"収穫できませんでした。吹き出しを押して再挑戦できます。",bug:"害虫が発生しました。吹き出しを押して再挑戦できます。"},
+    zh:{lost:"收获未完成。点击气泡重试。",bug:"害虫结束了这次尝试。点击气泡重试。"}
+  }[language]||{lost:"Colheita não concluída. Toque no balão para tentar de novo.",bug:"Os insetos acabaram com a tentativa. Toque no balão para tentar de novo."};
+
   const lang=text[language]||text["pt-BR"],sent=new Set(),buttons=new Map();
   const layer=el(host,"div","farm-visit-harvest");
   const status=el(host,"p","farm-visit-harvest-status");
   status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   layer.setAttribute("aria-label",lang.open);layer.setAttribute("role","group");
-  let active=true,camera=null,readyTimer=0,statusTimer=0;
+  let active=true,locked=false,camera=null,readyTimer=0,statusTimer=0;
   function say(message){
     status.textContent=message;
     clearTimeout(statusTimer);
@@ -34,19 +42,35 @@ export function mountVisitHarvest(host,owner,entries,connect){
       if(!anchor)continue;
       if(now<row.at){next=Math.min(next,row.at);continue;}
       if(buttons.has(row.key))continue;
-      const action=button(layer,"",async()=>{
-        if(!active||action.disabled||sent.has(row.key))return;
-        action.disabled=true;action.setAttribute("aria-busy","true");
-        try{
-          await (await connect()).request(owner,row.key,row.crop);
+      const action=button(layer,"",()=>{
+        if(!active||locked||action.disabled||sent.has(row.key)||!allowed())return;
+        locked=true;action.disabled=true;
+        const unlock=()=>{locked=false;action.disabled=false;action.removeAttribute("aria-busy");};
+        const complete=async(won,reason)=>{
           if(!active)return;
-          sent.add(row.key);buttons.delete(row.key);action.remove();say(lang.queued);
-        }catch(e){
-          if(!active)return;
-          if(e?.code==="harvest-help/unavailable"){
-            sent.add(row.key);buttons.delete(row.key);action.remove();say(lang.unavailable);
-          }else{say(lang.error);action.disabled=false;action.removeAttribute("aria-busy");}
-        }
+          if(!won){
+            unlock();
+            if(reason==="bug")say(matchCopy.bug);
+            else if(reason==="moves")say(matchCopy.lost);
+            else if(reason==="error")say(lang.error);
+            action.focus({preventScroll:true});
+            return;
+          }
+          action.setAttribute("aria-busy","true");
+          try{
+            const transport=await connect();
+            if(!active||!allowed()){unlock();return;}
+            await transport.request(owner,row.key,row.crop);
+            if(!active)return;
+            sent.add(row.key);buttons.delete(row.key);action.remove();locked=false;say(lang.queued);
+          }catch(e){
+            if(!active)return;
+            if(e?.code==="harvest-help/unavailable"){
+              sent.add(row.key);buttons.delete(row.key);action.remove();locked=false;say(lang.unavailable);
+            }else{say(lang.error);unlock();}
+          }
+        };
+        if(!startMatch(row.crop,complete)){say(lang.error);unlock();}
       });
       action.className="farm-visit-harvest-bubble";
       action.setAttribute("aria-label",lang.item+": "+cropName(row.crop));

@@ -62,6 +62,16 @@ if(!url){
   assert.equal((await raw(alice,directory+"/"+alice.uid,"PATCH",{email:"private@example.test"})).ok,false,"no extra directory fields");
   await A.sendRequest(bob.uid);
   assert.deepEqual(await B.listIncoming(),[{uid:alice.uid,name:"Álícia "+nonce}]);
+  const invitePath=reqs+"/"+bob.uid+"/"+alice.uid;
+  const recorded=await raw(bob,invitePath);
+  assert.ok(recorded.ok);
+  assert.ok(Math.abs((await recorded.json()).createdAt-Date.now())<30000);
+  assert.equal((await raw(clara,invitePath)).ok,false);
+  const expiredPath=reqs+"/"+alice.uid+"/"+clara.uid;
+  assert.ok((await fetch(url+expiredPath+".json?ns="+ns,{method:"PUT",headers:{authorization:"Bearer owner","content-type":"application/json"},body:JSON.stringify({uid:clara.uid,name:"Clara "+nonce,createdAt:Date.now()-8*86400000})})).ok);
+  assert.equal((await A.listIncoming()).some(row=>row.uid===clara.uid),false);
+  await assert.rejects(A.acceptRequest(clara.uid),/Farm social request failed/);
+  await A.declineRequest(clara.uid);
   assert.equal((await raw(clara,reqs+"/"+bob.uid+"/"+alice.uid,"DELETE")).ok,false,"no third party request changes");
   await assert.rejects(C.acceptRequest(alice.uid),/Farm social request failed/);
   assert.equal((await raw(bob,friends+"/"+bob.uid+"/"+alice.uid,"PUT",{uid:alice.uid,name:"Álícia "+nonce})).ok,false,"no unilateral acceptance");

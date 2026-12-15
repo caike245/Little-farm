@@ -1,4 +1,5 @@
-import {createFarmHarvestHelp} from "./farm-harvest-help-store.mjs?v=1";
+import {createFarmHarvestHelp,harvestMailLifetime} from "./farm-harvest-help-store.mjs?v=mail-1";
+const mailError=code=>Object.assign(new Error(code),{code});
 
 export async function openFarmSocialSession(expected){
   const path="https://www.gstatic.com/firebasejs/13.4.0/";
@@ -10,30 +11,88 @@ export async function openFarmSocialSession(expected){
   throw new Error("Farm account unavailable");
 }
 
-export function mountFarmHarvestSync({account,ready,save}){
+export function mountFarmHarvestSync({account,ready,save,mailbox=()=>{},openSession=openFarmSocialSession,makeTransport=createFarmHarvestHelp}){
   let current=null,pending=[],rewards=[],unsubscribe=null,Connecting=null,lastFailed=0,working=false,cooldown=0;
+  let expiryTimer=0,pruning=null,claiming=null;
+  const expired=r=>r.createdAt+harvestMailLifetime<=Date.now();
+  function publish(){
+    const uid=current?.uid;
+    mailbox({uid:uid||null,rewards:uid?rewards.filter(r=>!expired(r)):[],claim:id=>claim(uid,id)});
+  }
+  function scheduleExpiry(delay){
+    clearTimeout(expiryTimer);
+    if(!current||!rewards.length)return;
+    const soon=Math.min(...rewards.map(r=>r.createdAt+harvestMailLifetime-Date.now()));
+    expiryTimer=setTimeout(()=>void prune(),delay??Math.max(10,soon));
+  }
+  async function prune(){
+    const session=current;
+    if(!session||document.hidden||pruning)return;
+    publish();
+    const ids=rewards.filter(r=>expired(r)&&r.id!==claiming?.id).map(r=>r.id);
+    if(!ids.length){scheduleExpiry(claiming?1500:undefined);return;}
+    pruning=session;
+    try{
+      await session.api.consume(ids);
+      if(current===session){rewards=rewards.filter(r=>!ids.includes(r.id));publish();}
+    }catch(_){if(current===session)scheduleExpiry(30000);return;}
+    finally{if(pruning===session)pruning=null;}
+    if(current===session)scheduleExpiry();
+  }
+  function incoming(a,b){pending=a;rewards=b;publish();scheduleExpiry();}
+  async function claim(uid,id){
+    const session=current,state=farmState;
+    const still=()=>current===session&&account()?.uid===uid&&farmState===state;
+    if(!session||session.uid!==uid||!still())throw mailError("expired");
+    if(working||claiming)throw mailError("busy");
+    if(!rewards.some(r=>r.id===id&&!expired(r)))throw mailError("expired");
+    claiming={uid,id};working=true;
+    try{
+      const reward=await session.api.reward(id);
+      if(!still())throw mailError("expired");
+      const previous=state.friendHarvest,journal=FarmFriendHarvest.normalize(previous);
+      if(!journal.helper.includes(id)){
+        const inventory=structuredClone(state.harvestInventory);
+        if(journal.helper.length>=250)throw mailError("busy");
+        if(!FarmFriendHarvest.applyHelper(reward))throw mailError("full");
+        journal.helper.push(id);state.friendHarvest=journal;
+        if(!persistFarmState()){
+          state.harvestInventory=inventory;
+          if(previous===undefined)delete state.friendHarvest;else state.friendHarvest=previous;
+          throw mailError("save");
+        }
+        updateFarmScreen();
+      }
+      const saved=await save();
+      if(!still()||!saved?.helper?.includes(id))throw mailError("save");
+      // If removing the already-delivered item fails, its saved receipt prevents another credit.
+      await session.api.consume([id]);
+      if(still()){rewards=rewards.filter(r=>r.id!==id);publish();scheduleExpiry();}
+      return {ok:true};
+    }finally{working=false;claiming=null;if(still())scheduleExpiry();}
+  }
   const eligible=u=>u&&!u.isAnonymous&&u.emailVerified===true;
   async function transport(){
     const user=account();
     if(!eligible(user))throw new Error("Verified farm account required");
     if(current?.uid===user.uid)return current.api;
     if(Connecting?.uid===user.uid)return Connecting.promise;
-    const promise=openFarmSocialSession(user).then(options=>{
+    const promise=openSession(user).then(options=>{
       if(account()?.uid!==user.uid)throw new Error("Farm account changed");
-      const api=createFarmHarvestHelp(options);
+      const api=makeTransport(options);
       current={uid:user.uid,api};
       if(typeof api.watch==="function"){
         unsubscribe=api.watch(data=>{
           if(current?.api!==api)return;
           const changed=JSON.stringify([data.pending,data.rewards])!==JSON.stringify([pending,rewards]);
-          pending=data.pending;rewards=data.rewards;
+          incoming(data.pending,data.rewards);
           if(changed)cooldown=0;
           void process();
-        },()=>{lastFailed=Date.now();unsubscribe?.();unsubscribe=null;current=null;});
+        },()=>{lastFailed=Date.now();reset();});
       }else{
         Promise.all([api.pending(),api.rewards()]).then(([a,b])=>{
-          if(current?.api===api){pending=a;rewards=b;void process();}
-        }).catch(()=>{lastFailed=Date.now();current=null;});
+          if(current?.api===api){incoming(a,b);void process();}
+        }).catch(()=>{lastFailed=Date.now();reset();});
       }
       return api;
     }).finally(()=>{if(Connecting?.promise===promise)Connecting=null;});
@@ -41,7 +100,7 @@ export function mountFarmHarvestSync({account,ready,save}){
     return promise;
   }
   function reset(){
-    unsubscribe?.();unsubscribe=null;current=null;pending=[];rewards=[];cooldown=0;
+    unsubscribe?.();unsubscribe=null;current=null;pending=[];rewards=[];cooldown=0;clearTimeout(expiryTimer);publish();
   }
   async function process(){
     if(working||!ready()||Date.now()<cooldown||!current||(!pending.length&&!rewards.length))return;
@@ -50,9 +109,10 @@ export function mountFarmHarvestSync({account,ready,save}){
     working=true;
     try{
       const journal=FarmFriendHarvest.normalize(state.friendHarvest),previous=state.friendHarvest;
+      if(!pending.length&&!Object.keys(journal.owner).length&&!journal.helper.length)return;
       const fields=["plots","fieldCrops","harvestInventory","goldenInventory","missions","skillCarry","seasonPass"];
       const before=Object.fromEntries(fields.map(k=>[k,structuredClone(state[k])]));
-      let changed=false,bonus=0;
+      let changed=false;
       const finish=[],consume=[];
       for(const job of pending.slice(0,30)){
         if(Object.hasOwn(journal.owner,job.key)){finish.push([job,journal.owner[job.key]===1]);continue;}
@@ -65,10 +125,7 @@ export function mountFarmHarvestSync({account,ready,save}){
         finish.push([job,journal.owner[job.key]===1]);
       }
       for(const reward of rewards.slice(0,30)){
-        if(!FarmFriendHarvest.valid(reward.id))continue;
-        if(journal.helper.includes(reward.id)){consume.push(reward.id);continue;}
-        if(journal.helper.length>=250||!FarmFriendHarvest.applyHelper(reward))continue;
-        journal.helper.push(reward.id);consume.push(reward.id);changed=true;bonus++;
+        if(journal.helper.includes(reward.id))consume.push(reward.id);
       }
       // Trim only against a complete bounded query; confirmed missing docs cannot pay again.
       if(pending.length<30)for(const id of Object.keys(journal.owner))
@@ -97,23 +154,19 @@ export function mountFarmHarvestSync({account,ready,save}){
       }
       const confirmed=consume.filter(id=>saved.helper?.includes(id));
       if(still()&&confirmed.length)await api.consume(confirmed);
-      if(still()&&bonus&&confirmed.length){
-        const copy={"pt-BR":"Bônus de ajuda recebido!",en:"Harvest help bonus received!",es:"¡Bono de ayuda recibido!",ja:"お手伝いボーナスを受け取りました！",zh:"已收到助收奖励！"};
-        showFarmToast(copy[language]||copy["pt-BR"]);
-      }
-      if(still()&&typeof api.watch!=="function")await Promise.all([api.pending(),api.rewards()]).then(([a,b])=>{if(still()){pending=a;rewards=b;}});
+      if(still()&&typeof api.watch!=="function")await Promise.all([api.pending(),api.rewards()]).then(([a,b])=>{if(still())incoming(a,b);});
     }catch(_){/* Leave cloud requests pending; private save journals make retry safe. */}
     finally{working=false;cooldown=Date.now()+10000;}
   }
   function refresh(){
     const user=account();
     if(current&&current.uid!==user?.uid)reset();
-    if(!eligible(user)||document.hidden||!ready())return;
+    if(!eligible(user)||document.hidden)return;
     if(!current&&Date.now()-lastFailed>30000)void transport().catch(()=>{lastFailed=Date.now();});
     else if(current&&!unsubscribe&&!working&&Date.now()>=cooldown){
       const ref=current;cooldown=Date.now()+120000;
       void Promise.all([ref.api.pending(),ref.api.rewards()]).then(([a,b])=>{
-        if(current!==ref)return;pending=a;rewards=b;cooldown=0;return process();
+        if(current!==ref)return;incoming(a,b);cooldown=0;return process();
       }).catch(()=>{lastFailed=Date.now();});
     }else void process();
   }

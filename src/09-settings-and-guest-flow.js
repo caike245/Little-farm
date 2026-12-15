@@ -145,6 +145,7 @@ function changeMusicVolume(amount){
     applyLanguage();
     createBoard();updateFarmScreen();
     window.applyFarmAccountSave=(snapshot)=>{
+      window.cancelFarmFriendHarvestMatch();
       closeFarmMore();window.closeFarmSkills?.();
       closeFarmShopPurchase();closeInventory(false);
       clearFarmInteriorPuzzleReturn();closeFarmInterior();
