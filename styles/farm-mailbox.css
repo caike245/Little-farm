@@ -49,3 +49,37 @@ body:has(dialog[open],#settingsOverlay.show,#seedShop.show,#seedPicker.show,#far
 .farm-mailbox-letter h3{margin:.24em 0 .38em}
 .farm-mailbox-letter p{margin:0}
 .farm-mailbox-error{color:#8e2533;font-size:12px}
+
+/* Invite actions live in the mailbox, outside the Friends dialog. */
+.farm-mailbox-letter .farm-friends-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;
+}
+.farm-mailbox-letter .farm-friends-actions>button{
+ appearance:none;display:flex;align-items:center;justify-content:center;gap:.42rem;
+ min-width:0;min-height:46px;padding:7px 8px;box-sizing:border-box;border-radius:10px;
+ border:1px solid #39533a;color:#fff7da;
+ background:radial-gradient(ellipse at 24% 10%,#c4db8e3c,transparent 80%),linear-gradient(#5e8147,#395738);
+ box-shadow:inset 0 1px #f5e8af70,inset 0 -2px #19291736,0 2px #ba985d;
+ font:800 clamp(13px,4vw,15px)/1.14 system-ui,sans-serif;overflow-wrap:anywhere;
+ text-shadow:0 1px #15281986;cursor:pointer;touch-action:manipulation;
+}
+.farm-mailbox-letter .farm-friends-actions>.farm-friends-quiet{
+ color:#633c30;border-color:#a46e50;
+ background:radial-gradient(ellipse at 26% 12%,#fff6dba6,transparent 85%),linear-gradient(#f4dcc0,#e2ba94);
+ box-shadow:inset 0 1px #fff8df,inset 0 -2px #ae755227,0 2px #c2976f;
+ text-shadow:none;
+}
+.farm-mailbox-letter .farm-friends-actions>button::before{
+ content:"";flex:0 0 15px;width:15px;height:15px;background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.2 3.2L13 4.5' fill='none' stroke='black' stroke-width='2.35' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.farm-mailbox-letter .farm-friends-actions>.farm-friends-quiet::before{
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 4.5l7 7m0-7-7 7' fill='none' stroke='black' stroke-width='2.15' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+@media(hover:hover){
+ .farm-mailbox-letter .farm-friends-actions>button:hover:not(:disabled){filter:brightness(1.09)}
+}
+.farm-mailbox-letter .farm-friends-actions>button:active:not(:disabled){transform:translateY(1px)}
+.farm-mailbox-letter .farm-friends-actions>button:focus-visible{outline-color:#305e42!important}
+.farm-mailbox-letter .farm-friends-actions>button:disabled{opacity:.56;cursor:default}
+.farm-mailbox-letter .farm-mailbox-error:empty{display:none}
