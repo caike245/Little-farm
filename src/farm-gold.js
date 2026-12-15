@@ -20,7 +20,7 @@ function farmGoldEntries(){
   ];
 }
 function normalizeFarmGold(raw){
-  return Object.fromEntries(farmGoldEntries().flatMap(([kind,id])=>{
+  return Object.fromEntries([...farmGoldEntries(),...CROP_CATALOG.map(c=>["seed",c.id])].flatMap(([kind,id])=>{
     const key=farmGoldKey(kind,id),n=normalizeFarmGoldCount(raw?.[key],Number.MAX_SAFE_INTEGER);
     return n?[[key,n]]:[];
   }));

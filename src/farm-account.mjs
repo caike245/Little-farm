@@ -560,8 +560,9 @@ window.claimLittleFarmLoginReward=async()=>{
   if(!reward)return {error:FarmLoginRewards.assess(farmState.loginRewards).status};
   if(reward.item&&inventorySpaceFor(reward.item.kind,reward.item.id)<reward.item.amount)return {error:"full"};
   const current=live(),credited=FarmLoginRewards.credit(current.progress,reward.item);
-  if(!credited)return {error:"error"};
-  const next={...current,progress:{...credited,loginRewards:reward.state,coins:current.progress.coins+reward.coins}};
+  const medalBalance=FarmLoginRewards.medalBalance(current.progress.friendshipMedals,reward.medals);
+  if(!credited||medalBalance===null)return {error:"error"};
+  const next={...current,progress:{...credited,loginRewards:reward.state,coins:current.progress.coins+reward.coins,...(reward.medals?{friendshipMedals:medalBalance}:{})}};
   const snapshot=JSON.stringify(next);
   if(!Number.isSafeInteger(next.progress.coins)||new TextEncoder().encode(snapshot).length>900000)return {error:"error"};
   clearSyncTimer();
@@ -605,6 +606,7 @@ window.claimLittleFarmLoginReward=async()=>{
       farmState[bucket]=FarmLoginRewards.credit(farmState,reward.item)?.[bucket]??next.progress[bucket];
     }
     farmState.loginRewards=reward.state;farmState.coins+=reward.coins;
+    if(reward.medals)farmState.friendshipMedals=FarmLoginRewards.medalBalance(farmState.friendshipMedals,reward.medals)??medalBalance;
     account.revision=result.revision;account.syncedSnapshot=snapshot;account.retryAt=0;
     account.dirty=JSON.stringify(live())!==snapshot;account.publicPending=true;
     try{stageLocal(account);}catch(_){setStatus("local");}

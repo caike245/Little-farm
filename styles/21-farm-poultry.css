@@ -175,7 +175,7 @@ dialog.farm-poultry-dialog{
 .farm-livestock-removal-row img{width:100%;height:1.9rem;object-fit:contain}
 .farm-livestock-removal-row strong{font-size:.82rem;overflow-wrap:anywhere}
 .farm-livestock-removal-row .farm-cooking-action{min-height:44px;padding:.25rem;font-size:.79rem}
-.farm-livestock-removal-row .farm-livestock-golden-preview{filter:sepia(1) saturate(2.8) brightness(1.12) drop-shadow(0 0 .18rem #ffda65)}
+.farm-livestock-golden-preview{filter:sepia(1) saturate(2.8) brightness(1.12) drop-shadow(0 0 .18rem #ffda65)}
 /* The tower and sails extend above the placement footprint without moving any saved buildings. */
 #farmScreen .farm-windmill-sprite {
   transform:scale(1.55);

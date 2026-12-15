@@ -1,0 +1,4 @@
+#seedShop #medalCatalog[hidden],#seedShop #shopStorePanel[hidden]{display:none!important}
+.medal-shop-bar{display:flex;gap:.45rem;align-items:center;justify-content:center;padding:8px;margin:5px 0 12px;color:#5c390f;border:1px solid #dbb86b;border-radius:12px;background:linear-gradient(#fff1b8,#f2d694)}
+.medal-shop-icon{height:1.35em;width:1.35em;object-fit:contain;vertical-align:middle}.medal-shop-heading{margin:.45rem 0;color:inherit}
+.medal-shop-list{display:grid;gap:8px}.medal-goods-card>div{min-width:0}.medal-goods-card .seed-art{object-fit:contain}.medal-goods-card .seed-buy{max-width:100%;overflow-wrap:anywhere}.owned-seed-option b{min-width:0;overflow-wrap:anywhere}

@@ -297,7 +297,7 @@ function putFarmAnimalInBuilding(state,animal){
   if(animal.kind==="hen"){
     state.flock.push(animal.readyAt||0);state.henYield.push(animal.amount||0);
     state.henGolden.push(!!animal.golden);state.henGoldenYield.push(animal.gold||0);
-  }else state.cows.push({readyAt:animal.readyAt||0,amount:animal.amount||0,...(animal.gold?{gold:animal.gold}:{})});
+  }else (animal.kind==="sheep"?(state.sheep??=[]):state.cows).push({readyAt:animal.readyAt||0,amount:animal.amount||0,...(animal.gold?{gold:animal.gold}:{}),...(animal.golden?{golden:true}:{})});
 }
 function poultryHatchDestination(){
   if(poultryOwned("coop")&&poultryUsedCoop()<POULTRY_COOP_LIMIT)return "coop";

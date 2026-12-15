@@ -692,16 +692,17 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         }
       }else if(gameMode==="plant"){
         const crop=CROP_BY_ID[pendingPlant?.crop]||CROP_BY_ID[activeCropId];
-        if(won&&pendingPlant&&crop&&(farmState.seeds[crop.id]||0)>0){
-          farmState.seeds[crop.id]--;farmState.selectedCrop=crop.id;const plantedAt=Date.now();
+        if(won&&pendingPlant&&crop&&(typeof farmSeedStock==="function"?farmSeedStock(crop.id,pendingPlant.golden):(farmState.seeds[crop.id]||0))>0){
+          const goldSeed=pendingPlant.golden===true,extra=goldSeed?{guaranteedGold:true}:{};
+          if(goldSeed)changeFarmSeed(crop.id,true,-1);else farmState.seeds[crop.id]--;farmState.selectedCrop=crop.id;const plantedAt=Date.now();
           if(pendingPlant.field){
             farmState.fieldCrops||=[];pendingPlant.fieldId="field-crop-"+plantedAt+"-"+Math.random().toString(36).slice(2,7);
-            const fieldCrop={id:pendingPlant.fieldId,x:pendingPlant.x,y:pendingPlant.y,crop:crop.id,plantedAt,weatherCycleAt:plantedAt};
+            const fieldCrop={id:pendingPlant.fieldId,x:pendingPlant.x,y:pendingPlant.y,crop:crop.id,plantedAt,weatherCycleAt:plantedAt,...extra};
             if(crop.perennial)fieldCrop.fruitReadyAt=plantedAt+crop.growthMs*2;
             farmState.fieldCrops.push(fieldCrop);
           }else if(Number.isInteger(pendingPlant.plotIndex)&&pendingPlant.plotIndex>=0&&pendingPlant.plotIndex<farmState.plots.length&&farmState.clearedPlots[pendingPlant.plotIndex]&&!farmState.plots[pendingPlant.plotIndex]){
-            farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,weatherCycleAt:plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2}:{crop:crop.id,plantedAt,weatherCycleAt:plantedAt};
-          }else{farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
+            farmState.plots[pendingPlant.plotIndex]=crop.perennial?{crop:crop.id,plantedAt,weatherCycleAt:plantedAt,fruitReadyAt:plantedAt+crop.growthMs*2,...extra}:{crop:crop.id,plantedAt,weatherCycleAt:plantedAt,...extra};
+          }else{if(goldSeed)changeFarmSeed(crop.id,true,1);else farmState.seeds[crop.id]++;won=false;resultWon=false;resultTitle=GAME_COPY[language].movesLossTitle;resultText=GAME_COPY[language].movesLossText;}
           if(won){
           FarmMissionState.record("match");FarmMissionState.record("plant");
           rewardXp=20;rewardXp=grantFarmXp(rewardXp);saveFarmState();
@@ -727,7 +728,7 @@ const COOK_MATCH_KINDS=["cook-dish","cook-wood","cook-fire","cook-pan","cook-slo
         if(target&&farmHarvestHasRoom(crop,target.list[target.index])){
           const base=crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1));
           const {production}=FarmWeather.growth(target.list[target.index],crop);
-          const quantity=farmCropSkillHarvestQuantity(base,production);
+          const plant=target.list[target.index],quantity=plant.guaranteedGold?Math.max(1,farmCropSkillHarvestQuantity(base,production)):farmCropSkillHarvestQuantity(base,production);
           const harvest=storeHarvest(target,crop,quantity);
           harvestedCount=harvest.count;FarmMissionState.record("match");rewardXp=20;rewardXp=grantFarmXp(rewardXp);saveFarmState();
           resultTitle=GAME_COPY[language].harvestWinTitle;

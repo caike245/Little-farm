@@ -35,12 +35,12 @@ function normalizeStoredLivestock(raw,now){
   const out={};
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
   for(const [id,animal] of Object.entries(raw)){
-    if(!/^a[0-9a-z]{1,13}-[0-9a-z]{1,5}$/.test(id)||(animal?.kind!=="hen"&&animal?.kind!=="cow"))continue;
+    if(!/^a[0-9a-z]{1,13}-[0-9a-z]{1,5}$/.test(id)||!["hen","cow","sheep"].includes(animal?.kind))continue;
     const hen=animal.kind==="hen",time=Number.isSafeInteger(animal.readyAt)&&animal.readyAt>0?
-      Math.min(animal.readyAt,now+(hen?POULTRY_LAY_MS:LIVESTOCK_MILK_MS)):0;
-    const amount=time?Math.max(1,Math.min(hen?3:4,farmCookingCount(animal.amount))):0;
+      Math.min(animal.readyAt,now+(hen?POULTRY_LAY_MS:animal.kind==="sheep"?LIVESTOCK_WOOL_MS:LIVESTOCK_MILK_MS)):0;
+    const amount=time?Math.max(1,Math.min(hen?3:animal.kind==="sheep"?LIVESTOCK_WOOL_MAX:4,farmCookingCount(animal.amount))):0;
     const gold=normalizeFarmGoldCount(animal.gold,amount);
-    out[id]={kind:animal.kind,...(hen&&animal.golden===true?{golden:true}:{}),...(time?{readyAt:time,amount}:{}),...(gold?{gold}:{})};
+    out[id]={kind:animal.kind,...(animal.golden===true?{golden:true}:{}),...(time?{readyAt:time,amount}:{}),...(gold?{gold}:{})};
   }
   return out;
 }
@@ -74,13 +74,13 @@ function normalizePoultry(saved,now=Date.now()){
     if(!cow||!Number.isSafeInteger(cow.readyAt)||cow.readyAt<0)return [];
     const amount=cow.readyAt?Math.max(1,Math.min(4,farmCookingCount(cow.amount))):0;
     const gold=normalizeFarmGoldCount(cow.gold,amount);
-    return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(gold?{gold}:{})}];
+    return [{readyAt:Math.min(cow.readyAt,now+LIVESTOCK_MILK_MS),amount,...(cow.golden===true?{golden:true}:{}),...(gold?{gold}:{})}];
   }):[];
   const sheep=Array.isArray(saved?.sheep)?saved.sheep.slice(0,LIVESTOCK_SHEEP_LIMIT).flatMap(animal=>{
     if(!animal||!Number.isSafeInteger(animal.readyAt)||animal.readyAt<0)return [];
     const amount=animal.readyAt?Math.max(1,Math.min(LIVESTOCK_WOOL_MAX,farmCookingCount(animal.amount))):0;
     const gold=normalizeFarmGoldCount(animal.gold,amount);
-    return [{readyAt:Math.min(animal.readyAt,now+LIVESTOCK_WOOL_MS),amount,...(gold?{gold}:{})}];
+    return [{readyAt:Math.min(animal.readyAt,now+LIVESTOCK_WOOL_MS),amount,...(animal.golden===true?{golden:true}:{}),...(gold?{gold}:{})}];
   }):[];
   const sheepCarry=Number.isSafeInteger(saved?.sheepCarry)&&saved.sheepCarry>0&&saved.sheepCarry<10_000?saved.sheepCarry:0;
   const stored=normalizeStoredLivestock(saved?.stored,now);

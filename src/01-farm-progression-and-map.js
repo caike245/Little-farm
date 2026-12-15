@@ -92,6 +92,7 @@ function renderMissionDetails(){
       const safePlots=plots.map(plot=>{
         if(!plot||!CROP_BY_ID[plot.crop])return null;
         const crop=CROP_BY_ID[plot.crop],plantedAt=Math.max(0,Number(plot.plantedAt)||Date.now()),safe={crop:crop.id,plantedAt};
+        if(plot.guaranteedGold===true)safe.guaranteedGold=true;
         if(crop.perennial){
           safe.fruitReadyAt=Math.max(plantedAt,Number(plot.fruitReadyAt)||plantedAt+crop.growthMs);
           safe.harvestCount=farmCookingCount(plot.harvestCount);
@@ -109,6 +110,7 @@ function renderMissionDetails(){
           safe.harvestCount=farmCookingCount(entry.harvestCount);
         }
         const cycle=FarmWeather.cycleAt({...safe,weatherCycleAt:entry.weatherCycleAt},crop);if(cycle!==null)safe.weatherCycleAt=cycle;
+        if(entry.guaranteedGold===true)safe.guaranteedGold=true;
         const pending=normalizePendingYield(entry,crop);if(pending){safe.pendingYield=pending;safe.pendingGold=normalizeFarmGoldCount(entry.pendingGold,pending);}
         return [safe];
       }):[];
@@ -134,6 +136,8 @@ function renderMissionDetails(){
         ...(skillTrail?{skillTrail}:{}),
         ...(skillTrail&&Object.keys(skillNodeLevels).length?{skillNodeLevels}:{}),
         missions:FarmMissionState.normalize(saved.missions,saved),
+        friendshipMedals:Number.isSafeInteger(saved.friendshipMedals)&&saved.friendshipMedals>0?saved.friendshipMedals:0,
+        ...(globalThis.LittleFarmSeasonPass?{seasonPass:globalThis.LittleFarmSeasonPass.normalize(saved.seasonPass)}:{}),
         ...(mailboxSeen.length?{mailboxSeen}:{}),
         ...(termsAccepted?{termsAccepted}:{}),
         ...(typeof FarmLoginRewards!=="undefined"&&FarmLoginRewards.normalize(saved.loginRewards)?{loginRewards:FarmLoginRewards.normalize(saved.loginRewards)}:{}),

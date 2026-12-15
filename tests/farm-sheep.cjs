@@ -70,3 +70,21 @@ assert.equal(run(`(()=>{const a={};return chooseSheepStep({edges:[a]},null,new S
   "sheep graze where they are when another sheep has reserved the only destination");
 assert.equal(run(`chooseSheepStep({edges:[]},null,new Set(),()=>0)`),null,"blocked pasture permits stationary grazing");
 console.log("Sheep roaming: safe adjacent destinations only, group spacing, no movement needed to graze.");
+
+const ga=(source)=>run(source);
+ga('const inventoryFree=()=>space; auth=true; farmState.xp=25; farmState.poultry=normalizePoultry({}); owned=false; space=1;');
+for(const [kind,building,price] of [["hen","coop",1000],["cow","barn",5000],["sheep","sheepfold",10000]]){
+  assert.equal(ga('farmState.poultry=normalizePoultry({}); addFarmGoldenAnimal("'+kind+'")'),true);
+  ga('farmState.poultry=normalizePoultry(JSON.parse(JSON.stringify(farmState.poultry)));');
+  assert.equal(ga('Object.values(farmState.poultry.stored)[0].golden'),true);
+  assert.equal(ga('storedLivestockSalePrice(Object.values(farmState.poultry.stored)[0])'),price);
+  ga('window.LittleFarmWorld.hasPoultryBuilding=k=>k==="'+building+'";');
+  assert.equal(ga('placeStoredLivestock(...Object.entries(farmState.poultry.stored)[0])'),"ok");
+  assert.equal(ga('livestockRemovalPlan("'+building+'",0).golden'),true);
+  assert.equal(ga('removeLivestockAnimal(livestockRemovalPlan("'+building+'",0))'),"ok");
+  assert.equal(ga('Object.values(farmState.poultry.stored)[0].golden'),true);
+  ga('window.LittleFarmWorld.hasPoultryBuilding=()=>false;');
+}
+assert.equal(ga('space=0;addFarmGoldenAnimal("sheep")'),false);
+assert.equal(ga('space=1;farmState.xp=24;addFarmGoldenAnimal("sheep")'),false);
+console.log("Golden animals: capacity and level guards, reload, place, remove, 10x market value checked for all three.");

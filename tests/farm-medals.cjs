@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const ctx=vm.createContext({rollFarmGold:()=>0});
+vm.runInContext(fs.readFileSync("src/farm-medals.js","utf8"),ctx);
+const run=(s)=>JSON.parse(vm.runInContext("JSON.stringify("+s+")",ctx));
+assert.equal(run("farmGoldenSeedPrice(1)"),5);
+assert.equal(run("farmGoldenSeedPrice(farmGoldenSeedLevel({id:\"watermelon\",unlockLevel:95}))"),50);
+assert.equal(run("farmGoldenSeedLevel({id:\"watermelon\",unlockLevel:95})"),100);
+const prices=run("Array.from({length:100},(_,i)=>farmGoldenSeedPrice(i+1))");
+assert.ok(prices.every((p,i)=>i===0||p>=prices[i-1]));
+assert.deepEqual(run("FARM_MEDAL_ANIMALS"),{hen:50,cow:100,sheep:200});
+assert.deepEqual(run("farmSeedFirstYield({guaranteedGold:true},0)"),{quantity:1,gold:1});
+assert.deepEqual(run("farmSeedFirstYield({guaranteedGold:true},5)"),{quantity:5,gold:1});
+assert.deepEqual(run("farmSeedFirstYield({pendingYield:2,pendingGold:1},5)"),{quantity:2,gold:1});
+assert.deepEqual(run("farmSeedFirstYield({},5)"),{quantity:5,gold:0});
+const rows=run("FARM_MEDAL_COPY"); for(const row of Object.values(rows))assert.deepEqual(Object.keys(row),Object.keys(rows["pt-BR"]));
+console.log("PASS: medal pricing, translated catalogue, guaranteed first yield and carry-over.");

@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="styles/18-farm-plot-details.css?v=1">
   <link rel="stylesheet" href="styles/19-farm-campfire-world.css?v=collection-badges-1">
   <link rel="stylesheet" href="styles/20-farm-cooking.css?v=whole-scroll-1">
-  <link rel="stylesheet" href="styles/21-farm-poultry.css?v=sheep-sleep-1">
+  <link rel="stylesheet" href="styles/21-farm-poultry.css?v=friendship-1">
   <link rel="stylesheet" href="styles/farm-sleep-cows.css?v=roaming-1">
   <link rel="stylesheet" href="styles/22-shop-hierarchy.css?v=1">
   <link rel="stylesheet" href="styles/23-farm-interior.css?v=cozy-home-2">
@@ -54,7 +54,9 @@
   <link rel="stylesheet" href="styles/farm-ellie-skill-tree.css?v=retrato-inteiro-1">
   <link rel="stylesheet" href="styles/farm-fishing.css?v=worm-cycle-1">
   <link rel="stylesheet" href="styles/27-farm-stability.css?v=steady-zoom-1">
-  <link rel="stylesheet" href="styles/farm-login-rewards.css?v=calendar-autoshow-1">
+  <link rel="stylesheet" href="styles/farm-medals.css?v=friendship-1">
+  <link rel="stylesheet" href="styles/farm-season-pass.css?v=friendship-1">
+  <link rel="stylesheet" href="styles/farm-login-rewards.css?v=friendship-1">
   <link rel="stylesheet" href="styles/28-farm-harvest-bubble.css?v=silhouette-anchors-1">
 </head>
 <body>
@@ -145,7 +147,7 @@
       <button class="shop-inventory-link" id="shopInventoryButton" type="button"><img class="farm-ui-sprite" alt="" data-farm-sprite="inventory" ><span class="shop-inventory-label">Inventário</span></button>
       <nav class="shop-tabs shop-primary-tabs" id="shopPrimaryTabs" role="tablist" aria-label="Menu de comércio">
         <button class="shop-tab active" id="shopStoreTab" type="button" role="tab" aria-selected="true" aria-controls="shopStorePanel"><img class="farm-ui-sprite" alt="" data-farm-sprite="shop"><span id="shopStoreTabLabel">Loja</span></button>
-        <button class="shop-tab" id="shopAuctionTab" type="button" role="tab" disabled tabindex="-1" aria-disabled="true" title="Em breve" aria-selected="false" aria-controls="auctionCatalog"><img class="farm-ui-sprite" alt="" data-farm-sprite="coin"><span id="shopAuctionTabLabel">Leilão</span></button>
+        <button class="shop-tab" id="shopMedalTab" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="medalCatalog"><img class="farm-ui-sprite" alt="" src="assets/farm-painted/friendship-medal.svg?v=1"><span id="shopMedalTabLabel">Medalhas</span></button>
       </nav>
       <div id="shopStorePanel" role="tabpanel" aria-labelledby="shopStoreTab">
         <nav class="shop-tabs shop-category-tabs" id="shopCategoryTabs" role="tablist" aria-label="Categorias da loja">
@@ -159,7 +161,7 @@
         <div class="build-catalog" id="buildCatalog" role="tabpanel" aria-labelledby="shopBuildTab" hidden></div>
         <p class="seed-shop-note" id="seedShopNote"></p>
       </div>
-      <div class="sell-catalog" id="auctionCatalog" role="tabpanel" aria-labelledby="shopAuctionTab" hidden></div>
+      <div id="medalCatalog" role="tabpanel" aria-labelledby="shopMedalTab" hidden></div>
     </section>
   </div>
 
@@ -271,35 +273,37 @@
 <script src="src/farm-cooking-recipes.js?v=es-ja-1"></script>
 <script src="src/farm-ellie-cooking-state.js?v=afk-1"></script>
 <script src="src/farm-textile-items.js?v=locale-sweep-1"></script>
-<script src="src/farm-gold.js?v=locale-sweep-1"></script>
-<script src="src/farm-poultry-state.js?v=real-practice-1"></script>
-<script src="src/farm-house-and-storage.js?v=es-ja-1"></script>
+<script src="src/farm-gold.js?v=friendship-1"></script>
+<script src="src/farm-poultry-state.js?v=friendship-1"></script>
+<script src="src/farm-house-and-storage.js?v=friendship-1"></script>
 <script src="src/farm-interior-layout.js?v=cozy-home-1"></script>
 <script src="src/farm-wardrobe.js?v=ellie-i18n-2"></script>
 <script src="src/farm-bed.js?v=locale-sweep-1"></script>
 <script src="src/farm-textile.js?v=locale-sweep-1"></script>
 <script src="src/farm-stove.js?v=wool-1"></script>
-<script src="src/farm-missions-core.js?v=tutorial-perks-1"></script>
-<script src="src/farm-login-rewards.js?v=es-ja-1"></script>
-<script src="src/01-farm-progression-and-map.js?v=terms-1"></script>
+<script src="src/farm-missions-core.js?v=friendship-1"></script>
+<script src="src/farm-login-rewards.js?v=friendship-1"></script>
+<script src="src/farm-medals.js?v=friendship-1"></script>
+<script src="src/farm-season-pass.js?v=friendship-1"></script>
+<script src="src/01-farm-progression-and-map.js?v=friendship-1"></script>
 <script src="src/02-audio.js?v=startup-music-1"></script>
 <script src="src/03-sprite-renderers.js?v=livestock-1"></script>
 <script src="src/04-language-and-ui-helpers.js?v=locale-sweep-1"></script>
 <script src="src/05-farm-state-and-screen.js?v=locale-sweep-1"></script>
 <script src="src/farm-match-runs.js?v=1"></script>
-<script src="src/06-puzzle-board-input-and-combos.js?v=locale-sweep-1"></script>
-<script src="src/07-phase-planting-and-harvest-flow.js?v=locale-sweep-1"></script>
+<script src="src/06-puzzle-board-input-and-combos.js?v=friendship-1"></script>
+<script src="src/07-phase-planting-and-harvest-flow.js?v=friendship-1"></script>
 <script src="src/farm-batch-ui.js?v=locale-sweep-1"></script>
 <script src="src/farm-plot-details.js?v=locale-sweep-1"></script>
-<script src="src/farm-shop-purchase.js?v=es-ja-1"></script>
-<script src="src/farm-cooking.js?v=es-ja-1"></script>
-<script src="src/farm-poultry.js?v=locale-sweep-1"></script>
+<script src="src/farm-shop-purchase.js?v=friendship-1"></script>
+<script src="src/farm-cooking.js?v=friendship-1"></script>
+<script src="src/farm-poultry.js?v=friendship-1"></script>
 <script src="src/farm-cow-roaming.js?v=1"></script>
-<script src="src/farm-livestock.js?v=locale-sweep-1"></script>
-<script src="src/farm-sheep.js?v=locale-sweep-1"></script>
+<script src="src/farm-livestock.js?v=friendship-1"></script>
+<script src="src/farm-sheep.js?v=friendship-1"></script>
 <script src="src/farm-interior-camera.js?v=touch-floor-1"></script>
 <script src="src/farm-interior.js?v=locale-sweep-1"></script>
-<script src="src/08-plots-shop-and-inventory.js?v=locale-sweep-1"></script>
+<script src="src/08-plots-shop-and-inventory.js?v=friendship-1"></script>
 <script src="src/09-settings-and-guest-flow.js?v=es-ja-1"></script>
 <script src="src/farm-skill-board-pan.js?v=1"></script>
 <script src="src/farm-skills-panel.js?v=locale-sweep-1"></script>
@@ -348,7 +352,7 @@
 <script src="src/farm-land-pasture.js?v=upright-2"></script>
 <script src="src/farm-world-editor.js?v=locale-sweep-1"></script>
 <script src="src/farm-weather-view.js?v=es-ja-1"></script>
-<script type="module" src="src/farm-account.mjs?v=locale-sweep-1"></script>
+<script type="module" src="src/farm-account.mjs?v=friendship-1"></script>
 <script type="module" src="src/farm-mailbox.mjs?v=es-ja-1"></script>
 <script type="module" src="src/farm-missions-panel.mjs?v=locale-sweep-1"></script>
 

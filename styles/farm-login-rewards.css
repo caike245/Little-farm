@@ -19,6 +19,8 @@
 .farm-login-rewards-item {display:flex;justify-content:center;align-items:center;font-size:.57rem;line-height:1}
 .farm-login-rewards-item img {width:clamp(12px,4.8vw,22px);height:clamp(12px,4.8vw,22px);object-fit:contain}
 .farm-login-rewards-item small {font-size:inherit}
+.farm-login-rewards-medal {color:#643d21;font-weight:800}
+.farm-login-rewards-medal img {width:clamp(14px,4.8vw,21px);height:clamp(14px,4.8vw,21px)}
 .farm-login-reward-slot {
   min-height:55px;padding:.22rem .05rem;text-align:center;border-radius:7px;background:#f8eccd;
   border:1px solid #b69b72;display:grid;align-content:center;font-size:clamp(.55rem,2.35vw,.74rem);

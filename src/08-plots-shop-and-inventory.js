@@ -27,13 +27,19 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     let shopTab="buy";
     function shopBrowseOnly(){return !puzzleScreen.classList.contains("screen-hidden");}
     function setShopTab(tab){
-      const next=SHOP_TABS.some(([key])=>key===tab)?tab:"buy";
+      const next=tab==="medals"||SHOP_TABS.some(([key])=>key===tab)?tab:"buy";
       const changed=shopTab!==next;shopTab=next;
       for(const [key,tabId,catalogId] of SHOP_TABS){
         const selected=shopTab===key,button=document.getElementById(tabId);
         button.classList.toggle("active",selected);button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1;
         document.getElementById(catalogId).hidden=!selected;
       }
+      for(const [id,active] of [["shopStoreTab",shopTab!=="medals"],["shopMedalTab",shopTab==="medals"]]){
+        const btn=document.getElementById(id);btn.classList.toggle("active",active);btn.setAttribute("aria-selected",String(active));btn.tabIndex=active?0:-1;
+      }
+      document.getElementById("shopStorePanel").hidden=shopTab==="medals";
+      document.getElementById("medalCatalog").hidden=shopTab!=="medals";
+      if(shopTab==="medals")renderFarmMedalShop();
       document.getElementById("seedShopNote").hidden=shopTab!=="buy"&&!shopBrowseOnly();
       if(changed){const card=document.querySelector("#seedShop .seed-shop-card");if(card)card.scrollTop=0;}
     }
@@ -94,9 +100,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     function showSeedPicker(){
       const copy=SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"],modal=document.getElementById("seedPicker"),list=document.getElementById("seedPickerList");
       document.getElementById("seedPickerTitle").textContent=copy.picker;list.replaceChildren();
-      const owned=CROP_CATALOG.filter(crop=>(farmState.seeds[crop.id]||0)>0);
+      const owned=CROP_CATALOG.flatMap(crop=>[false,true].filter(golden=>farmSeedStock(crop.id,golden)>0).map(golden=>({crop,golden})));
       if(!owned.length){const empty=document.createElement("p");empty.className="seed-empty-note";empty.textContent=copy.empty;list.appendChild(empty);}
-      for(const crop of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=cropName(crop.id);const count=document.createElement("span");count.textContent="× "+farmState.seeds[crop.id];button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerPlotIndex;seedPickerPlotIndex=null;modal.classList.remove("show");if(typeof canDirectFarmPlant!=="function"||!canDirectFarmPlant(crop)){selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();}startPlantingRun(target,crop.id);});list.appendChild(button);}
+      for(const {crop,golden} of owned){const button=document.createElement("button");button.type="button";button.className="owned-seed-option";const image=document.createElement("img");image.src=seedPacketSprite(crop.id);image.alt="";image.draggable=false;const title=document.createElement("b");title.textContent=golden?farmGoldenSeedName(crop.id):cropName(crop.id);if(golden){decorateFarmGold(image);button.title=farmMedalText("guarantee");}const count=document.createElement("span");count.textContent="× "+farmSeedStock(crop.id,golden);button.append(image,title,count);button.addEventListener("click",()=>{const target=seedPickerPlotIndex;seedPickerPlotIndex=null;modal.classList.remove("show");if(typeof canDirectFarmPlant!=="function"||!canDirectFarmPlant(crop)){selectedSeedCrop=crop.id;farmState.selectedCrop=crop.id;saveFarmState();}startPlantingRun(target,crop.id,golden);});list.appendChild(button);}
       closeOtherMenus("seedPicker");modal.classList.add("show");
     }
     function closeSeedPicker(){document.getElementById("seedPicker").classList.remove("show");seedPickerPlotIndex=null;}
@@ -176,17 +182,17 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         art:FARM_COOKING_ASSETS.wood,description:farmCookingText("woodHint")
       }});
       if(Object.keys(farmState.goldenInventory||{}).length){
-        for(const [kind,id] of farmGoldEntries()){
+        for(const [kind,id] of [...farmGoldEntries(),...CROP_CATALOG.map(c=>["seed",c.id])]){
           const amount=farmGoldStock(kind,id);
           if(amount)addStack({kind:"gold",amount,item:goldenInventoryItem(kind,id)});
         }
       }
       for(const [id,animal] of Object.entries(farmState.poultry?.stored||{})){
-        const hen=animal.kind==="hen",name=animal.golden?farmGoldText("hen"):hen?poultryText("hen"):livestockText("cow");
-        const description=[livestockStorageText("info"),animal.golden&&farmGoldText("henInfo"),
+        const hen=animal.kind==="hen",name=animal.golden?farmGoldenAnimalName(animal.kind):hen?poultryText("hen"):livestockText(animal.kind);
+        const description=[livestockStorageText("info"),animal.golden&&(hen?farmGoldText("henInfo"):farmMedalText("animal")),
           animal.readyAt&&livestockStorageText("pending")].filter(Boolean).join(" ");
         addStack({kind:"animal",amount:1,item:{id,name,animal,description,category:livestockStorageText("category"),
-          art:hen?poultryArt("hen"):livestockArt("cow")}});
+          art:farmGoldenAnimalArt(animal.kind)}});
       }
       const capacity=inventoryCapacity(),accessible=Math.max(used,capacity);
       // Show available capacity plus a short preview of the next renovation.
@@ -196,6 +202,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
     }
     function isInventoryHarvestCrop(crop){return crop?.category==="fruit"||crop?.category==="vegetable";}
     function goldenInventoryItem(kind,id){
+      if(kind==="seed")return {id:farmGoldKey(kind,id),name:farmGoldenSeedName(id),art:seedPacketSprite(id),category:houseText("seed"),description:farmMedalText("guarantee"),price:seedResalePrice(CROP_BY_ID[id])*10};
       const key=farmGoldKey(kind,id),{name,art,price,description:detail}=farmGoldItemInfo(kind,id);
       const use=farmGoldRecipeDescription(kind,id);
       const description=[kind==="egg"?farmGoldText("egg"):kind==="thread"?detail:farmGoldText("base"),
@@ -494,7 +501,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       if(kind==="animal"){
         const {id,animal}=item,isHen=animal.kind==="hen",uid=window.LittleFarmProfileUid;
         const block=storedLivestockPlacementBlock(id,animal);
-        place.textContent=livestockStorageText(isHen?"placeHen":"placeCow");
+        place.textContent=farmAnimalPlacementText(item.animal.kind);
         place.disabled=!!block;
         if(block)status.textContent=storedLivestockActionText(block);
         place.onclick=()=>{
@@ -702,8 +709,7 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       document.getElementById("shopPrimaryTabs").setAttribute("aria-label",tabCopy.primary);
       document.getElementById("shopCategoryTabs").setAttribute("aria-label",tabCopy.categories);
       document.getElementById("shopBuyTabLabel").textContent=tabCopy.seeds;
-      document.getElementById("shopAuctionTabLabel").textContent=inventoryText("auction");
-      document.getElementById("shopAuctionTab").title=inventoryText("soon");
+      document.getElementById("shopMedalTabLabel").textContent=farmMedalText("tab");
       document.getElementById("shopBuildTabLabel").textContent=houseText("tab");
       document.getElementById("seedShopTitle").textContent=houseText("shop");
       document.getElementById("seedInventory").textContent=inventoryCapacityText();
@@ -786,6 +792,13 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const crop=CROP_BY_ID[cropId];if(!crop||!farmState.seeds[cropId])return;
       selectedSeedCrop=cropId;farmState.selectedCrop=cropId;saveFarmState();closeSeedShop();showFarmToast(MOBILE_COPY[language].plant+" · "+cropName(cropId));
     }
+    document.getElementById("shopStoreTab").addEventListener("click",()=>setShopTab("buy"));
+    document.getElementById("shopMedalTab").addEventListener("click",()=>setShopTab("medals"));
+    document.getElementById("shopPrimaryTabs").addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      event.preventDefault();const medal=event.key==="End"||event.key!=="Home"&&shopTab!=="medals";
+      setShopTab(medal?"medals":"buy");document.getElementById(medal?"shopMedalTab":"shopStoreTab").focus();
+    });
     for(const [key,tabId] of SHOP_TABS)document.getElementById(tabId).addEventListener("click",()=>setShopTab(key));
     document.getElementById("shopCategoryTabs").addEventListener("keydown",event=>{
       const index=SHOP_TABS.findIndex(([key])=>key===shopTab),n=SHOP_TABS.length;

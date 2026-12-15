@@ -295,6 +295,7 @@ const FarmMissionState=(()=>{
   function record(kind,amount=1,crop){
     if(!window.LittleFarmProfileUid||!farmState?.missions)return;
     const n=count(amount);if(!n)return;
+    window.LittleFarmSeasonPass?.record(kind,n);
     const {totals}=farmState.missions;
     if(Object.hasOwn(totals,kind))totals[kind]=count(totals[kind]+n);
     if(kind==="earn"||kind==="match"){

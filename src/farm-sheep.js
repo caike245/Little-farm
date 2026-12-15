@@ -109,12 +109,12 @@ function applySheepFeed(now){
   return poultryTransaction(p=>{
     farmState.harvestInventory.hay--;
     let carry=p.sheepCarry||0;
-    p.sheep=p.sheep.map(()=>{
+    p.sheep=p.sheep.map(sheep=>{
       const base=livestockRoll(1,5),extra=bonusUnits+carry;
       const amount=base+Math.floor(extra/scale);
       carry=extra%scale;
-      const gold=rollFarmGold(amount);
-      return {readyAt,amount,...(gold?{gold}:{})};
+      const gold=rollFarmGold(amount,sheep.golden?GOLD_HEN_EGG_ROLL:FARM_GOLD_ROLL);
+      return {readyAt,amount,...(sheep.golden?{golden:true}:{}),...(gold?{gold}:{})};
     });
     if(carry)p.sheepCarry=carry;else delete p.sheepCarry;
   });
@@ -137,7 +137,7 @@ function collectSheepWool(now=Date.now()){
   const result=poultryTransaction(p=>{
     // Check space for normal and gold together before touching any timer.
     creditFarmOutput("wool",null,ready.amount,ready.gold,p.items,"wool");
-    p.sheep=p.sheep.map(sheep=>sheep.readyAt&&sheep.readyAt<=now?{readyAt:0,amount:0}:sheep);
+    p.sheep=p.sheep.map(sheep=>sheep.readyAt&&sheep.readyAt<=now?{readyAt:0,amount:0,...(sheep.golden?{golden:true}:{})}:sheep);
   });
   return result==="ok"&&ready.gold?"gold":result;
 }
@@ -146,7 +146,7 @@ function renderSheepfoldBody(body){
   const herd=farmCookNode(body,"div","farm-poultry-slots farm-poultry-flock");
   for(let i=0;i<LIVESTOCK_SHEEP_LIMIT;i++){
     const slot=farmCookNode(herd,"span","farm-poultry-perch");
-    if(i<farmSheepFlock().length){farmCookArt(slot,livestockArt("sheep"));slot.title=sheepText("sheep");}
+    if(i<farmSheepFlock().length){const golden=farmSheepFlock()[i].golden,art=farmCookArt(slot,livestockArt("sheep"));art.classList.toggle("farm-livestock-golden-preview",!!golden);slot.title=golden?farmGoldenAnimalName("sheep"):sheepText("sheep");}
     else slot.textContent="·";
   }
   farmCookNode(body,"p","farm-livestock-timer");
@@ -162,6 +162,7 @@ function renderSheepfoldBody(body){
       if(note)note.textContent=livestockText(result);
     }
   });collect.id="livestockCollectWool";
+  renderLivestockRemoval(body,"sheepfold",renderLivestockDialog);
   farmCookNode(body,"p","farm-livestock-block").setAttribute("role","status");
 }
 function syncSheepfoldDialog(dialog,now){
@@ -300,7 +301,7 @@ function syncSheepfoldMap(now){
       }
       herd.dataset.count=String(count);
     }
-    if(herd)for(const actor of herd.children)syncSheepGrazer(actor);
+    if(herd)for(const actor of herd.children){actor.classList.toggle("farm-livestock-golden-preview",!!farmSheepFlock()[sheepRoutes.get(actor)?.index]?.golden);syncSheepGrazer(actor);}
     let badge=building.querySelector(".farm-poultry-ready");
     if(!badge){
       badge=farmCookNode(building,"span","farm-poultry-ready");badge.setAttribute("aria-hidden","true");

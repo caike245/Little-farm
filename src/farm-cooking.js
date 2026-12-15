@@ -99,17 +99,18 @@ function harvestFarmWood(ref){
   const original=farmState.wood||0,oldPending=plant.pendingYield,oldGold=plant.pendingGold;
   const total=oldPending||(crop.minHarvest+Math.floor(Math.random()*(crop.maxHarvest-crop.minHarvest+1))+
     Number(typeof farmSkillRoll==="function"&&farmSkillRoll("extraCrop")));
-  const golden=oldPending?(oldGold||0):rollFarmGold(total);
+  const oldGuarantee=plant.guaranteedGold;
+  const golden=typeof farmSeedFirstYield==="function"?farmSeedFirstYield(plant,total).gold:oldPending?(oldGold||0):rollFarmGold(total);
   const rare=Math.min(golden,inventorySpaceFor("gold",farmGoldKey("wood")));
   changeFarmGold("wood",null,rare);
   const normal=Math.min(total-golden,inventorySpaceFor("wood")),amount=rare+normal,left=total-amount;
   if(!amount){showFarmToast(houseText("full"));return false;}
-  farmState.wood=original+normal;
+  delete plant.guaranteedGold;farmState.wood=original+normal;
   if(left){plant.pendingYield=left;plant.pendingGold=golden-rare;}
   else if(target.field)target.list.splice(target.index,1);
   else target.list[target.index]=null;
   if(!persistFarmState()){
-    farmState.wood=original;changeFarmGold("wood",null,-rare);
+    farmState.wood=original;changeFarmGold("wood",null,-rare);if(oldGuarantee)plant.guaranteedGold=true;
     if(left){if(oldPending)plant.pendingYield=oldPending;else delete plant.pendingYield;if(oldGold!==undefined)plant.pendingGold=oldGold;else delete plant.pendingGold;}
     else if(target.field)target.list.splice(target.index,0,plant);
     else target.list[target.index]=plant;

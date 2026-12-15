@@ -100,11 +100,13 @@ function getHarvestTarget(ref,cropId){
 }
 function farmHarvestHasRoom(crop,plant){
   const normal=inventorySpaceFor("produce",crop.id),gold=inventorySpaceFor("gold",farmGoldKey("produce",crop.id));
-  return plant?.pendingYield?((plant.pendingGold||0)<plant.pendingYield&&normal>0)||((plant.pendingGold||0)>0&&gold>0):normal>0;
+  return plant?.pendingYield?((plant.pendingGold||0)<plant.pendingYield&&normal>0)||((plant.pendingGold||0)>0&&gold>0):normal>0||(plant?.guaranteedGold===true&&gold>0);
 }
 function storeHarvest(target,crop,quantity,allowance=null,preparedGold=null){
   const plant=target.list[target.index];
-  const gold=preparedGold??(plant.pendingYield?plant.pendingGold||0:rollFarmGold(quantity));
+  if(preparedGold===null){const result=typeof farmSeedFirstYield==="function"?farmSeedFirstYield(plant,quantity):{quantity,gold:plant.pendingYield?plant.pendingGold||0:rollFarmGold(quantity)};quantity=result.quantity;preparedGold=result.gold;}
+  const gold=preparedGold;
+  delete plant.guaranteedGold;
   const allot=allowance??inventoryBatchAllowance([{crop,quantity,gold}])[0];
   const {normal:ordinary,gold:rare}=allot;
   const count=ordinary+rare,left=quantity-count;
