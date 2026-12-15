@@ -47,6 +47,82 @@ service cloud.firestore {
         && request.resource.data.resetId.size() == 36
         && request.resource.data.at == request.time;
     }
+    // Private, email-bound invitations and reciprocal friend list entries.
+    function hasVerifiedFriendEmail() {
+      return isPlayer() && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+    function isInviteRecipient(invite) {
+      return hasVerifiedFriendEmail() && request.auth.uid != invite.fromUid
+        && request.auth.token.email.lower() == invite.toEmail;
+    }
+    function friendName(value) {
+      return value is string && value.size() > 0 && value.size() <= 28;
+    }
+    function friendInvitePath(id) {
+      return /databases/$(database)/documents/farmFriendInvites/$(id);
+    }
+    function friendshipPath(owner, friend) {
+      return /databases/$(database)/documents/farmFriends/$(owner)/entries/$(friend);
+    }
+    function matchesNewFriendship(owner, friend, name, inviteId) {
+      let row = getAfter(friendshipPath(owner, friend)).data;
+      return row.name == name && row.inviteId == inviteId && row.createdAt == request.time;
+    }
+    match /farmFriendInvites/{id} {
+      allow get: if hasVerifiedFriendEmail()
+        && (resource.data.fromUid == request.auth.uid
+          || resource.data.status == 'accepted' && resource.data.toUid == request.auth.uid
+          || resource.data.status == 'pending' && isInviteRecipient(resource.data));
+      allow create: if hasVerifiedFriendEmail() && id.matches('[A-Za-z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'toEmail', 'status', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && friendName(request.resource.data.fromName)
+        && request.resource.data.toEmail is string
+        && request.resource.data.toEmail.size() <= 254
+        && request.resource.data.toEmail.matches('[a-z0-9._%+-]+@([a-z0-9-]+\\.)+[a-z0-9-]+')
+        && request.resource.data.toEmail != request.auth.token.email.lower()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isInviteRecipient(resource.data) && resource.data.status == 'pending'
+        && request.time < resource.data.createdAt + duration.value(7, 'd')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'toUid', 'toName', 'acceptedAt', 'toEmail'])
+        && !request.resource.data.keys().hasAny(['toEmail'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.toUid == request.auth.uid
+        && friendName(request.resource.data.toName)
+        && request.resource.data.acceptedAt == request.time
+        && ((exists(friendshipPath(resource.data.fromUid, request.auth.uid))
+            && exists(friendshipPath(request.auth.uid, resource.data.fromUid)))
+          || (matchesNewFriendship(resource.data.fromUid, request.auth.uid, request.resource.data.toName, id)
+            && matchesNewFriendship(request.auth.uid, resource.data.fromUid, resource.data.fromName, id)));
+      allow delete: if hasVerifiedFriendEmail() && (resource.data.fromUid == request.auth.uid
+        || resource.data.status == 'accepted' && resource.data.toUid == request.auth.uid);
+    }
+    function authorizedFriendship(owner, friend, row) {
+      let before = get(friendInvitePath(row.inviteId)).data;
+      let after = getAfter(friendInvitePath(row.inviteId)).data;
+      return isInviteRecipient(before) && before.status == 'pending'
+        && request.time < before.createdAt + duration.value(7, 'd')
+        && after.status == 'accepted' && after.acceptedAt == request.time && after.toUid == request.auth.uid
+        && ((owner == before.fromUid && friend == after.toUid && row.name == after.toName)
+          || (owner == after.toUid && friend == before.fromUid && row.name == before.fromName));
+    }
+    match /farmFriends/{owner}/entries/{friend} {
+      allow get: if hasVerifiedFriendEmail() && request.auth.uid == owner;
+      allow list: if hasVerifiedFriendEmail() && request.auth.uid == owner
+        && request.query.limit != null && request.query.limit <= 100;
+      allow create: if hasVerifiedFriendEmail() && owner != friend
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'inviteId'])
+        && request.resource.data.createdAt == request.time
+        && friendName(request.resource.data.name)
+        && request.resource.data.inviteId is string
+        && request.resource.data.inviteId.matches('[A-Za-z0-9]{20}')
+        && authorizedFriendship(owner, friend, request.resource.data);
+      allow delete: if hasVerifiedFriendEmail() && request.auth.uid in [owner, friend]
+        && !existsAfter(friendshipPath(friend, owner));
+    }
+
     // Frozen at Realtime Database cutover. Kept for owner-only migration.
     match /farmSaves/{uid} {
       allow delete: if isFarmOwner(uid);
