@@ -43,7 +43,7 @@ async function initializeGuestFarmFirebase(){
   await auth.authStateReady();
   if(!auth.currentUser)await authSdk.signInAnonymously(auth);
   if(!auth.currentUser?.isAnonymous)throw new Error("Guest ranking identity is not anonymous");
-  const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,readLegacy:async()=>null});
+  const saves=createRealtimeFarmStore({url:config.databaseURL,user:()=>auth.currentUser,rankEnabled:true,readLegacy:async()=>null});
   const legacyRank=createLegacyRankReader(dbSdk,dbSdk.getFirestore(app));
   async function rank(field){
     if(!RANK_FIELDS.includes(field))throw new Error("Unknown ranking");

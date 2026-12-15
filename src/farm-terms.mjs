@@ -27,6 +27,24 @@ export const FARM_TERMS_COPY={
  ["4. Bans and account closure","Violations may result in removal of content, suspension or a permanent ban with account closure and deletion of associated progress, depending on severity, repeat offenses and applicable law. Severe violations may be banned without a prior suspension. Data required by law may be retained for the applicable period."],
  ["5. Changes to these terms","A new version may require fresh acceptance. These terms do not waive rights provided by law. Declining prevents access to the game but does not automatically delete the account or farm."]
  ]},
+ es:{
+ title:"Términos de Uso de Little Farm",settings:"Términos de Uso",version:"Versión 1 · 15 de diciembre de 2026",prompt:"Lee y acepta los términos para seguir jugando.",choose:"Leí y acepto los Términos de Uso.",accept:"Aceptar y jugar",leave:"Salir sin aceptar",close:"Cerrar",failed:"No se pudo guardar tu aceptación en este dispositivo. Inténtalo de nuevo.",
+ sections:[
+ ["1. Sobre el juego","Little Farm es un juego en línea de entretenimiento. Jugar es gratis. Cuando haya compras opcionales disponibles, su precio y sus condiciones se mostrarán antes de confirmar. Las monedas, las fichas y los objetos son virtuales: no tienen valor monetario real y no se pueden retirar, vender por dinero ni intercambiar fuera del juego."],
+ ["2. Cuenta y progreso","Usa tu propia cuenta y protege tus datos de acceso. No accedas a cuentas ajenas sin permiso, no suplantes a otros jugadores ni al equipo del juego y no vendas ni compartas tus credenciales. El progreso depende de la conexión y del guardado. El juego puede recibir ajustes, correcciones, pausas por mantenimiento y cambios en los eventos, los objetos o las reglas."],
+ ["3. Conductas prohibidas","Se prohíben los mensajes, los nombres y otros contenidos de carácter sexual, así como el racismo, la discriminación, los discursos de odio, las amenazas, el acoso, las estafas, el fraude, el spam, la divulgación no autorizada de datos personales, las trampas y la manipulación de recompensas, precios o clasificaciones. Estas reglas se aplican en todo el juego y a las funciones de comunicación, si están disponibles."],
+ ["4. Bloqueos y cierre de cuenta","Según la gravedad, la reincidencia y la legislación aplicable, las infracciones pueden dar lugar a la eliminación de contenido, la suspensión o el bloqueo permanente, con el cierre y la eliminación de la cuenta y del progreso asociado. Las infracciones graves pueden ocasionar un bloqueo sin suspensión previa. Los datos cuya conservación sea obligatoria por ley podrán mantenerse durante el plazo aplicable."],
+ ["5. Cambios en estos términos","Es posible que debas aceptar una nueva versión de los términos. Estos términos no limitan los derechos reconocidos por ley. Si no los aceptas, no podrás acceder al juego, pero tu cuenta y tu granja no se eliminarán automáticamente."]
+ ]},
+ ja:{
+ title:"Little Farm 利用規約",settings:"利用規約",version:"第1版 · 2026年12月15日",prompt:"プレイを続けるには、利用規約を読んで同意してください。",choose:"利用規約を読み、同意します。",accept:"同意してプレイ",leave:"同意せずに退出",close:"閉じる",failed:"この端末に同意情報を保存できませんでした。もう一度お試しください。",
+ sections:[
+ ["1. ゲームについて","Little Farm は娯楽を目的としたオンラインゲームです。無料でプレイできます。任意の購入が可能な場合は、確定前に価格と条件が表示されます。ゲーム内のコイン、トークン、アイテムに現実の金銭的価値はなく、現金化、金銭との引き換えによる売却、ゲーム外での取引はできません。"],
+ ["2. アカウントと進行状況","ご自身のアカウントを使用し、ログイン情報を安全に管理してください。無断で他人のアカウントにアクセスすること、他のプレイヤーや運営チームになりすますこと、ログイン情報を販売または共有することは禁止です。進行状況の記録には接続と保存が必要です。ゲームでは調整、不具合修正、メンテナンスによる一時停止、イベント・アイテム・ルールの変更が行われることがあります。"],
+ ["3. 禁止行為","性的な内容を含むメッセージ、名前、その他のコンテンツのほか、人種差別、その他の差別、ヘイトスピーチ、脅迫、嫌がらせ、詐欺、その他の不正行為、スパム、個人情報の無断公開、チート、報酬・価格・ランキングの操作を禁止します。これらの規則はゲーム内のすべての領域と、提供されている場合はコミュニケーション機能にも適用されます。"],
+ ["4. 利用禁止とアカウントの終了","違反の重大性、繰り返しの有無、適用法令に応じて、コンテンツの削除、一時的な利用停止、またはアカウントと関連する進行状況の削除を伴う永久的な利用禁止となる場合があります。重大な違反の場合は、事前の利用停止なしに利用が禁止されることがあります。法律上保存が必要なデータは、該当する期間にわたって保持される場合があります。"],
+ ["5. 規約の変更","規約の改定後は、改めて同意が必要になる場合があります。本規約は法令で保障される権利を制限しません。同意しない場合はゲームを利用できませんが、アカウントや農場が自動的に削除されることはありません。"]
+ ]},
  zh:{
  title:"Little Farm 使用条款",settings:"使用条款",version:"第 1 版 · 2026 年 12 月 15 日",prompt:"请阅读并接受条款后继续游戏。",choose:"我已阅读并接受使用条款。",accept:"接受并开始游戏",leave:"不接受并退出",close:"关闭",failed:"无法在此设备上保存确认记录，请重试。",
  sections:[

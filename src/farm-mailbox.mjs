@@ -4,12 +4,16 @@ const notices=Object.freeze([
  {id:"welcome-to-little-farm",copy:{
   "pt-BR":{title:"Boas-vindas à sua fazenda!",body:"Esta é a Caixa de Correio do Little Farm. Aqui você vai encontrar avisos sobre novidades e atualizações do jogo. Boa colheita!"},
   en:{title:"Welcome to your farm!",body:"This is the Little Farm mailbox. This is where you’ll find game news and update notices. Happy harvesting!"},
+  es:{title:"¡Bienvenido a tu granja!",body:"Este es el buzón de Little Farm. Aquí encontrarás avisos sobre novedades y actualizaciones del juego. ¡Que tengas una buena cosecha!"},
+  ja:{title:"あなたの農場へようこそ！",body:"ここは Little Farm のポストです。ゲームの新情報やアップデートのお知らせが届きます。収穫をお楽しみください！"},
   zh:{title:"欢迎来到你的农场！",body:"这是 Little Farm 的邮箱。你可以在这里查看游戏新闻和更新通知。祝你收获满满！"}
  }}
 ]);
 const labels={
  "pt-BR":{title:"Caixa de Correio",sender:"Equipe do Little Farm",unread:"Não lida",count:"{n} não lidas",close:"Fechar caixa de correio",back:"Voltar às mensagens",empty:"Nenhuma mensagem por enquanto.",save:"Não foi possível salvar a leitura. Tente novamente."},
  en:{title:"Mailbox",sender:"Little Farm team",unread:"Unread",count:"{n} unread",close:"Close mailbox",back:"Back to messages",empty:"No messages yet.",save:"Your read status could not be saved. Please try again."},
+ es:{title:"Buzón",sender:"Equipo de Little Farm",unread:"Sin leer",count:"{n} sin leer",close:"Cerrar el buzón",back:"Volver a los mensajes",empty:"Todavía no hay mensajes.",save:"No se pudo marcar el mensaje como leído. Inténtalo de nuevo."},
+ ja:{title:"ポスト",sender:"Little Farm 運営チーム",unread:"未読",count:"未読 {n} 件",close:"ポストを閉じる",back:"メッセージ一覧に戻る",empty:"まだメッセージはありません。",save:"既読にできませんでした。もう一度お試しください。"},
  zh:{title:"邮箱",sender:"Little Farm 团队",unread:"未读",count:"{n} 封未读",close:"关闭邮箱",back:"返回邮件列表",empty:"暂时没有邮件。",save:"无法保存阅读状态，请重试。"}
 };
 const artSrc="assets/farm-mailbox/envelope.svg";

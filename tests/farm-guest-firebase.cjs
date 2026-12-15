@@ -24,7 +24,7 @@ const api=vm.runInNewContext(src+";({connectGuestFarmFirebase,readGuestFarmRanki
  const [a,b]=await Promise.all([api.connectGuestFarmFirebase(),api.connectGuestFarmFirebase()]);
  assert.equal(a,b);assert.equal(starts,2);assert.equal(a.user(),guest);
  assert.equal(await a.read("guest-a"),"guest-a");assert.equal(await a.write("guest-a"),"guest-a");
- assert.equal(initializations.length,1);assert.notEqual(initializations[0].rankEnabled,true);assert.equal(await initializations[0].readLegacy(),null);
+ assert.equal(initializations.length,1);assert.equal(initializations[0].rankEnabled,true);assert.equal(await initializations[0].readLegacy(),null);
  assert.equal((await a.visits.rank("missionsCompleted"))[0],"guest-a");assert.equal(queries.length,0);
  assert.equal((await api.readGuestFarmRanking("xp"))[2],"xp");assert.equal(queries[0][0][1],"farmCasualRanks");assert.equal(queries[0][2],50);
  assert.equal(a.logout,undefined);assert.equal(a.visits.publish,undefined);

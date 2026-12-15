@@ -9,14 +9,16 @@ const FARM_COOKING_ASSETS = Object.freeze({
   dish:"assets/farm-painted/cooking-dish.webp"
 });
 const FARM_FISH_CATALOG=Object.freeze(Object.fromEntries([
-  ["traira",20,50,"Traíra","Wolf fish","南美狼鱼"],
-  ["tilapia",32,20,"Tilápia","Tilapia","罗非鱼"],
-  ["tuna",52,18,"Atum","Tuna","金枪鱼"],
-  ["salmon",65,12,"Salmão","Salmon","三文鱼"]
-].map(([id,price,chance,pt,en,zh])=>[id,Object.freeze({id,level:5,price,salePrice:price,chance,
-  name:Object.freeze({"pt-BR":pt,en,zh}),art:"assets/farm-fishing/"+id+".webp?v=painted-3"})])));
+  ["traira",20,50,"Traíra","Wolf fish","南美狼鱼","Traíra","タライラ"],
+  ["tilapia",32,20,"Tilápia","Tilapia","罗非鱼","Tilapia","ティラピア"],
+  ["tuna",52,18,"Atum","Tuna","金枪鱼","Atún","マグロ"],
+  ["salmon",65,12,"Salmão","Salmon","三文鱼","Salmón","サーモン"]
+].map(([id,price,chance,pt,en,zh,es,ja])=>[id,Object.freeze({id,level:5,price,salePrice:price,chance,
+  name:Object.freeze({"pt-BR":pt,en,zh,es,ja}),art:"assets/farm-fishing/"+id+".webp?v=painted-3"})])));
 const FARM_FISH_ITEM_IDS=Object.freeze(["worm",...Object.keys(FARM_FISH_CATALOG)]);
 const FARM_FISH_ITEM_COPY={
+  es:{"fish":"Pez","worm":"Lombriz","bait":"Cebo","wormInfo":"Se cría en el criadero de lombrices. Úsala como cebo en el río.","fishInfo":"Se pesca en el río. Puedes venderlo o usarlo en recetas. Probabilidad de captura: {n}%."},
+  ja:{"fish":"魚","worm":"ミミズ","bait":"釣り餌","wormInfo":"ミミズの飼育場で育てます。川釣りの餌として使えます。","fishInfo":"川で釣れます。売ったり、料理に使ったりできます。釣れる確率：{n}%。"},
  "pt-BR":{fish:"Peixe",worm:"Minhoca",bait:"Isca",wormInfo:"Produzida no criadouro de minhocas. Use como isca no rio.",fishInfo:"Pescado no rio. Pode ser vendido ou usado em receitas. Chance de captura: {n}%."},
  en:{fish:"Fish",worm:"Worm",bait:"Bait",wormInfo:"Raised at the worm farm. Use as bait in the river.",fishInfo:"Caught in the river. Can be sold or used in recipes. Catch chance: {n}%."},
  zh:{fish:"鱼",worm:"蚯蚓",bait:"鱼饵",wormInfo:"在蚯蚓养殖场繁育。可在河中钓鱼时用作鱼饵。",fishInfo:"从河里钓起。可出售或用于烹饪。捕获概率：{n}%。"}
@@ -26,6 +28,141 @@ function farmFishItem(id,locale=language){
   if(id==="worm")return {id,name:t.worm,category:t.bait,description:t.wormInfo,price:1,art:"assets/farm-fishing/worm.webp?v=painted-3"};
   const fish=Object.hasOwn(FARM_FISH_CATALOG,id)?FARM_FISH_CATALOG[id]:null;
   return fish?{...fish,name:fish.name[locale]||fish.name["pt-BR"],category:t.fish,description:t.fishInfo.replace("{n}",fish.chance)}:null;
+}
+// Names keyed by stable recipe IDs (including fish and golden recipes).
+const FARM_COOK_RECIPE_LOCALES=Object.freeze({
+  "carrot-soup":["Sopa de zanahoria","にんじんのスープ"],
+  "carrot-glazed":["Zanahorias glaseadas","にんじんのグラッセ"],
+  "carrot-roast":["Zanahorias asadas","ローストにんじん"],
+  "tomato-broth":["Caldo de tomate","トマトのスープ"],
+  "tomato-sauce":["Salsa de tomate","トマトソース"],
+  "tomato-roast":["Tomates asados","ローストトマト"],
+  "strawberry-compote":["Compota de fresa","いちごのコンポート"],
+  "strawberry-syrup":["Sirope de fresa","いちごシロップ"],
+  "strawberry-jam":["Mermelada de fresa","いちごジャム"],
+  "blueberry-compote":["Compota de arándanos","ブルーベリーのコンポート"],
+  "blueberry-syrup":["Sirope de arándanos","ブルーベリーシロップ"],
+  "blueberry-jam":["Mermelada de arándanos","ブルーベリージャム"],
+  "corn-popcorn":["Palomitas de la granja","農場のポップコーン"],
+  "corn-cream":["Crema de maíz","コーンクリーム"],
+  "corn-roast":["Maíz a la brasa","焼きとうもろこし"],
+  "banana-grilled":["Plátano a la brasa","焼きバナナ"],
+  "banana-caramel":["Plátanos caramelizados","バナナのキャラメリゼ"],
+  "banana-spread":["Dulce de plátano","バナナスプレッド"],
+  "potato-mash":["Puré de patata","マッシュポテト"],
+  "potato-roast":["Patatas doradas al horno","こんがり焼きじゃがいも"],
+  "potato-soup":["Sopa de patata","じゃがいものスープ"],
+  "orange-syrup":["Sirope de naranja","オレンジシロップ"],
+  "orange-confit":["Naranja confitada","オレンジの砂糖漬け"],
+  "orange-marmalade":["Mermelada de naranja","オレンジマーマレード"],
+  "grape-poached":["Uvas cocidas","ぶどうの甘煮"],
+  "grape-syrup":["Sirope de uva","ぶどうシロップ"],
+  "grape-jelly":["Jalea de uva","ぶどうのゼリー"],
+  "broccoli-steam":["Brócoli al vapor","蒸しブロッコリー"],
+  "broccoli-roast":["Brócoli tostado","焼きブロッコリー"],
+  "broccoli-cream":["Crema de brócoli","ブロッコリーのポタージュ"],
+  "apple-roast":["Manzana asada","焼きりんご"],
+  "apple-puree":["Puré de manzana","りんごのピューレ"],
+  "apple-compote":["Compota de manzana","りんごのコンポート"],
+  "cucumber-seared":["Pepino salteado","きゅうりのソテー"],
+  "cucumber-pickle":["Pepinillos encurtidos","きゅうりのピクルス"],
+  "cucumber-soup":["Sopa de pepino","きゅうりのスープ"],
+  "pumpkin-roast":["Calabaza asada","焼きかぼちゃ"],
+  "pumpkin-puree":["Puré de calabaza","かぼちゃのピューレ"],
+  "pumpkin-cream":["Crema de calabaza","かぼちゃのポタージュ"],
+  "pear-roast":["Pera asada","焼き洋梨"],
+  "pear-poached":["Peras en almíbar","洋梨のシロップ煮"],
+  "pear-preserve":["Conserva de pera","洋梨のコンフィチュール"],
+  "eggplant-grill":["Berenjena a la parrilla","焼きなす"],
+  "eggplant-puree":["Crema de berenjena para untar","なすのペースト"],
+  "eggplant-stew":["Estofado de berenjena","なすの煮込み"],
+  "peach-grill":["Melocotones a la parrilla","焼き桃"],
+  "peach-syrup":["Melocotones en almíbar","桃のシロップ漬け"],
+  "peach-jam":["Mermelada de melocotón","桃ジャム"],
+  "pepper-roast":["Pimientos a la brasa","焼きパプリカ"],
+  "pepper-puree":["Crema de pimientos para untar","パプリカのペースト"],
+  "pepper-confit":["Pimientos confitados","パプリカのコンフィ"],
+  "pineapple-grill":["Piña a la brasa","焼きパイナップル"],
+  "pineapple-caramel":["Piña caramelizada","パイナップルのキャラメリゼ"],
+  "pineapple-jam":["Mermelada de piña","パイナップルジャム"],
+  "lettuce-grill":["Lechuga a la parrilla","焼きレタス"],
+  "lettuce-braised":["Lechuga estofada","レタスの蒸し煮"],
+  "lettuce-soup":["Sopa de lechuga","レタスのスープ"],
+  "watermelon-grill":["Sandía a la parrilla","焼きすいか"],
+  "watermelon-reduction":["Reducción de sandía","すいかの濃縮ソース"],
+  "watermelon-preserve":["Dulce de sandía","すいかのコンフィチュール"],
+  "garden-broth":["Caldo de la huerta","畑の野菜だし"],
+  "berry-jam":["Mermelada de frutos rojos","ミックスベリージャム"],
+  "corn-potato":["Sopa de maíz y patata","とうもろこしとじゃがいものスープ"],
+  "spiced-apples":["Compota de manzana y naranja","りんごとオレンジのコンポート"],
+  "green-garden":["Verduras verdes salteadas","緑野菜のソテー"],
+  "harvest-stew":["Estofado de la cosecha","収穫野菜の煮込み"],
+  "tropical-roast":["Frutas tropicales a la brasa","南国フルーツのグリル"],
+  "summer-preserve":["Compota de frutas de verano","夏の果物のコンポート"],
+  "farm-boiled-eggs":["Huevos cocidos","ゆで卵"],
+  "farm-garden-omelet":["Tortilla de la huerta","畑の野菜オムレツ"],
+  "farm-carrot-scramble":["Huevos revueltos con zanahoria","にんじんのスクランブルエッグ"],
+  "farm-milk-jam":["Dulce de leche","ミルクキャラメル"],
+  "farm-strawberry-milk":["Leche con fresa","いちごミルク"],
+  "farm-corn-cream":["Crema de maíz con leche","とうもろこしのミルクスープ"],
+  "farm-golden-wheat":["Trigo tostado","炒り小麦"],
+  "farm-wheat-porridge":["Gachas de trigo","小麦のおかゆ"],
+  "farm-wheat-salad":["Ensalada de trigo y tomate","小麦とトマトのサラダ"],
+  "farm-country-bread":["Pan rústico","田舎風パン"],
+  "farm-milk-pancakes":["Tortitas de la granja","農場のパンケーキ"],
+  "farm-banana-cake":["Bizcocho de plátano","バナナケーキ"],
+  "farm-caramel-apple":["Manzana caramelizada","りんご飴"],
+  "farm-candied-strawberry":["Fresa confitada","いちごの砂糖漬け"],
+  "farm-milk-custard":["Flan de leche","ミルクプリン"],
+  "rare-produce-carrot":["Crema de zanahorias selectas","特選にんじんのポタージュ"],
+  "rare-produce-tomato":["Tomates asados con hierbas","トマトの香草焼き"],
+  "rare-produce-strawberry":["Compota fina de fresa","特製いちごのコンポート"],
+  "rare-produce-blueberry":["Arándanos en almíbar fino","特製ブルーベリーのシロップ煮"],
+  "rare-produce-corn":["Crema de maíz de cosecha especial","特選とうもろこしのクリーム"],
+  "rare-produce-banana":["Plátanos caramelizados de la casa","自家製バナナのキャラメリゼ"],
+  "rare-produce-potato":["Patatas crujientes de la casa","自家製カリカリポテト"],
+  "rare-produce-orange":["Naranja confitada especial","特製オレンジの砂糖漬け"],
+  "rare-produce-grape":["Uvas en almíbar","ぶどうのシロップ煮"],
+  "rare-produce-broccoli":["Brócoli tostado de la huerta","畑のブロッコリー焼き"],
+  "rare-produce-apple":["Manzana asada de cosecha especial","特選焼きりんご"],
+  "rare-produce-cucumber":["Pepinillos crujientes","パリパリきゅうりのピクルス"],
+  "rare-produce-pumpkin":["Crema rústica de calabaza","田舎風かぼちゃのポタージュ"],
+  "rare-produce-pear":["Peras tiernas en almíbar fino","洋梨の上品なシロップ煮"],
+  "rare-produce-eggplant":["Berenjena braseada especial","特製なすの炭火焼き"],
+  "rare-produce-peach":["Compota selecta de melocotón","特選桃のコンポート"],
+  "rare-produce-pepper":["Pimiento tostado de cosecha especial","特選焼きパプリカ"],
+  "rare-produce-pineapple":["Piña a la brasa de la casa","自家製焼きパイナップル"],
+  "rare-produce-lettuce":["Ensalada selecta de la huerta","特製畑のサラダ"],
+  "rare-produce-watermelon":["Compota fina de sandía","特製すいかのコンポート"],
+  "rare-produce-hay":["Bocado de heno para el corral","家畜用の干し草おやつ"],
+  "rare-produce-wheat":["Tostadas rústicas de trigo","田舎風小麦トースト"],
+  "rare-produce-sugarcane":["Melaza artesanal de caña","自家製さとうきびシロップ"],
+  "rare-egg":["Huevos revueltos cremosos de la casa","自家製とろとろスクランブルエッグ"],
+  "rare-milk":["Crema de leche de la granja","農場のミルククリーム"],
+  "rare-feed":["Galleta especial para el gallinero","鶏小屋の特製ビスケット"],
+  "rare-flour":["Pan de harina selecta","特選小麦粉のパン"],
+  "rare-sugar":["Caramelos artesanales","自家製キャラメルキャンディー"],
+  "rare-wood":["Verduras ahumadas con leña dorada","黄金の薪でいぶした野菜"],
+  "traira-grilled":["Traíra a la brasa","タライラの炭火焼き"],
+  "traira-crispy":["Bocados crujientes de traíra","タライラのカリカリ揚げ"],
+  "traira-stew":["Estofado de traíra","タライラの煮込み"],
+  "tilapia-steamed":["Tilapia al vapor","ティラピアの蒸し物"],
+  "tilapia-seared":["Tilapia a la sartén","ティラピアのソテー"],
+  "tilapia-broth":["Caldo de tilapia","ティラピアのスープ"],
+  "tuna-seared":["Atún sellado","マグロのたたき"],
+  "tuna-skewers":["Brochetas de atún","マグロの串焼き"],
+  "tuna-salad":["Ensalada templada de atún","マグロの温サラダ"],
+  "salmon-grilled":["Salmón a la parrilla","サーモンのグリル"],
+  "salmon-smoked":["Salmón ahumado","スモークサーモン"],
+  "salmon-roasted":["Salmón asado con hierbas","サーモンの香草焼き"],
+  "rare-fish-traira":["Traíra dorada de fiesta","祝宴の黄金タライラ"],
+  "rare-fish-tilapia":["Tilapia dorada de la casa","自家製黄金ティラピア"],
+  "rare-fish-tuna":["Atún dorado del río","川の黄金マグロ"],
+  "rare-fish-salmon":["Salmón dorado de lujo","特選黄金サーモン"]
+});
+function farmRecipeLocalizedName(id,name){
+  const pair=Object.hasOwn(FARM_COOK_RECIPE_LOCALES,id)?FARM_COOK_RECIPE_LOCALES[id]:null;
+  return Object.freeze(pair?{...name,es:pair[0],ja:pair[1]}:name);
 }
 const FARM_SINGLE_DISHES = {
   carrot:[["soup","Sopa de cenoura","Carrot soup","胡萝卜汤"],["glazed","Cenouras glaceadas","Glazed carrots","蜜汁胡萝卜"],["roast","Cenoura assada","Roasted carrots","烤胡萝卜"]],
@@ -64,7 +201,7 @@ const FARM_RECIPE_PANTRY=Object.freeze({
   egg:Object.freeze({level:CROP_BY_ID.corn.unlockLevel,salePrice:33}),
   milk:Object.freeze({level:20,salePrice:100}),
   flour:Object.freeze({level:25,salePrice:8}),
-  sugar:Object.freeze({level:18,salePrice:5,art:"assets/farm-livestock/sugar.webp",name:Object.freeze({"pt-BR":"Açúcar",en:"Sugar",zh:"糖"})})
+  sugar:Object.freeze({level:18,salePrice:5,art:"assets/farm-livestock/sugar.webp",name:Object.freeze({"pt-BR":"Açúcar",en:"Sugar",es:"Azúcar",ja:"砂糖",zh:"糖"})})
 });
 const FARM_PANTRY_DISHES=[
   ["farm-boiled-eggs",{egg:2},"Ovos cozidos","Boiled eggs","水煮蛋"],
@@ -209,17 +346,17 @@ function defineFarmRecipe(id,ingredients,kind,pt,en,zh,levelOffset=0,art=null){
   if(sugared)ingredients={...ingredients,sugar:1};
   // Double the raw ingredients plus a small fixed premium for firewood and prep.
   const salePrice=Math.max(animal?110:0,(animal?23:3)+2*Object.entries(ingredients).reduce((total,[id,amount])=>total+farmRecipeIngredientPrice(id)*amount,0));
-  return Object.freeze({id,level,prepSeconds,salePrice,kind,art,ingredients:Object.freeze(ingredients),name:Object.freeze({"pt-BR":pt,en,zh})});
+  return Object.freeze({id,level,prepSeconds,salePrice,kind,art,ingredients:Object.freeze(ingredients),name:farmRecipeLocalizedName(id,{"pt-BR":pt,en,zh})});
 }
 const FARM_STANDARD_RECIPES=Object.freeze([
-  ...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!recipe.goldInput):[]),
+  ...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!recipe.goldInput).map(recipe=>Object.freeze({...recipe,name:farmRecipeLocalizedName(recipe.id,recipe.name)})):[]),
   ...FARM_SUGAR_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp")),
   ...Object.entries(FARM_SINGLE_DISHES).flatMap(([crop,dishes])=>dishes.map(([id,pt,en,zh],i)=>
     defineFarmRecipe(crop+"-"+id,{[crop]:i+2},"single",pt,en,zh,i*2))),
   ...FARM_MIXED_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"mixed",pt,en,zh)),
   ...FARM_PANTRY_DISHES.map(([id,ingredients,pt,en,zh])=>defineFarmRecipe(id,ingredients,"pantry",pt,en,zh,0,"assets/farm-dishes/"+id+".webp"))
 ].sort((a,b)=>a.level-b.level));
-const FARM_GOLD_RECIPES=Object.freeze([...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!!recipe.goldInput):[]),...FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,base,pt,en,zh])=>{
+const FARM_GOLD_RECIPES=Object.freeze([...(typeof FARM_FISH_RECIPES!=="undefined"?FARM_FISH_RECIPES.filter(recipe=>!!recipe.goldInput).map(recipe=>Object.freeze({...recipe,name:farmRecipeLocalizedName(recipe.id,recipe.name)})):[]),...FARM_GOLD_RECIPE_ROWS.flatMap(([goldInput,base,pt,en,zh])=>{
   const ingredient="gold:"+goldInput,source=FARM_GOLD_RECIPE_INGREDIENTS.get(ingredient);
   if(!source)return [];
   const wood=goldInput==="wood:",animal=["egg:","milk:"].includes(goldInput);
@@ -230,7 +367,7 @@ const FARM_GOLD_RECIPES=Object.freeze([...(typeof FARM_FISH_RECIPES!=="undefined
     prepSeconds:animal?300:65+source.level*2,
     salePrice:wood?38:Math.ceil(source.salePrice*1.4)+3,
     ingredients:Object.freeze(ingredients),
-    art:"assets/farm-dishes/"+base+".webp",name:Object.freeze({"pt-BR":pt,en,zh})
+    art:"assets/farm-dishes/"+base+".webp",name:farmRecipeLocalizedName(id,{"pt-BR":pt,en,zh})
   })];
 })]);
 const FARM_RECIPES=Object.freeze([...FARM_STANDARD_RECIPES,...FARM_GOLD_RECIPES].sort((a,b)=>a.level-b.level));

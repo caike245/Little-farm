@@ -11,13 +11,19 @@ function handlePlotTap(index){
   startHarvestRun(index,crop.id);
 }
 const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda não tem sementes no inventário.",store:"Ir à loja",inventory:"Inventário",inventoryEmpty:"Nenhuma semente no inventário.",total:"Sementes",coins:"Moedas",planted:"Cultivos plantados",close:"Fechar"},en:{picker:"Choose a seed",empty:"You don't have any seeds in your inventory yet.",store:"Open seed shop",inventory:"Inventory",inventoryEmpty:"No seeds in inventory.",total:"Seeds",coins:"Coins",planted:"Planted crops",close:"Close"},zh:{picker:"选择种子",empty:"背包里还没有种子。",store:"前往种子商店",inventory:"背包",inventoryEmpty:"背包里没有种子。",total:"种子",coins:"金币",planted:"已种植作物",close:"关闭"}};
+    SEED_MENU_COPY.es={"picker":"Elige una semilla","empty":"Aún no tienes semillas en el inventario.","store":"Ir a la tienda","inventory":"Inventario","inventoryEmpty":"No hay semillas en el inventario.","total":"Semillas","coins":"Monedas","planted":"Cultivos sembrados","close":"Cerrar"};
+    SEED_MENU_COPY.ja={"picker":"種を選ぶ","empty":"持ち物に種がありません。","store":"種の店へ","inventory":"持ち物","inventoryEmpty":"種がありません。","total":"種","coins":"コイン","planted":"栽培中の作物","close":"閉じる"};
     const SHOP_COPY={"pt-BR":{buy:"Comprar",sell:"Vender",empty:"Você ainda não tem frutas ou legumes para vender.",unit:"{price} moedas por unidade",one:"Vender 1",all:"Vender tudo",sold:"Venda concluída",quantity:"Disponível",bedTitle:"Novo canteiro",bedInfo:"Libere o próximo canteiro por 100 moedas. Canteiros liberados: {count}.",bedBuy:"Liberar canteiro · 100 🪙",bedsFull:"Todos os canteiros liberados.",landTitle:"Nova área da fazenda",landInfo:"Faixa de grama pintada à direita · {price} moedas · {count} expansão(ões) comprada(s).",landBuy:"Comprar expansão · {price} 🪙",landMax:"Todas as áreas disponíveis foram abertas.",landNotEnough:"Moedas insuficientes para comprar esta área.",landOpened:"Nova área de grama aberta à direita!",landFailed:"Não foi possível expandir o mapa agora."},en:{buy:"Buy",sell:"Sell",empty:"No fruit or vegetables to sell yet.",unit:"{price} coins per item",one:"Sell 1",all:"Sell all",sold:"Sale completed",quantity:"Available",bedTitle:"New garden bed",bedInfo:"Unlock the next bed for 100 coins. Beds unlocked: {count}.",bedBuy:"Unlock bed · 100 🪙",bedsFull:"All beds are unlocked.",landTitle:"New farm area",landInfo:"Painted grassland to the right · {price} coins · {count} expansion(s) purchased.",landBuy:"Buy expansion · {price} 🪙",landMax:"All available areas are open.",landNotEnough:"Not enough coins to buy this area.",landOpened:"New grassy area opened to the right!",landFailed:"The map could not expand right now."},zh:{buy:"购买",sell:"出售",empty:"还没有可出售的水果或蔬菜。",unit:"每个 {price} 金币",one:"出售 1 个",all:"全部出售",sold:"出售完成",quantity:"库存",bedTitle:"新菜床",bedInfo:"花费100金币解锁下一个菜床。已解锁 {count} 个。",bedBuy:"解锁菜床 · 100 🪙",bedsFull:"所有菜床均已解锁。",landTitle:"新的农场区域",landInfo:"右侧的手绘草地区域 · {price} 金币 · 已购买 {count} 次扩建。",landBuy:"购买扩建 · {price} 🪙",landMax:"所有可用区域均已开放。",landNotEnough:"金币不足，无法购买该区域。",landOpened:"右侧的新草地区域已开放！",landFailed:"现在无法扩展地图。"}};
+    SHOP_COPY.es={"buy":"Comprar","sell":"Vender","empty":"Aún no tienes frutas ni verduras para vender.","unit":"{price} monedas por unidad","one":"Vender 1","all":"Vender todo","sold":"Venta completada","quantity":"Disponible","bedTitle":"Parcela nueva","bedInfo":"Desbloquea la siguiente parcela por 100 monedas. Parcelas desbloqueadas: {count}.","bedBuy":"Desbloquear parcela · 100 monedas","bedsFull":"Todas las parcelas están desbloqueadas.","landTitle":"Nueva zona de la granja","landInfo":"Terreno a la derecha · {price} monedas · {count} ampliaciones compradas.","landBuy":"Comprar ampliación · {price} monedas","landMax":"Ya abriste todas las zonas disponibles.","landNotEnough":"No tienes suficientes monedas para esta zona.","landOpened":"¡Abriste una zona nueva a la derecha!","landFailed":"No se pudo ampliar el mapa."};
+    SHOP_COPY.ja={"buy":"買う","sell":"売る","empty":"売れる果物や野菜がありません。","unit":"1個 {price}コイン","one":"1個売る","all":"すべて売る","sold":"売却完了","quantity":"在庫","bedTitle":"新しい畑","bedInfo":"100コインで次の畑を解放します。解放済み：{count}区画。","bedBuy":"畑を解放 · 100コイン","bedsFull":"すべての畑が解放済みです。","landTitle":"農場の新エリア","landInfo":"右側の草地 · {price}コイン · 拡張済み：{count}回","landBuy":"農場を拡張 · {price}コイン","landMax":"すべてのエリアが解放済みです。","landNotEnough":"このエリアを買うにはコインが足りません。","landOpened":"右側に新しい草地を解放しました！","landFailed":"マップを拡張できませんでした。"};
     const SHOP_TABS=Object.freeze([["buy","shopBuyTab","seedCatalog"],["animals","shopAnimalsTab","animalsCatalog"],["build","shopBuildTab","buildCatalog"]]);
     const SHOP_TAB_COPY={
       "pt-BR":{store:"Loja",seeds:"Sementes",primary:"Menu de comércio",categories:"Categorias da loja"},
       en:{store:"Shop",seeds:"Seeds",primary:"Trade menu",categories:"Shop categories"},
       zh:{store:"商店",seeds:"种子",primary:"交易菜单",categories:"商店分类"}
     };
+    SHOP_TAB_COPY.es={"store":"Tienda","seeds":"Semillas","primary":"Menú de comercio","categories":"Categorías de la tienda"};
+    SHOP_TAB_COPY.ja={"store":"ショップ","seeds":"種","primary":"取引メニュー","categories":"ショップのカテゴリー"};
     let shopTab="buy";
     function shopBrowseOnly(){return !puzzleScreen.classList.contains("screen-hidden");}
     function setShopTab(tab){
@@ -100,16 +106,22 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       en:{capacity:"{used} of {capacity} slots used",grid:"Inventory slots",empty:"Free slot",locked:"Locked slot",hint:"Renovate the house to open more slots.",max:"The house is fully upgraded.",back:"Back to inventory",sellStart:"Sell items",sellCancel:"Cancel",sellConfirm:"Sell selected",sellSelect:"Tap the stacks you want to sell.",sellEstimate:"Selected: {count} · Total: {coins} coins",sellDone:"Sold {count} items for {coins} coins.",sellUnit:"{price} coins",sellChanged:"Your inventory changed. Select the items again.",seed:"Seed",produce:"Harvest",owned:"{count} in inventory",sow:"Plant this seed in an empty garden bed.",tree:"Once grown, this tree produces again after harvest.",grow:"Growth time: {time}",sell:"Sell this item at the shop for {price} coins per unit.",over:"Your older items were kept, even above capacity."},
       zh:{capacity:"已用 {used}/{capacity} 格",grid:"背包格子",empty:"空闲格子",locked:"未解锁格子",hint:"翻新农舍可解锁更多格子。",max:"农舍已升至最高等级。",back:"返回背包",sellStart:"出售物品",sellCancel:"取消",sellConfirm:"出售所选物品",sellSelect:"点击要出售的物品堆。",sellEstimate:"已选 {count} 件 · 合计 {coins} 金币",sellDone:"已售出 {count} 件，获得 {coins} 金币。",sellUnit:"{price} 金币",sellChanged:"背包内容已变化，请重新选择要出售的物品。",seed:"种子",produce:"收成",owned:"背包内有 {count} 件",sow:"在空菜床中种下这颗种子。",tree:"果树长成后可重复收获。",grow:"生长时间：{time}",sell:"可在商店出售，每件 {price} 金币。",over:"超出容量的旧物品仍保留在背包中。"}
     };
+    INVENTORY_COPY.es={"capacity":"{used} de {capacity} espacios ocupados","grid":"Espacios del inventario","empty":"Espacio libre","locked":"Espacio bloqueado","hint":"Renueva la casa para abrir más espacios.","max":"La casa ya está al máximo.","back":"Volver al inventario","sellStart":"Vender artículos","sellCancel":"Cancelar","sellConfirm":"Vender selección","sellSelect":"Toca los grupos que quieras vender.","sellEstimate":"Seleccionados: {count} · Total: {coins} monedas","sellDone":"Vendiste {count} artículos por {coins} monedas.","sellUnit":"{price} monedas","sellChanged":"El inventario cambió. Selecciona los artículos otra vez.","seed":"Semilla","produce":"Cosecha","owned":"{count} en el inventario","sow":"Siembra esta semilla en una parcela libre.","tree":"Cuando crezca, este árbol volverá a producir tras la cosecha.","grow":"Tiempo de crecimiento: {time}","sell":"Vende este artículo por {price} monedas por unidad.","over":"Conservamos tus artículos anteriores aunque superen el espacio disponible."};
+    INVENTORY_COPY.ja={"capacity":"{capacity}枠のうち{used}枠を使用","grid":"持ち物の枠","empty":"空き枠","locked":"未解放の枠","hint":"家を改装すると枠が増えます。","max":"家は最後まで改装済みです。","back":"持ち物に戻る","sellStart":"アイテムを売る","sellCancel":"キャンセル","sellConfirm":"選んだアイテムを売る","sellSelect":"売りたいアイテムをタップしよう。","sellEstimate":"選択：{count}個 · 合計：{coins}コイン","sellDone":"{count}個を{coins}コインで売りました。","sellUnit":"{price}コイン","sellChanged":"持ち物が変わりました。選び直してください。","seed":"種","produce":"収穫物","owned":"所持数：{count}個","sow":"空いている畑にこの種をまこう。","tree":"成長すると、収穫後にまた実をつけます。","grow":"成長時間：{time}","sell":"1個{price}コインで売れます。","over":"容量を超えた分も、以前の持ち物は残っています。"};
     const BULK_SALE_COPY={
       "pt-BR":{sellAll:"Vender todas as colheitas",sellAllQuestion:"Vender todas as colheitas?",sellAllDetails:"Você vai vender {count} itens de colheita por {coins} moedas. Os outros itens serão mantidos.",sellAllChanged:"O inventário mudou. Confira os valores e tente novamente.",sellSaveFailed:"Não foi possível salvar. Nenhum item foi vendido."},
       en:{sellAll:"Sell all harvests",sellAllQuestion:"Sell all harvests?",sellAllDetails:"You will sell {count} harvested items for {coins} coins. Your other items will be kept.",sellAllChanged:"Your inventory changed. Check the amounts and try again.",sellSaveFailed:"Could not save. No items were sold."},
       zh:{sellAll:"出售所有收成",sellAllQuestion:"出售所有收成？",sellAllDetails:"将出售 {count} 件收获物，获得 {coins} 金币。其他物品将保留。",sellAllChanged:"背包内容已变化，请确认各项数量后重试。",sellSaveFailed:"无法保存。未出售任何物品。"}
     };
+    BULK_SALE_COPY.es={"sellAll":"Vender toda la cosecha","sellAllQuestion":"¿Vender toda la cosecha?","sellAllDetails":"Venderás {count} productos cosechados por {coins} monedas. Conservarás los demás artículos.","sellAllChanged":"El inventario cambió. Revisa las cantidades y vuelve a intentarlo.","sellSaveFailed":"No se pudo guardar. No se vendió nada."};
+    BULK_SALE_COPY.ja={"sellAll":"収穫物をすべて売る","sellAllQuestion":"収穫物をすべて売りますか？","sellAllDetails":"収穫物{count}個を{coins}コインで売ります。他のアイテムは残ります。","sellAllChanged":"持ち物が変わりました。数量を確認してもう一度お試しください。","sellSaveFailed":"保存できませんでした。売却は行われませんでした。"};
     const SALE_QUANTITY_COPY={
       "pt-BR":{auction:"Leilão",soon:"Em breve",quantity:"Quantidade a vender",quantityTotal:"{count} selecionados · {coins} moedas",zero:"0 · Não vender esta pilha",include:"Aplicar quantidade",priceFact:"Venda no inventário: {price} moedas por unidade.",notForSale:"A madeira não pode ser vendida."},
       en:{auction:"Auction",soon:"Coming soon",quantity:"Quantity to sell",quantityTotal:"{count} selected · {coins} coins",zero:"0 · Do not sell this stack",include:"Apply quantity",priceFact:"Inventory sale: {price} coins per unit.",notForSale:"Wood cannot be sold."},
       zh:{auction:"拍卖",soon:"即将推出",quantity:"出售数量",quantityTotal:"已选 {count} 件 · {coins} 金币",zero:"0 · 不出售这堆物品",include:"应用数量",priceFact:"背包出售：每件 {price} 金币。",notForSale:"木材不可出售。"}
     };
+    SALE_QUANTITY_COPY.es={"auction":"Subasta","soon":"Próximamente","quantity":"Cantidad para vender","quantityTotal":"{count} seleccionados · {coins} monedas","zero":"0 · No vender este grupo","include":"Aplicar cantidad","priceFact":"Precio de venta: {price} monedas por unidad.","notForSale":"La madera no se puede vender."};
+    SALE_QUANTITY_COPY.ja={"auction":"オークション","soon":"近日公開","quantity":"売る数","quantityTotal":"選択：{count}個 · {coins}コイン","zero":"0 · このグループを売らない","include":"数量を確定","priceFact":"売値：1個{price}コイン。","notForSale":"木材は売れません。"};
     function inventoryText(key,values={}){
       const copy=(INVENTORY_COPY[language]||INVENTORY_COPY["pt-BR"])[key]
         ??(BULK_SALE_COPY[language]||BULK_SALE_COPY["pt-BR"])[key]
@@ -280,6 +292,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       en:{title:"Confirm sale?",total:"You will sell {count} items for {coins} coins.",rowTotal:"{coins} coins",one:"You will sell 1 item for {coins} coins.",confirm:"Confirm sale",changed:"The selection or stock changed. Review the items and try again."},
       zh:{title:"确认出售？",total:"将出售 {count} 件物品，共获得 {coins} 金币。",rowTotal:"{coins} 金币",one:"将出售 1 件物品，共获得 {coins} 金币。",confirm:"确认出售",changed:"所选物品或库存已更改，请检查后重试。"}
     };
+    INVENTORY_CONFIRM_COPY.es={"title":"¿Confirmar venta?","total":"Venderás {count} artículos por {coins} monedas.","rowTotal":"{coins} monedas","one":"Venderás 1 artículo por {coins} monedas.","confirm":"Confirmar venta","changed":"La selección o el inventario cambió. Revisa los artículos y vuelve a intentarlo."};
+    INVENTORY_CONFIRM_COPY.ja={"title":"売却しますか？","total":"{count}個を{coins}コインで売ります。","rowTotal":"{coins}コイン","one":"1個を{coins}コインで売ります。","confirm":"売却を確定","changed":"選択内容か持ち物が変わりました。確認してもう一度お試しください。"};
     function inventoryConfirmText(key,values={}){
       return (INVENTORY_CONFIRM_COPY[language]||INVENTORY_CONFIRM_COPY["pt-BR"])[key]
         .replace(/\{(\w+)\}/g,(_,name)=>values[name]??"");
@@ -656,6 +670,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       en:"No room for another garden bed. Move your beds or buy more land.",
       zh:"没有空地放置新菜床。请移动现有菜床或购买更多土地。"
     };
+    BED_SPACE_COPY.es="No hay espacio para otra parcela. Mueve las parcelas o compra más terreno.";
+    BED_SPACE_COPY.ja="畑を追加できる場所がありません。畑を移動するか、土地を広げよう。";
     function buyNextPlantingBed(){
       if(shopBrowseOnly())return;
       if(farmState.phase<=CLEANUP_PHASES||farmState.coins<PLANTING_BED_PRICE)return;
@@ -674,6 +690,8 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       const minutes=farmQuantity(crop.growthMs/60000),yieldRange=crop.minHarvest+"–"+crop.maxHarvest;
       return ({"pt-BR":`Cresce em ${minutes} min · rende ${yieldRange} madeiras`,
         en:`Grows in ${minutes} min · yields ${yieldRange} wood`,
+        es:`Crece en ${minutes} min · produce ${yieldRange} de madera`,
+        ja:`成長まで${minutes}分 · 木材${yieldRange}個`,
         zh:`${minutes} 分钟成熟 · 产出 ${yieldRange} 份木材`})[language]||
         `Cresce em ${minutes} min · rende ${yieldRange} madeiras`;
     }
@@ -708,12 +726,12 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
         const art=document.createElement("span");art.className="seed-art crop-seed-art";art.setAttribute("aria-hidden","true");art.style.backgroundImage='url("'+seedPacketSprite(crop.id)+'")';
         const details=document.createElement("div"),title=document.createElement("h3"),info=document.createElement("p"),actions=document.createElement("div");
         title.textContent=cropName(crop.id);
-        const yieldLabel=language==="en"?"per harvest":language==="zh"?"每次收获":"por colheita",unitLabel=language==="en"?"each":language==="zh"?"每个":"cada unidade";
-        info.textContent=(locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):crop.category==="wood"?woodSeedInfo(crop):(crop.milling?(language==="en"?"Grain · one harvest":language==="zh"?"谷物 · 一次收获":"Grão · uma colheita"):crop.category==="fruit"?gameText("perennial"):gameText("vegetable"))+" · "+crop.minHarvest+"–"+crop.maxHarvest+" "+yieldLabel+" · "+crop.salePrice+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase()+"/"+unitLabel)+(owned?" · "+owned+" "+MOBILE_COPY[language].seeds.toLowerCase():"");
+        const yieldLabel=({"pt-BR":"por colheita",en:"per harvest",zh:"每次收获",es:"por cosecha",ja:"個／収穫"})[language],unitLabel=({"pt-BR":"cada unidade",en:"each",zh:"每个",es:"unidad",ja:"個"})[language];
+        info.textContent=(locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):crop.category==="wood"?woodSeedInfo(crop):(crop.milling?(({"pt-BR":"Grão · uma colheita",en:"Grain · one harvest",zh:"谷物 · 一次收获",es:"Grano · Una cosecha",ja:"穀物 · 収穫は1回"})[language]):crop.category==="fruit"?gameText("perennial"):gameText("vegetable"))+" · "+crop.minHarvest+"–"+crop.maxHarvest+" "+yieldLabel+" · "+crop.salePrice+" "+(SEED_MENU_COPY[language]||SEED_MENU_COPY["pt-BR"]).coins.toLowerCase()+"/"+unitLabel)+(owned?" · "+owned+" "+MOBILE_COPY[language].seeds.toLowerCase():"");
         actions.className="seed-card-actions";
         const select=document.createElement("button");select.type="button";select.className="seed-select";select.textContent=selected?gameText("selected"):gameText("select");if(selected)select.insertAdjacentHTML("beforeend",farmSprite("check","farm-ui-sprite inline-ui-sprite"));select.disabled=owned<1;
         select.addEventListener("click",()=>selectSeedCrop(crop.id));
-        const buy=document.createElement("button");buy.type="button";buy.className="seed-buy";const packLabel=language==="en"?"Buy "+SEED_PACKS[crop.id]+" seed"+(SEED_PACKS[crop.id]===1?"":"s"):language==="zh"?"购买 "+SEED_PACKS[crop.id]+" 颗种子":"Comprar "+SEED_PACKS[crop.id]+" semente"+(SEED_PACKS[crop.id]===1?"":"s");buy.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):packLabel+" · "+farmQuantity(crop.price);buy.disabled=locked||farmState.coins<crop.price;
+        const buy=document.createElement("button");buy.type="button";buy.className="seed-buy";const packLabel=language==="es"?`Comprar ${SEED_PACKS[crop.id]} semilla${SEED_PACKS[crop.id]===1?"":"s"}`:language==="ja"?`種を${SEED_PACKS[crop.id]}個買う`:language==="en"?"Buy "+SEED_PACKS[crop.id]+" seed"+(SEED_PACKS[crop.id]===1?"":"s"):language==="zh"?"购买 "+SEED_PACKS[crop.id]+" 颗种子":"Comprar "+SEED_PACKS[crop.id]+" semente"+(SEED_PACKS[crop.id]===1?"":"s");buy.textContent=locked?gameText("lockedAt").replace("{level}",crop.unlockLevel):packLabel+" · "+farmQuantity(crop.price);buy.disabled=locked||farmState.coins<crop.price;
         if(!locked&&inventorySpaceFor("seed",crop.id)<SEED_PACKS[crop.id]){
           buy.disabled=true;buy.textContent=houseText("full");buy.title=houseText("full");
         }else if(!locked){
@@ -727,7 +745,9 @@ const SEED_MENU_COPY={"pt-BR":{picker:"Escolha uma semente",empty:"Você ainda n
       document.getElementById("seedShopNote").textContent=readOnly?({
         "pt-BR":"Termine a partida para comprar ou vender.",
         en:"Finish the round to buy or sell.",
-        zh:"请在本局结束后购买或出售。"
+                  es:"Termina la partida para comprar o vender.",
+          ja:"売買はプレイを終えてから。",
+          zh:"请在本局结束后购买或出售。"
       })[language]:gameText("shopNote");
       renderBuildCatalog();
       const animals=document.getElementById("animalsCatalog");

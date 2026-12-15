@@ -14,6 +14,16 @@ const story={
   outro:["What grows here","One day I want to look out of our repaired house and still see the doorstep we cleared first. I dream of topping the coin rankings, but it doesn’t have to happen today. We’ll start with a seed. The next chapter is in my diary."],
   next:"Continue",start:"Clear the yard with Ellie",finish:"Go to my farm",skip:"Skip tutorial",hint:"Ellie’s dialogue"
  },
+ es:{
+  intro:[["Una luz en el bosque","Soy Ellie. Mis padres me dejaron en el bosque y dijeron que iban a buscar leña. Esperé hasta que oscureció. Cuando entendí que no volverían, seguí la luz de la luna y encontré esta cabaña."],["El primer escalón","El techo goteaba, pero al menos podía resguardarme del frío. Por la mañana encontré semillas envueltas en un trapo debajo de una lata. Si despejamos la entrada y hacemos un espacio en la tierra, podremos sembrarlas."],["Una silla más","Quiero arreglar el techo y dejar una silla más en la mesa. Si alguien llega con frío, como llegué yo, quiero tener algo que ofrecerle. ¿Me ayudas a quitar el primer montón?"]],
+  outro:["Lo que crecerá aquí","Algún día quiero mirar por la ventana de la casa arreglada y seguir viendo el primer escalón que limpiamos. Sueño con llegar a lo más alto de la clasificación de monedas, pero no tiene que ser hoy. Empezaremos con una semilla. El próximo capítulo está en mi diario."],
+  next:"Continuar",start:"Limpiar con Ellie",finish:"Ir a mi granja",skip:"Saltar tutorial",hint:"Diálogo de Ellie"
+ },
+ ja:{
+  intro:[["森の中の明かり","私はエリー。両親は薪を取りに行くと言って、私を森に残していったの。暗くなるまで待ったけど、もう戻らないとわかって、月明かりを頼りに歩いたらこの小屋を見つけた。"],["最初の一段","屋根は雨漏りしていたけど、寒さはしのげた。朝になって、缶の下に布で包んだ種を見つけたの。玄関を片付けて土に場所を作れば、種をまけるよ。"],["もう一つの椅子","屋根を直して、食卓に椅子をもう一つ置きたい。私みたいに寒さに震えた誰かが来たら、何か出してあげられるように。まずはこのガラクタの山を片付けるのを手伝ってくれる？"]],
+  outro:["ここから育つもの","いつか直した家の窓から、最初に片付けたあの段差を見たいな。コインランキングで一番になるのが夢だけど、今日じゃなくてもいい。まずは一粒の種から。続きは私の日記に書いてあるよ。"],
+  next:"続ける",start:"エリーと片付ける",finish:"自分の農場へ",skip:"チュートリアルをスキップ",hint:"エリーのセリフ"
+ },
  zh:{
   intro:[["森林里的微光","我叫艾莉。爸妈把我留在森林里，说要去找柴。我等到天黑，才明白他们不会再回来。我循着月光，找到了这间木屋。"],
    ["第一级台阶","屋顶漏雨，但至少能躲开寒风。天亮后，我在铁罐下面找到一包用布裹着的种子。把门口的杂物清掉，再腾出一块地，就能播种了。"],

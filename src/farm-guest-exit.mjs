@@ -13,6 +13,20 @@ const copy={
   loss:"If you uninstall the app or clear its data without linking Google, you can permanently lose access to the farm.",
   confirm:"Sign out", later:"Not now"
  },
+ es:{
+  protectTitle:"¿Quieres proteger tu granja?",protectBody:"Vincula tu granja de invitado a Google para recuperar el acceso si cambias o pierdes este dispositivo.",
+  link:"Vincular a Google",anyway:"Salir sin vincular",cancel:"Cancelar",warningTitle:"¿Salir del modo invitado?",
+  warningBody:"Tu granja tiene una copia en la nube, pero solo esta aplicación o este navegador conserva la clave de acceso. Puedes volver a jugar como invitado aquí mientras no borres sus datos.",
+  loss:"Si desinstalas la aplicación o borras sus datos sin vincular tu granja a Google, podrías perder el acceso de forma permanente.",
+  confirm:"Cerrar sesión",later:"Ahora no"
+ },
+ ja:{
+  protectTitle:"農場を保護しますか？",protectBody:"ゲストの農場を Google に連携すると、端末を買い替えたり紛失したりしてもアクセスを取り戻せます。",
+  link:"Google に連携",anyway:"連携せずに退出",cancel:"キャンセル",warningTitle:"ゲストモードを終了しますか？",
+  warningBody:"農場はクラウドにバックアップされていますが、アクセスキーはこのアプリまたはブラウザにだけ保存されています。データが残っていれば、ここで再びゲストとしてプレイできます。",
+  loss:"Google に連携せずにアプリをアンインストールしたりデータを消したりすると、農場に二度とアクセスできなくなる場合があります。",
+  confirm:"ログアウト",later:"今はしない"
+ },
  zh:{
   protectTitle:"要保护你的农场吗？",protectBody:"将访客农场关联到 Google 账号，把进度保存到云端，以后便可恢复农场。",
   link:"关联 Google 账号",anyway:"不关联并退出",cancel:"取消",warningTitle:"退出访客模式？",

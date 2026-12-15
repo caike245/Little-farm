@@ -76,12 +76,12 @@ const COOK_MATCH_COPY={
       if(poultryMatchRule())return poultryMatchRule().copy(type.slice(9));
       if(gameMode==="cook")return type==="cook-dish"?farmCookingName(pendingCook?.recipeId):cookingMatchText(type.slice(5));
       if(gameMode==="cleanup")return cleanupText("pieces")[type]||type;
-      if(gameMode==="plant")return type==="seed"?gameText("seed")+" de "+cropName(activeCropId):GAME_COPY[language].typeNames[type]||type;
+      if(gameMode==="plant")return type==="seed"?(language==="ja"?cropName(activeCropId)+"の種":gameText("seed")+(language==="en"?" · ":" de ")+cropName(activeCropId)):GAME_COPY[language].typeNames[type]||type;
       const weatherLabel=FarmMatchWeather.label(type,language);if(weatherLabel)return weatherLabel;
       if(type==="goldenCrop")return cropName(item.cropId||activeCropId)+" · "+gameText("goldReward");
-      if(type==="gloves")return language==="en"?"Gardening gloves":language==="zh"?"园艺手套":"Luvas";
-      if(type==="package")return language==="en"?"Clear produce bag":language==="zh"?"透明包装袋":"Embalagem";
-      if(type==="coin")return language==="en"?"Coin":language==="zh"?"金币":"Moeda";
+      if(type==="gloves")return ({"pt-BR":"Luvas",en:"Gardening gloves",zh:"园艺手套",es:"Guantes de jardinería",ja:"園芸用手袋"})[language];
+      if(type==="package")return ({"pt-BR":"Embalagem",en:"Clear produce bag",zh:"透明包装袋",es:"Bolsa de cosecha",ja:"収穫袋"})[language];
+      if(type==="coin")return ({"pt-BR":"Moeda",en:"Coin",zh:"金币",es:"Moneda",ja:"コイン"})[language];
       return Object.hasOwn(CROP_BY_ID,type)?cropName(type):GAME_COPY[language].typeNames[type]||type;
     }
 
@@ -99,7 +99,7 @@ const COOK_MATCH_COPY={
       settingsButton.setAttribute("aria-label",t("settingsButton"));settingsButton.setAttribute("title",t("settingsButton"));closeSettings.setAttribute("aria-label",t("closeSettings"));
       farmSettingsButton.setAttribute("aria-label",t("settingsButton"));farmSettingsButton.setAttribute("title",t("settingsButton"));
     }
-    function updateFarmPlayerLabel(fallback=({"pt-BR":"Jogador",en:"Player",zh:"玩家"})[language]){
+    function updateFarmPlayerLabel(fallback=({"pt-BR":"Jogador",en:"Player",zh:"玩家",es:"Jugador",ja:"プレイヤー"})[language]){
       const label=document.getElementById("farmPlayerName");
       label.textContent=farmPublicName(window.LittleFarmProfileUid)||fallback;label.title=label.textContent;
     }
@@ -108,6 +108,8 @@ const COOK_MATCH_COPY={
         "pt-BR":{player:"Jogador",level:"Nv.",farm:"Fazenda",store:"Loja",rank:"Ranking",settings:"Configurações",close:"Fechar",home:"Ir para a casa",later:"Ranking indisponível"},
         en:{player:"Player",level:"Lv.",farm:"Farm",store:"Shop",rank:"Rank",settings:"Settings",close:"Close",home:"Go to the house",later:"Ranking unavailable"},
         zh:{player:"玩家",level:"等级",farm:"农场",store:"商店",rank:"排行",settings:"设置",close:"关闭",home:"回到农舍",later:"排行榜暂未开放"}
+        ,es:{player:"Jugador",level:"Nv.",farm:"Granja",store:"Tienda",rank:"Clasificación",settings:"Configuración",close:"Cerrar",home:"Ir a la casa",later:"Clasificación no disponible"}
+        ,ja:{player:"プレイヤー",level:"Lv.",farm:"農場",store:"ショップ",rank:"ランキング",settings:"設定",close:"閉じる",home:"家に戻る",later:"ランキングは利用できません"}
       }[language];
       updateFarmPlayerLabel(chrome.player);
       for(const [id,key] of [["farmLevelCaption","level"],["farmNavLabel","farm"],["farmShopButtonLabel","store"],["farmRankingLabel","rank"]]){
@@ -116,11 +118,11 @@ const COOK_MATCH_COPY={
       document.getElementById("farmRankingButton").title=document.getElementById("farmRankingButton").disabled?chrome.later:chrome.rank;
       const copy={".board-shell":"board","#board":"grid","#closeResult":"viewBoard","#comboWord":"combo","#settingsTitle":"settingsTitle","#languageLabel":"language","#musicLabel":"musicLabel","#effectsLabel":"effectsLabel"};
       for(const [selector,key] of Object.entries(copy)){const el=document.querySelector(selector);if(el){if(selector===".board-shell"||selector==="#board")el.setAttribute("aria-label",t(key));else el.textContent=t(key);}}
-      document.querySelector(".goal-label").textContent=({"pt-BR":"Objetivo",en:"Goal",zh:"目标"})[language];
+      document.querySelector(".goal-label").textContent=({"pt-BR":"Objetivo",en:"Goal",zh:"目标",es:"Objetivo",ja:"目標"})[language];
       const mobileCopy = MOBILE_COPY[language];
       document.getElementById("hintLabel").textContent = mobileCopy.hint;
       document.getElementById("restartLabel").textContent = mobileCopy.restart;
-      document.getElementById("giveUpLabel").textContent=language==="en"?"Quit":language==="zh"?"退出":"Desistir";
+      document.getElementById("giveUpLabel").textContent=({"pt-BR":"Desistir",en:"Quit",zh:"退出",es:"Abandonar",ja:"やめる"})[language];
       document.getElementById("movesCaption").textContent = mobileCopy.moves;
       const back = document.getElementById("backToFarm");
       const backTitle=gameMode==="cook"&&pendingCook?.source==="stove"?cookingMatchText("back"):ft("goFarm");
@@ -153,4 +155,16 @@ const COOK_MATCH_COPY={
       updateHud();render();
       if(overlay.classList.contains("show"))syncPostCollectionActions();
     }
-    
+
+    COOK_MATCH_COPY.es={"title":"Cocina","goal":"Combina fichas del plato","warn":"Tres fichas de la mezcla arruinada terminan el intento.","wood":"Leña","fire":"Fuego","pan":"Olla","slop":"Mezcla arruinada","start":"Combina fichas del plato sin juntar tres de la mezcla morada.","success":"¡Preparación iniciada!","successInfo":"Vuelve a la fogata para ver el tiempo restante y recoger el plato.","bad":"¡Mezcla arruinada!","badInfo":"Combinaste tres mezclas moradas. No gastaste ingredientes ni leña.","lost":"No quedan movimientos","lostInfo":"Inténtalo otra vez. No gastaste ingredientes ni leña.","fail":"No se pudo empezar a cocinar","failInfo":"Revisa la fogata y los suministros. No gastaste ingredientes ni leña.","back":"Volver a la fogata"};
+    COOK_MATCH_COPY.ja={"title":"料理","goal":"料理ピースをそろえよう","warn":"紫の失敗作が3つそろうと終了です。","wood":"薪","fire":"火","pan":"鍋","slop":"紫の失敗作","start":"紫の失敗作を3つそろえないように、料理をそろえよう。","success":"調理開始！","successInfo":"たき火で残り時間を確認し、できたら料理を受け取ろう。","bad":"料理に失敗！","badInfo":"失敗作が3つそろいました。食材と薪は消費されませんでした。","lost":"手数がなくなりました","lostInfo":"もう一度挑戦しよう。食材と薪は消費されませんでした。","fail":"調理を始められませんでした","failInfo":"たき火と材料を確認してください。食材と薪は消費されませんでした。","back":"たき火に戻る"};
+    STOVE_MATCH_COPY.es={"title":"Estufa","success":"¡Se están cocinando cuatro porciones!","successInfo":"Vuelve a la estufa para ver el tiempo y recoger las cuatro porciones.","fail":"No se pudo encender la estufa","failInfo":"Revisa la estufa y los suministros. No gastaste ingredientes ni leña.","back":"Volver a la estufa"};
+    STOVE_MATCH_COPY.ja={"title":"コンロ","success":"4人分の料理を調理中！","successInfo":"コンロで残り時間を確認し、できたら4人分を受け取ろう。","fail":"コンロを使えませんでした","failInfo":"コンロと材料を確認してください。食材と薪は消費されませんでした。","back":"コンロに戻る"};
+    INCUBATION_MATCH_COPY.es={"title":"Incubación","goal":"Combina huevos","warn":"Combinar tres huevos rotos termina el intento.","egg":"Huevo","incubator":"Incubadora","cold":"Frío","heat":"Calor","cracked":"Huevo roto","chick":"Pollito","start":"Combina huevos enteros sin juntar tres huevos rotos.","success":"¡Incubación iniciada!","successInfo":"El huevo eclosionará en 21 minutos. Consulta el tiempo en la incubadora.","bad":"¡Huevos rotos!","badInfo":"Combinaste tres huevos rotos. No gastaste huevos.","lost":"No quedan movimientos","lostInfo":"Inténtalo otra vez. No gastaste huevos.","fail":"No se pudo incubar","failInfo":"Comprueba que tengas un huevo y espacio. No gastaste huevos.","back":"Volver a la incubadora"};
+    INCUBATION_MATCH_COPY.ja={"title":"ふ化","goal":"タマゴをそろえよう","warn":"割れたタマゴが3つそろうと終了です。","egg":"タマゴ","incubator":"ふ卵器","cold":"低温","heat":"高温","cracked":"割れたタマゴ","chick":"ヒヨコ","start":"割れたタマゴを3つそろえずに、タマゴを集めよう。","success":"ふ化の準備を開始！","successInfo":"21分でふ化します。ふ卵器で時間を確認しよう。","bad":"タマゴが割れました！","badInfo":"割れたタマゴが3つそろいました。持ち物のタマゴは減っていません。","lost":"手数がなくなりました","lostInfo":"再挑戦しよう。持ち物のタマゴは減っていません。","fail":"ふ化を始められませんでした","failInfo":"タマゴと空き枠を確認してください。持ち物のタマゴは減っていません。","back":"ふ卵器へ戻る"};
+    INCUBATION_BATCH_COPY.es={"start":"Gana para incubar {n} huevos juntos. No combines tres huevos rotos.","successInfo":"Ya se están incubando los {n} huevos. Consulta el tiempo en la incubadora.","failInfo":"Revisa que queden suficientes huevos y espacios. No gastaste huevos."};
+    INCUBATION_BATCH_COPY.ja={"start":"クリアするとタマゴ{n}個を一度にふ化できます。割れたタマゴを3つそろえないように。","successInfo":"タマゴ{n}個のふ化を一緒に始めました。残り時間はふ卵器で確認できます。","failInfo":"タマゴと空き枠が足りるか確認してください。持ち物のタマゴは減っていません。"};
+    EGG_COLLECTION_MATCH_COPY.es={"title":"Recoger huevos","goal":"Combina huevos","warn":"Combinar tres gallinas termina el intento.","egg":"Huevo","hen":"Gallina","corn":"Maíz","worm":"Lombriz","nest":"Nido","start":"Combina huevos sin juntar tres gallinas.","success":"¡Huevos recogidos!","successInfo":"Los huevos listos ya están en tu inventario.","bad":"¡Asustaste a las gallinas!","badInfo":"Combinaste tres gallinas. Los huevos siguen en el gallinero.","lost":"No quedan movimientos","lostInfo":"Inténtalo otra vez. Los huevos siguen en el gallinero.","fail":"No se pudieron recoger los huevos","failInfo":"Revisa el gallinero y el espacio de tu inventario.","back":"Volver al gallinero"};
+    EGG_COLLECTION_MATCH_COPY.ja={"title":"タマゴ集め","goal":"タマゴをそろえよう","warn":"ニワトリが3羽そろうと終了です。","egg":"タマゴ","hen":"ニワトリ","corn":"トウモロコシ","worm":"ミミズ","nest":"巣","start":"ニワトリを3羽そろえずに、タマゴを集めよう。","success":"タマゴを回収しました！","successInfo":"回収できるタマゴはすべて持ち物に入りました。","bad":"ニワトリがびっくり！","badInfo":"ニワトリが3羽そろいました。タマゴは鶏小屋に残っています。","lost":"手数がなくなりました","lostInfo":"再挑戦しよう。タマゴは鶏小屋に残っています。","fail":"タマゴを回収できませんでした","failInfo":"鶏小屋と持ち物の空きを確認しよう。","back":"鶏小屋へ戻る"};
+    LIVESTOCK_MATCH_COPY.es={"sugarTask":"Hacer azúcar","sugarDone":"¡Azúcar lista!","sugarDoneInfo":"El azúcar se guardó en tu inventario.","sugar":"Azúcar","sugarcane":"Caña de azúcar","hens":"Alimentar a las gallinas","cows":"Alimentar a las vacas","millTask":"Moler maíz","flourTask":"Hacer harina","flourDone":"¡Harina lista!","flourDoneInfo":"La harina se guardó en tu inventario.","wheat":"Trigo","flour":"Harina","milkTask":"Recoger leche","milkStored":"¡Leche recogida!","milkStoredInfo":"La leche lista ya está en tu inventario.","milkWarn":"Al ganar recogerás toda la leche lista.","milkUncollected":"La leche sigue en el establo.","goal":"Combina las fichas objetivo","start":"Combina las fichas objetivo para terminar.","warn":"Solo se gastan suministros si ganas.","fed":"¡Animales alimentados!","fedInfo":"El ciclo de producción comenzó.","made":"¡Alimento listo!","madeInfo":"Los sacos de alimento están en tu inventario.","lost":"No quedan movimientos","lostInfo":"No gastaste nada. Inténtalo otra vez.","fail":"No se pudo completar la tarea","failInfo":"Revisa los suministros y el espacio en tu inventario.","back":"Volver","hen":"Gallina","cow":"Vaca","feed":"Alimento","hay":"Heno","egg":"Huevo","milk":"Cubeta de leche","insect":"Insecto","soil":"Tierra","corn":"Maíz","mill":"Molino","gear":"Engranaje","straw":"Paja"};
+    LIVESTOCK_MATCH_COPY.ja={"sugarTask":"砂糖を作る","sugarDone":"砂糖ができた！","sugarDoneInfo":"砂糖が持ち物に入りました。","sugar":"砂糖","sugarcane":"サトウキビ","hens":"ニワトリにエサをやる","cows":"ウシにエサをやる","millTask":"トウモロコシをひく","flourTask":"小麦粉を作る","flourDone":"小麦粉ができた！","flourDoneInfo":"小麦粉が持ち物に入りました。","wheat":"小麦","flour":"小麦粉","milkTask":"ミルクを回収する","milkStored":"ミルクを回収しました！","milkStoredInfo":"回収できるミルクはすべて持ち物に入りました。","milkWarn":"クリアすると、できているミルクをすべて回収できます。","milkUncollected":"ミルクは牛舎に残っています。","goal":"目標ピースをそろえよう","start":"目標のピースをそろえてクリアしよう。","warn":"材料はクリアしたときだけ消費されます。","fed":"エサをやりました！","fedInfo":"生産が始まりました。","made":"飼料ができた！","madeInfo":"飼料が持ち物に入りました。","lost":"手数がなくなりました","lostInfo":"材料は消費されませんでした。再挑戦しよう。","fail":"作業を完了できませんでした","failInfo":"材料と持ち物の空きを確認してください。","back":"戻る","hen":"ニワトリ","cow":"ウシ","feed":"飼料","hay":"干し草","egg":"タマゴ","milk":"ミルクのバケツ","insect":"虫","soil":"土","corn":"トウモロコシ","mill":"風車","gear":"歯車","straw":"わら"};

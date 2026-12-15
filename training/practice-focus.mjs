@@ -37,6 +37,8 @@ const closeSelectors="#closeSeedShop,#closeInventory,#closeSeedPicker,#closeSett
 const messages={
  "pt-BR":["Toque aqui","Junte estas peças","Arraste até aqui","Segure aqui","Aguarde…"],
  en:["Tap here","Match these tiles","Drag here","Hold here","Wait…"],
+ es:["Toca aquí","Combina estas piezas","Arrastra hasta aquí","Mantén pulsado aquí","Espera…"],
+ ja:["ここをタップ","このピースをそろえる","ここまでドラッグ","ここを長押し","お待ちください…"],
  zh:["点击这里","交换这些棋子","拖到这里","长按这里","请稍等…"]
 };
 function valid(node){

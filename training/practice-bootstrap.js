@@ -44,6 +44,6 @@
     if(chapter==="fishing")progress.poultry.bed.clear=[today];
   }
   if(chapter==="home")progress.poultry.wardrobe={wardrobe:{purchased:true,position:48},sewing:{purchased:true,position:56}};
-  if(chapter==="town")progress.playerName=({en:"Practice farmer",zh:"练习农夫"})[locale]||"Fazendeiro de treino";
+  if(chapter==="town")progress.playerName=({en:"Practice farmer",es:"Granjero de práctica",ja:"練習中の農家",zh:"练习农夫"})[locale]||"Fazendeiro de treino";
   storage.setItem("littleFarmProgressV2",JSON.stringify(progress));
 })();

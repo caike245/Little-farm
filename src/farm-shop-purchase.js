@@ -4,6 +4,8 @@ const FARM_SHOP_CONFIRM_COPY={
   en:{title:"Confirm purchase",price:"Total: {price} coins",pack:"{item} · {count} seeds",cancel:"Cancel",confirm:"Confirm purchase"},
   zh:{title:"确认购买",price:"合计：{price} 金币",pack:"{item} · {count} 颗种子",cancel:"取消",confirm:"确认购买"}
 };
+    FARM_SHOP_CONFIRM_COPY.es={"title":"Confirmar compra","price":"Total: {price} monedas","pack":"{item} · {count} semillas","cancel":"Cancelar","confirm":"Confirmar compra"};
+    FARM_SHOP_CONFIRM_COPY.ja={"title":"購入の確認","price":"合計：{price}コイン","pack":"{item} · 種{count}個","cancel":"キャンセル","confirm":"購入する"};
 let farmShopPurchaseDialog=null,farmShopPurchasePending=null;
 function farmShopConfirmCopy(key,values={}){
   return (FARM_SHOP_CONFIRM_COPY[language]||FARM_SHOP_CONFIRM_COPY["pt-BR"])[key]

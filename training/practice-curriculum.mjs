@@ -61,10 +61,121 @@ const chapters=[
   ["name","Escolha seu nome, se quiser","Em Configurações → Alterar nome de jogador, a primeira troca é grátis e as seguintes custam 10.000. Não use dados pessoais. Para repetir o treino, abra Missões → Tutorial na sua fazenda.","Choose your name if you like","In Settings → Change player name, the first change is free; later changes cost 10,000. Don't use personal data. Replay via Missions → Tutorial on your farm.","可以选择玩家名","设置 → 更改玩家名称：第一次免费，之后每次需 10,000 金币。不要输入个人隐私。可从正式农场的任务 → 教程重玩。"]
  ]]
 ];
+const expandedCopy={
+ es:{
+  basic:["Primeros pasos",
+   ["Un camino hasta la puerta","Toca los escombros cerca de la cabaña y limpia el área en Combina 3. Une tres piezas iguales; las piezas que caen pueden iniciar un combo."],
+   ["Nuestra primera semilla","Abre Tienda → Semillas, compra zanahorias y confirma. Estas monedas son solo para practicar."],
+   ["Nuestro primer cantero","Toca el cantero vacío, elige una semilla y gana Combina 3 cumpliendo los objetivos de siembra que aparecen arriba."],
+   ["Nuestra primera cosecha","Cuando la zanahoria esté lista, tócala y gana la partida. Juntar tres plagas termina la ronda, pero la planta queda para volver a intentarlo."],
+   ["¿Entramos?","Toca la casa y elige Entrar. Las renovaciones mejoran el interior y amplían el inventario."]],
+  harvest:["Cosecha, clima y ventas",
+   ["Consulta el clima y la hora","La granja muestra el clima. En Más → Hora de la granja puedes ver el reloj. La lluvia acelera el crecimiento; la nieve lo retrasa y reduce la producción, y el viento y el calor también pueden reducirla. Toca un cantero ocupado para ver cuánto falta o retirar la planta."],
+   ["Cosecha más de un cultivo","Toca Cosechar todo. Cada cultivo tiene su propio objetivo. Combinar herramientas seguras puede abrir nuevas jugadas; el tablero no se reorganiza solo para mostrar el cultivo que necesitas."],
+   ["Vende sin perder semillas","Abre Inventario → Vender objetos. Toca un objeto y elige la cantidad con el control deslizante o selecciona Vender toda la cosecha. Revisa el total antes de confirmar. La madera no se vende."]],
+  yard:["Edición y expansión",
+   ["Organiza el patio","Mantén pulsado un objeto para editar. Arrástralo a un espacio libre: el verde indica que cabe; el rojo, que algo lo bloquea. Usa el modo cámara para mirar alrededor sin mover objetos."],
+   ["Abre espacio más allá de la cerca","Toca un precio junto a la cerca y confirma la expansión. Puedes expandirte en varias direcciones. El siguiente precio se duplica y la cámara se extiende al terreno nuevo."]],
+  cooking:["Cocina y objetos dorados",
+   ["Enciende la fogata","En Tienda → Construcciones, compra la fogata por 500 monedas. Ábrela para ver las recetas: en verde se indican las que puedes preparar."],
+   ["De la cosecha a la cena","Elige una receta y gana Combina 3 sin juntar tres platillos morados. Cada porción usa una madera. Espera el aviso y recógela."],
+   ["Cocina cuatro porciones","Entra a la casa y toca la estufa. Cada tanda requiere ingredientes y combustible para cuatro porciones y comienza con Combina 3. Recógelas cuando se apague la llama."],
+   ["Cuando la producción se vuelve dorada","Los objetos dorados son escasos y suelen valer diez veces más; la madera no se vende. La madera dorada suma 9 puntos porcentuales a la probabilidad de obtener un plato dorado. Algunos ingredientes dorados tienen recetas especiales. Los platos dorados pueden entregarse en misiones, pero no sirven como ingredientes."]],
+  animals:["Molino, animales e incubadora",
+   ["Prepara alimento en el molino","Toca el molino y convierte el maíz en alimento en Combina 3. Al desbloquear los ingredientes necesarios, podrás hacer azúcar de caña y harina de trigo."],
+   ["Alimenta a todo el corral","Usa alimento en el gallinero y gana Combina 3. Las vacas y las ovejas comen heno. Cada acción alimenta a todo el refugio."],
+   ["Recoge lo que producen los animales","Una ronda recoge todos los huevos listos del gallinero. Recoger leche también requiere una ronda; el redil produce lana."],
+   ["Incuba un huevo","Elige un huevo común o dorado en la incubadora. Gana sin juntar tres huevos agrietados y espera. Si el gallinero está lleno, el pollito ocupa un espacio libre del inventario. Los huevos dorados tienen un 50 % de probabilidad de dar un pollito dorado; las gallinas doradas tienen un 10 % de probabilidad de poner un huevo dorado."],
+   ["Manda un animal al inventario","Retirar una gallina o una vaca cuesta 50 monedas y requiere espacio. Los animales no se apilan. Toca uno en el inventario para devolverlo a un refugio con espacio."]],
+  fishing:["Pesca y lombrices",
+   ["Cría carnada","El criadero de lombrices se desbloquea en el nivel 5. Añade una fruta o verdura y gana Combina 3. Cuando estén listas las diez lombrices, recógelas con otra ronda."],
+   ["Lanza el anzuelo","Toca para pescar. Se gasta una lombriz aunque pierdas, a menos que una habilidad la conserve. No juntes tres zapatos viejos. No se puede pescar en un río seco o congelado. Tú puedes pescar bajo la lluvia, pero yo no."],
+   ["Mira lo que trajo el río","La tararira, la tilapia, el atún y el salmón se apilan, tienen versiones doradas y se pueden cocinar. Las habilidades de pesca pueden aumentar el precio de venta o ahorrar carnada."]],
+  textiles:["Lana, tintes y ropa",
+   ["De la oveja al telar","En el redil de nivel 25, usa heno para iniciar la producción de lana. Dentro de la casa, lleva la lana al telar, gana Combina 3 y recoge el hilo. La lana dorada da hilo dorado."],
+   ["Dale color al hilo","En el recipiente de teñido, añade un cultivo al hilo blanco. La fresa da rojo y la sandía, rosa. Un cultivo dorado convierte el hilo blanco en dorado."],
+   ["Cose un vestido","Con la habilidad de Costura, la máquina y los materiales, elige un atuendo. Un hilo azul sirve para el vestido azul. El atuendo navideño requiere dos hilos rojos y solo se cose en diciembre, hora de Brasilia."],
+   ["Abre mi armario","La ropa terminada va al armario. Toca una prenda para ponértela. La ropa de renovación no ocupa espacio de prendas cosidas."]],
+  home:["Convierte la cabaña en un hogar",
+   ["Mira las renovaciones desde dentro","Toca la casa y elige Entrar. Puedes renovar desde la tienda o desde el menú de la casa. Cada mejora repara el suelo y amplía el inventario."],
+   ["Acomoda los muebles","Editar interior → Acomodar muebles coloca el armario junto a la pared y despeja el paso. Luego puedes volver a mover cada mueble. No se pueden usar las baldosas rotas ni los espacios ocupados."],
+   ["Empieza un nuevo día","Toca la cama y acuesta a Ellie para iniciar una mañana soleada. Por la noche se acuesta sola. Construir la cama cuesta 10 de lana y 12 de madera; en la granja real se usa una vez por hora."]],
+  ellie:["Diario y habilidades de Ellie",
+   ["Lee mi diario","Tócame en la granja o abre Más → Ellie. Mi diario cuenta nuestra historia conforme mejora la casa. Puedes abrirlo incluso cuando duermo."],
+   ["Aprende un oficio conmigo","En Habilidades de mi diario, Cocinera activa la cocina automática. Preparo el plato común más caro para el que tenga ingredientes. No uso ingredientes dorados. Lo recojo cuando hay espacio."],
+   ["Activa solo lo que quieras","La cría de lombrices, la pesca y el molino necesitan sus recursos o construcciones. Solo crío lombrices cuando no quedan. Para pescar, reviso el clima y el espacio. Hay habilidades AFK por separado; el Molino AFK puede trabajar hasta 8 horas en la granja real."]],
+  skills:["Árbol de habilidades",
+   ["Compra tu primer nodo","Abre Más → Habilidades. El primer nodo de inventario cuesta 200 monedas. Cada compra revela el siguiente nodo; el tipo puede variar entre jugadores."],
+   ["Mejora un nodo sin confundir los costos","Mejorar el mismo nodo cuesta un 10 % más que la vez anterior. Comprar otro de su tipo duplica el precio. Lee cada descripción: muchos nodos llegan al nivel 10, pero no todos aumentan igual."],
+   ["Los atajos no generan recursos","Siembra directa evita Combina 3 en cultivos de una sola cosecha, pero sigue usando una semilla. Alimentación directa usa alimento o heno. Los aumentos de capacidad por pila no afectan a los animales."]],
+  town:["Misiones, clasificaciones y visitas",
+   ["Reclama una misión","El indicador rojo significa que hay una recompensa lista. El porcentaje solo cuenta las que ya reclamaste. Las misiones diarias cambian a las 21:00, hora de Brasilia; las de la cuenta son permanentes."],
+   ["Visita sin cambiar la otra granja","Abre Más → Clasificación. Toca el ojo para visitar una granja en modo de solo lectura. Las clasificaciones muestran nivel, monedas, mejor combo y misiones reclamadas, incluidas las diarias. Aquí los vecinos son ficticios."],
+   ["Elige tu nombre si quieres","En Configuración → Cambiar nombre de jugador, el primer cambio es gratis; los siguientes cuestan 10.000 monedas. No uses datos personales. Para repetir la práctica, abre Misiones → Tutorial."]]
+ },
+ ja:{
+  basic:["はじめの一歩",
+   ["玄関までの道","小屋のそばのガラクタをタップし、マッチ3で片付けよう。同じピースを3つそろえると消えます。落ちてきたピースで連鎖が起きることもあります。"],
+   ["最初の種","「ショップ → 種」を開き、ニンジンの種を買って確定しましょう。ここで使うコインは練習用です。"],
+   ["自分たちの畑","空いている畑をタップして種を選び、画面上部の目標を達成してマッチ3に勝ちましょう。"],
+   ["初めての収穫","ニンジンが育ったらタップしてマッチ3に勝ちましょう。害虫を3つそろえると失敗しますが、作物は残るのでやり直せます。"],
+   ["家の中へ","家をタップして「家に入る」を選びます。改装すると内装が良くなり、持ち物の枠が増えます。"]],
+  harvest:["収穫・天気・販売",
+   ["天気と時刻を確認","農場には天気が表示されます。「その他 → 農場の時刻」で時計を確認できます。雨の日は作物が早く育ちます。雪は成長を遅らせ、収穫量を減らします。強風や猛暑で収穫量が減ることもあります。栽培中の畑をタップして残り時間を確認したり、作物を取り除いたりできます。"],
+   ["複数の作物を一度に収穫","「まとめて収穫」をタップしましょう。作物ごとに目標があります。道具ピースを安全にそろえると次の手が作れます。必要な作物を出すためだけに盤面が入れ替わることはありません。"],
+   ["種を残して作物を売る","「持ち物 → アイテムを売る」を開きます。アイテムをタップしてスライダーで数量を選ぶか、「収穫物をすべて売る」を選びます。合計を確認して確定しましょう。木材は売れません。"]],
+  yard:["模様替えと拡張",
+   ["庭を整える","物を長押しすると編集できます。空きスペースへドラッグしましょう。緑なら置けますが、赤は何かに重なっています。物を動かさずに見回すにはカメラモードを使います。"],
+   ["柵の向こうに土地を広げる","柵のそばの価格をタップして拡張を確定します。複数の方向に広げられます。次の価格は2倍になり、新しい土地までカメラを動かせるようになります。"]],
+  cooking:["料理と金色のアイテム",
+   ["焚き火を使う","「ショップ → 建物」で焚き火を500コインで買いましょう。タップするとレシピが表示され、材料がそろったものは緑色になります。"],
+   ["作物から食卓へ","レシピを選び、紫の失敗料理を3つそろえずにマッチ3に勝ちましょう。1人前につき木材を1個使います。できあがりのお知らせが出たら回収します。"],
+   ["料理を4人前作る","家に入ってコンロをタップします。1回につき4人前の材料と燃料が必要で、最初にマッチ3をプレイします。火が消えたら4人前を回収しましょう。"],
+   ["金色のものができたら","金色のアイテムは珍しく、一般には通常の10倍の価値があります。木材は売れません。金色の木材を使うと金色の料理ができる確率が9ポイント上がります。金色の食材専用のレシピもあります。金色の料理はミッションに納品できますが、別の料理の材料にはできません。"]],
+  animals:["風車・動物・ふ卵器",
+   ["風車でエサを作る","風車をタップし、マッチ3でトウモロコシをエサに加工します。必要な作物を解放すれば、サトウキビから砂糖、小麦から小麦粉も作れます。"],
+   ["小屋の動物たちにエサをやる","鶏小屋でエサを使い、マッチ3に勝ちます。牛と羊には干し草を使います。1回のエサやりで、小屋の動物すべてに行き渡ります。"],
+   ["動物の生産物を回収","マッチ3を1回クリアすると、鶏小屋で準備のできた卵をすべて回収できます。牛舎のミルクの回収にも1回必要です。羊小屋では羊毛がとれます。"],
+   ["卵をふ化させる","ふ卵器で普通の卵か金色の卵を選び、ひびの入った卵を3つそろえずにマッチ3に勝って待ちます。鶏小屋がいっぱいなら、ひよこは持ち物の空き枠に入ります。金色の卵から金色のひよこが生まれる確率は50%、金色のニワトリが金色の卵を産む確率は10%です。"],
+   ["動物を持ち物に移す","ニワトリや牛を小屋から出すには50コインと空き枠が必要です。動物は重ねて持てません。持ち物で動物をタップすると、空きのある小屋に戻せます。"]],
+  fishing:["釣りとミミズ",
+   ["釣り餌を育てる","レベル5でミミズの飼育場が解放されます。果物か野菜を入れてマッチ3に勝ち、ミミズが10匹できたらもう一度マッチ3に勝って回収します。"],
+   ["糸を垂らす","タップして釣りをします。失敗してもミミズを1匹使いますが、スキルで温存できる場合があります。古い靴を3つそろえないようにしましょう。川が干上がったり凍ったりすると釣れません。あなたは雨でも釣れるけど、私は釣れないよ。"],
+   ["釣れた魚を確認","タライーラ、ティラピア、マグロ、サケは重ねて持てます。金色のものもいて、料理に使えます。釣りスキルを覚えると売値が上がったり、釣り餌を節約できたりします。"]],
+  textiles:["羊毛・染色・服",
+   ["羊毛を糸にする","レベル25の羊小屋では、干し草を与えると羊毛の生産が始まります。家の織り機に羊毛を入れ、マッチ3に勝って糸を回収しましょう。金色の羊毛からは金色の糸ができます。"],
+   ["糸を染める","染色桶に白い糸と作物を入れて染めます。イチゴなら赤、スイカならピンク。金色の作物を使うと白い糸が金色になります。"],
+   ["ドレスを縫う","裁縫スキル、ミシン、材料がそろったら服を選びます。青い糸1本で青いドレスを作れます。クリスマスの服は赤い糸2本を使い、ブラジリア時間の12月だけ作れます。"],
+   ["私のクローゼットを開く","できた服はクローゼットに入ります。タップして着替えましょう。改装でもらえる服は、裁縫で作った服用の枠を使いません。"]],
+  home:["小屋を居心地のよい家に",
+   ["改装した家の中を見る","家をタップして「家に入る」を選びます。ショップか家のメニューから改装すると、床が修繕され、持ち物の枠が増えます。"],
+   ["家具を配置する","「室内を編集 → 家具を配置」を使えば、クローゼットが壁際に収まり、通り道が空きます。家具は後から自由に移動できます。壊れた床や、物のある場所には置けません。"],
+   ["新しい一日を始める","ベッドをタップしてエリーを寝かせると、晴れた朝になります。夜は自分からベッドで眠ります。ベッドには羊毛10個と木材12個が必要で、本番の農場では使用後1時間待ちます。"]],
+  ellie:["エリーの日記とスキル",
+   ["私の日記を読んで","農場で私をタップするか、「その他 → エリー」を開いてね。家を直すたびに日記の話が進むよ。私が寝ているときも読めるよ。"],
+   ["私と仕事を覚えよう","日記のスキルタブで「料理」を解放すると、材料で作れる普通の料理のうち一番高く売れるものを私が作るよ。金色の材料は使わない。持ち物に空きがあれば回収するよ。"],
+   ["好きな仕事だけ有効にする","ミミズの飼育、釣り、風車での加工には建物や材料が必要です。ミミズがなくなったら育てます。釣りには天気と持ち物の空きが関係します。各仕事には個別の放置スキルがあり、放置での風車加工は本番で最大8時間続きます。"]],
+  skills:["プレイヤーのスキルツリー",
+   ["最初のノードを買う","「その他 → スキル」を開きます。最初の持ち物ノードは200コイン。購入すると次のノードが表示され、種類はプレイヤーによって異なることがあります。"],
+   ["ノードの強化費用を確認","同じノードの強化は直前の価格より10%高くなります。同じ種類の新しいノードの購入は価格が2倍になります。多くのノードはレベル10まで強化できますが、上がり幅は説明を確認してください。"],
+   ["近道でも材料は必要","直接種まきの対象は1回しか収穫できない作物です。種は消費します。直接エサやりでもエサや干し草は使います。スタック数の増加は重ねられる物だけが対象で、動物には適用されません。"]],
+  town:["ミッション・ランキング・訪問",
+   ["ミッションの報酬を受け取る","赤い印は受け取れる報酬がある合図です。達成率には受け取り済みの報酬が反映されます。デイリーはブラジリア時間の21時に更新されます。アカウントミッションに期限はありません。"],
+   ["ほかの農場を見学する","「その他 → ランキング」を開き、目のアイコンをタップすると、見学専用で農場を訪問できます。ランキングにはレベル、コイン、最高コンボ、報酬を受け取ったミッション数（デイリーを含む）が表示されます。練習では架空のプレイヤーが表示されます。"],
+   ["好きな名前を選ぶ","「設定 → プレイヤー名を変更」で、最初の変更は無料。2回目からは10,000コインかかります。個人情報は使わないでください。本番の農場では「ミッション → チュートリアル」からまた練習できます。"]]
+ }
+};
+
 const localeIndexes={"pt-BR":[2,1],en:[3,3],zh:[4,5]};
 export function tutorialChapters(locale){
   const [titleIndex,stepIndex]=localeIndexes[locale]||localeIndexes["pt-BR"];
-  return chapters.map(row=>({id:row[0],beat:row[1],title:row[titleIndex],steps:row[5].map(step=>({id:step[0],title:step[stepIndex],detail:step[stepIndex+1]}))}));
+  return chapters.map(row=>{
+    const copy=expandedCopy[locale]?.[row[0]];
+    return {id:row[0],beat:row[1],title:copy?.[0]??row[titleIndex],steps:row[5].map((step,index)=>{
+      const translated=copy?.[index+1];
+      return {id:step[0],title:translated?.[0]??step[stepIndex],detail:translated?.[1]??step[stepIndex+1]};
+    })};
+  });
 }
 export const tutorialChapterIds=Object.freeze(chapters.map(row=>row[0]).concat("free"));
 /* Ungated pages are explanations; gated pages watch actions performed in the real sandbox. */

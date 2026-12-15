@@ -5,16 +5,20 @@ const FARM_HOUSE_STAGE_NAMES={
   en:["Ruined hut","Patched roof","Repaired walls","New door and windows","Restored cottage","Covered porch","Stone and timber house","Extended farmhouse","Two-story farmhouse","Renovated farmhouse","Farm manor"],
   zh:["破旧小屋","加固屋顶","修好墙壁","新门新窗","翻新木屋","带顶门廊","石木农舍","扩建农舍","双层农舍","焕新农舍","农场庄园"]
 };
+    FARM_HOUSE_STAGE_NAMES.es=["Cabaña en ruinas","Techo reparado","Paredes reparadas","Puerta y ventanas nuevas","Cabaña restaurada","Porche cubierto","Casa de piedra y madera","Casa ampliada","Casa de dos pisos","Casa renovada","Mansión de la granja"];
+    FARM_HOUSE_STAGE_NAMES.ja=["荒れた小屋","屋根を補修した小屋","壁を修理した小屋","新しい扉と窓の小屋","修復された小屋","屋根付きポーチの家","石と木の家","増築した農家","二階建ての農家","改装済みの農家","農園の屋敷"];
 const FARM_HOUSE_COPY={
   "pt-BR":{tab:"Construções",shop:"Loja da fazenda",house:"Casa da fazenda",current:"Nível {level} de 10",next:"Próxima reforma",max:"Casa totalmente reformada",capacity:"Inventário: {used}/{capacity} espaços",upgradeCapacity:"Capacidade: {current} → {next} espaços",action:"Reformar por {price} moedas",insufficient:"Faltam {missing} moedas para a reforma.",reformed:"Casa reformada! Inventário: {capacity} espaços.",full:"Inventário cheio. Venda itens ou reforme a casa.",left:"{count} unidades ainda no canteiro.",seed:"Sementes",seedRate:"{price} moedas por semente",partial:"Recolher o restante"},
   en:{tab:"Buildings",shop:"Farm shop",house:"Farmhouse",current:"Level {level} of 10",next:"Next renovation",max:"Farmhouse fully renovated",capacity:"Inventory: {used}/{capacity} slots",upgradeCapacity:"Capacity: {current} → {next} slots",action:"Renovate for {price} coins",insufficient:"You need {missing} more coins.",reformed:"Farmhouse renovated! {capacity} inventory slots.",full:"Inventory full. Sell items or renovate the house.",left:"{count} units are still on the plot.",seed:"Seeds",seedRate:"{price} coins per seed",partial:"Collect the rest"},
   zh:{tab:"建筑",shop:"农场商店",house:"农舍",current:"等级 {level}/10",next:"下次翻新",max:"农舍已完成全部翻新",capacity:"背包：{used}/{capacity} 格",upgradeCapacity:"容量：{current} → {next} 格",action:"花费 {price} 金币翻新",insufficient:"翻新还需 {missing} 金币。",reformed:"农舍已翻新！背包容量：{capacity} 格。",full:"背包已满。请出售物品或翻新农舍。",left:"菜床上还剩 {count} 件。",seed:"种子",seedRate:"每颗种子 {price} 金币",partial:"收取剩余作物"}
 };
+    FARM_HOUSE_COPY.es={"tab":"Construcciones","shop":"Tienda de la granja","house":"Casa de la granja","current":"Nivel {level} de 10","next":"Próxima renovación","max":"Casa completamente renovada","capacity":"Inventario: {used}/{capacity} espacios","upgradeCapacity":"Capacidad: {current} → {next} espacios","action":"Renovar por {price} monedas","insufficient":"Te faltan {missing} monedas.","reformed":"¡Casa renovada! {capacity} espacios en el inventario.","full":"Inventario lleno. Vende artículos o renueva la casa.","left":"Quedan {count} unidades en la parcela.","seed":"Semillas","seedRate":"{price} monedas por semilla","partial":"Recoger el resto"};
+    FARM_HOUSE_COPY.ja={"tab":"建物","shop":"農場ショップ","house":"農家の家","current":"レベル {level}/10","next":"次の改装","max":"家はすべて改装済み","capacity":"持ち物：{used}/{capacity}枠","upgradeCapacity":"容量：{current} → {next}枠","action":"{price}コインで改装","insufficient":"あと{missing}コイン必要です。","reformed":"家を改装しました！持ち物の枠：{capacity}。","full":"持ち物がいっぱいです。アイテムを売るか、家を改装してください。","left":"畑にあと{count}個残っています。","seed":"種","seedRate":"種1個{price}コイン","partial":"残りを回収"};
 function houseText(key,values={}){
   const text=(FARM_HOUSE_COPY[language]||FARM_HOUSE_COPY["pt-BR"])[key];
   return text.replace(/\{(\w+)\}/g,(_,name)=>farmQuantity(values[name]));
 }
-function farmQuantity(n){return Number(n).toLocaleString(language==="zh"?"zh-CN":language==="en"?"en":"pt-BR");}
+function farmQuantity(n){return Number(n).toLocaleString(language==="zh"?"zh-CN":language==="es"?"es-419":language==="ja"?"ja-JP":language==="en"?"en":"pt-BR");}
 function houseStageName(level){return (FARM_HOUSE_STAGE_NAMES[language]||FARM_HOUSE_STAGE_NAMES["pt-BR"])[level];}
 function houseStageSprite(level){return "assets/house-upgrades/stage-"+String(level).padStart(2,"0")+".webp";}
 function inventoryCapacity(level=farmState.houseLevel){

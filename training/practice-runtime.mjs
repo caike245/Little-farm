@@ -1,9 +1,9 @@
-import {mountPracticeFocus} from "./practice-focus.mjs?v=2";
+import {mountPracticeFocus} from "./practice-focus.mjs?v=es-ja-1";
 import {mountFarmVisits} from "../src/farm-visits.mjs?v=wool-1";
 import {exportVisit} from "../src/farm-visit-scene.mjs?v=wool-1";
 import {mountFarmPlayerName} from "../src/farm-player-name.mjs?v=1";
-import "../src/farm-missions-panel.mjs?v=real-practice-1";
-import {tutorialActionIds,tutorialChapterIds} from "./practice-curriculum.mjs?v=2";
+import "../src/farm-missions-panel.mjs?v=es-ja-1";
+import {tutorialActionIds,tutorialChapterIds} from "./practice-curriculum.mjs?v=es-ja-1";
 
 // Only a new stove batch, followed by its successful collection, clears this lesson.
 function practiceStoveGoal(startJob,startTotal,batchSize){
@@ -31,7 +31,7 @@ if(window.LittleFarmPracticeSession&&window.origin==="null"){
  const cookedTotal=()=>Number(farmState.missions.totals.cookAny||0);
  let stoveCheck=null;
  if(chapter==="town")window.LittleFarmMissions.record("earn",1000000);
- const dummyNames=({"pt-BR":["Dona Rosa","Seu Bento"],en:["Rosie","Ben"],zh:["罗莎","本托"]})[language]||["Rosie","Ben"];
+ const dummyNames=({"pt-BR":["Dona Rosa","Seu Bento"],en:["Rosie","Ben"],es:["Doña Rosa","Don Benito"],ja:["ローザ","ベント"],zh:["罗莎","本托"]})[language]||["Rosie","Ben"];
  const demo=Object.freeze({
   rank:async field=>dummyNames.map((name,i)=>({id:"demo-"+i,name,score:(i+1)*({xp:1500,coins:1800,bestCombo:3,missionsCompleted:5}[field]||1)})),
   read:async id=>{

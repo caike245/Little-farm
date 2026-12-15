@@ -4,6 +4,8 @@ const FARM_WEATHER_COPY={
   en:{snow:["Snow","Growth −{growth}% · yield −{yield}%"],wind:["Gale","Yield −{yield}%"],heat:["Extreme heat","Yield −{yield}%"],rain:["Rain","Growth +20%"],sun:["Clear","Normal growth and yield"],yieldImpact:"Yield −{n}% due to weather at maturity",noYield:"The weather ruined this harvest."},
   zh:{snow:["下雪","生长 −{growth}% · 产量 −{yield}%"],wind:["大风","产量 −{yield}%"],heat:["酷热","产量 −{yield}%"],rain:["下雨","生长 +20%"],sun:["晴朗","生长和产量正常"],yieldImpact:"成熟时的天气导致减产 {n}%",noYield:"这次收成因天气受损。"}
 };
+FARM_WEATHER_COPY.es={snow:["Nieve","Crecimiento −{growth}% · producción −{yield}%"],wind:["Viento fuerte","Producción −{yield}%"],heat:["Calor extremo","Producción −{yield}%"],rain:["Lluvia","Crecimiento +20%"],sun:["Soleado","Crecimiento y producción normales"],yieldImpact:"Producción −{n}% por el clima al madurar",noYield:"El clima arruinó esta cosecha."};
+FARM_WEATHER_COPY.ja={snow:["雪","成長 −{growth}%・収穫量 −{yield}%"],wind:["強風","収穫量 −{yield}%"],heat:["猛暑","収穫量 −{yield}%"],rain:["雨","成長 +20%"],sun:["晴れ","成長と収穫量は通常どおり"],yieldImpact:"成熟時の天候で収穫量が −{n}%",noYield:"天候の影響で収穫できませんでした。"};
 const farmWeatherText=key=>(FARM_WEATHER_COPY[language]||FARM_WEATHER_COPY["pt-BR"])[key];
 (()=>{
   const screen=document.getElementById("farmScreen"),view=document.getElementById("farmEditViewport");

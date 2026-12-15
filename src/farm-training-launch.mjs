@@ -1,9 +1,11 @@
-import {tutorialChapters,tutorialActionIds} from "../training/practice-curriculum.mjs?v=2";
-import {mountEllieNarrator} from "../training/ellie-guide.mjs?v=2";
+import {tutorialChapters,tutorialActionIds} from "../training/practice-curriculum.mjs?v=es-ja-1";
+import {mountEllieNarrator} from "../training/ellie-guide.mjs?v=es-ja-1";
 
 const labels={
  "pt-BR":{title:"Fazenda de treino",loading:"Abrindo a fazenda de treino…",failed:"O treino não carregou. Você pode tentar de novo.",retry:"Recarregar",skip:"Pular tutorial",menus:"Aulas",choose:"Escolha uma aula com a Ellie",explain:"Cada aula abre os menus e o Match-3 da fazenda normal, com recursos de demonstração e esperas bem mais rápidas. Nada vai para sua conta.",story:"Jogar a história da Ellie",full:"Fazer todas as aulas",free:"Explorar livremente",next:"Continuar",nextChapter:"Próxima aula",finish:"Concluir aula",omit:"Pular passo",done:"Ação concluída",waiting:"Toque nos controles destacados ou pule o passo.",ending:"Primeiros passos concluídos"},
  en:{title:"Practice farm",loading:"Opening your practice farm…",failed:"Practice did not load. You can try again.",retry:"Reload",skip:"Skip tutorial",menus:"Lessons",choose:"Choose a lesson with Ellie",explain:"Each lesson opens the real farm menus and Match-3 with demo resources and much shorter waits. Nothing goes to your account.",story:"Play Ellie’s story",full:"Take all lessons",free:"Explore freely",next:"Continue",nextChapter:"Next lesson",finish:"Finish lesson",omit:"Skip step",done:"Action complete",waiting:"Tap the highlighted controls, or skip this step.",ending:"Getting started complete"},
+ es:{title:"Granja de práctica",loading:"Abriendo la granja de práctica…",failed:"No se pudo cargar la práctica. Puedes intentarlo de nuevo.",retry:"Volver a cargar",skip:"Saltar tutorial",menus:"Lecciones",choose:"Elige una lección con Ellie",explain:"Cada lección usa los menús y el Combina 3 del juego, con recursos de demostración y tiempos de espera más cortos. Nada se guarda en tu cuenta.",story:"Jugar la historia de Ellie",full:"Hacer todas las lecciones",free:"Explorar libremente",next:"Continuar",nextChapter:"Siguiente lección",finish:"Finalizar lección",omit:"Saltar este paso",done:"Acción completada",waiting:"Toca los controles resaltados o salta este paso.",ending:"Primeros pasos completados"},
+ ja:{title:"練習農場",loading:"練習農場を開いています…",failed:"練習を読み込めませんでした。もう一度お試しください。",retry:"再読み込み",skip:"チュートリアルをスキップ",menus:"レッスン",choose:"エリーとレッスンを選ぼう",explain:"各レッスンでは本番のメニューとマッチ3を使います。練習用のアイテムがあり、待ち時間は短くなります。アカウントには何も保存されません。",story:"エリーの物語をプレイ",full:"すべてのレッスンを受ける",free:"自由に探索",next:"続ける",nextChapter:"次のレッスン",finish:"レッスンを終了",omit:"この手順をスキップ",done:"操作完了",waiting:"強調表示された操作を行うか、この手順をスキップしてください。",ending:"最初のレッスンをクリア"},
  zh:{title:"练习农场",loading:"正在打开练习农场…",failed:"练习无法加载，可以重试。",retry:"重新加载",skip:"跳过教程",menus:"课程",choose:"和艾莉一起选一课",explain:"每课都使用正式农场的菜单与三消，但提供示范资源，等待时间更短。练习不会写入账号。",story:"体验艾莉的故事",full:"学习所有课程",free:"自由探索",next:"继续",nextChapter:"下一课",finish:"完成本课",omit:"跳过此步",done:"操作完成",waiting:"请点击高亮的控件，或跳过此步。",ending:"入门课程完成"}
 };
 const base=new URL("../",import.meta.url);
@@ -24,7 +26,8 @@ function markup(){
 function practiceDocument(text,chapter,locale,key){
  const doc=new DOMParser().parseFromString(text,"text/html");
  const html=doc.documentElement;
- html.dataset.practiceChapter=chapter;html.dataset.practiceLocale=locale;html.dataset.practiceKey=key;
+ html.lang=locale;
+  html.dataset.practiceChapter=chapter;html.dataset.practiceLocale=locale;html.dataset.practiceKey=key;
  // Explicitly omit the production account entry and all other module entries.
  // The practice entry mounts only local missions, name editing and fictional visits.
  doc.querySelectorAll("script[type=module],script:not([src]),base").forEach(node=>node.remove());
@@ -33,8 +36,8 @@ function practiceDocument(text,chapter,locale,key){
  const from=(file,mode)=>{
    const script=doc.createElement("script");script.src=file;if(mode)script.type=mode;return script;
  };
- seedAt.before(from("training/practice-bootstrap.js?v=2"),from("src/farm-practice-timing.js?v=1"));
- doc.body.append(from("training/practice-runtime.mjs?v=3","module"));
+ seedAt.before(from("training/practice-bootstrap.js?v=es-ja-1"),from("src/farm-practice-timing.js?v=1"));
+ doc.body.append(from("training/practice-runtime.mjs?v=es-ja-1","module"));
  const allow=base.origin;
  const csp=doc.createElement("meta");
  csp.httpEquiv="Content-Security-Policy";

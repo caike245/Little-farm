@@ -48,20 +48,30 @@ const assert=require("node:assert/strict"),{createMockUserToken}=require("@fireb
  const seeded=await fetch(root,{method:"PUT",headers:{authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify(previousRow)});
  assert.equal(seeded.ok,true,await seeded.text());
  assert.deepEqual(await good(request("alice",visiblePath,query)),{bob_0:previousRow});
- const anon=(path,params,body)=>request("bob",path,params,body,"anonymous");
+ const guestUid="guest-local";
+ const anon=(path,params,body)=>request(guestUid,path,params,body,"anonymous");
  assert.deepEqual(await good(anon(visiblePath,query)),{bob_0:previousRow});
  await fail(anon(visiblePath));await fail(anon(visiblePath,{...query,endAt:upcoming}));
  await fail(anon(visiblePath+"/bob_0"));
  await fail(anon(visiblePath+"/bob_1",null,{...previousRow,visibleAt:upcoming,slot:1}));
+ await fail(anon(visiblePath+"/"+guestUid+"_1",null,{...previousRow,uid:guestUid,visibleAt:cutoff,slot:1}));
  await fail(anon("/farmSavesV1/alice"));await fail(anon("/farmSavesV1/alice",null,{version:1}));
- const guest={uid:"bob",getIdToken:async()=>token("bob","anonymous")};
- const guestFarm=createRealtimeFarmStore({url,user:()=>guest,readLegacy:async()=>null,
-  fetcher:(target,init)=>fetch(namespace(target),init)});
- assert.equal(await guestFarm.read("bob"),null);
- assert.deepEqual(await guestFarm.write("bob",0,JSON.stringify(save)),{revision:1});
- assert.equal((await good(anon("/farmSavesV1/bob"))).progress.coins,300);
- assert.equal((await good(anon("/farmSavesV1/bob"))).rankStage,undefined);
- await fail(request("alice","/farmSavesV1/bob")); await fail(request(null,"/farmSavesV1/bob"));
+ const guest={uid:guestUid,getIdToken:async()=>token(guestUid,"anonymous")},guestRequests=[];
+ const guestFarm=createRealtimeFarmStore({url,user:()=>guest,rankEnabled:true,readLegacy:async()=>null,
+  fetcher:(target,init)=>{guestRequests.push([init.method,target.pathname,init.body&&JSON.parse(init.body)]);return fetch(namespace(target),init);}});
+ assert.equal(await guestFarm.read(guestUid),null);
+ assert.deepEqual(await guestFarm.write(guestUid,0,JSON.stringify(save)),{revision:1});
+ const [method,endpoint,mutation]=guestRequests.at(-1);
+ assert.deepEqual([method,endpoint],["PATCH","/.json"]);
+ const rankingRow=mutation["dailyRankSlots/"+guestUid+"_0"];
+ assert.deepEqual(rankingRow,{uid:guestUid,visibleAt:upcoming,slot:0,name:"Carlos",xp:5,coins:300,bestCombo:2,missionsCompleted:7});
+ const ownGuestSave=await good(anon("/farmSavesV1/"+guestUid));
+ assert.equal(ownGuestSave.progress.coins,rankingRow.coins);
+ assert.equal(JSON.parse(ownGuestSave.rankStage).visibleAt,upcoming);
+ assert.deepEqual(await good(anon(visiblePath,query)),{bob_0:previousRow},"guest staged today never visible before cutoff");
+ assert.deepEqual(await guestFarm.write(guestUid,1,JSON.stringify(after)),{revision:2});
+ assert.equal(guestRequests.at(-1)[1],"/farmSavesV1/"+guestUid+".json","unchanged guest rank is not republished");
+ await fail(request("alice","/farmSavesV1/"+guestUid)); await fail(request(null,"/farmSavesV1/"+guestUid));
  // An account can stage the second slot but cannot remove town's latest released score.
  await fail(request("bob",visiblePath+"/bob_0",null,{visibleAt:upcoming,coins:20}));
  await good(request("bob",visiblePath+"/bob_1",null,{...previousRow,slot:1,visibleAt:upcoming,coins:20}));

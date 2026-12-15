@@ -48,6 +48,8 @@ function changeMusicVolume(amount){musicVolume=Math.max(.05,Math.min(1,musicVolu
     const farmMoreCopy=()=>({
       "pt-BR":["Mais","Mais opções","Hora da fazenda","Dia","Noite"],
       en:["More","More options","Farm time","Day","Night"],
+      es:["Más","Más opciones","Hora de la granja","Día","Noche"],
+      ja:["その他","その他の設定","農場の時刻","昼","夜"],
       zh:["更多","更多选项","农场时间","白天","夜晚"]
     })[language]||["Mais","Mais opções","Hora da fazenda","Dia","Noite"];
     let dockClockTimer=null;
