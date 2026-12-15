@@ -8,41 +8,66 @@ const text={
 const el=(parent,tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;parent.append(n);return n;};
 const button=(parent,caption,action)=>{const b=el(parent,"button");b.type="button";b.textContent=caption;b.addEventListener("click",action);return b;};
 export function mountVisitHarvest(host,owner,entries,connect){
-  const lang=text[language]||text["pt-BR"],sent=new Set(),group=el(host,"aside","farm-visit-harvest"),
-    panel=el(group,"section","farm-visit-harvest-panel");
-  let active=true;
-  group.setAttribute("aria-label",lang.open);panel.hidden=true;
-  const title=el(panel,"h3");title.textContent=lang.open;
-  el(panel,"p").textContent=lang.note;
-  const list=el(panel,"div","farm-visit-harvest-list"),status=el(panel,"p","farm-visit-harvest-status");
-  status.setAttribute("role","status");
-  const close=button(panel,lang.close,()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");toggle.focus({preventScroll:true});});
-  const toggle=button(group,lang.open,()=>{
-    panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));
-    if(!panel.hidden){draw();close.focus({preventScroll:true});}
-  });
-  toggle.className="farm-visit-harvest-toggle";toggle.setAttribute("aria-expanded","false");
+  const lang=text[language]||text["pt-BR"],sent=new Set(),buttons=new Map();
+  const layer=el(host,"div","farm-visit-harvest");
+  const status=el(host,"p","farm-visit-harvest-status");
+  status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+  layer.setAttribute("aria-label",lang.open);layer.setAttribute("role","group");
+  let active=true,camera=null,readyTimer=0,statusTimer=0;
+  function say(message){
+    status.textContent=message;
+    clearTimeout(statusTimer);
+    statusTimer=setTimeout(()=>{status.textContent="";},6500);
+  }
+  function place(button,anchor){
+    button.style.left=anchor.x*camera.unitX+"px";
+    button.style.top=anchor.y*camera.unitY+anchor.lift*camera.unitX+"px";
+  }
   function draw(){
-    list.replaceChildren();status.textContent="";
-    const now=Date.now(),available=entries.filter(row=>now>=row.at&&!sent.has(row.key));
-    if(!available.length){el(list,"p").textContent=lang.empty;return;}
-    for(const row of available){
-      const item=el(list,"article"),img=el(item,"img");img.src=cropRasterSprite(row.crop,"produce");img.alt="";img.loading="lazy";
-      const title=el(item,"b");title.textContent=cropName(row.crop);
-      const action=button(item,lang.item,async()=>{
-        action.disabled=true;
+    clearTimeout(readyTimer);
+    if(!active||!camera)return;
+    const now=Date.now();
+    let next=Infinity;
+    for(const row of entries){
+      if(sent.has(row.key))continue;
+      const anchor=camera.anchors.get([row.x,row.y,row.crop].join("|"));
+      if(!anchor)continue;
+      if(now<row.at){next=Math.min(next,row.at);continue;}
+      if(buttons.has(row.key))continue;
+      const action=button(layer,"",async()=>{
+        if(!active||action.disabled||sent.has(row.key))return;
+        action.disabled=true;action.setAttribute("aria-busy","true");
         try{
           await (await connect()).request(owner,row.key,row.crop);
           if(!active)return;
-          sent.add(row.key);draw();status.textContent=lang.queued;
+          sent.add(row.key);buttons.delete(row.key);action.remove();say(lang.queued);
         }catch(e){
           if(!active)return;
-          if(e?.code==="harvest-help/unavailable"){sent.add(row.key);draw();status.textContent=lang.unavailable;}
-          else{status.textContent=lang.error;action.disabled=false;}
+          if(e?.code==="harvest-help/unavailable"){
+            sent.add(row.key);buttons.delete(row.key);action.remove();say(lang.unavailable);
+          }else{say(lang.error);action.disabled=false;action.removeAttribute("aria-busy");}
         }
       });
-      action.setAttribute("aria-label",lang.item+": "+title.textContent);
+      action.className="farm-visit-harvest-bubble";
+      action.setAttribute("aria-label",lang.item+": "+cropName(row.crop));
+      action.title=lang.item+": "+cropName(row.crop)+" • "+lang.note;
+      const img=el(action,"img");img.src=cropRasterSprite(row.crop,"produce");img.alt="";img.loading="lazy";
+      place(action,anchor);buttons.set(row.key,{action,anchor});
     }
+    if(Number.isFinite(next))readyTimer=setTimeout(draw,Math.min(2147483647,Math.max(1,next-Date.now())));
   }
-  return ()=>{active=false;group.remove();};
+  const stop=()=>{
+    active=false;clearTimeout(readyTimer);clearTimeout(statusTimer);layer.remove();status.remove();buttons.clear();
+  };
+  stop.position=next=>{
+    if(!active)return;
+    const resized=!camera||camera.unitX!==next.unitX||camera.unitY!==next.unitY;
+    camera=next;
+    layer.style.transform="translate("+camera.left+"px,"+camera.top+"px) scale("+camera.zoom+")";
+    if(resized){
+      for(const {action,anchor} of buttons.values())place(action,anchor);
+      draw();
+    }
+  };
+  return stop;
 }

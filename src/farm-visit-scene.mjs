@@ -196,15 +196,17 @@ export function makeVisitSprites(map){
   for(const [x,y,id,stage] of [...beds].sort((a,b)=>a[1]-b[1])){
     if(!id)continue;
     const size=farmCropVisualSize(id,stage),art=plantArt(id,stage);
+    const visitCropAnchor=[x,y,id,x*c/100+bedWidth/2];
     for(const [cx,base,w] of farmFruitPatch(id,stage,farmPatchSeed(x,y))??[[.5,.62+size*.06,size]])
       sprites.push({art,x:x*c/100+bedWidth*(cx-w/2),y:y*r/100,
-        bedOffset:bedWidth*base,w:bedWidth*w,aspect:1,atBottom:true});
+        bedOffset:bedWidth*base,w:bedWidth*w,aspect:1,atBottom:true,visitCropAnchor});
   }
   for(const [x,y,id,stage] of fields){
     const size=farmCropVisualSize(id,stage),art=plantArt(id,stage),fieldWidth=1.04;
+    const visitCropAnchor=[x,y,id,x*c/100];
     for(const [cx,base,w] of farmFruitPatch(id,stage,farmPatchSeed(x,y))??[[.5,.67,size]])
       sprites.push({art,x:x*c/100+fieldWidth*(cx-.5-w/2),y:y*r/100,
-        bedOffset:fieldWidth*(base-.67),w:fieldWidth*w,aspect:1,atBottom:true});
+        bedOffset:fieldWidth*(base-.67),w:fieldWidth*w,aspect:1,atBottom:true,visitCropAnchor});
   }
   sprites.push(...makeVisitAnimals(map));
   return sprites;
@@ -247,8 +249,17 @@ export function visitFenceBoundary(lots){
   }
   return result;
 }
-export function mountVisitScene(viewport,canvas,raw,controls){
+export function mountVisitScene(viewport,canvas,raw,controls,onPosition){
+  const harvestAnchors=onPosition?new Map():null;
   const map=parseVisit(raw),sprites=makeVisitSprites(map),cache=new Map();
+  if(harvestAnchors)for(const s of sprites){
+    if(!s.visitCropAnchor)continue;
+    const [x,y,crop,cx]=s.visitCropAnchor,key=[x,y,crop].join("|");
+    // The crop is square in the painter, with an offset from its ground position.
+    // Of several stems in one patch, use the highest one for the badge.
+    const lift=s.bedOffset-s.w,prev=harvestAnchors.get(key);
+    if(!prev||lift<prev.lift)harvestAnchors.set(key,{x:cx,y:s.y,lift});
+  }
   const ctx=canvas.getContext("2d");
   if(!ctx)throw new Error("Canvas not available");
   const bounds=visitBounds(map),shape=new Path2D(),fenceEdges=visitFenceBoundary(map.lots);
@@ -312,6 +323,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
     left=constrainVisitAxis(left,w,bounds.left*x,bounds.right*x);
     top=constrainVisitAxis(top,h,bounds.top*y,bounds.bottom*y);
     canvas.style.transform="translate("+(left-padLeft*x)+"px,"+(top-padTop*y)+"px) scale("+zoom+")";
+    onPosition?.({left,top,unitX,unitY,zoom,anchors:harvestAnchors});
     controls.out.disabled=zoom<=min+.001;controls.in.disabled=zoom>=max-.001;
   }
   function focusHouse(){
@@ -344,7 +356,7 @@ export function mountVisitScene(viewport,canvas,raw,controls){
   }
   const pair=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)});
   listen(viewport,"pointerdown",e=>{
-    if(e.button>0||pointers.size>=2)return;
+    if(e.button>0||pointers.size>=2||e.target?.closest?.(".farm-visit-harvest-bubble"))return;
     pointers.set(e.pointerId,point(e));viewport.setPointerCapture?.(e.pointerId);
   });
   listen(viewport,"pointermove",e=>{

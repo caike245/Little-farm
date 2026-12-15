@@ -1,12 +1,28 @@
-.farm-visit-harvest{position:absolute;z-index:5;bottom:max(1rem,env(safe-area-inset-bottom));left:max(1rem,env(safe-area-inset-left));max-width:min(420px,calc(100% - 2rem));display:grid;gap:.45rem}
-.farm-visit-harvest button{min-height:44px;padding:.44rem .7rem;border:1px solid #e2b668;border-radius:9px;background:linear-gradient(#f5d88f,#c99854);color:#372614;font:800 .78rem system-ui,sans-serif}
-.farm-visit-harvest button:disabled{opacity:.55}
-.farm-visit-harvest-toggle{justify-self:start}
-.farm-visit-harvest-panel{display:grid;gap:.45rem;overflow:auto;max-height:58dvh;padding:.7rem;border:1px solid #d2ac6e;border-radius:12px;background:linear-gradient(#425b3e,#293b2b);color:#fff0c8;box-shadow:0 4px 14px #12251f88}
-.farm-visit-harvest-panel[hidden]{display:none}
-.farm-visit-harvest-panel h3,.farm-visit-harvest-panel p{margin:0}
-.farm-visit-harvest-panel p{font:.78rem/1.34 system-ui,sans-serif}
-.farm-visit-harvest-list{display:grid;gap:.3rem}
-.farm-visit-harvest-list article{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:.3rem;padding:.24rem;border-radius:8px;background:#16281e70}
-.farm-visit-harvest-list img{height:28px;width:28px;object-fit:contain}
+.farm-visit-harvest{position:absolute;inset:0;pointer-events:none;transform-origin:0 0}
+.farm-visit-harvest-bubble{
+  --visit-crop-size:clamp(22px,5vw,27px);
+  position:absolute;display:grid;place-items:center;width:44px;height:44px;
+  padding:0;border:0;appearance:none;background:none;box-shadow:none;
+  transform:translate(-50%,-68%);touch-action:none;pointer-events:auto;cursor:pointer;
+}
+.farm-visit-harvest-bubble::before,.farm-visit-harvest-bubble::after{
+  content:"";position:absolute;pointer-events:none;left:50%;top:50%;
+}
+.farm-visit-harvest-bubble::before{
+  width:var(--visit-crop-size);height:var(--visit-crop-size);padding:2px;
+  background:linear-gradient(#fff7d3,#ecc785);border:1.5px solid #925627;
+  border-radius:40%;box-shadow:0 2px 0 #663b2d73;transform:translate(-50%,-50%);
+}
+.farm-visit-harvest-bubble::after{
+  width:7px;height:7px;background:#ecc785;border-right:1.5px solid #925627;border-bottom:1.5px solid #925627;
+  transform:translate(-50%,calc(var(--visit-crop-size) / 2 - 1px)) rotate(45deg);
+}
+.farm-visit-harvest-bubble img{position:relative;z-index:1;width:var(--visit-crop-size);height:var(--visit-crop-size);object-fit:contain;pointer-events:none}
+.farm-visit-harvest-bubble:disabled{opacity:.55;cursor:default}
+.farm-visit-harvest-bubble:focus-visible{outline:2px solid #fff1b1;border-radius:45%}
+.farm-visit-harvest-status{
+  position:absolute;box-sizing:border-box;left:max(10px,env(safe-area-inset-left));bottom:max(73px,calc(env(safe-area-inset-bottom) + 57px));
+  margin:0;max-width:min(330px,calc(100% - 20px));padding:.48rem .7rem;border:1px solid #d2ac6e;border-radius:9px;
+  color:#fff0c8;background:#253e30ed;box-shadow:0 3px 11px #12251f88;font:700 .8rem/1.35 system-ui,sans-serif;pointer-events:none;
+}
 .farm-visit-harvest-status:empty{display:none}
