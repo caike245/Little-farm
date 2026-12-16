@@ -302,3 +302,28 @@ dialog.farm-poultry-dialog{
 @media(prefers-reduced-motion:reduce){
   #farmScreen.is-night .farm-sheep-sleep-art{animation:none;transform:translateY(12%)}
 }
+
+/* Static rasters, with only the close-up sails animated. All layers use
+   the same 256px view and retain the original tower and axle alignment. */
+#farmScreen .farm-poultry-button .farm-windmill-art{
+  position:absolute;left:50%;bottom:0;width:var(--farm-elevation-width,100%);
+  aspect-ratio:1;transform:translateX(-50%);pointer-events:none
+}
+#farmScreen .farm-windmill-art>img{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  max-width:none;pointer-events:none
+}
+#farmScreen .farm-windmill-art>.farm-windmill-still{display:none}
+#farmScreen .farm-windmill-sails{
+  transform-origin:49.81% 40.91%;animation:farm-windmill-spin 24s linear infinite
+}
+@keyframes farm-windmill-spin{to{transform:rotate(1turn)}}
+#farmScreen.is-night .farm-windmill-art>img{filter:brightness(.74) saturate(.86)}
+#farmScreen .is-distant-windmill .farm-windmill-still{display:block}
+#farmScreen .is-distant-windmill .farm-windmill-art>:is(.farm-windmill-body,.farm-windmill-sails){
+  display:none;animation:none
+}
+@media(prefers-reduced-motion:reduce){
+  #farmScreen .farm-windmill-art>.farm-windmill-still{display:block}
+  #farmScreen .farm-windmill-art>:is(.farm-windmill-body,.farm-windmill-sails){display:none;animation:none}
+}

@@ -783,6 +783,13 @@
     gestureGeometry=activeGesture?{width,height,peek,mapW,mapH,land}:null;
     const minimum=farmMinimumZoom(width,height,mapW,mapH,peek);
     camera.zoom=clamp(camera.zoom,minimum,MAX_MAP_ZOOM);
+    if(mobileTerrain){
+      // Use a single baked sprite at far zoom; WebViews can flash an animated
+      // image surface when the parent camera is shrinking it.
+      const wasDistant=cameraWorld.classList.contains('is-distant-windmill');
+      const distant=camera.zoom<=Math.max(.92,minimum+.06)+(wasDistant?.04:0);
+      if(wasDistant!==distant)cameraWorld.classList.toggle('is-distant-windmill',distant);
+    }
     const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
     if(zoomInButton.disabled!==blockIn)zoomInButton.disabled=blockIn;
     if(zoomOutButton.disabled!==blockOut)zoomOutButton.disabled=blockOut;
@@ -1039,6 +1046,19 @@
       return [object];
     });
   }
+  function appendFarmWindmill(sprite){
+    const frame=document.createElement('span');
+    frame.className='farm-windmill-art';
+    frame.setAttribute('aria-hidden','true');
+    for(const layer of ['still','body','sails']){
+      const image=document.createElement('img');
+      image.className='farm-windmill-'+layer;
+      image.src='assets/farm-painted/windmill-'+layer+'.webp';
+      image.alt='';image.draggable=false;
+      frame.append(image);
+    }
+    sprite.append(frame);
+  }
   function renderObjects() {
     updateFishingSpots();
     objectLayer.replaceChildren();cleanupLayer.replaceChildren();
@@ -1075,7 +1095,10 @@
           if(isLivestock){sprite.classList.add('farm-livestock-button');sprite.dataset.livestockKind=poultryKind;}
           else if(isWormFarm)sprite.dataset.wormFarm='true';
           else sprite.dataset.poultryKind=poultryKind;
-          const art=document.createElement('img');art.src=windmill?'assets/farm-painted/windmill-turning.svg':item.src;art.alt='';art.draggable=false;sprite.append(art);
+          if(windmill)appendFarmWindmill(sprite);
+          else{
+            const art=document.createElement('img');art.src=item.src;art.alt='';art.draggable=false;sprite.append(art);
+          }
         }
         sprite.addEventListener('click',event=>{
           event.stopPropagation();

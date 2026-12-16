@@ -15,6 +15,7 @@ const FarmSpriteFootprints=(()=>{
     "assets/farm-painted/pond.png":[256,256,8,82,247,247],
     "assets/farm-painted/windmill.png":[256,256,31,8,225,244],
     "assets/farm-painted/windmill-turning.svg":[256,256,16,26,204,255],
+    "assets/farm-painted/windmill-still.webp":[256,256,16,26,204,255],
     "assets/farm-painted/fence-horizontal.png":[256,256,9,134,248,247],
     "assets/farm-painted/fence-vertical.png":[256,256,44,77,211,248],
     "assets/farm-painted/gate.png":[256,256,8,100,247,247],

@@ -15,7 +15,7 @@ const poultryArtPaths=new Map([
   ["poultry-incubator","assets/farm-poultry/incubator.webp"],
   ["livestock-barn","assets/farm-livestock/barn.webp"],
   ["livestock-sheepfold","assets/farm-painted/sheepfold.webp"],
-  ["livestock-mill","assets/farm-painted/windmill-turning.svg"],
+  ["livestock-mill","assets/farm-painted/windmill-still.webp"],
   ["worm-farm","assets/farm-fishing/worm-farm.webp?v=painted-2"]
 ]);
 // Keep only the species and golden appearance; timestamps, yields and IDs stay private.
