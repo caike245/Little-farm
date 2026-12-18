@@ -63,3 +63,13 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
     display:block;
   }
 }
+
+/* Let a couple of local decorations move while the rest of the overview stays static. */
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  #farmScreen.is-mobile-farm-overview:not(.is-map-panning,.is-overview-settling) [data-weather-canopy].farm-overview-canopy{
+    animation-play-state:running!important;
+  }
+  #farmScreen.is-mobile-farm-overview:is(.is-map-panning,.is-overview-settling) .farm-house-motion > div{
+    animation-play-state:paused!important;
+  }
+}

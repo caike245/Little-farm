@@ -747,7 +747,15 @@
   let panelDrag=null,panelPositioned=false;
   let camera={zoom:1,x:0,y:0,panMode:false},cameraDrag=null,pinchStart=null,suppressOfferClickUntil=0;
   let updateWildlifeCamera=null,lastWildlifeFrame=null;
-  let cameraFrame=0,lastZoomTransform='',gestureGeometry=null;
+  let cameraFrame=0,lastZoomTransform='',gestureGeometry=null,overviewSettleTimer=0;
+  function settleMobileOverview(){
+    screen.classList.add('is-overview-settling');
+    clearTimeout(overviewSettleTimer);
+    overviewSettleTimer=setTimeout(()=>{
+      overviewSettleTimer=0;
+      screen.classList.remove('is-overview-settling');
+    },350);
+  }
   const scheduleCamera=()=>{if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;applyCamera();});};
   const cameraPointers=new Map();
   let cameraViewportSize={width:screen.clientWidth||1,height:screen.clientHeight||1};
@@ -822,7 +830,10 @@
     const transform=mobileTerrain
       ?'matrix3d('+camera.zoom+',0,0,0,0,'+camera.zoom+',0,0,0,0,1,0,'+x+','+y+',0,1)'
       :'matrix('+camera.zoom+',0,0,'+camera.zoom+','+x+','+y+')';
-    if(lastZoomTransform!==transform){lastZoomTransform=transform;cameraWorld.style.transform=transform;}
+    if(lastZoomTransform!==transform){
+      if(mobileTerrain&&screen.classList.contains('is-mobile-farm-overview'))settleMobileOverview();
+      lastZoomTransform=transform;cameraWorld.style.transform=transform;
+    }
     const oldFrame=lastWildlifeFrame;
     if(updateWildlifeCamera&&(!oldFrame||oldFrame.width!==width||oldFrame.height!==height||
       oldFrame.x!==x||oldFrame.y!==y||oldFrame.unitX!==unitX||oldFrame.unitY!==unitY||
@@ -1062,7 +1073,24 @@
       image.alt='';image.draggable=false;
       frame.append(image);
     }
+    if(mobileTerrain){
+      const overview=document.createElement('span');
+      overview.className='farm-windmill-overview';
+      frame.append(overview);
+      prepareOverviewMill();
+    }
     sprite.append(frame);
+  }
+  let overviewMillRequested=false;
+  function prepareOverviewMill(){
+    if(!mobileTerrain||overviewMillRequested)return;
+    overviewMillRequested=true;
+    const atlas=new Image();
+    atlas.src='assets/farm-painted/windmill-overview.webp';
+    const ready=()=>cameraWorld.classList.add('has-overview-mill-art');
+    if(atlas.decode)atlas.decode().then(ready,()=>{});
+    else if(atlas.complete&&atlas.naturalWidth)ready();
+    else atlas.addEventListener('load',ready,{once:true});
   }
   function renderObjects() {
     updateFishingSpots();
@@ -1071,6 +1099,7 @@
     const selectedProtected=!!selectedObjectId&&state.objects.some(o=>o.id===selectedObjectId&&protectedBuilding(o.asset));
     for(const button of panel.querySelectorAll('.world-editor-tools [data-action]'))button.disabled=selectedProtected;
     const remaining=remainingDirectCleanup(),represented=new Set();
+    let overviewCanopies=0;
     visibleObjects(editing,remaining).forEach(object=>{
       const item=catalog.get(object.asset);
       const poultryKind=poultryKindByAsset.get(object.asset);
@@ -1129,6 +1158,10 @@
         const snow=document.createElement('span');
         snow.className='farm-snow-canopy'+(sprite.classList.contains('is-animated')?' is-animated':'');
         snow.dataset.weatherCanopy=object.asset;
+        if(!editing&&!object.debris&&overviewCanopies<2&&isOwnedPercent(object.x+object.w/2,object.y+object.h/2)){
+          sprite.classList.add('farm-overview-canopy');snow.classList.add('farm-overview-canopy');
+          overviewCanopies++;
+        }
         snow.setAttribute('aria-hidden','true');
         snow.style.cssText=sprite.style.cssText;
         objectLayer.append(snow);

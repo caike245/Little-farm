@@ -137,9 +137,9 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   const loginGate=document.getElementById('farmLoginGate');
   let timeout=0,raf=0,lastScene,lastNight,lastLiquid;
   const night=()=>screen.classList.contains('is-night');
-  const playing=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
-    !screen.hidden&&!screen.inert&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing')&&
-    !(handheld&&screen.classList.contains('is-mobile-farm-overview'));
+  const ambient=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
+    !screen.hidden&&!screen.inert&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
+  const playing=()=>ambient()&&!(handheld&&screen.classList.contains('is-mobile-farm-overview'));
   if(house){
     const detail=node('farm-house-motion',house);
     detail.setAttribute('aria-hidden','true');
@@ -368,7 +368,7 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   function sync(){
     const active=playing();
     if(active)prepareArt();
-    house?.classList.toggle('is-ambient-active',active);
+    house?.classList.toggle('is-ambient-active',ambient());
     if(!active)return stop();
     if(lastNight!==night()){
       // Remove actors from the previous light phase even when no frame is scheduled.
