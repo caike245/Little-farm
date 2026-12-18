@@ -138,7 +138,8 @@ window.installFarmWildlife=({screen,viewport,scene,owned,obstacles,house})=>{
   let timeout=0,raf=0,lastScene,lastNight,lastLiquid;
   const night=()=>screen.classList.contains('is-night');
   const playing=()=>!document.hidden&&!reduced.matches&&!loginGate?.open&&
-    !screen.hidden&&!screen.inert&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing');
+    !screen.hidden&&!screen.inert&&!screen.classList.contains('screen-hidden')&&!screen.classList.contains('is-world-editing')&&
+    !(handheld&&screen.classList.contains('is-mobile-farm-overview'));
   if(house){
     const detail=node('farm-house-motion',house);
     detail.setAttribute('aria-hidden','true');

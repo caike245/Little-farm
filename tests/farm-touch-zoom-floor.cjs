@@ -2,7 +2,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const outside=fs.readFileSync('src/farm-world-editor.js','utf8');
 const get=mobileTerrain=>vm.runInNewContext(outside.slice(outside.indexOf('  function farmMinimumZoom'),outside.indexOf('  const minZoom='))+'\nfarmMinimumZoom',{mobileTerrain});
 const dimensions=[393,852,440,852,{x:39.3,y:102.24}];
-assert.equal(get(true)(...dimensions),get(false)(...dimensions)*1.12);
+const desktop=f=>get(false)(...f),mobile=f=>get(true)(...f);
+assert.equal(mobile(dimensions),Math.max(.80,Math.min(1.04,desktop(dimensions)*1.12+.06)));
+assert.equal(mobile([393,852,1200,2000,{x:0,y:0}]),.80);
+assert.equal(mobile([393,852,320,400,{x:0,y:0}]),1.04);
+assert.match(outside,/MAX_MAP_ZOOM=mobileTerrain\?1\.50:1\.65/);
 assert.equal(get(false)(393,852,1200,2000,{x:0,y:0}),.60);
 const home=fs.readFileSync('src/farm-interior-camera.js','utf8');
 for(const mobile of [false,true]){

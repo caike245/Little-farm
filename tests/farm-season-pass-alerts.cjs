@@ -49,8 +49,8 @@ class Element extends EventTarget{
   assert.ok(dialog.open,"entry opens the pass");
   const tabs=()=>byClass("farm-season-tabs",dialog)[0].children;
   assert.equal(tabs()[0].attrs["aria-pressed"],"true","open on a period with ready tasks");
-  assert.equal(tabs()[0].children[0].textContent,"2");
-  assert.equal(tabs()[1].children[0].textContent,"1");
+  assert.equal(tabs()[0].children[1].textContent,"2");
+  assert.equal(tabs()[1].children[1].textContent,"1");
   const tasks=()=>byClass("farm-season-missions",dialog)[0].children;
   assert.equal(tasks()[0].dataset.ready,"true");
   assert.equal(tasks()[0].children[0].children[2].textContent,"Pronta para resgatar");

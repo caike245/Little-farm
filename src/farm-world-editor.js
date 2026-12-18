@@ -757,13 +757,13 @@
     return previewAvailable()?{x:clamp(width*.10,28,44),y:clamp(height*.12,62,105)}:{x:0,y:0};
   }
   // Keep crops legible on expanded maps and avoid oversized terrain renders.
-  const MAX_MAP_ZOOM=1.65;
+  const MAX_MAP_ZOOM=mobileTerrain?1.50:1.65;
   const zoomInButton=panel.querySelector('[data-camera="in"]'),zoomOutButton=panel.querySelector('[data-camera="out"]');
   function farmMinimumZoom(width,height,mapW,mapH,peek){
     const fitted=Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(mapW||width),(height-2*peek.y)/(mapH||height))));
     // Leave one zoom-out step in reserve on touch. On some Android WebViews
     // the original farthest raster scale repeatedly flashes during panning.
-    return mobileTerrain?fitted*1.12:fitted;
+    return mobileTerrain?Math.max(.80,Math.min(1.04,fitted*1.12+.06)):fitted;
   }
   const minZoom=()=>{
     const {width,height}=viewportSize(),peek=borderPeek(width,height);
@@ -789,6 +789,11 @@
       const wasDistant=cameraWorld.classList.contains('is-distant-windmill');
       const distant=camera.zoom<=Math.max(.92,minimum+.06)+(wasDistant?.04:0);
       if(wasDistant!==distant)cameraWorld.classList.toggle('is-distant-windmill',distant);
+      // Do not animate more layers over a near-full-map repaint on mobile.
+      // Terrain, puddles, snow cover and all interactive elements stay visible.
+      const wasOverview=screen.classList.contains('is-mobile-farm-overview');
+      const overview=camera.zoom<=minimum+.045+(wasOverview?.025:0);
+      if(wasOverview!==overview)screen.classList.toggle('is-mobile-farm-overview',overview);
     }
     const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
     if(zoomInButton.disabled!==blockIn)zoomInButton.disabled=blockIn;

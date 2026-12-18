@@ -182,7 +182,17 @@ function mountFarmSeasonPass(){
   mark.src="assets/farm-painted/friendship-medal.svg";mark.alt="";
   const title=el("h2",heading);title.id="farmSeasonPassTitle";
   const close=btn(top,"×",()=>dialog.close());
-  const body=el("div",dialog),status=el("p",dialog);status.setAttribute("role","status");
+  const summary=el("div",dialog,undefined,"farm-season-summary");
+  const tabs=el("nav",dialog,undefined,"farm-season-tabs");
+  const status=el("p",dialog,undefined,"farm-season-status");status.setAttribute("role","status");
+  const body=el("div",dialog,undefined,"farm-season-body");
+  const missionArt={
+    plant:"assets/game-sprites/tools/seed.webp",harvest:"assets/game-sprites/crops/carrot.webp",
+    match:"assets/game-sprites/crops/strawberry.webp",earn:"assets/puzzle-items/coin.webp",
+    seed:"assets/sprites/orchard-art/seed-pouch.webp",cook:"assets/farm-painted/cooking-dish.webp"
+  };
+  const shortRewards={"pt-BR":"Prêmios",es:"Premios"};
+  const pendingCopy={"pt-BR":"Pendente",en:"Pending",es:"Pendiente",ja:"進行中",zh:"进行中"};
   let page="rewards",timer,reelOffset=0;
   const access=()=>window.LittleFarmCanPlay?.()===true&&Boolean(window.LittleFarmProfileUid)&&navigator.onLine!==false;
   const entitled=season=>window.littleFarmHasVerifiedSeasonPass?.(season)===true&&window.LittleFarmCanPurchaseWithGoogle?.()===true;
@@ -216,7 +226,7 @@ function mountFarmSeasonPass(){
         paint:img=>window.paintFarmOutfitPreview?.(img,outfit)});
     }
     if(rows.length)receipt.show({title:receiptTitles[language]||receiptTitles["pt-BR"],description:w[0]+" · "+trackLabel,rows,
-      onClose:()=>{if(dialog.open)body.querySelector('.farm-season-tabs [aria-pressed="true"]')?.focus();}});
+      onClose:()=>{if(dialog.open)tabs.children[3]?.focus();}});
   }
   function seedRewardsFit(seeds){
     return seeds.every(({crop,golden,count})=>Object.hasOwn(CROP_BY_ID,crop)&&Number.isSafeInteger(farmSeedStock(crop,golden)+count))&&
@@ -255,49 +265,54 @@ function mountFarmSeasonPass(){
     const date=api.current(now);
     const level=Math.floor((s?.xp||0)/api.perLevel);
     body.replaceChildren();
-    const meta=el("div",body,undefined,"farm-season-meta");
+    summary.replaceChildren();tabs.replaceChildren();
+    const meta=el("div",summary,undefined,"farm-season-meta");
     const full=level>=api.maxLevel,levelXp=full?api.perLevel:(s?.xp||0)%api.perLevel;
     const levelCopy=progressCopy[language]||progressCopy["pt-BR"];
     const caption=full?levelCopy[1]:levelCopy[0].replace("{n}",fmt.format(levelXp)).replace("{max}",fmt.format(api.perLevel));
     el("b",meta,w[20]+" "+level+"/"+api.maxLevel);
     el("span",meta,caption,"farm-season-level-xp");
     el("time",meta,date.month).dateTime=date.month;
-    const progress=el("progress",body);progress.max=api.perLevel;progress.value=levelXp;progress.setAttribute("aria-label",caption);
-    const tabs=el("nav",body,undefined,"farm-season-tabs");tabs.setAttribute("aria-label",w[1]);
+    const progress=el("progress",summary);progress.max=api.perLevel;progress.value=levelXp;progress.setAttribute("aria-label",caption);
+    tabs.setAttribute("aria-label",w[1]);
     for(const [i,key] of [...api.periods,"rewards"].entries()){
-      const tab=btn(tabs,w[i===3?2:5+i],()=>{page=key;status.textContent="";draw();});
+      const tab=btn(tabs,undefined,()=>{
+        if(page===key)return;
+        page=key;status.textContent="";body.scrollTop=0;draw();
+        tabs.children[i]?.focus({preventScroll:true});
+      });
+      const tabName=w[i===3?2:5+i];
+      el("span",tab,key==="rewards"?(shortRewards[language]||tabName):tabName,"farm-season-tab-label");
+      if(key==="rewards")tab.setAttribute("aria-label",tabName);
       tab.setAttribute("aria-pressed",String(key===page));
       if(key!=="rewards")paintBadge(tab,makeBadge(tab),counts[key],fmt);
     }
     if(page!=="rewards"){
       const list=el("ul",body,undefined,"farm-season-missions");
+      list.setAttribute("aria-label",w[1]+" · "+w[5+api.periods.indexOf(page)]);
       for(const m of api.sortedMissions(s,page)){
         const row=el("li",list),ready=api.missionReady(s,m);
-        const detail=el("span",row);el("b",detail,missionCopy(m.kind,w).replace("{n}",fmt.format(m.target)));el("small",detail,m.count+"/"+m.target+" · +"+m.xp+" XP");
+        const detail=el("div",row,undefined,"farm-season-mission-detail");
+        el("b",detail,missionCopy(m.kind,w).replace("{n}",fmt.format(m.target)));
+        const ratio=fmt.format(m.count)+"/"+fmt.format(m.target);
+        el("small",detail,ratio+" · +"+fmt.format(m.xp)+" XP","farm-season-mission-stats");
         if(ready){
           row.dataset.ready="true";
           el("span",detail,notice()[2],"farm-season-ready-label");
         }
-        const action=btn(row,m.claimed?w[12]:w[11],()=>{
+        const action=btn(row,m.claimed?w[12]:ready?w[11]:pendingCopy[language]||pendingCopy["pt-BR"],()=>{
           const next=api.claimMission(farmState.seasonPass,page,m.i);
           status.textContent=save(next)?"":w[19];draw();
         });
         action.disabled=!ready;
+        row.dataset.claimed=String(m.claimed);
+        const art=el("img",row,undefined,"farm-season-mission-art");art.src=missionArt[m.kind];art.alt="";
+        const gauge=el("div",detail,undefined,"farm-season-mission-gauge");
+        gauge.setAttribute("aria-hidden","true");
+        el("span",gauge).setAttribute("style","width:"+100*m.count/m.target+"%");
       }
     }else{
       const active=entitled(date.month);
-      const claims=el("div",body,undefined,"farm-season-claims");
-      for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
-        const b=btn(claims,trackLabel+": "+w[13],()=>{
-          const r=api.claimRewards(farmState.seasonPass,track,entitled(api.current().month));
-          const noSpace=r&&!seedRewardsFit(r.seeds||[]);
-          const saved=!!r&&!noSpace&&save(r.state,r.coins,r.medals,r.outfits,r.seeds);
-          status.textContent=noSpace?seedCopy()[2]:saved?"":w[19];
-          draw();
-          if(saved)showClaimReceipt(r,trackLabel,w);
-        });
-        b.disabled=!access()||!s||!api.claimRewards(s,track,active);
-      }
       const hints={ "pt-BR":["Deslize para ver os 50 níveis","Níveis anteriores","Próximos níveis","Bloqueado"],en:["Swipe to see all 50 levels","Previous levels","Next levels","Locked"],es:["Desliza para ver los 50 niveles","Niveles anteriores","Siguientes niveles","Bloqueado"],ja:["横にスワイプして全50レベルを表示","前のレベル","次のレベル","ロック中"],zh:["横向滑动查看全部 50 级","前面的等级","后续等级","未解锁"]};
       const h=hints[language]||hints["pt-BR"];
       const nav=el("div",body,undefined,"farm-season-track-nav");
@@ -364,6 +379,18 @@ function mountFarmSeasonPass(){
         else if(event.key==="Home"||event.key==="End"){event.preventDefault();reel.scrollLeft=event.key==="Home"?0:reel.scrollWidth;}
       });
       reel.scrollLeft=reelOffset;syncRail();
+      const claims=el("div",body,undefined,"farm-season-claims");
+      for(const [track,trackLabel] of [["free",w[3]],["premium",w[4]]]){
+        const b=btn(claims,trackLabel+": "+w[13],()=>{
+          const r=api.claimRewards(farmState.seasonPass,track,entitled(api.current().month));
+          const noSpace=r&&!seedRewardsFit(r.seeds||[]);
+          const saved=!!r&&!noSpace&&save(r.state,r.coins,r.medals,r.outfits,r.seeds);
+          status.textContent=noSpace?seedCopy()[2]:saved?"":w[19];
+          draw();
+          if(saved)showClaimReceipt(r,trackLabel,w);
+        });
+        b.disabled=!access()||!s||!api.claimRewards(s,track,active);
+      }
       if(!active)el("p",body,w[14],"farm-season-note");
     }
     el("p",body,w[15],"farm-season-note");
@@ -384,7 +411,7 @@ function mountFarmSeasonPass(){
     const {counts}=refreshBadges();
     if(!counts[page])page=api.periods.find(key=>counts[key])||page;
     if(!menu.hidden)more?.click();
-    status.textContent="";dialog.showModal();draw();
+    status.textContent="";body.scrollTop=0;dialog.showModal();draw();
   }
   dialog.addEventListener("close",()=>{more?.focus({preventScroll:true});});
   for(const event of ["online","offline","littlefarm-login-reward-account"])window.addEventListener(event,()=>{

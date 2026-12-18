@@ -47,3 +47,19 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   #puzzleScreen.app .tile-face {will-change:auto}
   #puzzleScreen.app .tile .produce-icon {filter:none}
 }
+
+/* Preserve the painted weather at overview scale without a moving transparent
+   surface over every visible plot. At normal zoom these details resume. */
+@media (pointer:coarse){
+  #farmScreen.is-mobile-farm-overview > .farm-flight-canvas{visibility:hidden;transform:none}
+  #farmScreen.is-mobile-farm-overview > .farm-weather-atmosphere::before,
+  #farmScreen.is-mobile-farm-overview [data-weather-canopy]{
+    animation-play-state:paused!important;
+  }
+  #farmScreen.has-farm-weather.is-mobile-farm-overview[data-weather="rain"] :is(.farm-mobile-rain-drops,.farm-river-local-rain){
+    display:none;
+  }
+  #farmScreen.has-farm-weather.is-mobile-farm-overview[data-weather="rain"] > .farm-weather-atmosphere .farm-weather-light {
+    display:block;
+  }
+}

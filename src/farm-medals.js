@@ -63,15 +63,19 @@ function renderFarmMedalShop(){
  bar.append(icon(FARM_MEDAL_ART,"medal-shop-icon"),status);
  const list=node("div","medal-shop-list");
  const add=(kind,id,name,art,info,price,locked,full,owned=false)=>{
-  const card=node("article","seed-card medal-goods-card"+(locked?" locked":"")),body=node("div"),actions=node("div","seed-card-actions");
+  const card=node("article","seed-card medal-goods-card"+(locked?" locked":"")),body=node("div","medal-goods-info"),actions=node("div","seed-card-actions medal-goods-actions");
   const image=icon(art,kind==="outfit"?"seed-art farm-medal-outfit-art":"seed-art farm-golden-art");image.loading="lazy";
   if(kind==="outfit")window.paintFarmOutfitPreview?.(image,FARM_REWARD_OUTFITS[id]);
   const button=node("button","seed-buy",owned?wardrobeText("crafted"):locked?gameText("lockedAt").replace("{level}",locked):full?farmMedalText("space"):farmMedalText("price",{n:farmQuantity(price)}));
   button.type="button";button.disabled=owned||!!locked||full||balance<price||shopBrowseOnly();
-  if(!owned&&!locked&&!full)button.append(icon(FARM_MEDAL_ART,"medal-shop-icon inline-ui-sprite"));
+  if(!owned&&!locked&&!full)button.prepend(icon(FARM_MEDAL_ART,"medal-shop-icon"));
   button.setAttribute("aria-label",name+" · "+button.textContent);
   bindFarmShopPurchase(button,{item:name,price,currency:"medal"},()=>buyFarmMedalItem(kind,id));
-  actions.append(button);body.append(node("h3","",name),node("p","",info+(locked||full?" · "+farmMedalText("price",{n:farmQuantity(price)}):"")),actions);card.append(image,body);list.append(card);
+  if(locked||full){
+   const cost=node("span","medal-goods-price",farmMedalText("price",{n:farmQuantity(price)}));
+   cost.prepend(icon(FARM_MEDAL_ART,"medal-shop-icon"));actions.append(cost);
+  }
+  actions.append(button);body.append(node("h3","",name),node("p","",info));card.append(image,body,actions);list.append(card);
  };
  list.append(node("h3","medal-shop-heading",rewardOutfitText("medals")));
  for(const [id,price] of Object.entries(FARM_MEDAL_OUTFITS)){
