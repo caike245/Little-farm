@@ -8,7 +8,7 @@ let distant=false,writes=0,overview=false,overviewWrites=0;
 const screen={classList:{contains:()=>overview,toggle:(k,v)=>{
   assert.equal(k,'is-mobile-farm-overview');overview=v;++overviewWrites;
 }}};
-const useZoom=(amount,minimum=.672,mobileTerrain=true)=>vm.runInNewContext(zoom,{camera:{zoom:amount},minimum,mobileTerrain,cameraWorld:canvas,screen});
+const useZoom=(amount,layoutMinimum=.672,mobileTerrain=true)=>vm.runInNewContext(zoom,{camera:{zoom:amount},layoutMinimum,mobileTerrain,cameraWorld:canvas,screen});
 useZoom(1.23);assert.equal(distant,false);
 useZoom(.672);assert.equal(distant,true);assert.equal(overview,true);
 useZoom(.675);useZoom(.73);assert.equal(overview,true);

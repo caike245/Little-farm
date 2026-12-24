@@ -767,15 +767,17 @@
   // Keep crops legible on expanded maps and avoid oversized terrain renders.
   const MAX_MAP_ZOOM=mobileTerrain?1.50:1.65;
   const zoomInButton=panel.querySelector('[data-camera="in"]'),zoomOutButton=panel.querySelector('[data-camera="out"]');
-  function farmMinimumZoom(width,height,mapW,mapH,peek){
+  function farmLayoutMinimumZoom(width,height,mapW,mapH,peek){
     const fitted=Math.min(1,Math.max(.60,Math.min((width-2*peek.x)/(mapW||width),(height-2*peek.y)/(mapH||height))));
     // Leave one zoom-out step in reserve on touch. On some Android WebViews
     // the original farthest raster scale repeatedly flashes during panning.
     return mobileTerrain?Math.max(.80,Math.min(1.04,fitted*1.12+.06)):fitted;
   }
+  // The farthest tested stable zoom on Android is 93%. Preserve tighter limits on small maps.
+  const farmMinimumZoom=layoutMinimum=>mobileTerrain?Math.max(.93,layoutMinimum):layoutMinimum;
   const minZoom=()=>{
     const {width,height}=viewportSize(),peek=borderPeek(width,height);
-    return farmMinimumZoom(width,height,cameraWorld.offsetWidth,cameraWorld.offsetHeight,peek);
+    return farmMinimumZoom(farmLayoutMinimumZoom(width,height,cameraWorld.offsetWidth,cameraWorld.offsetHeight,peek));
   };
   const limitZoom=value=>clamp(value,minZoom(),MAX_MAP_ZOOM);
   const cameraLimit=(position,viewport,start,end)=>{
@@ -789,18 +791,19 @@
     const peek=geometry?.peek||borderPeek(width,height);
     const mapW=geometry?.mapW??cameraWorld.offsetWidth,mapH=geometry?.mapH??cameraWorld.offsetHeight;
     gestureGeometry=activeGesture?{width,height,peek,mapW,mapH,land}:null;
-    const minimum=farmMinimumZoom(width,height,mapW,mapH,peek);
+    const layoutMinimum=farmLayoutMinimumZoom(width,height,mapW,mapH,peek);
+    const minimum=farmMinimumZoom(layoutMinimum);
     camera.zoom=clamp(camera.zoom,minimum,MAX_MAP_ZOOM);
     if(mobileTerrain){
       // Use a single baked sprite at far zoom; WebViews can flash an animated
       // image surface when the parent camera is shrinking it.
       const wasDistant=cameraWorld.classList.contains('is-distant-windmill');
-      const distant=camera.zoom<=Math.max(.92,minimum+.06)+(wasDistant?.04:0);
+      const distant=camera.zoom<=Math.max(.92,layoutMinimum+.06)+(wasDistant?.04:0);
       if(wasDistant!==distant)cameraWorld.classList.toggle('is-distant-windmill',distant);
       // Do not animate more layers over a near-full-map repaint on mobile.
       // Terrain, puddles, snow cover and all interactive elements stay visible.
       const wasOverview=screen.classList.contains('is-mobile-farm-overview');
-      const overview=camera.zoom<=minimum+.045+(wasOverview?.025:0);
+      const overview=camera.zoom<=layoutMinimum+.045+(wasOverview?.025:0);
       if(wasOverview!==overview)screen.classList.toggle('is-mobile-farm-overview',overview);
     }
     const blockIn=camera.zoom>=MAX_MAP_ZOOM-.001,blockOut=camera.zoom<=minimum+.001;
