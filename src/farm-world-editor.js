@@ -858,12 +858,19 @@
     panel.querySelector('[data-camera="pan"]').setAttribute('aria-pressed','false');
     cameraViewport.classList.remove('is-camera-panning');
   };
+  function setFarmCameraZoom(value){
+    if(!Number.isFinite(value))return camera.zoom;
+    const nextZoom=limitZoom(value);
+    if(nextZoom===camera.zoom)return camera.zoom;
+    const {width,height}=viewportSize(),ratio=nextZoom/camera.zoom;
+    camera.x=width/2-(width/2-camera.x)*ratio;
+    camera.y=height/2-(height/2-camera.y)*ratio;
+    camera.zoom=nextZoom;applyCamera();
+    return camera.zoom;
+  }
   function zoomCamera(action){
     if(action==='reset'){resetCamera();return;}
-    const bounds=screen.getBoundingClientRect(),ratio=action==='in'?1.2:1/1.2,nextZoom=limitZoom(camera.zoom*ratio);
-    camera.x=bounds.width/2-(bounds.width/2-camera.x)*(nextZoom/camera.zoom);
-    camera.y=bounds.height/2-(bounds.height/2-camera.y)*(nextZoom/camera.zoom);
-    camera.zoom=nextZoom;applyCamera();
+    setFarmCameraZoom(camera.zoom*(action==='in'?1.2:1/1.2));
   }
   function say(message) {
     status.textContent=message;
@@ -1868,5 +1875,6 @@
     applyCamera();
     return target;
   }
-  window.LittleFarmWorld={loadAccountWorld,fishingSpots:updateFishingSpots,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,cowPasture,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
+  window.LittleFarmWorld={loadAccountWorld,
+    getCameraZoom:()=>({value:camera.zoom,min:minZoom(),max:MAX_MAP_ZOOM}),setCameraZoom:setFarmCameraZoom,fishingSpots:updateFishingSpots,reserveBed,reserveCampfire,hasCampfire,reservePoultryBuilding,hasPoultryBuilding,cowPasture,focusHouse:resetCamera,focusCleanup,exitEditing:()=>{if(!panel.hidden)setEditing(false);},getState:()=>structuredClone(state),refresh:()=>{syncWorkspaceDimensions();renderTiles();renderObjects();savePlantingPlotPositions();},resetNewGame:()=>{land=FarmLandZones.layout(farmState.landSides,farmState.landPlots);({cols:COLS,rows:ROWS,originX,originY}=land.dimensions);state=defaultState();syncWorkspaceDimensions();refreshLandOffers();resetCamera();redraw();savePlantingPlotPositions();save();},reset:resetScenery,save};
 })();

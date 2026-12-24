@@ -14,6 +14,40 @@ function changeMusicVolume(amount){
     loginLanguage?.addEventListener("change",()=>{languageSelect.value=loginLanguage.value;languageSelect.dispatchEvent(new Event("change",{bubbles:true}));});
     syncLoginLanguage();if(loginLanguage)loginLanguage.disabled=false;
     document.getElementById("menuFarm").addEventListener("click", () => {closeSettingsMenu(); returnToFarm();});
+    const zoomSetting=document.getElementById("farmZoomSetting"),zoomRange=document.getElementById("farmZoomRange");
+    const zoomValue=document.getElementById("farmZoomValue"),zoomPreview=document.getElementById("farmZoomPreview");
+    const zoomLabels={
+      "pt-BR":["Zoom da fazenda","Mais longe","Mais perto","Testar na fazenda"],
+      en:["Farm zoom","Farthest","Closest","Test on the farm"],
+      es:["Zoom de la granja","Más lejos","Más cerca","Probar en la granja"],
+      ja:["農場のズーム","最も遠い","最も近い","農場で試す"],
+      zh:["农场缩放","最远","最近","在农场试用"]
+    };
+    const zoomText=value=>new Intl.NumberFormat(language,{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+    function showZoomValue(value){
+      zoomValue.textContent=zoomText(value);
+      zoomRange.setAttribute("aria-valuetext",zoomValue.textContent);
+    }
+    function syncZoomSetting(){
+      const zoom=window.LittleFarmWorld?.getCameraZoom();
+      zoomSetting.hidden=!zoom||farmScreen.classList.contains("screen-hidden");
+      if(zoomSetting.hidden)return;
+      const [label,far,near,preview]=zoomLabels[language]||zoomLabels["pt-BR"];
+      document.getElementById("farmZoomLabel").textContent=label;
+      document.getElementById("farmZoomMin").textContent=far+" · "+zoomText(zoom.min);
+      document.getElementById("farmZoomMax").textContent=near+" · "+zoomText(zoom.max);
+      zoomPreview.textContent=preview;
+      zoomRange.value=Math.round(1000*(zoom.value-zoom.min)/(zoom.max-zoom.min));
+      showZoomValue(zoom.value);
+    }
+    zoomRange.addEventListener("input",()=>{
+      const world=window.LittleFarmWorld;
+      if(zoomSetting.hidden||!world)return;
+      const {min,max}=world.getCameraZoom(),fraction=zoomRange.valueAsNumber/1000;
+      showZoomValue(world.setCameraZoom(min+(max-min)*fraction));
+    });
+    zoomPreview.addEventListener("click",()=>closeSettingsMenu());
+    languageSelect.addEventListener("change",()=>{if(settingsOverlay.classList.contains("show"))syncZoomSetting();});
     function openSettings(event){
       const inGame = !puzzleScreen.classList.contains("screen-hidden");
       document.getElementById("farmAccountSettings").hidden=inGame;
@@ -22,7 +56,7 @@ function changeMusicVolume(amount){
       document.getElementById("menuFarmLabel").textContent = ft("goFarm");
       settingsReturnFocus=event.currentTarget;
       closeOtherMenus("settingsOverlay");
-      settingsOverlay.classList.add("show");closeSettings.focus();
+      syncZoomSetting();settingsOverlay.classList.add("show");closeSettings.focus();
     }
     function closeSettingsMenu(){settingsOverlay.classList.remove("show");(settingsReturnFocus||settingsButton).focus();}
     settingsButton.addEventListener("click",openSettings);

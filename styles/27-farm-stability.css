@@ -48,20 +48,17 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
   #puzzleScreen.app .tile .produce-icon {filter:none}
 }
 
-/* Preserve the painted weather at overview scale without a moving transparent
-   surface over every visible plot. At normal zoom these details resume. */
+/* Keep one stable, low-cost weather texture at overview scale. Freeze
+   animated layers during interaction, then let weather move again at rest. */
 @media (pointer:coarse){
   #farmScreen.is-mobile-farm-overview > .farm-flight-canvas{visibility:hidden;transform:none}
-  #farmScreen.is-mobile-farm-overview > .farm-weather-atmosphere::before,
-  #farmScreen.is-mobile-farm-overview [data-weather-canopy]{
+  #farmScreen.is-mobile-farm-overview [data-weather-canopy],
+  #farmScreen:is(.is-map-panning,.is-overview-settling) > .farm-weather-atmosphere::before,
+  #farmScreen:is(.is-map-panning,.is-overview-settling) .farm-river-local-rain > i{
     animation-play-state:paused!important;
   }
-  #farmScreen.has-farm-weather.is-mobile-farm-overview[data-weather="rain"] :is(.farm-mobile-rain-drops,.farm-river-local-rain){
-    display:none;
-  }
-  #farmScreen.has-farm-weather.is-mobile-farm-overview[data-weather="rain"] > .farm-weather-atmosphere .farm-weather-light {
-    display:block;
-  }
+  #farmScreen.is-mobile-farm-overview .farm-river-local-rain > i:nth-child(n+4){display:none}
+  #farmScreen:is(.is-map-panning,.is-overview-settling) .farm-river-local-rain > i{opacity:0!important}
 }
 
 /* Let a couple of local decorations move while the rest of the overview stays static. */
@@ -73,3 +70,13 @@ body main#farmScreen.app.farm-home:not(.is-cleared) #plantingGrid {
     animation-play-state:paused!important;
   }
 }
+
+#settingsOverlay .farm-zoom-setting[hidden]{display:none}
+.farm-zoom-setting .farm-zoom-heading,.farm-zoom-setting .farm-zoom-limits{
+  display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px
+}
+.farm-zoom-setting output{
+  color:#315038;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.farm-zoom-setting .farm-zoom-limits{font-size:.78rem;color:#5a462b}
+.farm-zoom-setting #farmZoomRange{width:100%;height:30px;margin:0;accent-color:#52753c;touch-action:pan-y}

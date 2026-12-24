@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="styles/13-farm-guided-tutorial.css?v=training-1">
   <link rel="stylesheet" href="training/ellie-guide.css?v=2">
   <link rel="stylesheet" href="styles/14-farm-direct-cleanup.css?v=1">
-  <link rel="stylesheet" href="styles/15-farm-weather.css?v=local-rain-1">
+  <link rel="stylesheet" href="styles/15-farm-weather.css?v=weather-zoom-1">
   <link rel="stylesheet" href="styles/farm-river-weather.css?v=1">
   <link rel="stylesheet" href="styles/16-match-weather.css?v=pieces-1">
   <link rel="stylesheet" href="styles/17-farm-batch.css?v=1">
@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="styles/26-farm-bed.css?v=2">
   <link rel="stylesheet" href="styles/farm-ellie-skill-tree.css?v=retrato-inteiro-1">
   <link rel="stylesheet" href="styles/farm-fishing.css?v=worm-cycle-1">
-  <link rel="stylesheet" href="styles/27-farm-stability.css?v=mobile-ambient-1">
+  <link rel="stylesheet" href="styles/27-farm-stability.css?v=weather-zoom-1">
   <link rel="stylesheet" href="styles/farm-windmill-overview.css?v=1">
   <link rel="stylesheet" href="styles/farm-medals.css?v=mobile-cards-1">
   <link rel="stylesheet" href="styles/farm-season-pass.css?v=mobile-cards-1">
@@ -221,6 +221,12 @@
       <div class="settings-head"><img class="farm-ui-sprite panel-title-sprite" alt="" data-farm-sprite="settings" ><h2 class="settings-title" id="settingsTitle">Configurações</h2><button class="settings-close" id="closeSettings" type="button" aria-label="Fechar configurações"><img class="farm-ui-sprite" alt="" data-farm-sprite="close" ></button></div>
     <section id="farmAccountSettings" class="farm-account-settings" hidden></section>
     <div id="farmEditorSetting"></div>
+    <div class="settings-row farm-zoom-setting" id="farmZoomSetting" hidden>
+      <div class="farm-zoom-heading"><label class="settings-label" for="farmZoomRange" id="farmZoomLabel">Zoom da fazenda</label><output id="farmZoomValue" for="farmZoomRange"></output></div>
+      <input id="farmZoomRange" type="range" min="0" max="1000" step="1" aria-describedby="farmZoomLimits">
+      <div class="farm-zoom-limits" id="farmZoomLimits"><span id="farmZoomMin"></span><span id="farmZoomMax"></span></div>
+      <button type="button" class="action" id="farmZoomPreview">Testar na fazenda</button>
+    </div>
     <div class="settings-row farm-terms-setting" id="farmTermsSetting"></div>
     <button type="button" class="action" id="menuFarm"><img class="farm-ui-sprite" alt="" data-farm-sprite="farm" ><span id="menuFarmLabel">Fazenda</span></button><div class="settings-row"><label class="settings-label" for="languageSelect"><img class="farm-ui-sprite" data-farm-sprite="globe" alt=""> <span id="languageLabel">Idioma</span></label><select class="language-select" id="languageSelect" aria-label="Idioma"><option value="pt-BR">🇧🇷 Português (Brasil)</option><option value="en">🇺🇸 English</option><option value="zh">🇨🇳 中文</option><option value="es" lang="es">🇪🇸 Español</option><option value="ja" lang="ja">🇯🇵 日本語</option></select></div>
       <div class="settings-row"><span class="settings-label"><img class="farm-ui-sprite" data-farm-sprite="sound" alt=""> <span id="musicLabel">Música</span></span><div style="display:flex;align-items:center;gap:7px"><div class="volume-controls" role="group" aria-label="Volume da música"><button class="audio-button" id="volumeDown" type="button" aria-label="Diminuir volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="minus" ></button><span class="volume-value" id="volumeValue">65%</span><button class="audio-button" id="volumeUp" type="button" aria-label="Aumentar volume"><img class="farm-ui-sprite" alt="" data-farm-sprite="plus" ></button></div><button class="audio-button setting-toggle" id="musicToggle" type="button" aria-pressed="true"><img class="farm-ui-sprite" alt="" data-farm-sprite="sound" ><span id="musicToggleLabel">Ligada</span></button></div></div>
@@ -310,7 +316,7 @@
 <script src="src/farm-interior-camera.js?v=touch-floor-1"></script>
 <script src="src/farm-interior.js?v=locale-sweep-1"></script>
 <script src="src/08-plots-shop-and-inventory.js?v=friend-harvest-match-1"></script>
-<script src="src/09-settings-and-guest-flow.js?v=friend-harvest-match-1"></script>
+<script src="src/09-settings-and-guest-flow.js?v=weather-zoom-1"></script>
 <script src="src/farm-skill-board-pan.js?v=1"></script>
 <script src="src/farm-skills-panel.js?v=locale-sweep-1"></script>
 
@@ -360,8 +366,8 @@
 <script src="src/farm-land-pasture.js?v=visit-fence-1"></script>
 <script src="src/farm-building-art.js?v=scenic-scale-2"></script>
 <script src="src/farm-sprite-footprints.js?v=steady-mill-1"></script>
-<script src="src/farm-world-editor.js?v=mobile-ambient-1"></script>
-<script src="src/farm-weather-view.js?v=es-ja-1"></script>
+<script src="src/farm-world-editor.js?v=weather-zoom-1"></script>
+<script src="src/farm-weather-view.js?v=weather-zoom-1"></script>
 <script type="module" src="src/farm-account.mjs?v=steady-mill-1"></script>
 <script type="module" src="src/farm-missions-panel.mjs?v=locale-sweep-1"></script>
 
